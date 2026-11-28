@@ -3,6 +3,7 @@ import {
 } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { RouterLink } from '@angular/router';
+import { IxPill } from '@siemens/ix-angular/standalone';
 import { ApiError } from '../../../core/api/api-error';
 import {
   Traceability, TraceabilityApi, TraceGap, TraceItem, TraceTestCase,
@@ -32,7 +33,7 @@ const EMPTY: Traceability = {
 
 @Component({
   selector: 'tm-traceability-page',
-  imports: [NgTemplateOutlet, RouterLink],
+  imports: [IxPill, NgTemplateOutlet, RouterLink],
   templateUrl: './traceability-page.html',
   styleUrl: './traceability-page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -82,6 +83,25 @@ export class TraceabilityPageComponent {
     searchTrace(this.trace().items, this.trace().untraced, this.search()));
   readonly rows = computed(() => toRows(this.shown().items, this.shown().untraced));
   readonly summary = computed(() => this.trace().summary);
+
+  /**
+   * Requirement tags of model elements (ADR 0021): each with the names of the test cases
+   * that cover it, narrowed by the search text.
+   */
+  readonly requirements = computed(() => {
+    const t = this.trace();
+    const names = new Map<string, string>();
+    for (const tc of [...t.items.flatMap(i => i.testCases), ...t.untraced]) names.set(tc.id, tc.name);
+    const q = this.search().trim().toLowerCase();
+    return (t.requirements ?? [])
+      .map(r => ({
+        requirement: r.requirement,
+        elements: r.taggedElements.length,
+        tests: r.testCaseIds.map(id => ({ id, name: names.get(id) ?? id })),
+      }))
+      .filter(r => !q || r.requirement.toLowerCase().includes(q)
+        || r.tests.some(t => t.name.toLowerCase().includes(q)));
+  });
 
   constructor() {
     // Open on the first project, and move off one that was deleted.

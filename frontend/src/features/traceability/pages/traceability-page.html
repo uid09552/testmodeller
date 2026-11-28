@@ -86,6 +86,12 @@
           <div class="stat__label">Test cases</div>
           <div class="stat__value">{{ summary().testCases }}</div>
         </div>
+        @if (trace().requirements?.length) {
+          <div class="stat">
+            <div class="stat__label">Requirements without a test</div>
+            <div class="stat__value">{{ summary().untestedRequirements ?? 0 }}</div>
+          </div>
+        }
       </div>
     } @else {
       <div class="stat-row" role="group" aria-label="Gap type">
@@ -161,6 +167,39 @@
               }
             </tbody>
           }
+        </table>
+      </div>
+    }
+
+    <!-- ── Requirements tagged on model elements (ADR 0021) ───────────────── -->
+    @if (view() === 'matrix' && requirements().length > 0) {
+      <h2 class="typography-h5 req-title" id="req-title">Requirements on model elements</h2>
+      <div class="table-wrap">
+        <table class="table" aria-labelledby="req-title">
+          <thead>
+            <tr><th>Requirement</th><th>Tagged elements</th><th>Test cases</th></tr>
+          </thead>
+          <tbody>
+            @for (r of requirements(); track r.requirement) {
+              <tr>
+                <td class="item">
+                  @if (href(r.requirement); as h) {
+                    <a [href]="h" target="_blank" rel="noopener noreferrer">{{ label(r.requirement) }}</a>
+                  } @else {
+                    {{ r.requirement }}
+                  }
+                </td>
+                <td>{{ r.elements }}</td>
+                <td>
+                  @for (t of r.tests; track t.id; let last = $last) {
+                    <a [routerLink]="['/test-cases']" [queryParams]="{ open: t.id }">{{ t.name }}</a>@if (!last) {, }
+                  } @empty {
+                    <ix-pill variant="warning">No test case</ix-pill>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
         </table>
       </div>
     }

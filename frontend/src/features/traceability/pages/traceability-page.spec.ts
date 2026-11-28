@@ -1,9 +1,22 @@
-import { signal } from '@angular/core';
+import { CUSTOM_ELEMENTS_SCHEMA, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { Traceability, TraceabilityApi, TraceQuery } from '../../../core/api/traceability-api';
 import { ExplorerStore } from '../../explorer/state/explorer.store';
 import { TraceabilityPageComponent } from './traceability-page';
+import { IxPill } from '@siemens/ix-angular/standalone';
+
+// Importing iX registers its custom elements, which upgrade in jsdom and observe
+// visibility, an API jsdom does not have.
+beforeAll(() => {
+  class NoIntersectionObserver {
+    observe(): void { /* jsdom has no layout */ }
+    unobserve(): void { /* nothing observed */ }
+    disconnect(): void { /* nothing observed */ }
+    takeRecords(): [] { return []; }
+  }
+  (globalThis as { IntersectionObserver?: unknown }).IntersectionObserver ??= NoIntersectionObserver;
+});
 
 const TRACE: Traceability = {
   items: [
@@ -22,7 +35,11 @@ const TRACE: Traceability = {
     },
   ],
   untraced: [{ id: 'd', name: 'Orphan', featureId: 'f1', componentId: 'c1', elements: [] }],
-  summary: { backlogItems: 2, testCases: 4, untraced: 1, unimplemented: 2, noElements: 1 },
+  requirements: [
+    { requirement: 'REQ-1', taggedElements: [{ modelId: 'm', stateId: 's' }], testCaseIds: ['a'] },
+    { requirement: 'https://jira.example/TM-9', taggedElements: [{ modelId: 'm', transitionId: 't' }, { modelId: 'm', stateId: 's' }], testCaseIds: [] },
+  ],
+  summary: { backlogItems: 2, testCases: 4, untraced: 1, unimplemented: 2, noElements: 1, untestedRequirements: 1 },
 };
 
 describe('TraceabilityPageComponent', () => {
@@ -44,6 +61,10 @@ describe('TraceabilityPageComponent', () => {
         features: [{ id: 'f1', name: 'Login', description: '', models: [], expanded: true }],
       }],
     }]);
+    TestBed.overrideComponent(TraceabilityPageComponent, {
+      remove: { imports: [IxPill] },
+      add: { schemas: [CUSTOM_ELEMENTS_SCHEMA] },
+    });
     await TestBed.configureTestingModule({
       imports: [TraceabilityPageComponent],
       providers: [
@@ -149,5 +170,22 @@ describe('TraceabilityPageComponent', () => {
     feature.dispatchEvent(new Event('change'));
     await settle();
     expect(queries.at(-1)?.query.featureId).toBe('f1');
+  });
+
+  it('lists the requirements tagged on model elements, flags the untested one and counts them', async () => {
+    const section = root.querySelector<HTMLTableElement>('table[aria-labelledby="req-title"]')!;
+    const rows = [...section.querySelectorAll('tbody tr')];
+    expect(rows).toHaveLength(2);
+    expect(rows[0].textContent).toContain('REQ-1');
+    expect(rows[0].textContent).toContain('Valid login');
+    expect(rows[1].querySelector('ix-pill')?.textContent).toContain('No test case');
+    expect(root.textContent).toContain('Requirements without a test');
+    expect(root.querySelector('a[href="https://jira.example/TM-9"]')).not.toBeNull();
+
+    const input = root.querySelector<HTMLInputElement>('input[aria-label="Search the trace"]')!;
+    input.value = 'req-1';
+    input.dispatchEvent(new Event('input'));
+    await settle();
+    expect(section.querySelectorAll('tbody tr')).toHaveLength(1);
   });
 });

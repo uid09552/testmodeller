@@ -39,6 +39,8 @@ export interface TraceSummary {
   untraced: number;
   unimplemented: number;
   noElements: number;
+  /** Requirement tags no test case in scope covers (ADR 0021). */
+  untestedRequirements?: number;
 }
 
 /** A requirement tag of model elements with the test cases covering it. */
