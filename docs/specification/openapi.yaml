@@ -27,6 +27,7 @@ tags:
   - name: Settings
   - name: ThreatModel
   - name: ApiKeys
+  - name: Webhooks
   - name: Mcp
 
 paths:
@@ -553,6 +554,74 @@ paths:
         - { name: gap, in: query, schema: { type: string, enum: [untraced, unimplemented, no-elements] } }
       responses:
         '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Traceability' } } } }
+        '404': { $ref: '#/components/responses/Problem' }
+
+  /projects/{projectId}/webhooks:
+    parameters: [ { $ref: '#/components/parameters/ProjectId' } ]
+    get:
+      tags: [Webhooks]
+      summary: List the project's webhooks (never with their secret)
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Webhook' } } } } }
+        '404': { $ref: '#/components/responses/Problem' }
+    post:
+      tags: [Webhooks]
+      summary: Create a webhook
+      description: >-
+        The URL must be `https` and resolve only to public addresses (no loopback, private, link-local, carrier-grade NAT or
+        multicast ranges, no credentials in the URL), otherwise `422`; it is checked again for every delivery. The signing
+        secret is in the answer once and never again. At most 10 per project (`409`).
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/WebhookInput' } } } }
+      responses:
+        '201': { description: Created, content: { application/json: { schema: { $ref: '#/components/schemas/WebhookWithSecret' } } } }
+        '404': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+  /projects/{projectId}/webhooks/{webhookId}:
+    parameters: [ { $ref: '#/components/parameters/ProjectId' }, { $ref: '#/components/parameters/WebhookId' } ]
+    get:
+      tags: [Webhooks]
+      summary: Get a webhook
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Webhook' } } } }
+        '404': { $ref: '#/components/responses/Problem' }
+    put:
+      tags: [Webhooks]
+      summary: Replace name, URL, events and `enabled` (last write wins; no `If-Match`)
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/WebhookInput' } } } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Webhook' } } } }
+        '404': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+    delete:
+      tags: [Webhooks]
+      summary: Delete a webhook with its deliveries
+      responses:
+        '204': { description: Deleted }
+        '404': { $ref: '#/components/responses/Problem' }
+  /projects/{projectId}/webhooks/{webhookId}/rotate-secret:
+    parameters: [ { $ref: '#/components/parameters/ProjectId' }, { $ref: '#/components/parameters/WebhookId' } ]
+    post:
+      tags: [Webhooks]
+      summary: Replace the signing secret; the new one is in the answer once
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/WebhookWithSecret' } } } }
+        '404': { $ref: '#/components/responses/Problem' }
+  /projects/{projectId}/webhooks/{webhookId}/test:
+    parameters: [ { $ref: '#/components/parameters/ProjectId' }, { $ref: '#/components/parameters/WebhookId' } ]
+    post:
+      tags: [Webhooks]
+      summary: Queue a `ping` delivery
+      responses:
+        '202': { description: Queued, content: { application/json: { schema: { $ref: '#/components/schemas/WebhookDelivery' } } } }
+        '404': { $ref: '#/components/responses/Problem' }
+  /projects/{projectId}/webhooks/{webhookId}/deliveries:
+    parameters: [ { $ref: '#/components/parameters/ProjectId' }, { $ref: '#/components/parameters/WebhookId' } ]
+    get:
+      tags: [Webhooks]
+      summary: The latest 50 deliveries, newest first
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/WebhookDelivery' } } } } }
         '404': { $ref: '#/components/responses/Problem' }
 
   /projects/{projectId}/export:
@@ -1247,6 +1316,7 @@ components:
     Cursor: { name: cursor, in: query, schema: { type: string } }
     TmLimit: { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 500, default: 100 }, description: Items per page of a threat model list }
     Cascade: { name: cascade, in: query, schema: { type: boolean, default: false } }
+    WebhookId: { name: webhookId, in: path, required: true, schema: { $ref: '#/components/schemas/Id' } }
     ThreatModelId: { name: threatModelId, in: path, required: true, schema: { $ref: '#/components/schemas/Id' } }
     ItemId: { name: itemId, in: path, required: true, schema: { $ref: '#/components/schemas/Id' } }
 
@@ -1618,6 +1688,43 @@ components:
       type: object
       required: [items]
       properties: { items: { type: array, items: { $ref: '#/components/schemas/TmProposal' } }, nextCursor: { type: [string, 'null'] } }
+    WebhookInput:
+      type: object
+      required: [name, url, events]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 200 }
+        url: { type: string, maxLength: 2048, description: An https URL that resolves to public addresses only }
+        events: { type: array, minItems: 1, items: { type: string, enum: [testCases.generated, results.imported, proposal.decided] } }
+        enabled: { type: boolean, default: true }
+    Webhook:
+      allOf:
+        - { $ref: '#/components/schemas/WebhookInput' }
+        - type: object
+          required: [id, enabled, createdAt, updatedAt]
+          properties:
+            id: { $ref: '#/components/schemas/Id' }
+            createdBy: { type: string }
+            createdAt: { type: string, format: date-time }
+            updatedAt: { type: string, format: date-time }
+    WebhookWithSecret:
+      allOf:
+        - { $ref: '#/components/schemas/Webhook' }
+        - type: object
+          required: [secret]
+          properties:
+            secret: { type: string, description: 'The signing secret (`whsec_…`); shown once' }
+    WebhookDelivery:
+      type: object
+      required: [id, event, status, attempts, createdAt, updatedAt]
+      properties:
+        id: { $ref: '#/components/schemas/Id' }
+        event: { type: string, enum: [ping, testCases.generated, results.imported, proposal.decided] }
+        status: { type: string, enum: [pending, sending, succeeded, failed] }
+        attempts: { type: integer }
+        httpStatus: { type: integer }
+        lastError: { type: string }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
     TestCasePage:
       type: object
       properties: { items: { type: array, items: { $ref: '#/components/schemas/TestCase' } }, nextCursor: { type: [string, 'null'] } }

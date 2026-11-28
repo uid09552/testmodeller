@@ -373,7 +373,7 @@ pub async fn generate(
             .await?
             .iter()
             .map(Into::into)
-            .collect()
+            .collect::<Vec<TestCaseDto>>()
     } else {
         let now = Utc::now();
         cases
@@ -407,6 +407,22 @@ pub async fn generate(
             })
             .collect()
     };
+
+    if req.save && !test_cases.is_empty() {
+        if let Ok(project) = state
+            .store
+            .feature_project_id(model.summary.feature_id)
+            .await
+        {
+            crate::webhooks::queue(
+                &state,
+                project,
+                "testCases.generated",
+                serde_json::json!({ "modelId": id, "criterion": req.criterion.as_str(), "count": test_cases.len() }),
+            )
+            .await;
+        }
+    }
 
     Ok(Json(GenerationResultDto {
         seed,

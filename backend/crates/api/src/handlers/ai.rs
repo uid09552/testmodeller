@@ -124,6 +124,13 @@ pub async fn accept_proposal(
         .store
         .accept_proposal(id, &payload, acceptance)
         .await?;
+    crate::webhooks::queue(
+        &state,
+        accepted.project_id,
+        "proposal.decided",
+        serde_json::json!({ "proposalId": accepted.id, "decision": "accepted", "kind": accepted.kind.as_str() }),
+    )
+    .await;
     Ok(Json((&accepted).into()))
 }
 
@@ -138,6 +145,13 @@ pub async fn reject_proposal(
         .store
         .reject_proposal(id, body.reason.as_deref())
         .await?;
+    crate::webhooks::queue(
+        &state,
+        rejected.project_id,
+        "proposal.decided",
+        serde_json::json!({ "proposalId": rejected.id, "decision": "rejected", "kind": rejected.kind.as_str() }),
+    )
+    .await;
     Ok(Json((&rejected).into()))
 }
 

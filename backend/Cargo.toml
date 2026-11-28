@@ -34,6 +34,7 @@ jsonwebtoken = { version = "10", features = ["rust_crypto"] }
 chacha20poly1305 = "0.10"
 base64 = "0.22"
 sha2 = "0.10"
+hmac = "0.12"
 async-trait = "0.1"
 testcontainers = "0.25"
 testcontainers-modules = { version = "0.13", features = ["postgres"] }

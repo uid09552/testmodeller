@@ -174,11 +174,16 @@ async fn main() -> anyhow::Result<()> {
         );
     }
 
-    let mut state = AppState::new(store, config.ai_api_key.clone(), Arc::new(secrets));
+    let mut state = AppState::new(store, config.ai_api_key.clone(), Arc::new(secrets)).with_egress(
+        tm_api::egress::EgressPolicy {
+            allow_private: config.webhook_allow_private,
+        },
+    );
     if let Some(oauth) = config.mcp_oauth_resource()? {
         state = state.with_oauth(oauth);
     }
     state.ai.load_persisted_key().await;
+    tm_api::webhooks::spawn_worker(state.clone());
 
     let mut app = router(state, auth_mode(auth)).layer(TraceLayer::new_for_http());
     let origin = config

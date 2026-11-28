@@ -87,6 +87,12 @@ pub struct Config {
     #[arg(long, env = "TM_JWT_ISSUER")]
     pub jwt_issuer: Option<String>,
 
+    /// Let webhooks call `http` and private addresses (loopback, 10.x, 192.168.x, …). Off by
+    /// default: a webhook URL is user input and must not reach the server's own network
+    /// (ADR 0028). Turn on only for development against a receiver on the same machine.
+    #[arg(long, env = "TM_WEBHOOK_ALLOW_PRIVATE", default_value_t = false)]
+    pub webhook_allow_private: bool,
+
     /// Public base URL of this deployment, such as `https://tm.example.com`. Needed with
     /// `--mcp-oauth-issuer`.
     #[arg(long, env = "TM_PUBLIC_URL")]

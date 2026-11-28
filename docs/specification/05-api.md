@@ -31,6 +31,7 @@ REST/JSON under `/api/v1`. Errors use RFC 7807 problem details. Updates of versi
 | Settings | AI provider settings |
 | ThreatModel | One threat model per project (`/projects/{id}/threat-model`); under `/threat-models/{id}`: scope and risk thresholds, diagram `layout` (opaque, own `layoutVersion`), summary, and CRUD of zones, architecture components, assets, data flows, threats, controls and security tests; suggest threats (STRIDE rules), bulk status, generate security tests, manual results, convert a security test into a feature test case. See [09-threat-modeling.md](09-threat-modeling.md) |
 | ApiKeys | The caller's own API keys for the MCP endpoint, or upload-only keys for one project's test results (`projectId`): list, create (key shown once), revoke (`/me/api-keys`). See [08-usermanagement.md](08-usermanagement.md#api-keys) |
+| Webhooks | Signed outbound webhooks of a project (`/projects/{id}/webhooks`): CRUD, rotate the secret, send a test, list deliveries. Events `testCases.generated`, `results.imported`, `proposal.decided`. See [Webhooks](#webhooks) |
 | Mcp | Model Context Protocol endpoint for AI clients such as VS Code (`POST /mcp`); see [MCP tools](#mcp-tools) |
 | System | Health |
 
@@ -94,3 +95,13 @@ separate, explicit call
 - AI proposals of a threat model are addressed under it (`/threat-models/{id}/ai/proposals[/{pid}[/accept|/reject]]`); a request needs a configured provider (`503`) and `aiEnabled` on the threat model (`409`), is rate limited (`429`), runs as a job (`202`, poll `/jobs/{id}`) and with `previewContext` returns the context instead (`200`). Accepting validates against the current state and returns `422` with the proposal left pending. Read DTOs of AI-created entities carry `origin: ai` and `source` (the model id).
 - Computed fields (a flow's `crossing`, `warnings`, a threat's scores, levels, `flags` and `testCaseIds`, a security test's `stale`, `lastResult` and `convertedToTestCaseId`) are derived on every read and ignored on input.
 - Threats and feature test cases are linked from the test case side (`threatIds` on `TestCaseInput`; a threat of another project is `422`). `POST /threat-models/{id}/security-tests/{sid}/convert` with `{featureId, modelId?}` copies a security test into a new manual test case of that feature, linked to its threats (and, with `modelId`, assigned to that model's initial state), and sets the security test obsolete (`201`; already converted `409`; a feature of another project `422`).
+
+## Webhooks
+
+A project may have up to 10 webhooks (`/projects/{projectId}/webhooks`, Editor role to change). Each has a name, an `https` URL, the events it subscribes to and `enabled`. The signing secret (`whsec_…`) is returned once, by create and by `rotate-secret`, and never read back.
+
+- **Events:** `testCases.generated` (`modelId`, `criterion`, `count`; only when saved), `results.imported` (`runId`, `recorded`, `duplicates`, `unmatched`, `ambiguous`; not for a dry run) and `proposal.decided` (`proposalId`, `decision`, `kind`). A delivery is `{id, event, createdAt, projectId, data}`: ids and counts, never names, steps or other model text. `POST …/test` queues a `ping`.
+- **Request:** `POST` of that JSON with `X-TM-Event`, `X-TM-Delivery` and `X-TM-Signature: t=<unix seconds>,v1=<hex>`, where `v1` is HMAC-SHA256 over `"<t>.<raw body>"` keyed with the secret. A receiver should recompute it and reject a `t` that is far from its clock.
+- **Delivery:** queued in the request that causes the event and sent by a worker, so a slow receiver never delays a request. A `2xx` is success; anything else, a timeout (5 s) or a refused connection is retried after 1 min, 5 min, 30 min and 2 h, then given up (`failed`). Deliveries are kept 30 days.
+- **SSRF:** the URL must be `https`, carry no credentials and resolve only to public addresses; loopback, private, link-local (cloud metadata), carrier-grade NAT, multicast, unspecified and reserved ranges, and IPv4-mapped or translated forms of them, are refused with `422` when saved and again for every delivery. The connection goes to the address that was checked, redirects are not followed, no proxy is used. `TM_WEBHOOK_ALLOW_PRIVATE=true` lifts the restriction for development. See [ADR 0028](../adr/0028-signed-webhooks.md).
+
