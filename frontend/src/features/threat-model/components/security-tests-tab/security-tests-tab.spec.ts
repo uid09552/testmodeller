@@ -53,11 +53,17 @@ describe('SecurityTestsTabComponent', () => {
     await h.settle();
     byText(h.root, 'button', 'Record result').click();
     await h.settle();
-    h.root.querySelector<HTMLInputElement>('input[type="radio"][value="failed"]')!.click();
-    setValue(h.root.querySelector<HTMLTextAreaElement>('textarea[name="note"]')!, 'IDOR on /customers/{id}');
-    h.root.querySelector<HTMLButtonElement>('.dialog button[type="submit"]')!.click();
-    await h.settle();
+    // The dialog is an iX modal; its own spec covers the form. Here: what it is opened with.
+    const config = h.modals.open.mock.calls[0][0] as {
+      data: { heading: string; save: (o: string, n?: string) => Promise<void> };
+    };
+    expect(config.data.heading).toContain('SEC-2');
+    await config.data.save('failed', 'IDOR on /customers/{id}');
     expect(h.api.writes('recordResult')[0].args).toEqual(['s2', { outcome: 'failed', note: 'IDOR on /customers/{id}', executedAt: undefined }]);
+    // A stored result closes the drawer.
+    h.modals.closeWith(true);
+    await h.settle();
+    expect(h.root.querySelector('.drawer')).toBeNull();
   });
 
   it('does not offer results for a draft', async () => {

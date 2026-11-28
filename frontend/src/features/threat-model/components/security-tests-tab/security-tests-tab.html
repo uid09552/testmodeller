@@ -95,27 +95,3 @@
     }
   </tm-editor-drawer>
 }
-
-@if (recording(); as t) {
-  <div class="dialog-backdrop">
-    <form class="dialog" role="dialog" aria-modal="true" [attr.aria-label]="'Record result of ' + t.displayId"
-          (submit)="$event.preventDefault(); record()">
-      <h2>Result of {{ t.displayId }} {{ t.title }}</h2>
-      <fieldset class="st__outcomes">
-        <legend class="field__label">Outcome</legend>
-        @for (o of outcomes; track o) {
-          <label class="toggle-row"><input type="radio" name="outcome" [value]="o" [checked]="outcome() === o"
-                 (change)="outcome.set(o)" /> {{ label(o) }}</label>
-        }
-      </fieldset>
-      <label class="field"><span class="field__label">Note<span class="field__opt">optional</span></span>
-        <textarea class="textarea" name="note" rows="2" maxlength="2000" [value]="note()"
-                  (input)="note.set($any($event.target).value)"></textarea></label>
-      @if (recordError(); as err) { <p role="alert">{{ err }}</p> }
-      <div class="st__actions">
-        <button class="btn btn--secondary" type="button" (click)="recording.set(null)">Cancel</button>
-        <button class="btn btn--primary" type="submit">Record</button>
-      </div>
-    </form>
-  </div>
-}

@@ -2,6 +2,8 @@ import {
   ChangeDetectionStrategy, Component, computed, effect, inject, input, signal, untracked, viewChild,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { ModalService } from '@siemens/ix-angular/standalone';
+import { RecordResultDialogComponent, RecordResultDialogData } from '../record-result-dialog/record-result-dialog';
 import {
   SecurityTest, SecurityTestInput, SecurityTestOutcome, SecurityTestStatus, SecurityTestType,
 } from '../../../../core/api/threat-model-api';
@@ -41,6 +43,7 @@ type TestDraft = SecurityTestInput & { preconditionsText: string };
 })
 export class SecurityTestsTabComponent {
   readonly store = inject(ThreatModelStore);
+  private readonly modals = inject(ModalService);
   readonly selectId = input<string | null>(null);
   readonly types: SecurityTestType[] = [
     'negative-authorization', 'authentication', 'input-validation', 'transport-security',
@@ -64,11 +67,6 @@ export class SecurityTestsTabComponent {
   readonly message = signal<string | null>(null);
   private readonly table = viewChild<EntityTableComponent<SecurityTest>>(EntityTableComponent);
 
-  /** The test whose result is being recorded. */
-  readonly recording = signal<SecurityTest | null>(null);
-  readonly outcome = signal<SecurityTestOutcome>('passed');
-  readonly note = signal('');
-  readonly recordError = signal<string | null>(null);
 
   readonly threatOptions = computed(() =>
     this.store.threats().filter(t => t.status !== 'dismissed' && t.status !== 'candidate')
@@ -166,23 +164,19 @@ export class SecurityTestsTabComponent {
     }
   }
 
-  startRecording(t: SecurityTest): void {
-    this.recordError.set(null);
-    this.outcome.set('passed');
-    this.note.set('');
-    this.recording.set(t);
-  }
-
-  async record(): Promise<void> {
-    const t = this.recording();
-    if (!t) return;
-    try {
-      await this.store.recordResult(t.id, this.outcome(), this.note().trim() || undefined);
-      this.recording.set(null);
-      this.editor.close();
-    } catch (e) {
-      this.recordError.set(errorMessage(e));
-    }
+  /** Opens the "Record result" dialog; a stored result closes the drawer too. */
+  async startRecording(t: SecurityTest): Promise<void> {
+    const instance = await this.modals.open<RecordResultDialogData, boolean>({
+      content: RecordResultDialogComponent,
+      data: {
+        heading: `${t.displayId} ${t.title}`,
+        save: (outcome, note) => this.store.recordResult(t.id, outcome, note),
+      },
+      size: '480',
+    });
+    instance.onClose.once(stored => {
+      if (stored) this.editor.close();
+    });
   }
 
   /** The tests the table currently shows (filters and text filter applied). */
