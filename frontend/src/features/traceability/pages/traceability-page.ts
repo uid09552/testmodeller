@@ -3,7 +3,7 @@ import {
 } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { RouterLink } from '@angular/router';
-import { IxPill } from '@siemens/ix-angular/standalone';
+import { IxModule } from '@siemens/ix-angular';
 import { ApiError } from '../../../core/api/api-error';
 import {
   Traceability, TraceabilityApi, TraceGap, TraceItem, TraceTestCase,
@@ -33,7 +33,7 @@ const EMPTY: Traceability = {
 
 @Component({
   selector: 'tm-traceability-page',
-  imports: [IxPill, NgTemplateOutlet, RouterLink],
+  imports: [NgTemplateOutlet, RouterLink, IxModule],
   templateUrl: './traceability-page.html',
   styleUrl: './traceability-page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

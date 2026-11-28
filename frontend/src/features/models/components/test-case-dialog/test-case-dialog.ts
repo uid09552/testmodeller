@@ -2,7 +2,7 @@ import {
   ChangeDetectionStrategy, Component, computed, effect, inject, input, output, signal,
   untracked,
 } from '@angular/core';
-import { IxSelect, IxSelectItem } from '@siemens/ix-angular/standalone';
+import { IxModule } from '@siemens/ix-angular';
 import { AutofocusDirective } from '../../../../shared/components/autofocus';
 import {
   EDITOR_PROJECT_ID, ProjectThreats, ThreatOption,
@@ -18,7 +18,7 @@ export type TestDraft = Omit<StateTest, 'id' | 'seq'>;
 /** Overlay editor for a single Gherkin test case attached to a state. */
 @Component({
   selector: 'tm-test-case-dialog',
-  imports: [AutofocusDirective, IxSelect, IxSelectItem],
+  imports: [AutofocusDirective, IxModule],
   templateUrl: './test-case-dialog.html',
   styleUrl: './test-case-dialog.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

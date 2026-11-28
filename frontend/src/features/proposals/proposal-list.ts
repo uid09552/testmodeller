@@ -1,10 +1,7 @@
 import {
   ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked,
 } from '@angular/core';
-import {
-  IxButton, IxCard, IxCardContent, IxEmptyState, IxMessageBar, IxPill, IxSelect, IxSelectItem,
-  IxSpinner, ToastService,
-} from '@siemens/ix-angular/standalone';
+import { IxModule, ToastService } from '@siemens/ix-angular';
 import { AiApi } from '../../core/api/ai-api';
 import { ApiError } from '../../core/api/api-error';
 import { Proposal, ProposalStatus } from '../../core/api/api.types';
@@ -26,10 +23,7 @@ const FILTERS: { value: Filter; label: string }[] = [
  */
 @Component({
   selector: 'tm-proposal-list',
-  imports: [
-    IxButton, IxCard, IxCardContent, IxEmptyState, IxMessageBar, IxPill, IxSelect, IxSelectItem,
-    IxSpinner,
-  ],
+  imports: [IxModule],
   templateUrl: './proposal-list.html',
   styleUrl: './proposal-list.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

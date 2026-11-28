@@ -1,12 +1,6 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { Router } from '@angular/router';
-import {
-  IxApplicationHeader,
-  IxAvatar,
-  IxDivider,
-  IxDropdownItem,
-  IxIconButton,
-} from '@siemens/ix-angular/standalone';
+import { IxModule } from '@siemens/ix-angular';
 import { iconCogwheel, iconLogOut, iconSearch, iconUserProfile } from '@siemens/ix-icons/icons';
 import { SessionService } from '../../auth/session';
 import { BreadcrumbComponent } from './breadcrumb';
@@ -14,7 +8,7 @@ import { BreadcrumbComponent } from './breadcrumb';
 /** The application header: product name, breadcrumb, global actions, user menu. */
 @Component({
   selector: 'tm-topbar',
-  imports: [IxApplicationHeader, IxAvatar, IxDivider, IxDropdownItem, IxIconButton, BreadcrumbComponent],
+  imports: [BreadcrumbComponent, IxModule],
   templateUrl: './topbar.html',
   styleUrl: './topbar.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

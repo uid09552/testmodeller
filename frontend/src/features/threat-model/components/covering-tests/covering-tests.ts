@@ -2,7 +2,7 @@ import {
   ChangeDetectionStrategy, Component, effect, inject, input, signal, untracked,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { IxPill } from '@siemens/ix-angular/standalone';
+import { IxModule } from '@siemens/ix-angular';
 import { TestCase } from '../../../../core/api/api.types';
 import { OrgApi } from '../../../../core/api/org-api';
 
@@ -23,7 +23,7 @@ export function resultBadge(tc: TestCase): { text: string; variant: 'success' | 
  */
 @Component({
   selector: 'tm-covering-tests',
-  imports: [RouterLink, IxPill],
+  imports: [RouterLink, IxModule],
   template: `
     <section class="cov" aria-labelledby="cov-title">
       <h3 id="cov-title" class="typography-h6">Covered by test cases</h3>

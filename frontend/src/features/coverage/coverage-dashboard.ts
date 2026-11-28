@@ -2,10 +2,7 @@ import {
   ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import {
-  IxEmptyState, IxKpi, IxMessageBar, IxPill, IxProgressIndicator, IxSelect, IxSelectItem,
-  IxSpinner,
-} from '@siemens/ix-angular/standalone';
+import { IxModule } from '@siemens/ix-angular';
 import { ApiError } from '../../core/api/api-error';
 import { OrgApi } from '../../core/api/org-api';
 import { ExplorerStore } from '../explorer/state/explorer.store';
@@ -21,10 +18,7 @@ import {
  */
 @Component({
   selector: 'tm-coverage-dashboard',
-  imports: [
-    RouterLink, IxEmptyState, IxKpi, IxMessageBar, IxPill, IxProgressIndicator, IxSelect,
-    IxSelectItem, IxSpinner,
-  ],
+  imports: [RouterLink, IxModule],
   templateUrl: './coverage-dashboard.html',
   styleUrl: './coverage-dashboard.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

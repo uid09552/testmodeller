@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { IxInput, IxNumberInput } from '@siemens/ix-angular/standalone';
+import { IxModule } from '@siemens/ix-angular';
 import { singleLine } from '../../state/node-fit';
 import { ALL_SHAPES, shapeIcon } from '../../state/node-shapes';
 import { StyleChange, StyleSectionComponent, StyleTarget } from '../style-section/style-section';
@@ -11,7 +11,7 @@ import {
 
 @Component({
   selector: 'tm-properties-panel',
-  imports: [FormsModule, IxInput, IxNumberInput, StyleSectionComponent],
+  imports: [FormsModule, StyleSectionComponent, IxModule],
   templateUrl: './properties-panel.html',
   styleUrl: './properties-panel.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

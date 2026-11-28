@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
 import { RouterLink, RouterLinkActive } from '@angular/router';
-import { IxMenu, IxMenuItem } from '@siemens/ix-angular/standalone';
+import { IxModule } from '@siemens/ix-angular';
 import {
   iconAi,
   iconBarchart,
@@ -32,7 +32,7 @@ const BOTTOM_ITEMS: NavItem[] = [{ label: 'Settings', icon: iconCogwheel, route:
 /** The left navigation: an `ix-menu` whose main content is the project tree. */
 @Component({
   selector: 'tm-sidenav',
-  imports: [RouterLink, RouterLinkActive, IxMenu, IxMenuItem, ExplorerTreeComponent],
+  imports: [RouterLink, RouterLinkActive, ExplorerTreeComponent, IxModule],
   templateUrl: './sidenav.html',
   styleUrl: './sidenav.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

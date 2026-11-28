@@ -2,7 +2,7 @@ import {
   ChangeDetectionStrategy, Component, computed, effect, inject, input, signal, untracked, viewChild,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { ModalService } from '@siemens/ix-angular/standalone';
+import { ModalService } from '@siemens/ix-angular';
 import { RecordResultDialogComponent, RecordResultDialogData } from '../record-result-dialog/record-result-dialog';
 import {
   SecurityTest, SecurityTestInput, SecurityTestOutcome, SecurityTestStatus, SecurityTestType,

@@ -1,9 +1,6 @@
 import { CUSTOM_ELEMENTS_SCHEMA, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import {
-  IxButton, IxCard, IxCardContent, IxEmptyState, IxMessageBar, IxPill, IxSelect, IxSelectItem,
-  IxSpinner, ToastService,
-} from '@siemens/ix-angular/standalone';
+import { IxModule, ToastService } from '@siemens/ix-angular';
 import { AiApi } from '../../core/api/ai-api';
 import { ApiError } from '../../core/api/api-error';
 import { Proposal } from '../../core/api/api.types';
@@ -12,7 +9,7 @@ import { ProposalListComponent } from './proposal-list';
 import { details, summary } from './proposal-view';
 
 const INERT = {
-  remove: { imports: [IxButton, IxCard, IxCardContent, IxEmptyState, IxMessageBar, IxPill, IxSelect, IxSelectItem, IxSpinner] },
+  remove: { imports: [IxModule] },
   add: { schemas: [CUSTOM_ELEMENTS_SCHEMA] },
 };
 

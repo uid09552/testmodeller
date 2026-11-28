@@ -22,7 +22,7 @@ whom Siemens Industrial Experience (iX) is the established design language.
 ## Decision
 
 - Adopt Siemens iX (https://ix.siemens.io/) — `@siemens/ix`,
-  `@siemens/ix-angular` (standalone entry point), `@siemens/ix-icons`, and
+  `@siemens/ix-angular` (`IxModule`, lazy loader since ADR 0025), `@siemens/ix-icons`, and
   `@siemens/ix-aggrid` where AG Grid is used — as the UI's design system.
 - `DESIGN.md` at the repository root is the binding guide: component map,
   tokens, layout mapping, button hierarchy, accessibility and a review

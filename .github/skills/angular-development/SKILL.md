@@ -10,5 +10,5 @@ description: Angular UI development for TestModeller. Use when adding or changin
 3. Standalone components, `OnPush`, signals for state, `inject()` for DI.
 4. API access only via typed services in `core/api`.
 5. Model editor is a graph/state-machine canvas; keep editor logic in a separate service from rendering.
-6. UI uses Siemens iX per `DESIGN.md`: import components from `@siemens/ix-angular/standalone`, style with `--si-sys-*` tokens and `typography-*` classes, icons from `@siemens/ix-icons`, overlays via `ModalService`/`ToastService`. Check dark and light.
+6. UI uses Siemens iX per `DESIGN.md`: import `IxModule` from `@siemens/ix-angular` (lazy-loaded, ADR 0025), style with `--si-sys-*` tokens and `typography-*` classes, icons from `@siemens/ix-icons`, overlays via `ModalService`/`ToastService`. Check dark and light.
 7. Verify: `ng lint && ng test --watch=false && ng build`.

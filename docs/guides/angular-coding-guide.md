@@ -24,18 +24,12 @@ related: [testing-guide.md, workflow.md]
 ## Bundle budgets
 
 The initial bundle budget is 1.2 MB (warning) / 1.5 MB (error), raised from
-500 kB / 1 MB when Siemens iX was adopted (ADR 0014): the iX stylesheet and the
-shell's iX components account for the difference. Import iX components and
-icons by name from `@siemens/ix-angular/standalone` and
-`@siemens/ix-icons/icons` so only what is used is bundled.
-
-`@siemens/ix-angular/standalone` is a single module, so the bundler cannot
-split it: once a lazy page uses an iX component, that component's element
-definition joins the chunk the shell already loads. Using `ix-input`,
-`ix-select` and the message service in Settings added about 30 kB gzipped to
-the initial load (1.41 MB raw, over the 1.2 MB warning and close to the 1.5 MB error; see issue #45). Expect the initial
-bundle to grow towards "every iX component the app uses" as pages migrate;
-revisit the budget then rather than hand-loading elements per page.
+500 kB / 1 MB when Siemens iX was adopted (ADR 0014). Since ADR 0025 the iX web
+components are loaded lazily at run time (`IxModule.forRoot()` registers them),
+so using more iX components no longer grows the initial bundle (848 kB raw after
+the change, down from 1.42 MB). Import icons by name from
+`@siemens/ix-icons/icons` so only the icons used are bundled, and never import
+from `@siemens/ix-angular/standalone`, which bundles what it names eagerly.
 
 ## Component style budgets
 

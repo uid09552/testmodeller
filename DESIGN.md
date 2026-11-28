@@ -93,30 +93,39 @@ Switch at runtime with the `themeSwitcher` exported by `@siemens/ix`
 (`setTheme`, `setColorSchema`, `toggleMode`, `getCurrentSystemAppearance`);
 do not toggle CSS classes by hand.
 
-### Angular (standalone)
+### Angular (standalone components, lazy iX loader)
 
-Import iX components individually from the standalone entry point:
+The app's components are standalone, and iX is loaded lazily
+([ADR 0025](docs/adr/0025-ix-lazy-loader.md)): a component imports `IxModule`
+from `@siemens/ix-angular`, which only declares thin Angular proxies. The iX
+web components themselves are registered by `IxModule.forRoot()` in
+`app.config.ts` and fetched when a page first renders them, so they stay out of
+the initial bundle. Never import from `@siemens/ix-angular/standalone`: that
+entry point bundles every component you name into the initial chunk.
 
 ```ts
-import { IxButton, IxInput, IxTextValueAccessorDirective } from '@siemens/ix-angular/standalone';
+import { IxModule } from '@siemens/ix-angular';
 
 @Component({
   selector: 'app-feature-form',
-  imports: [IxButton, IxInput, IxTextValueAccessorDirective, ReactiveFormsModule],
+  imports: [IxModule, ReactiveFormsModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './feature-form.html',
 })
 export class FeatureForm {}
 ```
 
-- Forms: use the iX value accessors (`IxTextValueAccessorDirective`,
-  `IxSelectValueAccessorDirective`, `IxBooleanValueAccessorDirective`,
-  `IxRadioValueAccessorDirective`, `IxDateValueAccessorDirective`, …) so
-  `formControl`/`ngModel` work.
+- Forms: `IxModule` includes the iX value accessors
+  (`IxTextValueAccessorDirective`, `IxSelectValueAccessorDirective`,
+  `IxBooleanValueAccessorDirective`, `IxRadioValueAccessorDirective`,
+  `IxDateValueAccessorDirective`, …), so `formControl`/`ngModel` work.
+- Specs: replace `IxModule` with `CUSTOM_ELEMENTS_SCHEMA` and stub
+  `IntersectionObserver` (see any dialog spec), because jsdom cannot run the
+  real elements.
 - Overlays: use the injectable `ModalService`, `ToastService`,
   `MessageService` and `LoadingService` from `@siemens/ix-angular` — never
   build modal/toast DOM yourself.
-- Do not use `IxModule.forRoot()`; this app is standalone-only.
+- `IxModule.forRoot()` is provided once, in `app.config.ts`; components import plain `IxModule`.
 - Icons: import the constants from `@siemens/ix-icons/icons` (e.g.
   `iconSearch`) and bind them to `icon` / `name`. Named imports keep the
   bundle to the icons actually used.

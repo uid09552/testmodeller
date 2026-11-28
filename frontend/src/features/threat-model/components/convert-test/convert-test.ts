@@ -2,9 +2,7 @@ import {
   ChangeDetectionStrategy, Component, computed, inject, input, output, signal,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import {
-  IxButton, IxSelect, IxSelectItem, MessageService, ToastService,
-} from '@siemens/ix-angular/standalone';
+import { IxModule, MessageService, ToastService } from '@siemens/ix-angular';
 import { ApiError } from '../../../../core/api/api-error';
 import { TestCase } from '../../../../core/api/api.types';
 import { SecurityTest, ThreatModelApi } from '../../../../core/api/threat-model-api';
@@ -25,7 +23,7 @@ export interface ModelTarget {
  */
 @Component({
   selector: 'tm-convert-test',
-  imports: [RouterLink, IxButton, IxSelect, IxSelectItem],
+  imports: [RouterLink, IxModule],
   template: `
     <section class="conv" aria-labelledby="conv-title">
       <h3 id="conv-title" class="typography-h6">Feature test case</h3>

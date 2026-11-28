@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRouteSnapshot, NavigationEnd, Router, RouterLink } from '@angular/router';
-import { IxBreadcrumb, IxBreadcrumbItem } from '@siemens/ix-angular/standalone';
+import { IxModule } from '@siemens/ix-angular';
 import { filter, map, startWith } from 'rxjs';
 import { ExplorerStore } from '../../../features/explorer/state/explorer.store';
 
@@ -72,7 +72,7 @@ export function modelCrumbs(place: ModelPlace): Crumb[] {
  */
 @Component({
   selector: 'tm-breadcrumb',
-  imports: [RouterLink, IxBreadcrumb, IxBreadcrumbItem],
+  imports: [RouterLink, IxModule],
   template: `
     <ix-breadcrumb aria-label="Breadcrumb">
       @for (crumb of crumbs(); track $index; let last = $last, i = $index) {

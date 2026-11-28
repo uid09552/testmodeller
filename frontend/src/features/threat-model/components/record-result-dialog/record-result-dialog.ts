@@ -1,8 +1,5 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
-import {
-  IxActiveModal, IxButton, IxInput, IxMessageBar, IxModalContent, IxModalFooter, IxModalHeader,
-  IxSelect, IxSelectItem,
-} from '@siemens/ix-angular/standalone';
+import { IxModule, IxActiveModal } from '@siemens/ix-angular';
 import { SecurityTestOutcome } from '../../../../core/api/threat-model-api';
 import { errorMessage } from '../../state/threat-model.store';
 import { label } from '../../state/threat-model-view';
@@ -16,10 +13,7 @@ export interface RecordResultDialogData {
 /** "Record result" of a security test (FR-075): an outcome and an optional note. */
 @Component({
   selector: 'tm-record-result-dialog',
-  imports: [
-    IxButton, IxInput, IxMessageBar, IxModalContent, IxModalFooter, IxModalHeader, IxSelect,
-    IxSelectItem,
-  ],
+  imports: [IxModule],
   template: `
     <ix-modal-header>Result of {{ data.heading }}</ix-modal-header>
     <ix-modal-content>

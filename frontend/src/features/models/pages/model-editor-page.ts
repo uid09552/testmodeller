@@ -16,11 +16,9 @@ import { OrgApi } from '../../../core/api/org-api';
 import { ModelPersistenceService } from '../state/model-persistence';
 import { ExplorerStore } from '../../explorer/state/explorer.store';
 import { EDITOR_PROJECT_ID } from '../../threat-model/state/project-threats';
-import { IxButton, ModalService, ToastService } from '@siemens/ix-angular/standalone';
+import { IxModule, ModalService, ToastService } from '@siemens/ix-angular';
 import { iconPlay } from '@siemens/ix-icons/icons';
-import {
-  GenerateDialogComponent, GenerateDialogData, GenerateDialogResult,
-} from '../components/generate-dialog/generate-dialog';
+import type { GenerateDialogData, GenerateDialogResult } from '../components/generate-dialog/generate-dialog';
 import { readJson, writeJson } from '../../../core/persistence/local-store';
 
 function clamp(v: number, min: number, max: number): number {
@@ -33,10 +31,7 @@ export type EditorMode = 'edit' | 'present' | 'table';
 
 @Component({
   selector: 'tm-model-editor-page',
-  imports: [
-    IxButton, CanvasComponent, TestCasesPanelComponent, PropertiesPanelComponent,
-    BottomPanelComponent, AiChatWindowComponent, ModelTableComponent,
-  ],
+  imports: [CanvasComponent, TestCasesPanelComponent, PropertiesPanelComponent, BottomPanelComponent, AiChatWindowComponent, ModelTableComponent, IxModule],
   // Each editor instance gets its own stores. The chat store is here, not in
   // the chat window, so the transcript survives closing the window.
   providers: [
@@ -346,6 +341,8 @@ export class ModelEditorPageComponent implements OnInit {
     const id = this.modelId();
     if (!id) return;
     if (this.store.dirty()) await this.save();
+    // Loaded on first use: the dialog is not part of the editor's own chunk.
+    const { GenerateDialogComponent } = await import('../components/generate-dialog/generate-dialog');
     const instance = await this.modals.open<GenerateDialogData, GenerateDialogResult | null>({
       content: GenerateDialogComponent,
       data: { modelId: id, modelName: this.store.name() },

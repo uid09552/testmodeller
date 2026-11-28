@@ -1,9 +1,6 @@
 import { CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import {
-  IxActiveModal, IxButton, IxInput, IxMessageBar, IxModalContent, IxModalFooter, IxModalHeader,
-  IxNumberInput, IxSelect, IxSelectItem, IxSpinner,
-} from '@siemens/ix-angular/standalone';
+import { IxModule, IxActiveModal } from '@siemens/ix-angular';
 import { ApiError } from '../../../../core/api/api-error';
 import { TestCase } from '../../../../core/api/api.types';
 import { OrgApi } from '../../../../core/api/org-api';
@@ -56,7 +53,7 @@ describe('GenerateDialogComponent', () => {
       providers: [{ provide: OrgApi, useValue: api }, { provide: IxActiveModal, useValue: modal }],
     });
     TestBed.overrideComponent(GenerateDialogComponent, {
-      remove: { imports: [IxButton, IxInput, IxMessageBar, IxModalContent, IxModalFooter, IxModalHeader, IxNumberInput, IxSelect, IxSelectItem, IxSpinner] },
+      remove: { imports: [IxModule] },
       add: { schemas: [CUSTOM_ELEMENTS_SCHEMA] },
     });
     const f = TestBed.createComponent(GenerateDialogComponent);

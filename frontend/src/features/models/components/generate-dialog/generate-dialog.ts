@@ -1,10 +1,7 @@
 import {
   ChangeDetectionStrategy, Component, computed, inject, OnInit, signal,
 } from '@angular/core';
-import {
-  IxActiveModal, IxButton, IxInput, IxMessageBar, IxModalContent, IxModalFooter, IxModalHeader,
-  IxNumberInput, IxSelect, IxSelectItem, IxSpinner,
-} from '@siemens/ix-angular/standalone';
+import { IxModule, IxActiveModal } from '@siemens/ix-angular';
 import { ApiError } from '../../../../core/api/api-error';
 import { TestCase } from '../../../../core/api/api.types';
 import { CoverageCriterion, GenerationResult, OrgApi } from '../../../../core/api/org-api';
@@ -43,10 +40,7 @@ export interface Element { id: string; label: string }
  */
 @Component({
   selector: 'tm-generate-dialog',
-  imports: [
-    IxButton, IxInput, IxMessageBar, IxModalContent, IxModalFooter, IxModalHeader, IxNumberInput,
-    IxSelect, IxSelectItem, IxSpinner,
-  ],
+  imports: [IxModule],
   templateUrl: './generate-dialog.html',
   styleUrl: './generate-dialog.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
