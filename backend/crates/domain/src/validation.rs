@@ -251,6 +251,47 @@ mod tests {
         issues.iter().map(|i| i.code).collect()
     }
 
+    mod properties {
+        use super::*;
+        use proptest::prelude::*;
+
+        fn kind() -> impl Strategy<Value = StateKind> {
+            prop_oneof![
+                Just(StateKind::Initial),
+                Just(StateKind::Normal),
+                Just(StateKind::Final)
+            ]
+        }
+
+        proptest! {
+            /// Validation never panics, is deterministic, and reports the initial-state
+            /// errors exactly when the number of initial states is not one.
+            #[test]
+            fn initial_state_errors_match_the_count(
+                kinds in proptest::collection::vec(kind(), 0..8),
+                edges in proptest::collection::vec((0usize..8, 0usize..8), 0..16),
+            ) {
+                let states: Vec<State> = kinds
+                    .iter()
+                    .enumerate()
+                    .map(|(i, k)| state(&format!("S{i}"), *k))
+                    .collect();
+                let transitions: Vec<Transition> = edges
+                    .iter()
+                    .filter(|(a, b)| *a < states.len() && *b < states.len())
+                    .enumerate()
+                    .map(|(i, (a, b))| transition(&states[*a], &states[*b], &format!("e{i}")))
+                    .collect();
+                let g = ModelGraph { states, transitions, variables: vec![] };
+                let first = codes(&validate(&g));
+                prop_assert_eq!(&first, &codes(&validate(&g)));
+                let initial = kinds.iter().filter(|k| **k == StateKind::Initial).count();
+                prop_assert_eq!(first.contains(&"NO_INITIAL_STATE"), initial == 0);
+                prop_assert_eq!(first.contains(&"MULTIPLE_INITIAL_STATES"), initial > 1);
+            }
+        }
+    }
+
     #[test]
     fn fr012_valid_model_has_no_issues() {
         let a = state("A", StateKind::Initial);

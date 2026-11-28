@@ -5,7 +5,8 @@
 //! tests stay isolated without paying for a container start each.
 #![allow(dead_code)]
 
-use std::sync::Arc;
+use std::collections::VecDeque;
+use std::sync::{Arc, Mutex};
 
 use tokio::sync::OnceCell;
 
@@ -13,7 +14,7 @@ use axum::body::Body;
 use axum::http::{Request, StatusCode};
 use axum::Router;
 use http_body_util::BodyExt;
-use serde_json::Value;
+use serde_json::{json, Value};
 use sqlx::Connection;
 use testcontainers::runners::AsyncRunner;
 use testcontainers::{ContainerAsync, ImageExt};
@@ -22,6 +23,8 @@ use tm_api::secrets::{KeySource, SecretStore};
 use tm_api::{auth_mode, router, AppState};
 use tm_domain::{ModelGraph, State, StateKind, Transition};
 use tm_storage::{FeatureFields, ModelMeta, NamedFields, Store};
+use tokio::io::{AsyncReadExt, AsyncWriteExt};
+use tokio::net::TcpListener;
 use tower::ServiceExt;
 use uuid::Uuid;
 
@@ -252,5 +255,84 @@ pub async fn tree(store: &Store, tenant: &str) -> Tree {
         feature,
         model,
         graph,
+    }
+}
+
+/// An OpenAI-compatible endpoint that answers from a queue and records what it was sent.
+pub struct Stub {
+    pub base: String,
+    answers: Arc<Mutex<VecDeque<String>>>,
+    bodies: Arc<Mutex<Vec<String>>>,
+}
+
+impl Stub {
+    pub async fn start() -> Self {
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let base = format!("http://{}/v1", listener.local_addr().unwrap());
+        let answers: Arc<Mutex<VecDeque<String>>> = Arc::default();
+        let bodies: Arc<Mutex<Vec<String>>> = Arc::default();
+        let (a, b) = (answers.clone(), bodies.clone());
+        tokio::spawn(async move {
+            loop {
+                let Ok((mut sock, _)) = listener.accept().await else {
+                    return;
+                };
+                let (a, b) = (a.clone(), b.clone());
+                tokio::spawn(async move {
+                    let mut buf = Vec::new();
+                    let mut chunk = [0u8; 8192];
+                    let (head_end, len) = loop {
+                        let n = sock.read(&mut chunk).await.unwrap_or(0);
+                        if n == 0 {
+                            return;
+                        }
+                        buf.extend_from_slice(&chunk[..n]);
+                        let text = String::from_utf8_lossy(&buf).to_string();
+                        if let Some(i) = text.find("\r\n\r\n") {
+                            let len = text[..i]
+                                .lines()
+                                .find_map(|l| {
+                                    l.to_lowercase()
+                                        .strip_prefix("content-length:")
+                                        .map(|v| v.trim().parse::<usize>().unwrap_or(0))
+                                })
+                                .unwrap_or(0);
+                            break (i + 4, len);
+                        }
+                    };
+                    while buf.len() < head_end + len {
+                        let n = sock.read(&mut chunk).await.unwrap_or(0);
+                        if n == 0 {
+                            break;
+                        }
+                        buf.extend_from_slice(&chunk[..n]);
+                    }
+                    b.lock()
+                        .unwrap()
+                        .push(String::from_utf8_lossy(&buf[head_end..]).to_string());
+                    let answer = a.lock().unwrap().pop_front().unwrap_or_else(|| "{}".into());
+                    let body = json!({"choices": [{"message": {"content": answer}}]}).to_string();
+                    let resp = format!(
+                        "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{}",
+                        body.len(),
+                        body
+                    );
+                    let _ = sock.write_all(resp.as_bytes()).await;
+                });
+            }
+        });
+        Self {
+            base,
+            answers,
+            bodies,
+        }
+    }
+
+    pub fn answer(&self, v: Value) {
+        self.answers.lock().unwrap().push_back(v.to_string());
+    }
+
+    pub fn requests(&self) -> Vec<String> {
+        self.bodies.lock().unwrap().clone()
     }
 }
