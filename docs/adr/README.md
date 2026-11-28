@@ -38,3 +38,4 @@ Use [0000-template.md](0000-template.md). Number sequentially.
 | [0024](0024-mcp-stateless-revision.md) | MCP stateless revision 2026-07-28 and OAuth metadata | Accepted |
 | [0025](0025-ix-lazy-loader.md) | iX components load lazily through IxModule | Accepted |
 | [0026](0026-test-data-partitions.md) | Test data from partitions, with boundary and pairwise generation | Accepted |
+| [0027](0027-threat-model-list-paging.md) | The large threat model lists are paged | Accepted |

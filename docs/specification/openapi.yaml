@@ -939,9 +939,11 @@ paths:
     parameters: [ { $ref: '#/components/parameters/ThreatModelId' } ]
     get:
       tags: [ThreatModel]
-      summary: List threats (with computed level and flags)
+      summary: List threats (with computed level and flags), paged
+      parameters: [ { $ref: '#/components/parameters/TmLimit' }, { $ref: '#/components/parameters/Cursor' } ]
       responses:
-        '200': { description: OK, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Threat' } } } } }
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/ThreatPage' } } } }
+        '400': { $ref: '#/components/responses/Problem' }
     post:
       tags: [ThreatModel]
       summary: Create manual threat
@@ -986,9 +988,11 @@ paths:
     parameters: [ { $ref: '#/components/parameters/ThreatModelId' } ]
     get:
       tags: [ThreatModel]
-      summary: List security controls
+      summary: List security controls, paged
+      parameters: [ { $ref: '#/components/parameters/TmLimit' }, { $ref: '#/components/parameters/Cursor' } ]
       responses:
-        '200': { description: OK, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/SecurityControl' } } } } }
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/SecurityControlPage' } } } }
+        '400': { $ref: '#/components/responses/Problem' }
     post:
       tags: [ThreatModel]
       summary: Create security control
@@ -1017,9 +1021,11 @@ paths:
     parameters: [ { $ref: '#/components/parameters/ThreatModelId' } ]
     get:
       tags: [ThreatModel]
-      summary: List security tests (with staleness and latest result)
+      summary: List security tests (with staleness and latest result), paged
+      parameters: [ { $ref: '#/components/parameters/TmLimit' }, { $ref: '#/components/parameters/Cursor' } ]
       responses:
-        '200': { description: OK, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/SecurityTest' } } } } }
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/SecurityTestPage' } } } }
+        '400': { $ref: '#/components/responses/Problem' }
     post:
       tags: [ThreatModel]
       summary: Create manual security test
@@ -1173,12 +1179,15 @@ paths:
     parameters: [ { $ref: '#/components/parameters/ThreatModelId' } ]
     get:
       tags: [AI]
-      summary: List the AI proposals of a threat model, newest first
+      summary: List the AI proposals of a threat model, newest first, paged
       parameters:
         - { name: status, in: query, schema: { $ref: '#/components/schemas/ProposalStatus' } }
         - { name: kind, in: query, schema: { $ref: '#/components/schemas/TmProposalKind' } }
+        - { $ref: '#/components/parameters/TmLimit' }
+        - { $ref: '#/components/parameters/Cursor' }
       responses:
-        '200': { description: OK, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/TmProposal' } } } } }
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/TmProposalPage' } } } }
+        '400': { $ref: '#/components/responses/Problem' }
     post:
       tags: [AI]
       summary: Request AI proposals for a threat model. Runs asynchronously; poll the job. With previewContext the context that would be sent is returned and no provider is called.
@@ -1236,6 +1245,7 @@ components:
       schema: { type: integer, minimum: 1 }
     Limit: { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 200, default: 50 } }
     Cursor: { name: cursor, in: query, schema: { type: string } }
+    TmLimit: { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 500, default: 100 }, description: Items per page of a threat model list }
     Cascade: { name: cascade, in: query, schema: { type: boolean, default: false } }
     ThreatModelId: { name: threatModelId, in: path, required: true, schema: { $ref: '#/components/schemas/Id' } }
     ItemId: { name: itemId, in: path, required: true, schema: { $ref: '#/components/schemas/Id' } }
@@ -1592,6 +1602,22 @@ components:
               before: { type: object }
               after: { type: object }
               fields: { type: array, items: { type: string }, description: Names of the fields that differ }
+    ThreatPage:
+      type: object
+      required: [items]
+      properties: { items: { type: array, items: { $ref: '#/components/schemas/Threat' } }, nextCursor: { type: [string, 'null'] } }
+    SecurityControlPage:
+      type: object
+      required: [items]
+      properties: { items: { type: array, items: { $ref: '#/components/schemas/SecurityControl' } }, nextCursor: { type: [string, 'null'] } }
+    SecurityTestPage:
+      type: object
+      required: [items]
+      properties: { items: { type: array, items: { $ref: '#/components/schemas/SecurityTest' } }, nextCursor: { type: [string, 'null'] } }
+    TmProposalPage:
+      type: object
+      required: [items]
+      properties: { items: { type: array, items: { $ref: '#/components/schemas/TmProposal' } }, nextCursor: { type: [string, 'null'] } }
     TestCasePage:
       type: object
       properties: { items: { type: array, items: { $ref: '#/components/schemas/TestCase' } }, nextCursor: { type: [string, 'null'] } }

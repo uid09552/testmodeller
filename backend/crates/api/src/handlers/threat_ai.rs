@@ -22,6 +22,7 @@ use uuid::Uuid;
 
 use crate::ai_service::TmJobRequest;
 use crate::auth::Identity;
+use crate::dto::PageDto;
 use crate::dto::{check_len, JobDto};
 use crate::error::{ApiError, ApiResult};
 use crate::extract::{optional_json, ApiJson, ApiPath, ApiQuery};
@@ -152,6 +153,8 @@ pub async fn request(
 pub struct ListQuery {
     status: Option<ProposalStatus>,
     kind: Option<String>,
+    limit: Option<i64>,
+    cursor: Option<String>,
 }
 
 /// `GET /threat-models/{id}/ai/proposals`
@@ -159,7 +162,7 @@ pub async fn list(
     State(state): State<AppState>,
     ApiPath(tm): ApiPath<Uuid>,
     ApiQuery(q): ApiQuery<ListQuery>,
-) -> ApiResult<Json<Vec<TmProposalDto>>> {
+) -> ApiResult<Json<PageDto<TmProposalDto>>> {
     let kind = q.kind.as_deref().map(kind_of).transpose()?;
     let rows = state
         .store
@@ -169,7 +172,11 @@ pub async fn list(
             kind.map(TmKind::as_str),
         )
         .await?;
-    Ok(Json(rows.iter().map(Into::into).collect()))
+    let params = crate::paging::PageParams {
+        limit: q.limit,
+        cursor: q.cursor,
+    };
+    Ok(Json(crate::paging::page(&rows, &params, |r| r.into())?))
 }
 
 /// `GET /threat-models/{id}/ai/proposals/{itemId}`

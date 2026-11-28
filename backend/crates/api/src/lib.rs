@@ -9,6 +9,7 @@ pub mod error;
 pub mod extract;
 pub mod handlers;
 pub mod mcp_http;
+pub mod paging;
 pub mod results_import;
 pub mod secrets;
 pub mod tenant_guard;
@@ -320,7 +321,7 @@ fn api(state: AppState, auth: AuthMode, mcp: Option<mcp_http::McpState>) -> Rout
         )
         .route(
             "/threat-models/{id}/security-tests",
-            get(tmh::tests::list).post(tmh::tests::create),
+            get(tmh::tests::list_page).post(tmh::tests::create),
         )
         .route(
             "/threat-models/{id}/security-tests/generate",

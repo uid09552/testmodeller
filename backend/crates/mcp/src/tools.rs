@@ -1092,9 +1092,25 @@ async fn threat_model(backend: &dyn Backend, args: &Args) -> Out {
     let tm = get(backend, format!("/projects/{pid}/threat-model")).await?;
     let tid = uuid_of(&tm, "id")?;
     let summary = get(backend, format!("/threat-models/{tid}/summary")).await?;
-    let threats = get(backend, format!("/threat-models/{tid}/threats")).await?;
-    let controls = get(backend, format!("/threat-models/{tid}/controls")).await?;
-    Ok(json!({ "threatModel": tm, "summary": summary, "threats": threats, "controls": controls }))
+    // The lists are paged; follow the pages (up to MAX_LIMIT items each).
+    let (threats, threats_cut) = all_pages(
+        backend,
+        ApiRequest::new(Method::Get, format!("/threat-models/{tid}/threats")),
+        MAX_LIMIT,
+    )
+    .await?;
+    let (controls, controls_cut) = all_pages(
+        backend,
+        ApiRequest::new(Method::Get, format!("/threat-models/{tid}/controls")),
+        MAX_LIMIT,
+    )
+    .await?;
+    let mut out =
+        json!({ "threatModel": tm, "summary": summary, "threats": threats, "controls": controls });
+    if threats_cut || controls_cut {
+        out["truncated"] = json!(true);
+    }
+    Ok(out)
 }
 
 async fn request_proposals(backend: &dyn Backend, args: &Args) -> Out {
