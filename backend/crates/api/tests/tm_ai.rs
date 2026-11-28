@@ -3,95 +3,12 @@
 
 mod common;
 
-use std::collections::VecDeque;
+use axum::http::StatusCode;
 use std::sync::{Arc, Mutex};
 
-use axum::http::StatusCode;
+use common::{App, Stub};
 use serde_json::{json, Value};
 use tm_storage::NamedFields;
-use tokio::io::{AsyncReadExt, AsyncWriteExt};
-use tokio::net::TcpListener;
-
-use common::App;
-
-/// An OpenAI-compatible endpoint that answers from a queue and records what it was sent.
-struct Stub {
-    base: String,
-    answers: Arc<Mutex<VecDeque<String>>>,
-    bodies: Arc<Mutex<Vec<String>>>,
-}
-
-impl Stub {
-    async fn start() -> Self {
-        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
-        let base = format!("http://{}/v1", listener.local_addr().unwrap());
-        let answers: Arc<Mutex<VecDeque<String>>> = Arc::default();
-        let bodies: Arc<Mutex<Vec<String>>> = Arc::default();
-        let (a, b) = (answers.clone(), bodies.clone());
-        tokio::spawn(async move {
-            loop {
-                let Ok((mut sock, _)) = listener.accept().await else {
-                    return;
-                };
-                let (a, b) = (a.clone(), b.clone());
-                tokio::spawn(async move {
-                    let mut buf = Vec::new();
-                    let mut chunk = [0u8; 8192];
-                    let (head_end, len) = loop {
-                        let n = sock.read(&mut chunk).await.unwrap_or(0);
-                        if n == 0 {
-                            return;
-                        }
-                        buf.extend_from_slice(&chunk[..n]);
-                        let text = String::from_utf8_lossy(&buf).to_string();
-                        if let Some(i) = text.find("\r\n\r\n") {
-                            let len = text[..i]
-                                .lines()
-                                .find_map(|l| {
-                                    l.to_lowercase()
-                                        .strip_prefix("content-length:")
-                                        .map(|v| v.trim().parse::<usize>().unwrap_or(0))
-                                })
-                                .unwrap_or(0);
-                            break (i + 4, len);
-                        }
-                    };
-                    while buf.len() < head_end + len {
-                        let n = sock.read(&mut chunk).await.unwrap_or(0);
-                        if n == 0 {
-                            break;
-                        }
-                        buf.extend_from_slice(&chunk[..n]);
-                    }
-                    b.lock()
-                        .unwrap()
-                        .push(String::from_utf8_lossy(&buf[head_end..]).to_string());
-                    let answer = a.lock().unwrap().pop_front().unwrap_or_else(|| "{}".into());
-                    let body = json!({"choices": [{"message": {"content": answer}}]}).to_string();
-                    let resp = format!(
-                        "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{}",
-                        body.len(),
-                        body
-                    );
-                    let _ = sock.write_all(resp.as_bytes()).await;
-                });
-            }
-        });
-        Self {
-            base,
-            answers,
-            bodies,
-        }
-    }
-
-    fn answer(&self, v: Value) {
-        self.answers.lock().unwrap().push_back(v.to_string());
-    }
-
-    fn requests(&self) -> Vec<String> {
-        self.bodies.lock().unwrap().clone()
-    }
-}
 
 async fn project(app: &App, tenant: &str) -> String {
     app.store
