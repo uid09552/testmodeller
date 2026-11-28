@@ -554,16 +554,19 @@ mod tests {
                 name: "count".into(),
                 var_type: VariableType::Integer,
                 initial: Some(serde_json::json!(2)),
+                partitions: Vec::new(),
             },
             Variable {
                 name: "loggedIn".into(),
                 var_type: VariableType::Boolean,
                 initial: None,
+                partitions: Vec::new(),
             },
             Variable {
                 name: "role".into(),
                 var_type: VariableType::String,
                 initial: Some(serde_json::json!("admin")),
+                partitions: Vec::new(),
             },
         ]
     }

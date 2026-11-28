@@ -63,6 +63,20 @@ describe('GenerateDialogComponent', () => {
     return { f, c: f.componentInstance, api, modal, root: f.nativeElement as HTMLElement };
   }
 
+  it('asks for test data only when a strategy is chosen, with the row limit', async () => {
+    const { c, api } = await render();
+    await c.preview();
+    expect(api.generate.mock.calls.at(-1)![1]).not.toHaveProperty('data');
+    c.setData(new CustomEvent('valueChange', { detail: 'boundary' }));
+    c.setMaxDataRows(new CustomEvent('valueChange', { detail: 25 }));
+    await c.preview();
+    expect(api.generate.mock.calls.at(-1)![1]).toMatchObject({ data: 'boundary', maxDataRows: 25 });
+    c.setData(new CustomEvent('valueChange', { detail: 'nonsense' }));
+    expect(c.testData()).toBe('boundary');
+    c.setMaxDataRows(new CustomEvent('valueChange', { detail: 5000 }));
+    expect(c.canRun()).toBe(false);
+  });
+
   it('previews without saving, then saves exactly what was previewed', async () => {
     const { f, c, api, modal, root } = await render();
     await c.preview();

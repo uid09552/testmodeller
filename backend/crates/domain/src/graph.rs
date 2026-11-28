@@ -134,7 +134,41 @@ pub struct Variable {
     /// Initial value; defaults to `false`, `0` or `""`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub initial: Option<serde_json::Value>,
+    /// Equivalence partitions of the variable's input domain (ADR 0026); empty for a variable
+    /// that is not a test parameter.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub partitions: Vec<Partition>,
 }
+
+fn default_true() -> bool {
+    true
+}
+
+/// One equivalence class of a variable's values: integers by range, strings and booleans by
+/// listed values. A *valid* class is expected to be accepted by the system, an invalid one
+/// to be rejected.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Partition {
+    /// Name of the class, such as `adult` or `empty`.
+    pub name: String,
+    /// Whether values of this class are valid input.
+    #[serde(default = "default_true")]
+    pub valid: bool,
+    /// Integer variables: smallest value of the class.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub min: Option<i64>,
+    /// Integer variables: largest value of the class.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub max: Option<i64>,
+    /// String and boolean variables: the values of the class.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub values: Vec<serde_json::Value>,
+}
+
+/// Most variables with partitions (test parameters) in one model.
+pub const MAX_PARAMETERS: usize = 20;
+/// Most partitions of one variable, and most values of one partition.
+pub const MAX_PARTITION_ITEMS: usize = 50;
 
 impl Variable {
     /// Typed initial value, or `None` if `initial` does not match the declared type.

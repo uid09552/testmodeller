@@ -187,6 +187,9 @@ const TOOLS: &[Tool] = &[
                     "criterion": { "enum": ["state", "transition", "transition-pair", "bounded-paths", "requirement", "sneak-path"], "default": "transition" },
                     "seed": { "type": "integer" },
                     "maxPathLength": { "type": "integer", "minimum": 1, "description": "Required for bounded-paths" },
+                    "data": { "enum": ["none", "boundary", "pairwise"], "default": "none",
+                              "description": "Test data from the partitions of the model's variables: each path repeated per data row" },
+                    "maxDataRows": { "type": "integer", "minimum": 1, "maximum": 1000, "default": 100 },
                     "save": { "type": "boolean", "default": false }
                 }
             })
@@ -984,6 +987,17 @@ async fn generate(backend: &dyn Backend, args: &Args) -> Out {
     }
     if let Some(n) = opt_int(args, "maxPathLength")? {
         body["maxPathLength"] = json!(n);
+    }
+    if args.get("data").is_some_and(|d| !d.is_null()) {
+        body["data"] = json!(choice(
+            args,
+            "data",
+            &["none", "boundary", "pairwise"],
+            None
+        )?);
+    }
+    if let Some(n) = opt_int(args, "maxDataRows")? {
+        body["maxDataRows"] = json!(n);
     }
     send(
         backend,

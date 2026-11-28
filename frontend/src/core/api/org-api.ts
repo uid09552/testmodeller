@@ -70,6 +70,10 @@ export interface GenerationRequest {
   stopAfterTests?: number;
   /** `random`: stop once this percentage of transitions is covered. */
   stopAtCoverage?: number;
+  /** Test data per path from the variables' partitions (ADR 0026). */
+  data?: 'none' | 'boundary' | 'pairwise';
+  /** Most data rows per path (1..1000, default 100). */
+  maxDataRows?: number;
   save?: boolean;
 }
 /** `GenerationResult`. */

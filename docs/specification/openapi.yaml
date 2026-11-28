@@ -1386,6 +1386,24 @@ components:
         name: { type: string }
         type: { type: string, enum: [boolean, integer, string] }
         initial: {}
+        partitions:
+          type: array
+          maxItems: 50
+          description: Equivalence partitions of the variable's input domain (ADR 0026). A variable with partitions is a test parameter; at most 20 per model.
+          items: { $ref: '#/components/schemas/Partition' }
+    Partition:
+      type: object
+      required: [name]
+      description: >-
+        One equivalence class. Integers use `min` and `max` (both required, `min <= max`, ranges of one variable must not
+        overlap); strings and booleans use `values` (1 to 50, of the variable's type). Violations are `BAD_PARTITION`
+        validation errors.
+      properties:
+        name: { type: string, minLength: 1 }
+        valid: { type: boolean, default: true, description: Whether values of this class are valid input }
+        min: { type: integer }
+        max: { type: integer }
+        values: { type: array, maxItems: 50, items: {} }
     ModelInput:
       allOf:
         - { $ref: '#/components/schemas/ModelMetaInput' }
@@ -1599,6 +1617,8 @@ components:
       type: object
       required: [criterion]
       properties:
+        data: { type: string, enum: [none, boundary, pairwise], default: none, description: 'Test data per path from the partitions of the model''s variables (ADR 0026): each path is repeated per data row; 422 when no variable has partitions' }
+        maxDataRows: { type: integer, minimum: 1, maximum: 1000, default: 100, description: Most data rows used per path }
         criterion: { $ref: '#/components/schemas/CoverageCriterion' }
         seed: { type: integer }
         maxPathLength: { type: integer, minimum: 1, description: Required for bounded-paths }

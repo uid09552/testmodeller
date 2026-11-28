@@ -29,6 +29,7 @@ All entities: `id` (UUID), `name`, `description`, `createdAt`, `updatedAt`, `ver
 - **Project**
 - **Component**: `projectId`
 - **Feature**: `componentId`, `scenarioDescription` (markdown text describing the scenarios), `tags[]`
+- **Variable** (of a model): `name`, `type` (boolean|integer|string), `initial?`, `partitions[]?` — equivalence classes of the input domain (`name`, `valid`, integer `min`/`max` or listed `values`); a variable with partitions is a *test parameter*.
 - **Model**: `featureId`, `variables[]`, `status` (draft|ready); a state machine formerly called "scenario"; `layout?`: the editor's presentation (opaque to the backend, kept in versions, duplicates and JSON export), never used by validation, generation or coverage
 - **State**: `modelId`, `kind` (normal|initial|final), `position {x,y}`, `requirements[]?` (backlog URLs or short keys such as `REQ-12`; at most 50, each at most 2048 characters; trimmed, blanks and duplicates dropped)
 - **Transition** (model step): `modelId`, `from`, `to`, `event`, `guard?`, `action?`, `expected?`, `weight?` (relative likelihood in a random walk; default 1), `requirements[]?` (as for states)

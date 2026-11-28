@@ -204,3 +204,81 @@ async fn generated_steps_carry_variable_values_and_keep_them_through_an_edit() {
     assert_eq!(st, StatusCode::OK, "{edited}");
     assert_eq!(edited["steps"][1]["data"], json!({ "tries": 3 }));
 }
+
+#[tokio::test]
+async fn test_data_comes_from_partitions_and_is_validated() {
+    let app = common::app().await;
+    let t = common::tree(&app.store, "dev").await;
+    let path = format!("/models/{}", t.model);
+    let (_, m) = app.send("GET", &path, None).await;
+
+    // Without partitions, asking for data is refused.
+    let (st, v) = generate(
+        &app,
+        t.model,
+        json!({"criterion": "transition", "data": "boundary"}),
+    )
+    .await;
+    assert_eq!(st, StatusCode::UNPROCESSABLE_ENTITY, "{v}");
+
+    // Overlapping ranges are a validation error.
+    let body = |parts: Value| {
+        json!({ "name": m["name"], "states": m["states"], "transitions": m["transitions"],
+            "variables": [{ "name": "age", "type": "integer", "initial": 30, "partitions": parts }] })
+    };
+    let overlapping = json!([
+        { "name": "a", "valid": true, "min": 0, "max": 20 },
+        { "name": "b", "valid": true, "min": 20, "max": 40 }
+    ]);
+    let (st, v) = app
+        .send_if_match(
+            "PUT",
+            &path,
+            m["version"].as_i64().unwrap(),
+            body(overlapping),
+        )
+        .await;
+    // The API saves the model; validation reports it when generating or validating.
+    assert_eq!(st, StatusCode::OK, "{v}");
+    let (_, issues) = app.send("POST", &format!("{path}/validate"), None).await;
+    assert!(issues.to_string().contains("BAD_PARTITION"), "{issues}");
+
+    // Valid partitions: boundary rows multiply the paths and show up in names and steps.
+    let (_, m) = app.send("GET", &path, None).await;
+    let good = json!([
+        { "name": "minor", "valid": false, "min": 0, "max": 17 },
+        { "name": "adult", "valid": true, "min": 18, "max": 65 }
+    ]);
+    let (st, v) = app
+        .send_if_match("PUT", &path, m["version"].as_i64().unwrap(), body(good))
+        .await;
+    assert_eq!(st, StatusCode::OK, "{v}");
+    assert_eq!(v["variables"][0]["partitions"][1]["max"], 65);
+    let (st, v) = generate(
+        &app,
+        t.model,
+        json!({"criterion": "transition", "data": "boundary", "save": true}),
+    )
+    .await;
+    assert_eq!(st, StatusCode::OK, "{v}");
+    let cases = v["testCases"].as_array().unwrap();
+    assert!(cases.len() > 1, "{v}");
+    assert!(cases[0]["name"].as_str().unwrap().contains("[age = "));
+    assert!(cases[0]["steps"][0]["data"]["age"].is_i64());
+
+    // Bad options.
+    let (st, _) = generate(
+        &app,
+        t.model,
+        json!({"criterion": "transition", "data": "random"}),
+    )
+    .await;
+    assert_eq!(st, StatusCode::BAD_REQUEST);
+    let (st, _) = generate(
+        &app,
+        t.model,
+        json!({"criterion": "transition", "data": "pairwise", "maxDataRows": 5000}),
+    )
+    .await;
+    assert_eq!(st, StatusCode::BAD_REQUEST);
+}

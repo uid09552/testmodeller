@@ -163,6 +163,19 @@ describe('requirement tags (ADR 0021)', () => {
   });
 });
 
+describe('variable partitions (ADR 0026)', () => {
+  it('are sent back as loaded by every save, so the editor cannot drop them', () => {
+    const a = crypto.randomUUID();
+    const variables = [{
+      name: 'age', type: 'integer' as const, initial: 30,
+      partitions: [{ name: 'minor', valid: false, min: 0, max: 17 }, { name: 'adult', valid: true, min: 18, max: 65 }],
+    }];
+    const remote = { name: 'M', variables, states: [{ id: a, name: 'A', kind: 'initial' as const }], transitions: [] };
+    const loaded = fromRemote(remote as never, [], 'm1', '', null);
+    expect(toModelInput(loaded).variables).toEqual(variables);
+  });
+});
+
 describe('step data (ADR 0023)', () => {
   it('stays with the steps of an edited test case while their number is unchanged', () => {
     const tc = {

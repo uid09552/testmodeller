@@ -61,6 +61,16 @@ export class GenerateDialogComponent implements OnInit {
   /** `random`: stop conditions. */
   readonly stopAfterTests = signal(10);
   readonly stopAtCoverage = signal<number | null>(null);
+  /** Test data from variable partitions (ADR 0026): none, boundary values or pairwise. */
+  readonly testData = signal<'none' | 'boundary' | 'pairwise'>('none');
+  readonly maxDataRows = signal(100);
+  readonly dataOptions = [
+    { value: 'none', label: 'Initial values only' },
+    { value: 'boundary', label: 'Boundary values' },
+    { value: 'pairwise', label: 'Pairwise combinations' },
+  ] as const;
+  readonly dataRowsInvalid = computed(() => this.testData() !== 'none'
+    && !(this.maxDataRows() >= 1 && this.maxDataRows() <= 1000));
 
   readonly existing = signal<TestCase[]>([]);
   readonly result = signal<GenerationResult | null>(null);
@@ -76,7 +86,7 @@ export class GenerateDialogComponent implements OnInit {
     && (!(this.stopAfterTests() >= 1 && this.stopAfterTests() <= 1000)
       || (this.stopAtCoverage() !== null && !(this.stopAtCoverage()! >= 1 && this.stopAtCoverage()! <= 100))));
   readonly canRun = computed(() => !this.seedInvalid() && !this.lengthInvalid()
-    && !this.targetMissing() && !this.stopInvalid() && !this.busy());
+    && !this.targetMissing() && !this.stopInvalid() && !this.dataRowsInvalid() && !this.busy());
   readonly diff = computed(() => {
     const r = this.result();
     return r ? diffGeneration(this.existing(), r.testCases) : null;
@@ -108,6 +118,20 @@ export class GenerateDialogComponent implements OnInit {
     const v = (e as CustomEvent<string | string[]>).detail;
     const id = Array.isArray(v) ? v[0] : v;
     this.targetId.set(this.elements().some(x => x.id === id) ? id : null);
+    this.result.set(null);
+  }
+
+  setData(e: Event): void {
+    const v = (e as CustomEvent<string | string[]>).detail;
+    const d = Array.isArray(v) ? v[0] : v;
+    if (d === 'none' || d === 'boundary' || d === 'pairwise') {
+      this.testData.set(d);
+      this.result.set(null);
+    }
+  }
+
+  setMaxDataRows(e: Event): void {
+    this.maxDataRows.set(Number((e as CustomEvent<number>).detail));
     this.result.set(null);
   }
 
@@ -164,6 +188,7 @@ export class GenerateDialogComponent implements OnInit {
         stopAfterTests: this.stopAfterTests(),
         ...(this.stopAtCoverage() !== null ? { stopAtCoverage: this.stopAtCoverage()! } : {}),
       } : {}),
+      ...(this.testData() !== 'none' ? { data: this.testData(), maxDataRows: this.maxDataRows() } : {}),
       save,
     };
   }

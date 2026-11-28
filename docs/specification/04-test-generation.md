@@ -113,3 +113,12 @@ in a simulation exactly when generation could take that transition:
 ### Step data
 
 When the model has variables, every generated step carries `data`: the values of all variables when the step starts, from replaying the path's actions on the initial values. A sneak-path step carries the values at the end of the path. A step whose action cannot be replayed, and every step of a model without variables, has no `data`. Staleness checks ignore it (ADR 0023).
+
+### Test data (boundary values and pairwise)
+
+`data` (`boundary` or `pairwise`, with `maxDataRows`, default 100) repeats each path of the chosen criterion once per *data row*: a value for every test parameter (variable with partitions). It works with any criterion and is deterministic for model, options and seed.
+
+- **Boundary:** the *baseline row* sets every parameter to its representative (the first value of its first valid partition); then one row per boundary candidate of one parameter with the others at their representatives. Integer candidates are each partition's `min` and `max` and the values just outside them; string candidates are the listed values and the empty string; boolean candidates are the listed values.
+- **Pairwise:** a greedy covering array over the valid values (the ends of each valid integer range, the listed values of each valid class) in which every pair of values of two parameters appears in some row, ties broken by the seed; then one single-fault row for each invalid candidate value, with the other parameters at their representatives.
+- A row is applied as the variables' initial values. A path whose guards a row refuses is skipped and reported (`the path is not possible with age = 17`); the name of each test case ends with its row, its preconditions list the values, and `steps[].data` shows the values at each step.
+- Limits: 20 parameters, 50 partitions per variable, 50 values per partition, `maxDataRows` up to 1000, and 1000 test cases per run (reported when reached). Asking for data when no variable has partitions is `422`.

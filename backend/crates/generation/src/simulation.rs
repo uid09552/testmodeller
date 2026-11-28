@@ -166,6 +166,7 @@ mod tests {
                 name: "attempts".into(),
                 var_type: VariableType::Integer,
                 initial: None,
+                partitions: Vec::new(),
             }],
             transitions: vec![
                 tr(&start, &out, "open"),

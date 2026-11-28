@@ -289,6 +289,25 @@ pub async fn generate(
         };
         require_tenant(&state, &identity, scope, target).await?;
     }
+    let data = match req.data.as_deref() {
+        None | Some("none") => tm_generation::DataStrategy::None,
+        Some("boundary") => tm_generation::DataStrategy::Boundary,
+        Some("pairwise") => tm_generation::DataStrategy::Pairwise,
+        Some(_) => {
+            return Err(ApiError::bad_request(
+                "data must be none, boundary or pairwise",
+            ))
+        }
+    };
+    let max_data_rows = match req.max_data_rows {
+        Some(n) if !(1..=1000).contains(&n) => {
+            return Err(ApiError::bad_request(
+                "maxDataRows must be between 1 and 1000",
+            ))
+        }
+        Some(n) => n as usize,
+        None => tm_generation::DEFAULT_DATA_ROWS,
+    };
     let options = GenerationOptions {
         criterion: req.criterion,
         seed: seed as u64,
@@ -296,6 +315,8 @@ pub async fn generate(
         target: req.target_id,
         stop_after_tests,
         stop_at_coverage,
+        data,
+        max_data_rows,
     };
     let graph = model.graph.clone();
     let output = tokio::task::spawn_blocking(move || tm_generation::generate(&graph, options))
@@ -317,6 +338,7 @@ pub async fn generate(
             }
             GenerationError::MissingMaxPathLength
             | GenerationError::MissingTarget
+            | GenerationError::NoPartitions
             | GenerationError::UnknownTarget => ApiError::unprocessable(e.to_string()),
         })?;
 
