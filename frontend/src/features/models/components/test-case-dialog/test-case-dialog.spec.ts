@@ -31,7 +31,7 @@ describe('TestCaseDialogComponent', () => {
   afterEach(() => fixture.destroy());
 
   // The dialog's view belongs to the overlay: it is refreshed by the application tick, not the fixture.
-  const refresh = async () => { await settle(fixture, 1); TestBed.inject(ApplicationRef).tick(); };
+  const refresh = async () => { await settle(fixture, 1); TestBed.inject(ApplicationRef).tick(); TestBed.inject(ApplicationRef).tick(); };
   const dialog = () => openDialog()!;
   const button = (label: string) => byText(dialog(), 'button', label);
   const fieldError = (label: string) => fieldByLabel(dialog(), label).querySelector('mat-error')?.textContent?.trim() ?? '';

@@ -187,7 +187,7 @@ describe('PropertiesPanelComponent styling', () => {
     const bold = option('Bold');
     const toggle = bold.matches('button') ? bold : bold.querySelector('button');
     expect(toggle?.getAttribute('aria-pressed')).toBe('false');
-    expect(option('Bold').getAttribute('title')).toBe('Bold (mixed)');
+    expect(option('Bold').closest('mat-button-toggle')!.getAttribute('title')).toBe('Bold (mixed)');
   });
 });
 

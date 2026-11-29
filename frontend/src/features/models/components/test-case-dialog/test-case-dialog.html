@@ -13,7 +13,7 @@
       <mat-form-field class="tcd__name">
         <mat-label>Scenario name</mat-label>
         <input matInput required placeholder="e.g. User submits valid credentials" [value]="name()"
-               [errorStateMatcher]="nameMatcher" (input)="setName(fv.str($event))" (blur)="nameTouched.set(true)">
+               [tmInvalid]="nameInvalid()" (input)="setName(fv.str($event))" (blur)="nameTouched.set(true)">
         <mat-error>Enter a name for this test case.</mat-error>
       </mat-form-field>
 
@@ -65,7 +65,7 @@
             <mat-label>Implementation</mat-label>
             <mat-icon matPrefix aria-hidden="true">code</mat-icon>
             <input matInput type="url" placeholder="https://github.com/org/repo/…/login.spec.ts"
-                   [value]="implementationUrl()" [errorStateMatcher]="implementationMatcher"
+                   [value]="implementationUrl()" [tmInvalid]="implementationShown()"
                    (input)="setImplementationUrl(fv.str($event))" (blur)="implementationTouched.set(true)">
             <mat-error>Enter a full http(s) URL, for example https://example.com/test.</mat-error>
           </mat-form-field>
@@ -82,7 +82,7 @@
             <mat-label>Backlog item</mat-label>
             <mat-icon matPrefix aria-hidden="true">confirmation_number</mat-icon>
             <input matInput type="url" placeholder="https://…/browse/TM-123"
-                   [value]="backlogUrl()" [errorStateMatcher]="backlogMatcher"
+                   [value]="backlogUrl()" [tmInvalid]="backlogShown()"
                    (input)="setBacklogUrl(fv.str($event))" (blur)="backlogTouched.set(true)">
             <mat-error>Enter a full http(s) URL, for example https://example.com/TM-123.</mat-error>
           </mat-form-field>

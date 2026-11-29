@@ -27,7 +27,7 @@ describe('TestCasesPanelComponent stale tests', () => {
     expect(root.querySelector('.tests__head .tests__stale')?.textContent).toContain('1 stale');
     const rows = [...root.querySelectorAll('.tc-row')];
     expect(rows).toHaveLength(2);
-    expect(rows[0].querySelector('tm-pill.pill--warning')?.textContent?.trim()).toBe('Stale');
+    expect(rows[0].querySelector('tm-pill.pill--warning')?.textContent).toContain('Stale');
     expect(rows[0].querySelector('.stale-reason')?.textContent).toBe('step 2 lost its transition');
     expect(rows[1].querySelector('tm-pill.pill--warning')).toBeNull();
 

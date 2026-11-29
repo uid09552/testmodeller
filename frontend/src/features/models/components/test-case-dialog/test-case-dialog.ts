@@ -2,7 +2,6 @@ import {
   afterNextRender, ChangeDetectionStrategy, Component, computed, DestroyRef, effect, inject, input,
   output, signal, TemplateRef, untracked, viewChild,
 } from '@angular/core';
-import { ErrorStateMatcher } from '@angular/material/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialog, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -11,6 +10,7 @@ import { MatInputModule } from '@angular/material/input';
 import { MatRadioModule } from '@angular/material/radio';
 import { MatSelectModule } from '@angular/material/select';
 import { fv } from '../../../../core/ui/form-events';
+import { InvalidFieldDirective } from '../../../threat-model/components/invalid-field';
 import {
   EDITOR_PROJECT_ID, ProjectThreats, ThreatOption,
 } from '../../../threat-model/state/project-threats';
@@ -31,7 +31,7 @@ export type TestDraft = Omit<StateTest, 'id' | 'seq'>;
   selector: 'tm-test-case-dialog',
   imports: [
     MatButtonModule, MatDialogModule, MatFormFieldModule, MatIconModule, MatInputModule, MatRadioModule,
-    MatSelectModule,
+    MatSelectModule, InvalidFieldDirective,
   ],
   templateUrl: './test-case-dialog.html',
   styleUrl: './test-case-dialog.scss',
@@ -63,10 +63,6 @@ export class TestCaseDialogComponent {
   private readonly content = viewChild.required<TemplateRef<unknown>>('content');
   private dialogRef: MatDialogRef<unknown> | null = null;
 
-  /** Shows a field's error when its rule is broken (the rules wait for blur or a Save attempt themselves). */
-  private matcher(broken: () => boolean): ErrorStateMatcher {
-    return { isErrorState: () => broken() };
-  }
 
   /** Fields show their error after the first blur or a Save attempt, not while typing. */
   readonly nameTouched = signal(false);
@@ -143,9 +139,6 @@ export class TestCaseDialogComponent {
   readonly backlogShown = computed(() => this.backlogTouched() && this.backlogInvalid());
 
   readonly fv = fv;
-  readonly nameMatcher = this.matcher(() => this.nameInvalid());
-  readonly implementationMatcher = this.matcher(() => this.implementationShown());
-  readonly backlogMatcher = this.matcher(() => this.backlogShown());
 
   private patch(changes: Partial<TestDraft>): void {
     this.draft.set({ ...this.current(), ...changes });
