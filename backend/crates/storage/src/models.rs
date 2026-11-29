@@ -123,6 +123,7 @@ fn state(row: &PgRow) -> Result<State, sqlx::Error> {
         kind: parse_col(row, "kind")?,
         position: x.zip(y).map(|(x, y)| Position { x, y }),
         requirements: requirements(row)?,
+        shared_state: row.try_get("shared_state")?,
     })
 }
 
@@ -335,14 +336,16 @@ async fn upsert_states(
     let ys: Vec<Option<f64>> = states.iter().map(|s| s.position.map(|p| p.y)).collect();
     let orders: Vec<i32> = (0..states.len() as i32).map(|i| first_order + i).collect();
     let reqs = requirements_json(states.iter().map(|s| &s.requirements));
+    let shared: Vec<Option<&str>> = states.iter().map(|s| s.shared_state.as_deref()).collect();
     sqlx::query(
-        "INSERT INTO states (id, model_id, name, description, kind, pos_x, pos_y, sort_order, requirements)
-         SELECT u.id, $1, u.name, u.description, u.kind, u.x, u.y, u.ord, u.req::jsonb
-         FROM UNNEST($2::uuid[], $3::text[], $4::text[], $5::text[], $6::float8[], $7::float8[], $8::int4[], $9::text[])
-             AS u(id, name, description, kind, x, y, ord, req)
+        "INSERT INTO states (id, model_id, name, description, kind, pos_x, pos_y, sort_order, requirements, shared_state)
+         SELECT u.id, $1, u.name, u.description, u.kind, u.x, u.y, u.ord, u.req::jsonb, u.shared
+         FROM UNNEST($2::uuid[], $3::text[], $4::text[], $5::text[], $6::float8[], $7::float8[], $8::int4[], $9::text[], $10::text[])
+             AS u(id, name, description, kind, x, y, ord, req, shared)
          ON CONFLICT (id) DO UPDATE SET name = EXCLUDED.name, description = EXCLUDED.description,
              kind = EXCLUDED.kind, pos_x = EXCLUDED.pos_x, pos_y = EXCLUDED.pos_y,
-             sort_order = EXCLUDED.sort_order, requirements = EXCLUDED.requirements",
+             sort_order = EXCLUDED.sort_order, requirements = EXCLUDED.requirements,
+             shared_state = EXCLUDED.shared_state",
     )
     .bind(model_id)
     .bind(&ids)
@@ -353,6 +356,7 @@ async fn upsert_states(
     .bind(&ys)
     .bind(&orders)
     .bind(&reqs)
+    .bind(&shared)
     .execute(&mut *conn)
     .await?;
     Ok(())

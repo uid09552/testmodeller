@@ -278,10 +278,39 @@ pub async fn generate(
         Some(n) => Some(n as u8),
         None => None,
     };
+    // With `compose`, the models of the feature that are linked through shared states are merged
+    // into one graph (ADR 0030). They are the model's own feature's models, so no id from the
+    // request is involved and the tenant of this model decides.
+    let mut owners: Option<std::collections::HashMap<Uuid, Uuid>> = None;
+    let graph = if req.compose {
+        let mut siblings = Vec::new();
+        for summary in state.store.list_models(model.summary.feature_id).await? {
+            if summary.audit.id != id {
+                siblings.push((
+                    summary.audit.id,
+                    state.store.get_model_graph(summary.audit.id).await?,
+                ));
+            }
+        }
+        let parts: Vec<tm_generation::Part<'_>> = siblings
+            .iter()
+            .map(|(mid, g)| tm_generation::Part { id: *mid, graph: g })
+            .collect();
+        let primary = tm_generation::Part {
+            id,
+            graph: &model.graph,
+        };
+        let composed = tm_generation::compose(&primary, &parts)
+            .map_err(|e| ApiError::unprocessable(format!("compose: {e}")))?;
+        owners = Some(composed.owner);
+        composed.graph
+    } else {
+        model.graph.clone()
+    };
     // The target is named in the body, so the guard cannot see it (AGENTS.md rule 10). Whether
     // it is a state or a transition of this model is decided by generation.
     if let Some(target) = req.target_id {
-        let in_model = model.graph.states.iter().any(|s| s.id == target);
+        let in_model = graph.states.iter().any(|s| s.id == target);
         let scope = if in_model {
             TenantScope::State
         } else {
@@ -318,48 +347,64 @@ pub async fn generate(
         data,
         max_data_rows,
     };
-    let graph = model.graph.clone();
-    let output = tokio::task::spawn_blocking(move || tm_generation::generate(&graph, options))
-        .await
-        .map_err(|_| ApiError::new(StatusCode::INTERNAL_SERVER_ERROR, "generation aborted"))?
-        .map_err(|e| match e {
-            GenerationError::InvalidModel(issues) => {
-                ApiError::unprocessable("model has validation errors; fix them before generating")
-                    .with_errors(
-                        issues
-                            .iter()
-                            .filter(|i| i.severity == tm_domain::Severity::Error)
-                            .map(|i| FieldError {
-                                field: i.code.into(),
-                                message: i.message.clone(),
-                            })
-                            .collect(),
-                    )
-            }
-            GenerationError::MissingMaxPathLength
-            | GenerationError::MissingTarget
-            | GenerationError::NoPartitions
-            | GenerationError::UnknownTarget => ApiError::unprocessable(e.to_string()),
-        })?;
+    let graph_for_run = graph.clone();
+    let output =
+        tokio::task::spawn_blocking(move || tm_generation::generate(&graph_for_run, options))
+            .await
+            .map_err(|_| ApiError::new(StatusCode::INTERNAL_SERVER_ERROR, "generation aborted"))?
+            .map_err(|e| match e {
+                GenerationError::InvalidModel(issues) => ApiError::unprocessable(
+                    "model has validation errors; fix them before generating",
+                )
+                .with_errors(
+                    issues
+                        .iter()
+                        .filter(|i| i.severity == tm_domain::Severity::Error)
+                        .map(|i| FieldError {
+                            field: i.code.into(),
+                            message: i.message.clone(),
+                        })
+                        .collect(),
+                ),
+                GenerationError::MissingMaxPathLength
+                | GenerationError::MissingTarget
+                | GenerationError::NoPartitions
+                | GenerationError::UnknownTarget => ApiError::unprocessable(e.to_string()),
+            })?;
 
     let cases: Vec<(tm_domain::TestCaseData, Vec<NewAssignment>)> = output
         .paths
         .iter()
         .enumerate()
         .map(|(i, path)| {
-            let (data, targets) = tm_generation::path_to_test_case(
-                &model.graph,
+            let (mut data, targets) = tm_generation::path_to_test_case(
+                &graph,
                 &model.summary.name,
                 req.criterion,
                 i,
                 path,
             );
+            if owners.is_some() {
+                // Transitions of several models: the stale-test check skips it (ADR 0030).
+                data.tags.push("composed".to_owned());
+            }
             let assignments = targets
                 .into_iter()
-                .map(|(target, step_order)| NewAssignment {
-                    model_id: id,
-                    target,
-                    step_order,
+                .map(|(target, step_order)| {
+                    let element = match target {
+                        AssignmentTarget::State(s) => s,
+                        AssignmentTarget::Transition(t) => t,
+                    };
+                    NewAssignment {
+                        // Each element is assigned in the model it belongs to.
+                        model_id: owners
+                            .as_ref()
+                            .and_then(|o| o.get(&element))
+                            .copied()
+                            .unwrap_or(id),
+                        target,
+                        step_order,
+                    }
                 })
                 .collect();
             (data, assignments)
@@ -525,6 +570,10 @@ pub async fn stale_tests(
                 .filter(|a| a.model_id == id)
                 .map(|a| (a.target, a.step_order))
                 .collect();
+            // A composed test case walks several models; one model cannot check it (ADR 0030).
+            if tc.data.tags.iter().any(|t| t == "composed") {
+                return None;
+            }
             // A sneak-path test ends with an event the model refuses (ADR 0022): that last
             // step has no transition, so only the steps before it are checked.
             let sneak = tc

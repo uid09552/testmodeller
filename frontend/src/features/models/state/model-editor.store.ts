@@ -194,6 +194,8 @@ export interface CanvasNode {
   description?: string;
   /** Requirement tags (backlog URLs or short keys); carried through saves. */
   requirements?: string[];
+  /** Shared state key (ADR 0030); carried through saves. */
+  sharedState?: string;
   tests: StateTest[];
   shape: NodeShape;
   /** The user's styling; absent keys keep the kind's default look. */

@@ -7,6 +7,7 @@ use uuid::Uuid;
 use crate::expr::{check_action, check_guard};
 use crate::graph::{
     ModelGraph, StateKind, Variable, VariableType, MAX_PARAMETERS, MAX_PARTITION_ITEMS,
+    MAX_SHARED_STATE_LEN,
 };
 
 /// Severity of a validation issue.
@@ -108,6 +109,28 @@ pub fn structural_issues(graph: &ModelGraph) -> Vec<ValidationIssue> {
     issues
 }
 
+/// A shared state key is trimmed text of at most `MAX_SHARED_STATE_LEN` characters and may
+/// appear on one state of a model only (ADR 0030).
+fn shared_state_issues(graph: &ModelGraph, issues: &mut Vec<ValidationIssue>) {
+    let mut keys: HashSet<&str> = HashSet::new();
+    for s in &graph.states {
+        let Some(key) = s.shared_state.as_deref() else {
+            continue;
+        };
+        let bad = |m: String| ValidationIssue::error("BAD_SHARED_STATE", m).at_state(s.id);
+        if key.trim().is_empty() || key.chars().count() > MAX_SHARED_STATE_LEN {
+            issues.push(bad(format!(
+                "the shared state key of '{}' must have 1 to {MAX_SHARED_STATE_LEN} characters",
+                s.name
+            )));
+        } else if !keys.insert(key) {
+            issues.push(bad(format!(
+                "the shared state key '{key}' is on two states of this model; it may be on one"
+            )));
+        }
+    }
+}
+
 /// Checks the partitions of one variable (ADR 0026): names, types, ranges that do not overlap
 /// and the size limits.
 fn partition_issues(v: &Variable, issues: &mut Vec<ValidationIssue>) {
@@ -201,6 +224,7 @@ pub fn validate(graph: &ModelGraph) -> Vec<ValidationIssue> {
         }
         partition_issues(v, &mut issues);
     }
+    shared_state_issues(graph, &mut issues);
     if graph
         .variables
         .iter()
@@ -318,6 +342,7 @@ mod tests {
             kind,
             position: None,
             requirements: Vec::new(),
+            shared_state: None,
         }
     }
 

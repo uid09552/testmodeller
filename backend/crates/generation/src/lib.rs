@@ -14,9 +14,11 @@ use tm_domain::{
 };
 use uuid::Uuid;
 
+mod compose;
 mod data;
 mod simulation;
 mod staleness;
+pub use compose::{compose, ComposeError, Composed, Part};
 pub use data::Row;
 pub use simulation::{simulate, SimError, SimStep, SimTransition};
 pub use staleness::{check_path, StaleCode, StaleReason};
@@ -1298,6 +1300,7 @@ mod tests {
             kind,
             position: None,
             requirements: Vec::new(),
+            shared_state: None,
         }
     }
 

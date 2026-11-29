@@ -163,6 +163,24 @@ describe('requirement tags (ADR 0021)', () => {
   });
 });
 
+describe('shared state keys (ADR 0030)', () => {
+  it('survive a load and a save', () => {
+    const a = crypto.randomUUID();
+    const b = crypto.randomUUID();
+    const remote = {
+      name: 'M',
+      states: [
+        { id: a, name: 'A', kind: 'initial' as const, sharedState: 'home' },
+        { id: b, name: 'B', kind: 'final' as const },
+      ],
+      transitions: [],
+    };
+    const loaded = fromRemote(remote as never, [], 'm1', '', null);
+    expect(loaded.nodes.map(n => n.sharedState)).toEqual(['home', undefined]);
+    expect(toModelInput(loaded).states!.map(s => s.sharedState)).toEqual(['home', undefined]);
+  });
+});
+
 describe('variable partitions (ADR 0026)', () => {
   it('are sent back as loaded by every save, so the editor cannot drop them', () => {
     const a = crypto.randomUUID();

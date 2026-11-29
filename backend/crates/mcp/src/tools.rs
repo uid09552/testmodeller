@@ -149,7 +149,8 @@ const TOOLS: &[Tool] = &[
                             "name": { "type": "string" },
                             "kind": { "enum": ["initial", "normal", "final"] },
                             "description": { "type": "string" },
-                            "requirements": { "type": "array", "items": { "type": "string" }, "description": "Backlog URLs or short keys the state covers" }
+                            "requirements": { "type": "array", "items": { "type": "string" }, "description": "Backlog URLs or short keys the state covers" },
+                            "sharedState": { "type": "string", "description": "Shared state key: states of other models of the feature with the same key are the same situation when models are composed" }
                         }
                     } },
                     "transitions": { "type": "array", "items": {
@@ -190,6 +191,8 @@ const TOOLS: &[Tool] = &[
                     "data": { "enum": ["none", "boundary", "pairwise"], "default": "none",
                               "description": "Test data from the partitions of the model's variables: each path repeated per data row" },
                     "maxDataRows": { "type": "integer", "minimum": 1, "maximum": 1000, "default": 100 },
+                    "compose": { "type": "boolean", "default": false,
+                                 "description": "Also walk the models of the feature that are linked to this one through shared states" },
                     "save": { "type": "boolean", "default": false }
                 }
             })
@@ -864,7 +867,7 @@ fn graph(args: &Args) -> Result<(Vec<Value>, Vec<Value>), Fail> {
             "name": s.get("name").cloned().unwrap_or(Value::Null),
             "kind": s.get("kind").cloned().unwrap_or(Value::Null),
         });
-        for field in ["description", "position", "requirements"] {
+        for field in ["description", "position", "requirements", "sharedState"] {
             if let Some(v) = s.get(field) {
                 state[field] = v.clone();
             }
@@ -998,6 +1001,9 @@ async fn generate(backend: &dyn Backend, args: &Args) -> Out {
     }
     if let Some(n) = opt_int(args, "maxDataRows")? {
         body["maxDataRows"] = json!(n);
+    }
+    if opt_bool(args, "compose")?.unwrap_or(false) {
+        body["compose"] = json!(true);
     }
     send(
         backend,

@@ -1,7 +1,7 @@
 ---
 title: 0030. Models are composed through shared states
 type: adr
-status: proposed
+status: accepted
 date: 2026-11-29
 tags: [generation, domain, composition]
 related: [0017-more-generation-strategies.md, 0021-requirement-tags.md, 0026-test-data-partitions.md]
@@ -41,7 +41,7 @@ another (issue #44; GraphWalker links models through shared vertices).
 - Not part of this decision: nesting (sub-flows), composing across features,
   guards that read another model's variables beyond the shared names.
 
-## Contract change (needs approval, AGENTS.md rule 6)
+## Contract change (approved)
 - `State` and `StateInput`: optional `sharedState` (string, 1 to 200 characters).
 - `GenerationRequest`: optional `compose` (boolean, default false).
 - A new validation issue `BAD_SHARED_STATE` (a key twice in one model).

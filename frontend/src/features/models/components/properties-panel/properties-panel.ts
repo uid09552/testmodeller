@@ -79,6 +79,10 @@ export class PropertiesPanelComponent {
   setNodeRequirements(n: CanvasNode, ev: Event): void {
     this.store.updateNode(n.id, { requirements: this.parseRequirements(ev) });
   }
+  setNodeSharedState(n: CanvasNode, ev: Event): void {
+    const key = String((ev as CustomEvent<string>).detail ?? '').trim();
+    this.store.updateNode(n.id, { sharedState: key || undefined });
+  }
   setEdgeRequirements(e: CanvasEdge, ev: Event): void {
     this.store.updateEdge(e.id, { requirements: this.parseRequirements(ev) });
   }

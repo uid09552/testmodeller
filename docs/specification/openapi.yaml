@@ -1423,6 +1423,7 @@ components:
         kind: { $ref: '#/components/schemas/StateKind' }
         position: { $ref: '#/components/schemas/Position' }
         requirements: { $ref: '#/components/schemas/RequirementTags' }
+        sharedState: { type: string, minLength: 1, maxLength: 200, description: 'Shared state key (ADR 0030): states of models of the same feature with the same key are one junction when models are composed; at most one state per model has a given key (`BAD_SHARED_STATE`)' }
     RequirementTags:
       type: array
       maxItems: 50
@@ -1752,6 +1753,7 @@ components:
       properties:
         data: { type: string, enum: [none, boundary, pairwise], default: none, description: 'Test data per path from the partitions of the model''s variables (ADR 0026): each path is repeated per data row; 422 when no variable has partitions' }
         maxDataRows: { type: integer, minimum: 1, maximum: 1000, default: 100, description: Most data rows used per path }
+        compose: { type: boolean, default: false, description: 'Generate across the models of the feature that are linked to this one through shared states (ADR 0030); the models are merged into one graph, coverage is over the merged graph, test cases are tagged `composed` and assigned to the elements in their own models; 422 when a variable is declared differently in two composed models' }
         criterion: { $ref: '#/components/schemas/CoverageCriterion' }
         seed: { type: integer }
         maxPathLength: { type: integer, minimum: 1, description: Required for bounded-paths }

@@ -111,6 +111,7 @@ export function toModelInput(m: PersistedModel): ModelInput {
     position: { x: Math.round(n.x), y: Math.round(n.y) },
     // Always sent: a save replaces the whole model, so leaving tags out would delete them.
     requirements: n.requirements ?? [],
+    ...(n.sharedState ? { sharedState: n.sharedState } : {}),
   }));
   const transitions: TransitionInput[] = m.edges
     // An edge to a state that is gone would make the whole save fail as a
@@ -295,6 +296,7 @@ export function fromRemote(
       ...(prior?.style ? { style: prior.style } : {}),
       description: s.description,
       ...(s.requirements?.length ? { requirements: s.requirements } : {}),
+      ...(s.sharedState ? { sharedState: s.sharedState } : {}),
       tests: (testsByState.get(id) ?? []).sort((a, b) => a.seq - b.seq),
     };
   });

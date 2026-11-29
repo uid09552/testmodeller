@@ -72,6 +72,10 @@ pub struct State {
     /// Requirements this state covers: backlog URLs or short keys (ADR 0021).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub requirements: Vec<String>,
+    /// Shared state key: states of models of one feature with the same key are one junction
+    /// when models are composed (ADR 0030).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub shared_state: Option<String>,
 }
 
 /// Edge of a model (model step).
@@ -102,6 +106,9 @@ pub struct Transition {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub requirements: Vec<String>,
 }
+
+/// Longest shared state key in characters.
+pub const MAX_SHARED_STATE_LEN: usize = 200;
 
 /// Most requirement tags on one state or transition, and the longest tag.
 pub const MAX_REQUIREMENTS: usize = 50;

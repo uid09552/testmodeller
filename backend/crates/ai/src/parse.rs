@@ -140,6 +140,7 @@ fn build_states(raw: Vec<RawState>) -> Result<Vec<State>, AiError> {
                 kind: s.kind,
                 position: None,
                 requirements: Vec::new(),
+                shared_state: None,
             })
         })
         .collect()
@@ -363,6 +364,7 @@ mod tests {
             kind: StateKind::Initial,
             position: None,
             requirements: Vec::new(),
+            shared_state: None,
         };
         let graph = ModelGraph {
             states: vec![a.clone()],

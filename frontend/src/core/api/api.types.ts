@@ -100,6 +100,8 @@ export interface StateInput {
   position?: { x: number; y: number };
   /** Requirements covered: backlog URLs or short keys (at most 50). */
   requirements?: string[];
+  /** Shared state key linking this state to same-key states of other models (ADR 0030). */
+  sharedState?: string;
 }
 
 export interface TransitionInput {

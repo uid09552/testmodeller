@@ -100,6 +100,7 @@ async fn fixture(store: &Store, tenant: &str) -> Fixture {
             kind: StateKind::Initial,
             position: None,
             requirements: Vec::new(),
+            shared_state: None,
         }],
         transitions: vec![],
     };

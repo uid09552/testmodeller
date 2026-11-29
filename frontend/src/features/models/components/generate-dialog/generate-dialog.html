@@ -40,6 +40,11 @@
                        [class.ix-invalid]="dataRowsInvalid()" (valueChange)="setMaxDataRows($event)" />
     }
 
+    <ix-checkbox label="Include linked models" [checked]="compose()" (checkedChange)="setCompose($event)" />
+    <p class="typography-body-sm gen__muted">
+      Also walks the other models of this feature that share a state key with this one (Properties of a state).
+    </p>
+
     <ix-input label="Seed" helperText="Optional. The same model, criterion and seed always give the same test cases."
               [value]="seed()" [invalidText]="seedInvalid() ? 'A whole number, or leave it empty.' : ''"
               [class.ix-invalid]="seedInvalid()" (valueChange)="setSeed($event)" />
