@@ -52,3 +52,12 @@ describe('dr-config', () => {
     expect(p.lines).toEqual(['Criticality: Tier1', 'MTPD: 240 min', 'RTO: 120 min', 'RPO: 15 min']);
   });
 });
+
+describe('invalidValues', () => {
+  it('rejects negative and fractional numbers and RTO above MTPD', async () => {
+    const { invalidValues, SERVICE_FIELDS } = await import('./dr-config');
+    expect(invalidValues(SERVICE_FIELDS, { rpoMinutes: '-1' })['rpoMinutes']).toContain('whole number');
+    expect(invalidValues(SERVICE_FIELDS, { mtpdMinutes: '60', rtoMinutes: '120' })['rtoMinutes']).toContain('exceed');
+    expect(invalidValues(SERVICE_FIELDS, { mtpdMinutes: '120', rtoMinutes: '60' })).toEqual({});
+  });
+});

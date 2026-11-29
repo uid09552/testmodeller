@@ -288,6 +288,30 @@ export function missingRequired(fields: Field[], values: Record<string, unknown>
     .map(f => f.label);
 }
 
+/**
+ * Values that are filled in but wrong, by field key, each with what to do next: numbers must be
+ * whole and not negative, and the RTO may not exceed the MTPD of the IT service.
+ */
+export function invalidValues(fields: Field[], values: Record<string, unknown>): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const f of fields) {
+    const v = values[f.key];
+    if (f.type !== 'number' || v === undefined || v === null || String(v).trim() === '') continue;
+    const n = Number(v);
+    if (!Number.isFinite(n) || n < 0 || !Number.isInteger(n)) {
+      out[f.key] = `${f.label}: enter a whole number of minutes, 0 or more.`;
+    }
+  }
+  const num = (k: string) => {
+    const v = values[k];
+    return v === undefined || v === null || String(v).trim() === '' ? NaN : Number(v);
+  };
+  if (!out['rtoMinutes'] && !out['mtpdMinutes'] && num('rtoMinutes') > num('mtpdMinutes')) {
+    out['rtoMinutes'] = 'The RTO may not exceed the MTPD: lower the RTO or raise the MTPD.';
+  }
+  return out;
+}
+
 /** The state of a score as a pill variant; the number itself is always shown too. */
 export function scoreVariant(score: number): 'success' | 'warning' | 'danger' {
   return score >= 80 ? 'success' : score >= 50 ? 'warning' : 'danger';

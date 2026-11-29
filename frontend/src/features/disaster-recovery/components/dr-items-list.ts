@@ -104,7 +104,7 @@ const COLUMN_LABEL: Record<string, string> = {
     .dr__actions { white-space: nowrap; }
     .dr__scroll { overflow-x: auto; }
     .dr__hint { color: var(--si-sys-color-text-secondary); }
-    .dr__sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    .dr__sr { position: absolute; width: var(--si-sys-sizing-size-10); height: var(--si-sys-sizing-size-10); overflow: hidden; clip-path: inset(50%); }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
