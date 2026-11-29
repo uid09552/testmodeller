@@ -22,20 +22,16 @@ related: [testing-guide.md, workflow.md]
   generated schemas (`Schemas['Project']`) instead of re-typing them; keep a hand-written type only for a
   deliberate view-model and list it in `core/api/contract-guard.ts`. Never edit generated files.
 - Templates: new control flow (`@if`, `@for`), no logic-heavy expressions.
-- Styling: Siemens iX per [DESIGN.md](../../DESIGN.md) — iX components, `--si-sys-*` tokens, iX typography classes; no hex/px literals, no inline styles. The legacy `--clr-*` tokens and `_ui.scss` primitives below are being phased out.
+- Styling: Material Design per [DESIGN.md](../../DESIGN.md) — Angular Material components, `--mat-sys-*` / `--tm-*` tokens, `tm-*` type classes; no hex/px literals, no `::ng-deep`, no inline styles. The `_ui.scss` primitives below are being phased out.
 - Accessibility: semantic HTML, labels, focus management, keyboard support.
 - Tests: Vitest (`ng test`, jsdom); test components via harnesses; mock API at service level.
 - Lint: ESLint with `@angular-eslint`; Prettier for formatting.
 
 ## Bundle budgets
 
-The initial bundle budget is 1.2 MB (warning) / 1.5 MB (error), raised from
-500 kB / 1 MB when Siemens iX was adopted (ADR 0014). Since ADR 0025 the iX web
-components are loaded lazily at run time (`IxModule.forRoot()` registers them),
-so using more iX components no longer grows the initial bundle (848 kB raw after
-the change, down from 1.42 MB). Import icons by name from
-`@siemens/ix-icons/icons` so only the icons used are bundled, and never import
-from `@siemens/ix-angular/standalone`, which bundles what it names eagerly.
+The initial bundle budget is 1.2 MB (warning) / 1.5 MB (error). Angular Material is tree-shaken:
+import only the `Mat*Module`s a component uses (never a shared catch-all module), and use the
+`mat-icon` ligature font rather than inline SVGs. The Material Symbols font is a separate asset, not part of the JS budget.
 
 ## Component style budgets
 

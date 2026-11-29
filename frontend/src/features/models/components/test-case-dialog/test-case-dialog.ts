@@ -1,9 +1,16 @@
 import {
-  afterNextRender, ChangeDetectionStrategy, Component, computed, effect, ElementRef, inject, input,
-  output, signal, untracked, viewChild,
+  afterNextRender, ChangeDetectionStrategy, Component, computed, DestroyRef, effect, inject, input,
+  output, signal, TemplateRef, untracked, viewChild,
 } from '@angular/core';
-import { IxModule } from '@siemens/ix-angular';
-import { iconCode, iconError, iconTicket, iconOpenExternal } from '@siemens/ix-icons/icons';
+import { MatButtonModule } from '@angular/material/button';
+import { MatDialog, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatIconModule } from '@angular/material/icon';
+import { MatInputModule } from '@angular/material/input';
+import { MatRadioModule } from '@angular/material/radio';
+import { MatSelectModule } from '@angular/material/select';
+import { fv } from '../../../../core/ui/form-events';
+import { InvalidFieldDirective } from '../../../../shared/components/invalid-field';
 import {
   EDITOR_PROJECT_ID, ProjectThreats, ThreatOption,
 } from '../../../threat-model/state/project-threats';
@@ -16,13 +23,16 @@ import {
 export type TestDraft = Omit<StateTest, 'id' | 'seq'>;
 
 /**
- * Dialog (`ix-modal`) for a single Gherkin test case attached to a state. It opens when it is
- * rendered and stays open until Save or Cancel: Escape and a click on the backdrop do not
- * discard the draft.
+ * Dialog (`MatDialog`) for a single Gherkin test case attached to a state. It opens when it is
+ * rendered and closes when it is removed; it stays open until Save or Cancel: Escape and a click
+ * on the backdrop do not discard the draft.
  */
 @Component({
   selector: 'tm-test-case-dialog',
-  imports: [IxModule],
+  imports: [
+    MatButtonModule, MatDialogModule, MatFormFieldModule, MatIconModule, MatInputModule, MatRadioModule,
+    MatSelectModule, InvalidFieldDirective,
+  ],
   templateUrl: './test-case-dialog.html',
   styleUrl: './test-case-dialog.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -49,12 +59,10 @@ export class TestCaseDialogComponent {
   readonly threatOptions = signal<ThreatOption[]>([]);
   readonly threatsError = signal<string | null>(null);
 
-  readonly icons = { code: iconCode, ticket: iconTicket, open: iconOpenExternal, error: iconError };
+  private readonly dialogs = inject(MatDialog);
+  private readonly content = viewChild.required<TemplateRef<unknown>>('content');
+  private dialogRef: MatDialogRef<unknown> | null = null;
 
-  private readonly modal = viewChild<ElementRef<HTMLIxModalElement>>('modal');
-
-  /** `beforeDismiss` of the modal: nothing closes it except the Save and Cancel buttons. */
-  readonly keepOpen = (): boolean => false;
 
   /** Fields show their error after the first blur or a Save attempt, not while typing. */
   readonly nameTouched = signal(false);
@@ -62,7 +70,13 @@ export class TestCaseDialogComponent {
   readonly backlogTouched = signal(false);
 
   constructor() {
-    afterNextRender(() => void this.modal()?.nativeElement.showModal());
+    // Nothing closes the dialog except Save and Cancel (disableClose), and removing the component.
+    afterNextRender(() => {
+      this.dialogRef = this.dialogs.open(this.content(), {
+        width: '600px', disableClose: true, autoFocus: 'first-tabbable',
+      });
+    });
+    inject(DestroyRef).onDestroy(() => this.dialogRef?.close());
     effect(() => {
       const project = this.projectId() ?? this.editorProject?.() ?? null;
       untracked(() => void this.loadThreats(project));
@@ -124,11 +138,7 @@ export class TestCaseDialogComponent {
   readonly implementationShown = computed(() => this.implementationTouched() && this.implementationInvalid());
   readonly backlogShown = computed(() => this.backlogTouched() && this.backlogInvalid());
 
-  /** The text of an iX `valueChange` event. */
-  pick(e: Event): string {
-    const v = (e as CustomEvent<string | string[] | null>).detail;
-    return String((Array.isArray(v) ? v[0] : v) ?? '');
-  }
+  readonly fv = fv;
 
   private patch(changes: Partial<TestDraft>): void {
     this.draft.set({ ...this.current(), ...changes });
@@ -142,9 +152,9 @@ export class TestCaseDialogComponent {
   setThen(v: string):            void { this.patch({ then: v }); }
   setImplementationUrl(v: string): void { this.patch({ implementationUrl: v }); }
   setBacklogUrl(v: string):        void { this.patch({ backlogUrl: v }); }
-  /** From `ix-select`'s `valueChange` in multiple mode. */
-  setThreats(e: Event): void {
-    const v = (e as CustomEvent<string | string[]>).detail;
+  /** From the multiple `mat-select`: a change event or the chosen ids. */
+  setThreats(e: unknown): void {
+    const v = (e && typeof e === 'object' && 'value' in e ? (e as { value: unknown }).value : e) as string | string[];
     this.patch({ threatIds: Array.isArray(v) ? v : v ? [v] : [] });
   }
 

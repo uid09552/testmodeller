@@ -109,7 +109,7 @@ TM_AI_PROVIDER=ollama TM_AI_MODEL=llama3.1 make dev
 .
 ├── AGENTS.md                  # Entry point for AI agents
 ├── UX_AGENT.md                # Contract of the UX agents (Copilot and Claude)
-├── DESIGN.md                  # Siemens iX design rules for the UI
+├── DESIGN.md                  # Material Design (Angular Material) rules for the UI
 ├── .github/
 │   ├── workflows/             # CI, and the GitHub Pages deployment
 │   ├── agents/                # Custom agents for Copilot (dev, review, spec, UX, disaster recovery)

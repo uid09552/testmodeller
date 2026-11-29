@@ -4,45 +4,45 @@
 
 .sim {
   max-width: 75rem;
-  padding: var(--si-sys-sizing-spacing-y-40) var(--si-sys-sizing-spacing-x-60) var(--si-sys-sizing-spacing-y-50);
+  padding: var(--tm-space-40) var(--tm-space-60) var(--tm-space-50);
 
   &__head {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: var(--si-sys-sizing-spacing-y-30) var(--si-sys-sizing-spacing-x-40);
-    padding-bottom: var(--si-sys-sizing-spacing-y-30);
-    margin-bottom: var(--si-sys-sizing-spacing-y-40);
-    border-bottom: var(--si-sys-sizing-border-width-default) solid var(--si-sys-color-border-4);
+    gap: var(--tm-space-30) var(--tm-space-40);
+    padding-bottom: var(--tm-space-30);
+    margin-bottom: var(--tm-space-40);
+    border-bottom: var(--tm-border-default) solid var(--mat-sys-outline-variant);
   }
-  &__title { margin: 0; color: var(--si-sys-color-text-secondary); }
+  &__title { margin: 0; color: var(--mat-sys-on-surface-variant); }
   &__spacer { flex: 1; }
 
   &__state {
     display: flex;
     align-items: center;
-    gap: var(--si-sys-sizing-spacing-x-30);
+    gap: var(--tm-space-30);
     min-width: 0;
     margin: 0;
-    padding-left: var(--si-sys-sizing-spacing-x-40);
-    border-left: var(--si-sys-sizing-border-width-default) solid var(--si-sys-color-border-3);
+    padding-left: var(--tm-space-40);
+    border-left: var(--tm-border-default) solid var(--mat-sys-outline-variant);
   }
-  &__state-label { color: var(--si-sys-color-text-secondary); }
-  &__state strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--si-sys-color-text-primary); }
+  &__state-label { color: var(--mat-sys-on-surface-variant); }
+  &__state strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--mat-sys-on-surface); }
 
-  &__intro { display: flex; align-items: center; gap: var(--si-sys-sizing-spacing-x-60); max-width: 48rem; }
-  &__hint { flex: 1; margin: 0; color: var(--si-sys-color-text-secondary); }
+  &__intro { display: flex; align-items: center; gap: var(--tm-space-60); max-width: 48rem; }
+  &__hint { flex: 1; margin: 0; color: var(--mat-sys-on-surface-variant); }
 
-  &__cols { display: flex; flex-direction: column; gap: var(--si-sys-sizing-spacing-y-60); }
+  &__cols { display: flex; flex-direction: column; gap: var(--tm-space-60); }
   &__col { min-width: 0; }
-  &__sub { margin: 0 0 var(--si-sys-sizing-spacing-y-30); color: var(--si-sys-color-text-secondary); }
-  &__none { margin: 0; color: var(--si-sys-color-text-secondary); }
+  &__sub { margin: 0 0 var(--tm-space-30); color: var(--mat-sys-on-surface-variant); }
+  &__none { margin: 0; color: var(--mat-sys-on-surface-variant); }
 
   &__vars {
     border-collapse: collapse;
-    th, td { padding: var(--si-sys-sizing-spacing-y-10) 0; vertical-align: top; }
-    th { padding-right: var(--si-sys-sizing-spacing-x-60); text-align: left; color: var(--si-sys-color-text-secondary); }
-    td { color: var(--si-sys-color-text-primary); word-break: break-word; }
+    th, td { padding: var(--tm-space-10) 0; vertical-align: top; }
+    th { padding-right: var(--tm-space-60); text-align: left; color: var(--mat-sys-on-surface-variant); }
+    td { color: var(--mat-sys-on-surface); word-break: break-word; }
   }
 
   // Buttons that wrap, sized to their text rather than to the pane.
@@ -52,29 +52,29 @@
     padding: 0;
     display: flex;
     flex-wrap: wrap;
-    gap: var(--si-sys-sizing-spacing-x-30);
+    gap: var(--tm-space-30);
   }
   &__options li { min-width: 0; max-width: 100%; }
-  &__take code { margin-left: var(--si-sys-sizing-spacing-x-20); color: var(--si-sys-color-text-secondary); }
+  &__take code { margin-left: var(--tm-space-20); color: var(--mat-sys-on-surface-variant); }
   &__blocked {
     display: flex;
     align-items: center;
-    gap: var(--si-sys-sizing-spacing-x-30);
+    gap: var(--tm-space-30);
     max-width: 20rem;
-    padding: var(--si-sys-sizing-spacing-y-20) var(--si-sys-sizing-spacing-x-40);
-    border: var(--si-sys-sizing-border-width-default) dashed var(--si-sys-color-border-3);
-    border-radius: var(--si-sys-sizing-border-radius-sm);
-    color: var(--si-sys-color-text-secondary);
+    padding: var(--tm-space-20) var(--tm-space-40);
+    border: var(--tm-border-default) dashed var(--mat-sys-outline-variant);
+    border-radius: var(--mat-sys-corner-extra-small);
+    color: var(--mat-sys-on-surface-variant);
   }
   &__reason { overflow: hidden; text-overflow: ellipsis; }
 
-  &__trail { margin: 0 0 var(--si-sys-sizing-spacing-y-30); padding-left: var(--si-sys-sizing-spacing-x-80); }
+  &__trail { margin: 0 0 var(--tm-space-30); padding-left: var(--tm-space-80); }
   &__error {
-    margin-bottom: var(--si-sys-sizing-spacing-y-30);
-    color: var(--si-sys-color-text-danger);
-    ul { margin: var(--si-sys-sizing-spacing-y-20) 0 0 var(--si-sys-sizing-spacing-x-60); }
+    margin-bottom: var(--tm-space-30);
+    color: var(--mat-sys-error);
+    ul { margin: var(--tm-space-20) 0 0 var(--tm-space-60); }
   }
-  &__saved { color: var(--si-sys-color-text-success); }
+  &__saved { color: var(--tm-success); }
 }
 
 @container (min-width: 38rem) {
@@ -84,8 +84,8 @@
     grid-template-columns: minmax(9rem, 1fr) minmax(0, 2fr) minmax(11rem, 1fr);
   }
   .sim__col {
-    padding: 0 var(--si-sys-sizing-spacing-x-60);
-    border-left: var(--si-sys-sizing-border-width-default) solid var(--si-sys-color-border-4);
+    padding: 0 var(--tm-space-60);
+    border-left: var(--tm-border-default) solid var(--mat-sys-outline-variant);
   }
   .sim__col:first-child { padding-left: 0; border-left: none; }
 }

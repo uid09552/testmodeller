@@ -1,14 +1,13 @@
 import {
-  ChangeDetectionStrategy, Component, DestroyRef, ElementRef,
-  computed, effect, inject, signal, viewChild,
+  ChangeDetectionStrategy, Component, DestroyRef, ElementRef, Injector,
+  afterNextRender, computed, effect, inject, signal, viewChild,
 } from '@angular/core';
 import { DatePipe } from '@angular/common';
-import { IxModule } from '@siemens/ix-angular';
-import {
-  iconCode, iconError, iconPen, iconPlus, iconSuccess, iconTicket, iconTrashcan, iconWarning,
-  iconRoute,
-  iconCancelled,
-} from '@siemens/ix-icons/icons';
+import { MatButtonModule } from '@angular/material/button';
+import { MatIconModule } from '@angular/material/icon';
+import { MatListModule } from '@angular/material/list';
+import { MatMenuModule, MatMenuTrigger } from '@angular/material/menu';
+import { StatusPillComponent } from '../../../../shared/components/status-pill/status-pill';
 import type { ResultStatus } from '../../../../core/api/api.types';
 import {
   CanvasNode, ModelEditorStore, StateTest, resultLabel, safeExternalUrl,
@@ -25,7 +24,7 @@ import { TestCaseDialogComponent, TestDraft } from '../test-case-dialog/test-cas
  */
 @Component({
   selector: 'tm-test-cases-panel',
-  imports: [DatePipe, IxModule, TestCaseDialogComponent],
+  imports: [DatePipe, MatButtonModule, MatIconModule, MatListModule, MatMenuModule, StatusPillComponent, TestCaseDialogComponent],
   templateUrl: './test-cases-panel.html',
   styleUrl: './test-cases-panel.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -33,19 +32,13 @@ import { TestCaseDialogComponent, TestDraft } from '../test-case-dialog/test-cas
 export class TestCasesPanelComponent {
   readonly store = inject(ModelEditorStore);
 
-  readonly icons = {
-    plus: iconPlus, pen: iconPen, trash: iconTrashcan, warning: iconWarning, success: iconSuccess,
-    error: iconError, code: iconCode, ticket: iconTicket, path: iconRoute,
-  iconCancelled,
-  };
-
   /** A result as a pill: variant, icon and word, so it never relies on colour alone. */
   resultPill(status: ResultStatus): { variant: 'success' | 'danger' | 'warning' | 'neutral'; icon: string; text: string } {
     switch (status) {
-      case 'passed':  return { variant: 'success', icon: iconSuccess, text: 'Passed' };
-      case 'failed':  return { variant: 'danger',  icon: iconError,   text: 'Failed' };
-      case 'error':   return { variant: 'warning', icon: iconWarning, text: 'Error' };
-      case 'skipped': return { variant: 'neutral', icon: iconCancelled, text: 'Skipped' };
+      case 'passed':  return { variant: 'success', icon: 'check_circle', text: 'Passed' };
+      case 'failed':  return { variant: 'danger',  icon: 'error', text: 'Failed' };
+      case 'error':   return { variant: 'warning', icon: 'warning', text: 'Error' };
+      case 'skipped': return { variant: 'neutral', icon: 'cancel', text: 'Skipped' };
     }
   }
 
@@ -91,6 +84,15 @@ export class TestCasesPanelComponent {
   // ── Context menu ──────────────────────────────────────────────────────────
   readonly testCtx = signal<{ x: number; y: number; nodeId: string; testId: string } | null>(null);
 
+  private readonly injector = inject(Injector);
+  private readonly ctxTrigger = viewChild.required(MatMenuTrigger);
+
+  /** Where the context menu opens (the anchor is a zero-size fixed element). */
+  readonly ctxPos = computed(() => {
+    const c = this.testCtx();
+    return { x: c?.x ?? 0, y: c?.y ?? 0 };
+  });
+
   openTestCtx(e: MouseEvent, nodeId: string, testId: string): void {
     e.preventDefault();
     e.stopPropagation();
@@ -99,14 +101,12 @@ export class TestCasesPanelComponent {
       y: Math.max(8, Math.min(e.clientY, window.innerHeight - 130)),
       nodeId, testId,
     });
+    // The anchor moves on the next render; the menu opens at its new place.
+    afterNextRender(() => this.ctxTrigger().openMenu(), { injector: this.injector });
   }
 
+  /** The menu closes itself on an outside click, Escape and after a choice. */
   closeTestCtx(): void { this.testCtx.set(null); }
-
-  /** `ix-dropdown` closes itself on an outside click, Escape and after a choice. */
-  onCtxShowChange(e: Event): void {
-    if (!(e as CustomEvent<boolean>).detail) this.closeTestCtx();
-  }
 
   editFromCtx(): void {
     const c = this.testCtx();

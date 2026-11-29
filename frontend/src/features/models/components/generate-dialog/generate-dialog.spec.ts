@@ -1,6 +1,5 @@
-import { CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { IxModule, IxActiveModal } from '@siemens/ix-angular';
+import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { ApiError } from '../../../../core/api/api-error';
 import { TestCase } from '../../../../core/api/api.types';
 import { OrgApi } from '../../../../core/api/org-api';
@@ -24,20 +23,7 @@ describe('diffGeneration', () => {
   });
 });
 
-// Importing iX registers its custom elements, which upgrade in jsdom and
-// observe visibility, an API jsdom does not have.
-class NoIntersectionObserver {
-  observe(): void { /* jsdom has no layout */ }
-  unobserve(): void { /* nothing observed */ }
-  disconnect(): void { /* nothing observed */ }
-  takeRecords(): [] { return []; }
-}
-
 describe('GenerateDialogComponent', () => {
-  beforeAll(() => {
-    (globalThis as { IntersectionObserver?: unknown }).IntersectionObserver ??= NoIntersectionObserver;
-  });
-
   async function render(existing: TestCase[] = []) {
     const api = {
       modelTestCases: vi.fn(async () => existing),
@@ -47,14 +33,14 @@ describe('GenerateDialogComponent', () => {
         ...(req.save ? {} : {}),
       })),
     };
-    const modal = { data: { modelId: 'm1', modelName: 'Login' }, close: vi.fn(), dismiss: vi.fn() };
+    const modal = { close: vi.fn() };
     TestBed.configureTestingModule({
       imports: [GenerateDialogComponent],
-      providers: [{ provide: OrgApi, useValue: api }, { provide: IxActiveModal, useValue: modal }],
-    });
-    TestBed.overrideComponent(GenerateDialogComponent, {
-      remove: { imports: [IxModule] },
-      add: { schemas: [CUSTOM_ELEMENTS_SCHEMA] },
+      providers: [
+        { provide: OrgApi, useValue: api },
+        { provide: MatDialogRef, useValue: modal },
+        { provide: MAT_DIALOG_DATA, useValue: { modelId: 'm1', modelName: 'Login' } },
+      ],
     });
     const f = TestBed.createComponent(GenerateDialogComponent);
     f.detectChanges();
@@ -67,7 +53,7 @@ describe('GenerateDialogComponent', () => {
     const { c, api } = await render();
     await c.preview();
     expect(api.generate.mock.calls.at(-1)![1]).not.toHaveProperty('compose');
-    c.setCompose(new CustomEvent('checkedChange', { detail: true }));
+    c.setCompose(true);
     await c.preview();
     expect(api.generate.mock.calls.at(-1)![1]).toMatchObject({ compose: true });
   });
@@ -76,13 +62,13 @@ describe('GenerateDialogComponent', () => {
     const { c, api } = await render();
     await c.preview();
     expect(api.generate.mock.calls.at(-1)![1]).not.toHaveProperty('data');
-    c.setData(new CustomEvent('valueChange', { detail: 'boundary' }));
-    c.setMaxDataRows(new CustomEvent('valueChange', { detail: 25 }));
+    c.setData('boundary');
+    c.setMaxDataRows(25);
     await c.preview();
     expect(api.generate.mock.calls.at(-1)![1]).toMatchObject({ data: 'boundary', maxDataRows: 25 });
-    c.setData(new CustomEvent('valueChange', { detail: 'nonsense' }));
+    c.setData('nonsense');
     expect(c.testData()).toBe('boundary');
-    c.setMaxDataRows(new CustomEvent('valueChange', { detail: 5000 }));
+    c.setMaxDataRows(5000);
     expect(c.canRun()).toBe(false);
   });
 
@@ -103,13 +89,13 @@ describe('GenerateDialogComponent', () => {
 
   it('sends the path length only for bounded paths, and checks the inputs', async () => {
     const { c, api } = await render();
-    c.setCriterion(new CustomEvent('valueChange', { detail: 'bounded-paths' }));
-    c.setMaxPathLength(new CustomEvent('valueChange', { detail: 0 }));
+    c.setCriterion('bounded-paths');
+    c.setMaxPathLength(0);
     expect(c.canRun()).toBe(false);
-    c.setMaxPathLength(new CustomEvent('valueChange', { detail: 5 }));
-    c.setSeed(new CustomEvent('valueChange', { detail: 'abc' }));
+    c.setMaxPathLength(5);
+    c.setSeed('abc');
     expect(c.canRun()).toBe(false);
-    c.setSeed(new CustomEvent('valueChange', { detail: '7' }));
+    c.setSeed('7');
     await c.preview();
     expect(api.generate).toHaveBeenLastCalledWith('m1', { criterion: 'bounded-paths', seed: 7, maxPathLength: 5, save: false });
   });
@@ -123,27 +109,27 @@ describe('GenerateDialogComponent', () => {
     await c.ngOnInit();
     expect(c.elements().map(e => e.label)).toEqual(['State: Start', 'State: Done', 'Transition: Start → Done on "finish"']);
 
-    c.setCriterion(new CustomEvent('valueChange', { detail: 'prime-paths' }));
+    c.setCriterion('prime-paths');
     await c.preview();
     expect(api.generate.mock.calls.at(-1)![1]).toMatchObject({ criterion: 'prime-paths', save: false });
 
-    c.setCriterion(new CustomEvent('valueChange', { detail: 'reach-element' }));
+    c.setCriterion('reach-element');
     expect(c.canRun()).toBe(false); // an element has to be chosen
-    c.setTarget(new CustomEvent('valueChange', { detail: 'nope' }));
+    c.setTarget('nope');
     expect(c.canRun()).toBe(false);
-    c.setTarget(new CustomEvent('valueChange', { detail: 't1' }));
+    c.setTarget('t1');
     await c.preview();
     expect(api.generate.mock.calls.at(-1)![1]).toMatchObject({ criterion: 'reach-element', targetId: 't1' });
 
-    c.setCriterion(new CustomEvent('valueChange', { detail: 'random' }));
-    c.setStopAfter(new CustomEvent('valueChange', { detail: 4 }));
-    c.setStopCoverage(new CustomEvent('valueChange', { detail: 80 }));
+    c.setCriterion('random');
+    c.setStopAfter(4);
+    c.setStopCoverage(80);
     await c.preview();
     expect(api.generate.mock.calls.at(-1)![1]).toMatchObject({ criterion: 'random', stopAfterTests: 4, stopAtCoverage: 80 });
-    c.setStopCoverage(new CustomEvent('valueChange', { detail: '' }));
+    c.setStopCoverage('');
     await c.preview();
     expect('stopAtCoverage' in (api.generate.mock.calls.at(-1)![1] as object)).toBe(false);
-    c.setStopAfter(new CustomEvent('valueChange', { detail: 0 }));
+    c.setStopAfter(0);
     expect(c.canRun()).toBe(false);
   });
 
@@ -156,7 +142,7 @@ describe('GenerateDialogComponent', () => {
     await c.preview();
     f.detectChanges();
     expect(root.textContent).toContain('1 new, 0 changed, 1 unchanged, 1 no longer generated');
-    expect(root.querySelector('ix-message-bar[type="warning"]')!.textContent).toContain('Saving adds all 2 again');
+    expect(root.querySelector('tm-message-bar')!.textContent).toContain('Saving adds all 2 again');
   });
 
   it('shows why generation failed and keeps the dialog open', async () => {
@@ -167,6 +153,21 @@ describe('GenerateDialogComponent', () => {
     expect(root.textContent).toContain('the model has no initial state');
     expect(modal.close).not.toHaveBeenCalled();
     c.cancel();
-    expect(modal.dismiss).toHaveBeenCalledWith(null);
+    expect(modal.close).toHaveBeenCalledWith();
+  });
+
+  it('shows the error text of a bad seed and of a missing target', async () => {
+    const { f, c, root } = await render();
+    c.setSeed('abc');
+    f.detectChanges();
+    await f.whenStable();
+    f.detectChanges();
+    expect(root.querySelector('mat-error')!.textContent).toContain('A whole number');
+    c.setSeed('');
+    c.setCriterion('reach-element');
+    f.detectChanges();
+    await f.whenStable();
+    f.detectChanges();
+    expect(root.querySelector('mat-error')!.textContent).toContain('Choose a state or transition');
   });
 });

@@ -2,7 +2,7 @@
                  [selectedId]="editor.editing()?.item?.id ?? null"
                  emptyText="No assets yet. Assets are what is worth protecting: data, secrets, code, capabilities."
                  (open)="edit($event)">
-  <ix-button toolbar variant="primary" (click)="add()">Add asset</ix-button>
+  <button toolbar matButton="filled" type="button" (click)="add()">Add asset</button>
 </tm-entity-table>
 
 @if (editor.editing(); as e) {
@@ -10,43 +10,76 @@
                     [canDelete]="!!e.item" [error]="editor.error()"
                     (save)="editor.save()" (closed)="editor.close()"
                     (remove)="editor.remove('Delete asset &quot;' + e.item?.name + '&quot; and its links?')">
-    @if (e.item?.origin === 'ai') { <p class="typography-body"><tm-ai-badge origin="ai" [source]="e.item!.source" /> Created from an AI proposal.</p> }
-    <ix-input label="Name" required invalidText="Enter a name for the asset."
-              [class.ix-invalid]="editor.attempted() && !e.draft.name.trim()"
-              [value]="e.draft.name" (valueChange)="e.draft.name = v.str($event)" />
-    <ix-select label="Category" [value]="e.draft.category" (valueChange)="e.draft.category = v.str($event)">
-      @for (c of categories; track c) { <ix-select-item [value]="c" [label]="label(c)" /> }
-    </ix-select>
-    <ix-select label="Confidentiality" [value]="v.sel(e.draft.confidentiality)" (valueChange)="e.draft.confidentiality = v.nul($event)">
-      <ix-select-item [value]="v.none" label="Not set" />
-      @for (l of cia; track l) { <ix-select-item [value]="l" [label]="label(l)" /> }
-    </ix-select>
-    <ix-select label="Integrity" [value]="v.sel(e.draft.integrity)" (valueChange)="e.draft.integrity = v.nul($event)">
-      <ix-select-item [value]="v.none" label="Not set" />
-      @for (l of cia; track l) { <ix-select-item [value]="l" [label]="label(l)" /> }
-    </ix-select>
-    <ix-select label="Availability" [value]="v.sel(e.draft.availability)" (valueChange)="e.draft.availability = v.nul($event)">
-      <ix-select-item [value]="v.none" label="Not set" />
-      @for (l of cia; track l) { <ix-select-item [value]="l" [label]="label(l)" /> }
-    </ix-select>
-    <ix-select label="Classification" helperText="Optional" [value]="v.sel(e.draft.classification)"
-               (valueChange)="e.draft.classification = v.nul($event)">
-      <ix-select-item [value]="v.none" label="Not set" />
-      @for (c of classifications; track c) { <ix-select-item [value]="c" [label]="label(c)" /> }
-    </ix-select>
-    <ix-select label="Encrypted at rest" [value]="e.draft.encryptionAtRest" (valueChange)="e.draft.encryptionAtRest = v.str($event)">
-      @for (t of tri; track t) { <ix-select-item [value]="t" [label]="t === 'unknown' ? 'Not documented' : label(t)" /> }
-    </ix-select>
-    <ix-input label="Data location" helperText="Optional, for example eu-west-1 or on premises" [value]="e.draft.dataLocation ?? ''"
-              (valueChange)="e.draft.dataLocation = v.str($event)" />
-    <ix-input label="Retention" helperText="Optional, for example 7 years" [value]="e.draft.retention ?? ''"
-              (valueChange)="e.draft.retention = v.str($event)" />
-    <ix-checkbox label="Contains personal data" [checked]="e.draft.personalData" (checkedChange)="e.draft.personalData = v.bool($event)" />
-    <ix-input label="Owner" helperText="Optional" [value]="e.draft.owner ?? ''" (valueChange)="e.draft.owner = v.str($event)" />
+    @if (e.item?.origin === 'ai') { <p class="tm-body"><tm-ai-badge origin="ai" [source]="e.item!.source" /> Created from an AI proposal.</p> }
+    <mat-form-field>
+      <mat-label>Name</mat-label>
+      <input matInput required [tmInvalid]="editor.attempted() && !e.draft.name.trim()" [value]="e.draft.name" (input)="e.draft.name = v.str($event)">
+      <mat-error>Enter a name for the asset.</mat-error>
+    </mat-form-field>
+    <mat-form-field>
+      <mat-label>Category</mat-label>
+      <mat-select [value]="e.draft.category" (selectionChange)="e.draft.category = v.str($event)">
+        @for (c of categories; track c) { <mat-option [value]="c">{{ label(c) }}</mat-option> }
+      </mat-select>
+    </mat-form-field>
+    <mat-form-field>
+      <mat-label>Confidentiality</mat-label>
+      <mat-select [value]="v.sel(e.draft.confidentiality)" (selectionChange)="e.draft.confidentiality = v.nul($event)">
+        <mat-option [value]="v.none">Not set</mat-option>
+        @for (l of cia; track l) { <mat-option [value]="l">{{ label(l) }}</mat-option> }
+      </mat-select>
+    </mat-form-field>
+    <mat-form-field>
+      <mat-label>Integrity</mat-label>
+      <mat-select [value]="v.sel(e.draft.integrity)" (selectionChange)="e.draft.integrity = v.nul($event)">
+        <mat-option [value]="v.none">Not set</mat-option>
+        @for (l of cia; track l) { <mat-option [value]="l">{{ label(l) }}</mat-option> }
+      </mat-select>
+    </mat-form-field>
+    <mat-form-field>
+      <mat-label>Availability</mat-label>
+      <mat-select [value]="v.sel(e.draft.availability)" (selectionChange)="e.draft.availability = v.nul($event)">
+        <mat-option [value]="v.none">Not set</mat-option>
+        @for (l of cia; track l) { <mat-option [value]="l">{{ label(l) }}</mat-option> }
+      </mat-select>
+    </mat-form-field>
+    <mat-form-field>
+      <mat-label>Classification</mat-label>
+      <mat-select [value]="v.sel(e.draft.classification)" (selectionChange)="e.draft.classification = v.nul($event)">
+        <mat-option [value]="v.none">Not set</mat-option>
+        @for (c of classifications; track c) { <mat-option [value]="c">{{ label(c) }}</mat-option> }
+      </mat-select>
+      <mat-hint>Optional</mat-hint>
+    </mat-form-field>
+    <mat-form-field>
+      <mat-label>Encrypted at rest</mat-label>
+      <mat-select [value]="e.draft.encryptionAtRest" (selectionChange)="e.draft.encryptionAtRest = v.str($event)">
+        @for (t of tri; track t) { <mat-option [value]="t">{{ t === 'unknown' ? 'Not documented' : label(t) }}</mat-option> }
+      </mat-select>
+    </mat-form-field>
+    <mat-form-field>
+      <mat-label>Data location</mat-label>
+      <input matInput [value]="e.draft.dataLocation ?? ''" (input)="e.draft.dataLocation = v.str($event)">
+      <mat-hint>Optional, for example eu-west-1 or on premises</mat-hint>
+    </mat-form-field>
+    <mat-form-field>
+      <mat-label>Retention</mat-label>
+      <input matInput [value]="e.draft.retention ?? ''" (input)="e.draft.retention = v.str($event)">
+      <mat-hint>Optional, for example 7 years</mat-hint>
+    </mat-form-field>
+    <mat-checkbox [checked]="e.draft.personalData" (change)="e.draft.personalData = v.bool($event)">Contains personal data</mat-checkbox>
+    <mat-form-field>
+      <mat-label>Owner</mat-label>
+      <input matInput [value]="e.draft.owner ?? ''" (input)="e.draft.owner = v.str($event)">
+      <mat-hint>Optional</mat-hint>
+    </mat-form-field>
     <tm-multi-pick legend="Handled by components" [options]="componentOptions()" [(value)]="e.draft.componentIds" />
     <tm-multi-pick legend="Carried by data flows" [options]="flowOptions()" [(value)]="e.draft.flowIds"
                    emptyText="No data flows yet." />
-    <ix-textarea label="Description" helperText="Optional" textareaRows="3"
-                 [value]="e.draft.description ?? ''" (valueChange)="e.draft.description = v.str($event)" />
+    <mat-form-field>
+      <mat-label>Description</mat-label>
+      <textarea matInput rows="3" [value]="e.draft.description ?? ''" (input)="e.draft.description = v.str($event)"></textarea>
+      <mat-hint>Optional</mat-hint>
+    </mat-form-field>
   </tm-editor-drawer>
 }

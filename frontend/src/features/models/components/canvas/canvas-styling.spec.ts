@@ -195,7 +195,7 @@ describe('CanvasComponent status cues over user styles', () => {
       r.selectorText.includes('edge-group--uncovered') && r.selectorText.includes('edge-line'));
     expect(rule?.style.getPropertyPriority('stroke-dasharray')).toBe('important');
     // jsdom drops the priority of var() values, so read the stroke from the source.
-    expect(styleText()).toMatch(/edge-group--uncovered[^{]*edge-line[^{]*\{\s*stroke: var\(--si-sys-color-border-warning\) !important/);
+    expect(styleText()).toMatch(/edge-group--uncovered[^{]*edge-line[^{]*\{\s*stroke: var\(--tm-warning\) !important/);
 
     store.coverageView.set('off');
     fixture.detectChanges();
@@ -246,8 +246,9 @@ describe('CanvasComponent state shapes', () => {
     const n = store.addNode('regular', 0, 0);
     fixture.componentInstance.openContextMenu(new MouseEvent('contextmenu'), 'node', n.id);
     fixture.detectChanges();
-    const items = [...el.querySelectorAll<HTMLElement & { label?: string }>('.canvas-menu ix-dropdown-item')]
-      .map(i => i.label ?? i.getAttribute('label'));
+    fixture.detectChanges();
+    const items = [...document.body.querySelectorAll<HTMLElement>('.canvas-menu button[mat-menu-item]')]
+      .map(i => i.querySelector('span')?.textContent?.trim());
     expect(items).toEqual(expect.arrayContaining([
       'Make circle', 'Make rectangle', 'Make diamond (decision)', 'Make hexagon',
       'Make parallelogram', 'Make cylinder', 'Make document',

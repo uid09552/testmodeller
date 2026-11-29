@@ -1,41 +1,29 @@
-<ix-menu
-  applicationName="TestModeller"
-  start-expanded
-  i18nExpand="Expand navigation"
-  i18nCollapse="Collapse navigation"
-  (expandChange)="onExpandChange($event)">
-
+<nav class="sidenav" aria-label="Main navigation">
   <!-- The project tree is the nav's main content (ADR 0004); the items below
        it are the cross-cutting views. -->
-  @if (showTree()) {
-    <div class="sidenav__tree" role="region" aria-label="Projects">
-      <tm-explorer-tree />
-    </div>
-  }
+  <div class="sidenav__tree" role="region" aria-label="Projects">
+    <tm-explorer-tree />
+  </div>
 
   @for (group of groups; track group.label) {
-    <ix-menu-category [label]="group.label" [icon]="group.icon">
+    <mat-nav-list [attr.aria-label]="group.label">
+      <h3 matSubheader class="sidenav__group"><mat-icon>{{ group.icon }}</mat-icon> {{ group.label }}</h3>
       @for (item of group.items; track item.route) {
-        <ix-menu-item
-          [label]="item.label"
-          [routerLink]="item.route"
-          routerLinkActive
-          #rla="routerLinkActive"
-          [active]="rla.isActive"
-          [attr.aria-label]="item.label"></ix-menu-item>
+        <a mat-list-item [routerLink]="item.route" routerLinkActive #rla="routerLinkActive"
+           [activated]="rla.isActive" [attr.aria-current]="rla.isActive ? 'page' : null">
+          <span matListItemTitle>{{ item.label }}</span>
+        </a>
       }
-    </ix-menu-category>
+    </mat-nav-list>
   }
 
-  @for (item of bottomItems; track item.route) {
-    <ix-menu-item
-      slot="bottom"
-      [icon]="item.icon"
-      [label]="item.label"
-      [routerLink]="item.route"
-      routerLinkActive
-      #rla="routerLinkActive"
-      [active]="rla.isActive"
-      [attr.aria-label]="item.label"></ix-menu-item>
-  }
-</ix-menu>
+  <mat-nav-list class="sidenav__bottom" aria-label="Settings">
+    @for (item of bottomItems; track item.route) {
+      <a mat-list-item [routerLink]="item.route" routerLinkActive #rlb="routerLinkActive"
+         [activated]="rlb.isActive" [attr.aria-current]="rlb.isActive ? 'page' : null">
+        <mat-icon matListItemIcon>{{ item.icon }}</mat-icon>
+        <span matListItemTitle>{{ item.label }}</span>
+      </a>
+    }
+  </mat-nav-list>
+</nav>

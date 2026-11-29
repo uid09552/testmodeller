@@ -1,5 +1,6 @@
-// Siemens iX (reset, foundation, typography, community theme) is loaded first
-// from angular.json; these partials only add the app's own layout rules.
+// Angular Material theme first, then the app's own layout rules.
+@use 'styles/theme';
 @use 'styles/tokens';
+@use 'styles/typography';
 @use 'styles/reset';
 @use 'styles/ui';

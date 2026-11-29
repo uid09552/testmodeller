@@ -16,7 +16,7 @@ TestModeller: model-based testing tool. See [docs/specification/00-overview.md](
 6. NEVER change the API spec (`openapi.yaml`, `05-api.md`) without explicit user approval. Propose the change, wait for approval, then apply it. Implementation must conform to the spec as written.
 7. Terminology: Project > Component > Feature > Model. "Scenario" refers only to a feature's `scenarioDescription`.
 8. AI-generated output (proposals) is never persisted as accepted data without explicit user approval.
-9. UI uses the Siemens iX design system (https://ix.siemens.io/). Read [DESIGN.md](DESIGN.md) before any change in `frontend/` and follow it: iX components where one exists, `--si-sys-*` tokens and iX typography classes only (no hex/px literals, no new custom tokens), dark and light schema, iX icons. A frontend change that violates DESIGN.md is not done. UX principles, writing rules and the verification summary are in [UX_AGENT.md](UX_AGENT.md); use the UX agent for UI work and reviews.
+9. UI uses Material Design through Angular Material (https://material.angular.dev/, [ADR 0036](docs/adr/0036-material-design-system.md)). Read [DESIGN.md](DESIGN.md) before any change in `frontend/` and follow it: Angular Material components where one exists, `--mat-sys-*` / `--tm-*` tokens and `tm-*` type classes only (no hex/px literals, no `::ng-deep`, no new custom tokens), light and dark scheme, Material Symbols icons. A frontend change that violates DESIGN.md is not done. UX principles, writing rules and the verification summary are in [UX_AGENT.md](UX_AGENT.md); use the UX agent for UI work and reviews.
 10. Tenant checks are always needed. The tenant guard checks ids in the path; every id that arrives any other way (request body, query, MCP tool argument) must be checked with `tenant_guard::require_tenant` in the handler, even when storage also checks it against a parent. Add a cross-tenant test for each new one ([ADR 0005](docs/adr/0005-jwt-auth-and-tenancy.md)).
 11. Disaster recovery: a **project is an IT service** ([ADR 0033](docs/adr/0033-project-is-the-it-service.md)). Its plan lives below the project (API `/projects/{id}/dr/…`, contract `docs/specification/openapi-dr.yaml`, pages `/disaster-recovery/:projectId/…`). Read the OKF bundle [docs/disaster-recovery/](docs/disaster-recovery/README.md) (NIST SP 800-34, BSI 200-4, guide implementation) and use the `disaster-recovery` skill before changing it. Say *disruption* and *element*, not scenario and component.
 
@@ -31,7 +31,7 @@ TestModeller: model-based testing tool. See [docs/specification/00-overview.md](
 | Persistence | `backend/crates/storage` |
 | HTTP API (binary) | `backend/crates/api` |
 | Angular app | `frontend/` |
-| Design system (Siemens iX) | `DESIGN.md` |
+| Design system (Material Design, Angular Material) | `DESIGN.md` |
 | Disaster recovery (domain, analyses) | `backend/crates/domain/src/dr.rs`, `dr_plan.rs` |
 | Disaster recovery (UI, guide) | `frontend/src/features/disaster-recovery/` |
 | Disaster recovery knowledge (OKF bundle, NIST, BSI) | `docs/disaster-recovery/` |

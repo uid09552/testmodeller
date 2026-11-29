@@ -3,8 +3,20 @@ import {
 } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { RouterLink } from '@angular/router';
-import { IxModule } from '@siemens/ix-angular';
-import { iconExport, iconReload, iconRoute, iconSearch, iconWarning } from '@siemens/ix-icons/icons';
+import { MatButtonModule } from '@angular/material/button';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatIconModule } from '@angular/material/icon';
+import { MatInputModule } from '@angular/material/input';
+import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
+import { MatRadioModule } from '@angular/material/radio';
+import { MatSelectModule } from '@angular/material/select';
+import { MatTabsModule } from '@angular/material/tabs';
+import { fv } from '../../../core/ui/form-events';
+import { EmptyStateComponent } from '../../../shared/components/empty-state/empty-state';
+import { KpiComponent } from '../../../shared/components/kpi/kpi';
+import { MessageBarComponent } from '../../../shared/components/message-bar/message-bar';
+import { PageHeaderComponent } from '../../../shared/components/page-header/page-header';
+import { StatusPillComponent } from '../../../shared/components/status-pill/status-pill';
 import { ApiError } from '../../../core/api/api-error';
 import {
   Traceability, TraceabilityApi, TraceGap, TraceItem, TraceTestCase,
@@ -34,7 +46,11 @@ const EMPTY: Traceability = {
 
 @Component({
   selector: 'tm-traceability-page',
-  imports: [NgTemplateOutlet, RouterLink, IxModule],
+  imports: [
+    NgTemplateOutlet, RouterLink, MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule,
+    MatProgressSpinnerModule, MatRadioModule, MatSelectModule, MatTabsModule,
+    EmptyStateComponent, KpiComponent, MessageBarComponent, PageHeaderComponent, StatusPillComponent,
+  ],
   templateUrl: './traceability-page.html',
   styleUrl: './traceability-page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -43,9 +59,7 @@ export class TraceabilityPageComponent {
   private readonly explorer = inject(ExplorerStore);
   private readonly api = inject(TraceabilityApi);
 
-  readonly icons = {
-    export: iconExport, retry: iconReload, route: iconRoute, search: iconSearch, warn: iconWarning,
-  };
+  protected readonly fv = fv;
   readonly gaps = GAPS;
   readonly projects = this.explorer.projects;
 
@@ -136,12 +150,6 @@ export class TraceabilityPageComponent {
     });
   }
 
-  /** The value an iX select, input or radio group reports. */
-  pick(e: Event): string {
-    const v = (e as CustomEvent<string | string[] | null>).detail;
-    return String((Array.isArray(v) ? v[0] : v) ?? '');
-  }
-
   private async load(q: {
     projectId: string | null; componentId?: string; featureId?: string; gap?: TraceGap;
   }): Promise<void> {
@@ -205,6 +213,10 @@ export class TraceabilityPageComponent {
 
   resultVariant(status: string): 'success' | 'neutral' | 'danger' {
     return status === 'passed' ? 'success' : status === 'skipped' ? 'neutral' : 'danger';
+  }
+
+  resultIcon(status: string): string {
+    return status === 'passed' ? 'check_circle' : status === 'skipped' ? 'remove_circle' : 'error';
   }
 
   gapLabel(gap: TraceGap | null): string {

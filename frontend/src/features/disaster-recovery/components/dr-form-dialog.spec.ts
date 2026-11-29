@@ -1,31 +1,15 @@
-import { CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { IxActiveModal, IxModule } from '@siemens/ix-angular';
+import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { DrFormDialogComponent, DrFormData } from './dr-form-dialog';
 import { KINDS } from '../state/dr-config';
-
-// Importing iX registers custom elements that observe visibility, which jsdom lacks.
-beforeAll(() => {
-  class NoIntersectionObserver {
-    observe(): void { /* jsdom has no layout */ }
-    unobserve(): void { /* nothing observed */ }
-    disconnect(): void { /* nothing observed */ }
-    takeRecords(): [] { return []; }
-  }
-  (globalThis as { IntersectionObserver?: unknown }).IntersectionObserver ??= NoIntersectionObserver;
-});
 
 describe('DrFormDialogComponent', () => {
   function open(data: Partial<DrFormData>) {
     const modal = { data: { heading: 'New', action: 'Create', fields: [], values: {}, refs: {},
-      save: vi.fn().mockResolvedValue(undefined), ...data }, close: vi.fn(), dismiss: vi.fn() };
+      save: vi.fn().mockResolvedValue(undefined), ...data } as DrFormData, close: vi.fn() };
     TestBed.configureTestingModule({
       imports: [DrFormDialogComponent],
-      providers: [{ provide: IxActiveModal, useValue: modal }],
-    });
-    TestBed.overrideComponent(DrFormDialogComponent, {
-      remove: { imports: [IxModule] },
-      add: { schemas: [CUSTOM_ELEMENTS_SCHEMA] },
+      providers: [{ provide: MatDialogRef, useValue: modal }, { provide: MAT_DIALOG_DATA, useValue: modal.data }],
     });
     const f = TestBed.createComponent(DrFormDialogComponent);
     f.detectChanges();
@@ -99,8 +83,8 @@ describe('DrFormDialogComponent', () => {
   it('submits on Enter in a single-line field, but not in a textarea', async () => {
     const { cmp, modal } = open({ fields: KINDS['elements'].fields });
     cmp.set('name', 'db');
-    const input = document.createElement('ix-input');
-    const area = document.createElement('ix-textarea');
+    const input = document.createElement('input');
+    const area = document.createElement('textarea');
     const keep = vi.fn();
     cmp.enter({ target: area, preventDefault: keep } as unknown as Event);
     expect(modal.data.save).not.toHaveBeenCalled();
@@ -108,5 +92,28 @@ describe('DrFormDialogComponent', () => {
     await Promise.resolve();
     await Promise.resolve();
     expect(modal.data.save).toHaveBeenCalledWith({ name: 'db' });
+  });
+});
+
+describe('DrFormDialogComponent template', () => {
+  it('renders a labelled field per entry and shows the error of a left required field', async () => {
+    const modal = { close: vi.fn() };
+    const data: DrFormData = { heading: 'New element', action: 'Create element', fields: KINDS['elements'].fields,
+      values: {}, refs: {}, save: vi.fn() };
+    TestBed.configureTestingModule({
+      imports: [DrFormDialogComponent],
+      providers: [{ provide: MatDialogRef, useValue: modal }, { provide: MAT_DIALOG_DATA, useValue: data }],
+    });
+    const f = TestBed.createComponent(DrFormDialogComponent);
+    f.detectChanges();
+    const root = f.nativeElement as HTMLElement;
+    expect(root.querySelector('h2')!.textContent).toContain('New element');
+    expect(root.querySelector('mat-label')!.textContent).toContain('Name');
+    f.componentInstance.touch('name');
+    for (let i = 0; i < 3; i++) {
+      f.detectChanges();
+      await f.whenStable();
+    }
+    expect(root.querySelector('mat-error')!.textContent).toContain('Enter name.');
   });
 });

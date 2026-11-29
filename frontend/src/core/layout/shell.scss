@@ -1,20 +1,27 @@
 :host {
-  display: block;
+  display: flex;
+  flex-direction: column;
   height: 100dvh;
 }
 
-ix-application {
-  height: 100%;
+.shell__container {
+  flex: 1;
+  min-height: 0;
+  background: var(--mat-sys-surface);
+}
+
+.shell__nav {
+  width: var(--nav-width);
+  background: var(--mat-sys-surface-container-low);
 }
 
 // Every routed page owns its own padding (.page) and scrolling (page-host
-// mixin / :host flex rules), so this is a plain full-bleed flex column.
+// mixin / :host flex rules), so the content area is a plain full-bleed flex column.
 .shell__main {
   display: flex;
   flex-direction: column;
-  height: 100%;
   min-height: 0;
   min-width: 0;
   overflow: hidden;
-  background: var(--si-sys-color-background-0);
+  background: var(--mat-sys-surface);
 }

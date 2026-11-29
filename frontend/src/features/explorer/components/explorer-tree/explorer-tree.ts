@@ -1,14 +1,15 @@
 import {
-  ChangeDetectionStrategy, Component, effect, HostListener, inject, signal, untracked,
+  ChangeDetectionStrategy, Component, effect, ElementRef, inject, signal, untracked, viewChild,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router } from '@angular/router';
-import { IxModule, ModalService } from '@siemens/ix-angular';
-import {
-  iconApps, iconChevronRightSmall, iconDiagramModule, iconDocument, iconHealth, iconPen, iconPlus, iconProject,
-  iconShield, iconTrashcan,
-} from '@siemens/ix-icons/icons';
-import { filter, map } from 'rxjs';
+import { MatButtonModule } from '@angular/material/button';
+import { MatDialog } from '@angular/material/dialog';
+import { MatDividerModule } from '@angular/material/divider';
+import { MatIconModule } from '@angular/material/icon';
+import { MatMenuModule, MatMenuTrigger } from '@angular/material/menu';
+import { MatTooltipModule } from '@angular/material/tooltip';
+import { filter, firstValueFrom, map } from 'rxjs';
 import type { NewItemDialogData } from '../new-item-dialog/new-item-dialog';
 import { AutofocusDirective } from '../../../../shared/components/autofocus';
 import { ConfirmService } from '../../../../core/ui/confirm';
@@ -37,7 +38,7 @@ interface ContextMenu { x: number; y: number; target: CtxTarget }
  */
 @Component({
   selector: 'tm-explorer-tree',
-  imports: [AutofocusDirective, IxModule],
+  imports: [AutofocusDirective, MatButtonModule, MatDividerModule, MatIconModule, MatMenuModule, MatTooltipModule],
   templateUrl: './explorer-tree.html',
   styleUrl: './explorer-tree.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -47,7 +48,7 @@ export class ExplorerTreeComponent {
   private readonly router = inject(Router);
   readonly threatModels = inject(ThreatModelIndex);
   private readonly confirmer = inject(ConfirmService);
-  private readonly modals = inject(ModalService);
+  private readonly dialogs = inject(MatDialog);
 
   /** The current URL, to show which project's threat model is open. */
   private readonly url = toSignal(
@@ -57,11 +58,6 @@ export class ExplorerTreeComponent {
 
   // ── Disaster recovery of a project (ADR 0033) ─────────────────────────────
   readonly drPages = DR_PAGES;
-  /** Chrome icons of the tree, from `@siemens/ix-icons`. */
-  readonly icons = {
-    dr: iconHealth, chevron: iconChevronRightSmall, plus: iconPlus, project: iconProject, shield: iconShield,
-    component: iconApps, feature: iconDocument, model: iconDiagramModule, rename: iconPen, trash: iconTrashcan,
-  };
   private readonly drExpanded = signal<ReadonlySet<string>>(new Set());
 
   /** Open when the user opened it, or when one of the project's disaster recovery pages is showing. */
@@ -97,7 +93,7 @@ export class ExplorerTreeComponent {
 
   // ── New item dialog ────────────────────────────────────────────────────────
   // The request comes from the store, so the Explorer page's buttons open the
-  // same dialog (an iX modal) that this component hosts.
+  // same dialog (a Material dialog) that this component hosts.
   readonly newPrompt = this.store.newItemPrompt;
   private dialogOpen = false;
 
@@ -112,11 +108,12 @@ export class ExplorerTreeComponent {
     this.dialogOpen = true;
     try {
       const { NewItemDialogComponent } = await import('../new-item-dialog/new-item-dialog');
-      const modal = await this.modals.open<NewItemDialogData, string>({
-        content: NewItemDialogComponent, data: { kind }, size: '480',
+      const ref = this.dialogs.open<unknown, NewItemDialogData, string>(NewItemDialogComponent, {
+        data: { kind }, width: '30rem',
       });
-      modal.onClose.once(name => { this.dialogOpen = false; void this.create(name); });
-      modal.onDismiss.once(() => { this.dialogOpen = false; this.store.closePrompt(); });
+      const name = await firstValueFrom(ref.afterClosed());
+      this.dialogOpen = false;
+      if (name) void this.create(name); else this.store.closePrompt();
     } catch {
       this.dialogOpen = false;
       this.store.closePrompt();
@@ -230,28 +227,25 @@ export class ExplorerTreeComponent {
   }
 
   // ── Context menu ──────────────────────────────────────────────────────────
+  private readonly ctxTrigger = viewChild.required(MatMenuTrigger);
+  private readonly ctxAnchor = viewChild.required<ElementRef<HTMLElement>>('ctxAnchor');
+
+  /** Opens the Material menu at the pointer: it is anchored to an invisible element placed there. */
   openCtx(e: MouseEvent, target: CtxTarget): void {
     e.preventDefault();
     e.stopPropagation();
-    // Clamp to the viewport — the menu is position:fixed.
-    const x = Math.max(8, Math.min(e.clientX, window.innerWidth  - 210));
-    const y = Math.max(8, Math.min(e.clientY, window.innerHeight - 220));
-    this.ctxMenu.set({ x, y, target });
+    const trigger = this.ctxTrigger();
+    trigger.closeMenu();
+    this.ctxMenu.set({ x: e.clientX, y: e.clientY, target });
+    const anchor = this.ctxAnchor().nativeElement;
+    anchor.style.left = `${e.clientX}px`;
+    anchor.style.top = `${e.clientY}px`;
+    trigger.openMenu();
   }
-
-  closeCtx(): void { this.ctxMenu.set(null); }
-
-  @HostListener('document:mousedown', ['$event'])
-  onDocMouseDown(e: MouseEvent): void {
-    if (this.ctxMenu() && !(e.target as Element).closest('.ctx-menu')) this.closeCtx();
-  }
-
-  @HostListener('document:keydown.escape')
-  onEscape(): void { this.closeCtx(); }
 
   runCtxAction(action: string): void {
+    // The menu closes itself; its content stays until the next one opens, so it does not flicker.
     const m = this.ctxMenu();
-    this.closeCtx();
     if (!m) return;
     const t = m.target;
 

@@ -2,8 +2,15 @@ import {
   ChangeDetectionStrategy, Component, ElementRef, computed, effect, inject,
   signal, viewChild,
 } from '@angular/core';
-import { IxModule } from '@siemens/ix-angular';
-import { iconError, iconSendRight, iconWarning } from '@siemens/ix-icons/icons';
+import { MatButtonModule } from '@angular/material/button';
+import { MatCardModule } from '@angular/material/card';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatIconModule } from '@angular/material/icon';
+import { MatInputModule } from '@angular/material/input';
+import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
+import { MatRadioModule } from '@angular/material/radio';
+import { fv } from '../../../../core/ui/form-events';
+import { StatusPillComponent } from '../../../../shared/components/status-pill/status-pill';
 import { ProposalPillComponent } from '../../../../shared/components/proposal-pill/proposal-pill';
 import { ProposalKind } from '../../../../core/api/api.types';
 import { ChatCard, ChatEntry, AiChatStore } from '../../state/ai-chat.store';
@@ -39,20 +46,19 @@ const SUGGESTIONS = [
  */
 @Component({
   selector: 'tm-ai-chat',
-  imports: [IxModule, ProposalPillComponent],
+  imports: [
+    MatButtonModule, MatCardModule, MatFormFieldModule, MatIconModule, MatInputModule, MatProgressSpinnerModule,
+    MatRadioModule, ProposalPillComponent, StatusPillComponent,
+  ],
   templateUrl: './ai-chat.html',
   styleUrl: './ai-chat.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AiChatComponent {
   readonly store = inject(AiChatStore);
-  readonly icons = { warning: iconWarning, error: iconError, send: iconSendRight };
+  readonly icons = { warning: 'warning', error: 'error', send: 'send' };
 
-  /** The value of an iX `valueChange` event. */
-  pick(e: Event): string {
-    const v = (e as CustomEvent<string | string[] | null>).detail;
-    return String((Array.isArray(v) ? v[0] : v) ?? '');
-  }
+  readonly fv = fv;
 
   readonly intents = INTENTS;
   readonly suggestions = SUGGESTIONS;

@@ -2,7 +2,7 @@
 // picks (a model's stroke, fill or text colour is data, DESIGN.md rule 2).
 // The name is the aria-label, `aria-pressed` the state; the selected one also gets
 // an outer ring, so it is not shown by colour alone.
-@mixin swatch($size: var(--si-sys-sizing-size-60)) {
+@mixin swatch($size: var(--tm-space-60)) {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -10,37 +10,37 @@
   width: $size;
   height: $size;
   padding: 0;
-  border: var(--si-sys-sizing-border-width-default) solid var(--si-sys-color-border-3);
-  border-radius: var(--si-sys-sizing-border-radius-sm);
+  border: var(--tm-border-default) solid var(--mat-sys-outline-variant);
+  border-radius: var(--mat-sys-corner-extra-small);
   cursor: pointer;
-  transition: transform var(--theme-default-time) ease, box-shadow var(--theme-default-time) ease;
+  transition: transform var(--tm-motion-fast) ease, box-shadow var(--tm-motion-fast) ease;
 
   &:hover:not(:disabled) { transform: scale(1.12); }
   &:focus-visible {
-    outline: var(--si-sys-sizing-border-width-selected) solid var(--si-sys-color-effects-focus);
-    outline-offset: var(--si-sys-sizing-border-width-selected);
+    outline: var(--tm-border-selected) solid var(--mat-sys-primary);
+    outline-offset: var(--tm-border-selected);
   }
 
   // No colour: a diagonal line through the swatch.
   &--default {
     background: linear-gradient(
       to top right,
-      var(--si-sys-color-background-1) calc(50% - var(--si-sys-sizing-border-width-default)),
-      var(--si-sys-color-text-secondary) 50%,
-      var(--si-sys-color-background-1) calc(50% + var(--si-sys-sizing-border-width-default))
+      var(--mat-sys-surface-container-low) calc(50% - var(--tm-border-default)),
+      var(--mat-sys-on-surface-variant) 50%,
+      var(--mat-sys-surface-container-low) calc(50% + var(--tm-border-default))
     );
   }
 
   // Shows a border colour rather than a fill: hollow with a thick edge.
   &--ring {
-    background-color: var(--si-sys-color-background-1);
-    border-width: var(--si-sys-sizing-border-width-emphasis);
+    background-color: var(--mat-sys-surface-container-low);
+    border-width: var(--tm-border-emphasis);
   }
-  &--ring.swatch--default { border-width: var(--si-sys-sizing-border-width-default); }
+  &--ring.swatch--default { border-width: var(--tm-border-default); }
 
   &--on {
     box-shadow:
-      0 0 0 var(--si-sys-sizing-border-width-selected) var(--si-sys-color-background-1),
-      0 0 0 calc(2 * var(--si-sys-sizing-border-width-selected)) var(--si-sys-color-border-accent);
+      0 0 0 var(--tm-border-selected) var(--mat-sys-surface-container-low),
+      0 0 0 calc(2 * var(--tm-border-selected)) var(--mat-sys-primary);
   }
 }

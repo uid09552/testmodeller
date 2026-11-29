@@ -1,13 +1,13 @@
-.tt__message { color: var(--si-sys-color-text-secondary); }
+.tt__message { color: var(--mat-sys-on-surface-variant); }
 
 .tt__candidate { display: block; }
 
 .tt__why {
-  border: var(--si-sys-sizing-border-width-default) dashed var(--si-sys-color-border-3);
-  border-radius: var(--si-sys-sizing-border-radius-sm);
-  padding: var(--si-sys-sizing-spacing-y-20) var(--si-sys-sizing-spacing-x-30);
+  border: var(--tm-border-default) dashed var(--mat-sys-outline-variant);
+  border-radius: var(--mat-sys-corner-extra-small);
+  padding: var(--tm-space-20) var(--tm-space-30);
 
-  h3, h4 { margin: var(--si-sys-sizing-spacing-y-20) 0 var(--si-sys-sizing-spacing-y-10); }
-  ul { margin: 0; padding-left: var(--si-sys-sizing-spacing-x-40); }
-  li { margin: var(--si-sys-sizing-spacing-y-10) 0; }
+  h3, h4 { margin: var(--tm-space-20) 0 var(--tm-space-10); }
+  ul { margin: 0; padding-left: var(--tm-space-40); }
+  li { margin: var(--tm-space-10) 0; }
 }

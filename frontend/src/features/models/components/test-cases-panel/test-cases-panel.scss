@@ -7,7 +7,7 @@
   min-width: 0;
   min-height: 0;
   overflow: hidden;
-  background: var(--si-sys-color-background-1);
+  background: var(--mat-sys-surface-container-low);
 }
 
 .tests {
@@ -20,39 +20,39 @@
 .tests__head {
   display: flex;
   align-items: center;
-  gap: var(--si-sys-sizing-spacing-x-40);
-  padding: var(--si-sys-sizing-spacing-y-40) var(--si-sys-sizing-spacing-x-60);
+  gap: var(--tm-space-40);
+  padding: var(--tm-space-40) var(--tm-space-60);
   flex-shrink: 0;
-  border-bottom: var(--si-sys-sizing-border-width-default) solid var(--si-sys-color-border-4);
+  border-bottom: var(--tm-border-default) solid var(--mat-sys-outline-variant);
 }
 
 .tests__title {
   flex: 1;
   margin: 0;
-  color: var(--si-sys-color-text-primary);
+  color: var(--mat-sys-on-surface);
 }
 
 .tests__body {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  padding: var(--si-sys-sizing-spacing-y-40) var(--si-sys-sizing-spacing-x-60) var(--si-sys-sizing-spacing-y-60);
+  padding: var(--tm-space-40) var(--tm-space-60) var(--tm-space-60);
 }
 
 // Which state is being edited, and the one control that adds to it.
 .tests__state-bar {
   display: flex;
   align-items: center;
-  gap: var(--si-sys-sizing-spacing-x-30);
-  margin-bottom: var(--si-sys-sizing-spacing-y-40);
-  padding-bottom: var(--si-sys-sizing-spacing-y-40);
-  border-bottom: var(--si-sys-sizing-border-width-default) solid var(--si-sys-color-border-4);
+  gap: var(--tm-space-30);
+  margin-bottom: var(--tm-space-40);
+  padding-bottom: var(--tm-space-40);
+  border-bottom: var(--tm-border-default) solid var(--mat-sys-outline-variant);
 }
 
 .tests__state-name {
   flex: 1;
   min-width: 0;
-  color: var(--si-sys-color-text-primary);
+  color: var(--mat-sys-on-surface);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -61,14 +61,14 @@
 // Flashed when the canvas chips ask for it, so the eye lands on the list
 // after it scrolls into view (docs/specification/06-ui.md).
 .tests__list-wrap {
-  border-radius: var(--si-sys-sizing-border-radius-sm);
-  scroll-margin-block: var(--si-sys-sizing-spacing-y-40);
+  border-radius: var(--mat-sys-corner-extra-small);
+  scroll-margin-block: var(--tm-space-40);
 
   &--flash { animation: tests-flash 1.2s ease-out; }
 }
 
 @keyframes tests-flash {
-  0%   { background: var(--si-sys-color-background-selected); }
+  0%   { background: var(--mat-sys-secondary-container); }
   100% { background: transparent; }
 }
 
@@ -79,22 +79,22 @@
 .tests__empty,
 .tests__hint {
   margin: 0;
-  color: var(--si-sys-color-text-secondary);
+  color: var(--mat-sys-on-surface-variant);
 }
 
-.tests__hint { margin-bottom: var(--si-sys-sizing-spacing-y-30); }
+.tests__hint { margin-bottom: var(--tm-space-30); }
 
 // ── Overview with nothing selected ───────────────────────────────────────────
 .tests__state-row {
   display: flex;
   align-items: center;
-  gap: var(--si-sys-sizing-spacing-x-40);
+  gap: var(--tm-space-40);
   width: 100%;
 }
 
 .tests__state-count {
   flex-shrink: 0;
-  color: var(--si-sys-color-text-secondary);
+  color: var(--mat-sys-on-surface-variant);
   font-variant-numeric: tabular-nums;
 }
 
@@ -102,7 +102,7 @@
 .tc-list {
   display: flex;
   flex-direction: column;
-  gap: var(--si-sys-sizing-spacing-y-30);
+  gap: var(--tm-space-30);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -111,54 +111,54 @@
 .tc-row {
   display: flex;
   flex-direction: column;
-  gap: var(--si-sys-sizing-spacing-y-20);
-  padding: var(--si-sys-sizing-spacing-y-30) var(--si-sys-sizing-spacing-x-40);
-  background: var(--si-sys-color-background-0);
-  border: var(--si-sys-sizing-border-width-default) solid var(--si-sys-color-border-3);
-  border-radius: var(--si-sys-sizing-border-radius-sm);
+  gap: var(--tm-space-20);
+  padding: var(--tm-space-30) var(--tm-space-40);
+  background: var(--mat-sys-surface);
+  border: var(--tm-border-default) solid var(--mat-sys-outline-variant);
+  border-radius: var(--mat-sys-corner-extra-small);
 
-  &:hover { border-color: var(--si-sys-color-border-accent-hover); }
+  &:hover { border-color: var(--mat-sys-primary); }
 }
 
 .tc-row__top {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: var(--si-sys-sizing-spacing-x-30);
+  gap: var(--tm-space-30);
 }
 
 .tc-row__ref {
-  padding: var(--si-sys-sizing-spacing-y-10) var(--si-sys-sizing-spacing-x-30);
-  border-radius: var(--si-sys-sizing-border-radius-sm);
-  background: var(--si-sys-color-background-2);
-  color: var(--si-sys-color-text-secondary);
+  padding: var(--tm-space-10) var(--tm-space-30);
+  border-radius: var(--mat-sys-corner-extra-small);
+  background: var(--mat-sys-surface-container);
+  color: var(--mat-sys-on-surface-variant);
 }
 
-.tc-row__name { color: var(--si-sys-color-text-primary); }
+.tc-row__name { color: var(--mat-sys-on-surface); }
 
 .tc-row__steps {
-  color: var(--si-sys-color-text-secondary);
+  color: var(--mat-sys-on-surface-variant);
   overflow-wrap: anywhere;
 }
 
-.stale-reason { color: var(--si-sys-color-text-warning); }
+.stale-reason { color: var(--tm-warning); }
 
 .tc-row__actions {
   display: flex;
-  gap: var(--si-sys-sizing-spacing-x-20);
+  gap: var(--tm-space-20);
 }
 
 .tc-link {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: var(--si-sys-sizing-size-60);
-  min-height: var(--si-sys-sizing-size-60);
-  border-radius: var(--si-sys-sizing-border-radius-sm);
-  color: var(--si-sys-color-text-accent);
+  min-width: var(--tm-space-60);
+  min-height: var(--tm-space-60);
+  border-radius: var(--mat-sys-corner-extra-small);
+  color: var(--mat-sys-primary);
 
-  &:hover { background: var(--si-sys-color-background-hover); }
-  &:focus-visible { outline: var(--si-sys-sizing-border-width-emphasis) solid var(--si-sys-color-effects-focus); }
+  &:hover { background: var(--tm-hover); }
+  &:focus-visible { outline: var(--tm-border-emphasis) solid var(--mat-sys-primary); }
 }
 
 // The point the context menu opens at.

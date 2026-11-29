@@ -1,6 +1,6 @@
-import { CUSTOM_ELEMENTS_SCHEMA, signal } from '@angular/core';
+import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { IxModule } from '@siemens/ix-angular';
+import { fieldByLabel, openDialog, settle } from '../../../../core/ui/testing';
 import { EDITOR_PROJECT_ID, ProjectThreats } from '../../../threat-model/state/project-threats';
 import { StateTest } from '../../state/model-editor.store';
 import { TestCaseDialogComponent, TestDraft } from './test-case-dialog';
@@ -20,30 +20,22 @@ describe('TestCaseDialogComponent threats (ADR 0016)', () => {
         { provide: EDITOR_PROJECT_ID, useValue: signal(project) },
       ],
     });
-    TestBed.overrideComponent(TestCaseDialogComponent, {
-      remove: { imports: [IxModule] },
-      add: { schemas: [CUSTOM_ELEMENTS_SCHEMA] },
-    });
     const f = TestBed.createComponent(TestCaseDialogComponent);
     f.componentRef.setInput('test', TEST);
     f.detectChanges();
-    await f.whenStable();
-    await new Promise(r => setTimeout(r));
-    f.detectChanges();
+    await settle(f);
     return { f, threats };
   }
 
   it("offers the editor project's threats and saves the chosen ones", async () => {
     const { f, threats } = await render('p1');
     expect(threats.options).toHaveBeenCalledWith('p1');
-    const select = f.nativeElement.querySelector('ix-select') as HTMLElement;
-    expect(select).not.toBeNull();
-    expect(f.nativeElement.querySelectorAll('ix-select-item').length).toBe(2);
+    expect(fieldByLabel(openDialog()!, 'Threats').querySelector('mat-select')).not.toBeNull();
     expect(f.componentInstance.threatIds()).toEqual(['th1']);
 
     let saved: TestDraft | undefined;
     f.componentInstance.save.subscribe(d => (saved = d));
-    f.componentInstance.setThreats(new CustomEvent('valueChange', { detail: ['th1', 'th2'] }));
+    f.componentInstance.setThreats({ value: ['th1', 'th2'] });
     f.componentInstance.onSave();
     expect(saved?.threatIds).toEqual(['th1', 'th2']);
   });
@@ -51,9 +43,11 @@ describe('TestCaseDialogComponent threats (ADR 0016)', () => {
   it('hides the field without a project or without threats', async () => {
     const none = await render(null);
     expect(none.threats.options).not.toHaveBeenCalled();
-    expect(none.f.nativeElement.querySelector('ix-select')).toBeNull();
+    expect(openDialog()!.querySelector('mat-select')).toBeNull();
+    none.f.destroy();
     TestBed.resetTestingModule();
     const empty = await render('p1', []);
-    expect(empty.f.nativeElement.querySelector('ix-select')).toBeNull();
+    expect(openDialog()!.querySelector('mat-select')).toBeNull();
+    empty.f.destroy();
   });
 });

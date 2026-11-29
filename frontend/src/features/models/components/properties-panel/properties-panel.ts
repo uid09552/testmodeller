@@ -1,10 +1,12 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
-import { IxModule } from '@siemens/ix-angular';
-import {
-  iconAlignCenterHorizontally, iconAlignCenterVertically, iconAlignObjectsBottom, iconAlignObjectsLeft,
-  iconAlignObjectsRight, iconAlignObjectsTop, iconArrowRight, iconClose, iconDistributeObjectsHorizontally,
-  iconDistributeObjectsVertically, iconTrashcan, iconUngroup,
-} from '@siemens/ix-icons/icons';
+import { MatButtonModule } from '@angular/material/button';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatIconModule } from '@angular/material/icon';
+import { MatInputModule } from '@angular/material/input';
+import { MatSelectModule } from '@angular/material/select';
+import { MatSliderModule } from '@angular/material/slider';
+import { fv } from '../../../../core/ui/form-events';
+import { StatusPillComponent } from '../../../../shared/components/status-pill/status-pill';
 import { singleLine } from '../../state/node-fit';
 import { ALL_SHAPES } from '../../state/node-shapes';
 import { StyleChange, StyleSectionComponent, StyleTarget } from '../style-section/style-section';
@@ -15,7 +17,10 @@ import {
 
 @Component({
   selector: 'tm-properties-panel',
-  imports: [StyleSectionComponent, IxModule],
+  imports: [
+    StyleSectionComponent, MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule, MatSelectModule,
+    MatSliderModule, StatusPillComponent,
+  ],
   templateUrl: './properties-panel.html',
   styleUrl: './properties-panel.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -23,18 +28,12 @@ import {
 export class PropertiesPanelComponent {
   readonly store = inject(ModelEditorStore);
 
-  readonly icons = { trash: iconTrashcan, ungroup: iconUngroup, close: iconClose, arrow: iconArrowRight };
-
-  /** The value of an iX `valueChange` event. */
-  pick(e: Event): string {
-    const v = (e as CustomEvent<string | string[] | number | null>).detail;
-    return String((Array.isArray(v) ? v[0] : v) ?? '');
-  }
+  readonly fv = fv;
 
   /** The shape picked in the shape select. */
-  shapeOf(e: Event): NodeShape { return this.pick(e) as NodeShape; }
+  shapeOf(e: unknown): NodeShape { return fv.str(e) as NodeShape; }
 
-  /** The current text of the field that fired an iX `ixChange` (commit on leaving the field). */
+  /** The current text of the field that fired a native `change` (commit on leaving the field). */
   val(e: Event): string {
     return String((e.target as { value?: string | null }).value ?? '');
   }
@@ -86,29 +85,28 @@ export class PropertiesPanelComponent {
 
   getEdgeAction(e: CanvasEdge): string { return e.action ?? ''; }
   setEdgeExpected(e: CanvasEdge, v: string): void { this.store.updateEdge(e.id, { expected: v || undefined }); }
-  /** From `ix-number-input`'s `valueChange`; empty goes back to the default weight. */
-  setEdgeWeight(e: CanvasEdge, ev: Event): void {
-    const raw = (ev as CustomEvent<number | string | null>).detail;
-    const n = raw === null || raw === '' || raw === undefined ? NaN : Number(raw);
+  /** From the number input; empty goes back to the default weight. */
+  setEdgeWeight(e: CanvasEdge, ev: unknown): void {
+    const n = fv.numNul(ev) ?? NaN;
     this.store.updateEdge(e.id, {
       weight: Number.isInteger(n) && n >= 0 && n <= 1000 ? n : undefined,
     });
   }
   /** Requirement tags are typed as a comma-separated list. */
   requirementsText(tags: string[] | undefined): string { return (tags ?? []).join(', '); }
-  private parseRequirements(ev: Event): string[] | undefined {
-    const raw = String((ev as CustomEvent<string>).detail ?? '');
+  private parseRequirements(ev: unknown): string[] | undefined {
+    const raw: string = fv.str(ev);
     const tags = [...new Set(raw.split(',').map(t => t.trim()).filter(Boolean))].slice(0, 50);
     return tags.length ? tags : undefined;
   }
-  setNodeRequirements(n: CanvasNode, ev: Event): void {
+  setNodeRequirements(n: CanvasNode, ev: unknown): void {
     this.store.updateNode(n.id, { requirements: this.parseRequirements(ev) });
   }
-  setNodeSharedState(n: CanvasNode, ev: Event): void {
-    const key = String((ev as CustomEvent<string>).detail ?? '').trim();
+  setNodeSharedState(n: CanvasNode, ev: unknown): void {
+    const key = fv.str(ev).trim();
     this.store.updateNode(n.id, { sharedState: key || undefined });
   }
-  setEdgeRequirements(e: CanvasEdge, ev: Event): void {
+  setEdgeRequirements(e: CanvasEdge, ev: unknown): void {
     this.store.updateEdge(e.id, { requirements: this.parseRequirements(ev) });
   }
   setEdgeAction(e: CanvasEdge, v: string): void { this.store.updateEdge(e.id, { action: v || undefined }); }
@@ -121,14 +119,14 @@ export class PropertiesPanelComponent {
   readonly groupColors = GROUP_COLORS;
 
   readonly alignActions: { mode: AlignMode; label: string; icon: string }[] = [
-    { mode: 'left',     label: 'Align left',        icon: iconAlignObjectsLeft },
-    { mode: 'center-h', label: 'Align centre',      icon: iconAlignCenterHorizontally },
-    { mode: 'right',    label: 'Align right',       icon: iconAlignObjectsRight },
-    { mode: 'top',      label: 'Align top',         icon: iconAlignObjectsTop },
-    { mode: 'middle',   label: 'Align middle',      icon: iconAlignCenterVertically },
-    { mode: 'bottom',   label: 'Align bottom',      icon: iconAlignObjectsBottom },
-    { mode: 'dist-h',   label: 'Distribute across', icon: iconDistributeObjectsHorizontally },
-    { mode: 'dist-v',   label: 'Distribute down',   icon: iconDistributeObjectsVertically },
+    { mode: 'left',     label: 'Align left',        icon: 'align_horizontal_left' },
+    { mode: 'center-h', label: 'Align centre',      icon: 'align_horizontal_center' },
+    { mode: 'right',    label: 'Align right',       icon: 'align_horizontal_right' },
+    { mode: 'top',      label: 'Align top',         icon: 'align_vertical_top' },
+    { mode: 'middle',   label: 'Align middle',      icon: 'align_vertical_center' },
+    { mode: 'bottom',   label: 'Align bottom',      icon: 'align_vertical_bottom' },
+    { mode: 'dist-h',   label: 'Distribute across', icon: 'horizontal_distribute' },
+    { mode: 'dist-v',   label: 'Distribute down',   icon: 'vertical_distribute' },
   ];
 
   selectGroupMembers(g: CanvasGroup): void {
@@ -140,7 +138,7 @@ export class PropertiesPanelComponent {
     this.store.updateGroup(id, { color });
   }
 
-  setGroupOpacity(id: string, percent: string): void {
+  setGroupOpacity(id: string, percent: unknown): void {
     this.store.updateGroup(id, { opacity: Number(percent) / 100 });
   }
   readonly shapes = ALL_SHAPES;

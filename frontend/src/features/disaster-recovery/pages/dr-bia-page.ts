@@ -1,5 +1,11 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
-import { IxModule, ModalService, ToastService } from '@siemens/ix-angular';
+import { MatButtonModule } from '@angular/material/button';
+import { MatDialog } from '@angular/material/dialog';
+import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
+import { MatTableModule } from '@angular/material/table';
+import { firstValueFrom } from 'rxjs';
+import { ToastService } from '../../../core/ui/toast';
+import { EmptyStateComponent, MessageBarComponent, StatusPillComponent } from '../../../shared/components';
 import { DrApi, DrItem } from '../../../core/api/dr-api';
 import { errorMessage } from '../../threat-model/state/threat-model.store';
 import { DrFormData, DrFormDialogComponent } from '../components/dr-form-dialog';
@@ -18,65 +24,70 @@ import { DrContext } from '../state/dr-context';
  */
 @Component({
   selector: 'tm-dr-bia-page',
-  imports: [IxModule, DrItemsListComponent],
+  imports: [DrItemsListComponent, EmptyStateComponent, MatButtonModule, MatProgressSpinnerModule, MatTableModule,
+    MessageBarComponent, StatusPillComponent],
   template: `
     <section class="dr" aria-labelledby="dr-title">
       <header class="dr__head">
         <div>
-          <h1 id="dr-title" class="typography-h2">Business impact analysis</h1>
-          <p class="typography-body-sm dr__sub">
+          <h1 id="dr-title" class="tm-h2">Business impact analysis</h1>
+          <p class="tm-body-sm dr__sub">
             What an outage costs each business process, by how long it lasts. Rating 1 minor to 4 severe.
           </p>
         </div>
-        <ix-button variant="primary" [disabled]="!ctx.selectedId()" (click)="add(null, null)">New process</ix-button>
+        <button matButton="filled" type="button" [disabled]="!ctx.selectedId()" (click)="add(null, null)">New process</button>
       </header>
 
       @if (error(); as err) {
-        <ix-message-bar type="danger" [persistent]="true">{{ err }}</ix-message-bar>
+        <tm-message-bar type="danger">{{ err }}</tm-message-bar>
       }
 
       @if (ctx.selectedId() && loaded()) {
         @if (rows().length === 0) {
-          <ix-empty-state header="No business processes yet"
+          <tm-empty-state header="No business processes yet" icon="account_tree"
                           description="Add the first process that needs this IT service, and rate what an outage costs it." />
         } @else {
-          <table class="ix-table" aria-label="Impact by process and outage duration">
-            <thead>
-              <tr>
-                <th scope="col">Business process</th>
-                @for (w of windows; track w) { <th scope="col">{{ label[w] }}</th> }
-                <th scope="col">Tolerable for</th>
-              </tr>
-            </thead>
-            <tbody>
-              @for (r of rows(); track r.process) {
-                <tr>
-                  <th scope="row">{{ r.process }}</th>
-                  @for (w of windows; track w) {
-                    <td>
-                      <ix-button variant="tertiary" (click)="add(r.process, w)"
-                                 [attr.aria-label]="r.process + ', ' + label[w] + ': ' + rated(r.ratings[w]) + '. Add a rating'">
-                        @if (r.ratings[w]; as n) {
-                          <ix-pill [variant]="rv(n)">{{ n }} {{ rating[n] }}</ix-pill>
-                        } @else { – }
-                      </ix-button>
-                    </td>
-                  }
-                  <td>{{ tolerable(r) }}</td>
-                </tr>
+          <div class="dr__scroll" role="region" tabindex="0" aria-label="Impact matrix">
+            <table mat-table [dataSource]="rows()" aria-label="Impact by process and outage duration">
+              <ng-container matColumnDef="process">
+                <th mat-header-cell *matHeaderCellDef scope="col">Business process</th>
+                <th mat-cell *matCellDef="let r" scope="row">{{ r.process }}</th>
+              </ng-container>
+              @for (w of windows; track w) {
+                <ng-container [matColumnDef]="w">
+                  <th mat-header-cell *matHeaderCellDef scope="col">{{ label[w] }}</th>
+                  <td mat-cell *matCellDef="let r">
+                    <button matButton type="button" (click)="add(r.process, w)"
+                            [attr.aria-label]="r.process + ', ' + label[w] + ': ' + rated(r.ratings[w]) + '. Add a rating'">
+                      @if (r.ratings[w]; as n) {
+                        <tm-pill [variant]="rv(n)">{{ n }} {{ rating[n] }}</tm-pill>
+                      } @else { – }
+                    </button>
+                  </td>
+                </ng-container>
               }
-            </tbody>
-          </table>
+              <ng-container matColumnDef="tolerable">
+                <th mat-header-cell *matHeaderCellDef scope="col">Tolerable for</th>
+                <td mat-cell *matCellDef="let r">{{ tolerable(r) }}</td>
+              </ng-container>
+              <tr mat-header-row *matHeaderRowDef="columns"></tr>
+              <tr mat-row *matRowDef="let row; columns: columns"></tr>
+            </table>
+          </div>
 
           @if (mtpd(); as m) {
             <div class="dr__suggest" role="status">
-              <span class="typography-body">
+              <span class="tm-body">
                 The least tolerant process suffers a high impact after <b>{{ format(m) }}</b>.
                 @if (service()?.mtpdMinutes === m) { That is the MTPD of the IT service. }
                 @else { The MTPD of the IT service is {{ service()?.mtpdMinutes ?? 'not set' }}{{ service()?.mtpdMinutes ? ' min' : '' }}. }
               </span>
               @if (service()?.mtpdMinutes !== m) {
-                <ix-button variant="secondary" [loading]="applying()" (click)="apply(m)">Use as MTPD</ix-button>
+                <button matButton="outlined" type="button" [disabled]="applying()" [attr.aria-busy]="applying()"
+                        (click)="apply(m)">
+                  @if (applying()) { <mat-spinner diameter="18" aria-label="Updating" /> }
+                  Use as MTPD
+                </button>
               }
             </div>
           }
@@ -87,22 +98,24 @@ import { DrContext } from '../state/dr-context';
     </section>
   `,
   styles: `
-    .dr { display: flex; flex-direction: column; gap: var(--si-sys-sizing-spacing-y-60);
-      padding: var(--si-sys-sizing-spacing-y-60) var(--si-sys-sizing-spacing-x-60); }
-    .dr__head { display: flex; align-items: flex-end; flex-wrap: wrap; gap: var(--si-sys-sizing-spacing-x-60); }
-    .dr__head > div { flex: 1; min-width: var(--si-sys-sizing-size-160); }
-    .dr__sub { color: var(--si-sys-color-text-secondary); }
-    .dr__suggest { display: flex; align-items: center; flex-wrap: wrap; gap: var(--si-sys-sizing-spacing-x-40); }
+    .dr { display: flex; flex-direction: column; gap: var(--tm-space-60);
+      padding: var(--tm-space-60) var(--tm-space-60); }
+    .dr__head { display: flex; align-items: flex-end; flex-wrap: wrap; gap: var(--tm-space-60); }
+    .dr__head > div { flex: 1; min-width: var(--tm-size-160); }
+    .dr__sub { color: var(--mat-sys-on-surface-variant); }
+    .dr__scroll { overflow-x: auto; }
+    .dr__suggest { display: flex; align-items: center; flex-wrap: wrap; gap: var(--tm-space-40); }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class DrBiaPageComponent {
   readonly ctx = inject(DrContext);
   private readonly api = inject(DrApi);
-  private readonly modals = inject(ModalService);
+  private readonly dialog = inject(MatDialog);
   private readonly toasts = inject(ToastService);
 
   readonly windows = WINDOWS;
+  readonly columns = ['process', ...WINDOWS, 'tolerable'];
   readonly label = WINDOW_LABEL;
   readonly rating = RATING_LABEL;
   readonly format = formatMinutes;
@@ -160,12 +173,10 @@ export class DrBiaPageComponent {
       values: { processName: process ?? '', timeWindow: window ?? '4h', rating: '3' }, refs: {},
       save: body => this.api.createItem(service, 'business-impacts', body),
     };
-    const modal = await this.modals.open<DrFormData, boolean>({
-      content: DrFormDialogComponent, data, size: '480',
+    const ref = this.dialog.open<DrFormDialogComponent, DrFormData, boolean>(DrFormDialogComponent, {
+      data, width: '30rem', maxWidth: '95vw',
     });
-    modal.onClose.once(async saved => {
-      if (saved) await this.reload(service);
-    });
+    if (await firstValueFrom(ref.afterClosed())) await this.reload(service);
   }
 
   async apply(minutes: number): Promise<void> {

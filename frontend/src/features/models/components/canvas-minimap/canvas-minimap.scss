@@ -1,12 +1,12 @@
 :host { display: block; }
 .minimap {
   display: block;
-  background: var(--si-sys-color-background-1);
-  border: var(--si-sys-sizing-border-width-default) solid var(--si-sys-color-border-3);
-  border-radius: var(--si-sys-sizing-border-radius-sm);
-  box-shadow: var(--si-sys-color-effects-shadow-40);
+  background: var(--mat-sys-surface-container-low);
+  border: var(--tm-border-default) solid var(--mat-sys-outline-variant);
+  border-radius: var(--mat-sys-corner-extra-small);
+  box-shadow: var(--mat-sys-level3);
   cursor: pointer;
 
-  &__state { fill: var(--si-sys-color-background-neutral); opacity: .55; }
-  &__view { fill: var(--si-sys-color-background-accent); fill-opacity: .08; stroke: var(--si-sys-color-border-accent); stroke-width: 1.5; }
+  &__state { fill: var(--mat-sys-outline); opacity: .55; }
+  &__view { fill: var(--mat-sys-primary); fill-opacity: .08; stroke: var(--mat-sys-primary); stroke-width: 1.5; }
 }

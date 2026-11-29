@@ -1,5 +1,13 @@
 @use 'styles/tokens' as *;
 
+// Small icon buttons for the narrow nav (documented Material icon button tokens).
+@mixin compact-icon-button {
+  --mat-icon-button-state-layer-size: var(--tm-space-80);
+  --mat-icon-button-icon-size: var(--tm-space-50);
+  --mat-icon-button-container-shape: var(--mat-sys-corner-full);
+  padding: 0;
+}
+
 // The tree is mounted inside the nav bar, so it owns no chrome of its own:
 // it fills whatever height the nav gives it and scrolls internally.
 :host {
@@ -14,85 +22,88 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: var(--si-sys-sizing-spacing-y-40) var(--si-sys-sizing-spacing-x-40) var(--si-sys-sizing-spacing-y-20) var(--si-sys-sizing-spacing-x-60);
+  padding: var(--tm-space-40) var(--tm-space-40) var(--tm-space-20) var(--tm-space-60);
   flex-shrink: 0;
 
-  &__title { color: var(--si-sys-color-text-secondary); }
+  &__title { color: var(--mat-sys-on-surface-variant); }
+  &__add { @include compact-icon-button; }
 }
 
 .tree-scroll {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  padding-bottom: var(--si-sys-sizing-spacing-y-40);
+  padding-bottom: var(--tm-space-40);
 }
 
 // ── Tree item ─────────────────────────────────────────────────────────────────
 .tree-item {
   display: flex;
   align-items: center;
-  gap: var(--si-sys-sizing-spacing-x-40);
-  padding: var(--si-sys-sizing-spacing-y-20) var(--si-sys-sizing-spacing-x-40) var(--si-sys-sizing-spacing-y-20) var(--si-sys-sizing-spacing-x-30);
-  font: var(--si-sys-typography-body);
-  color: var(--si-sys-color-text-primary);
+  gap: var(--tm-space-40);
+  padding: var(--tm-space-20) var(--tm-space-40) var(--tm-space-20) var(--tm-space-30);
+  font: var(--mat-sys-body-medium);
+  color: var(--mat-sys-on-surface);
   cursor: pointer;
   user-select: none;
-  border-left: var(--si-sys-sizing-border-width-selected) solid transparent;
-  transition: background var(--theme-default-time) ease;
+  border-left: var(--tm-border-selected) solid transparent;
+  transition: background var(--tm-motion-fast) ease;
 
-  &:hover { background: var(--si-sys-color-background-0); }
+  &:hover { background: var(--mat-sys-surface); }
   &:hover .tree-item__add { opacity: 1; }
-  &:focus-visible { outline: var(--si-sys-sizing-border-width-selected) solid var(--si-sys-color-effects-focus); outline-offset: calc(-1 * var(--si-sys-sizing-border-width-selected)); }
+  &:focus-visible { outline: var(--tm-border-selected) solid var(--mat-sys-primary); outline-offset: calc(-1 * var(--tm-border-selected)); }
 
   &--selected {
-    background: var(--si-sys-color-background-selected);
-    border-left-color: var(--si-sys-color-border-accent);
-    color: var(--si-sys-color-text-accent);
+    background: var(--mat-sys-secondary-container);
+    border-left-color: var(--mat-sys-primary);
+    color: var(--mat-sys-primary);
     font-weight: 500;
   }
 
   // Indents are tighter than on a full-width page: the nav is narrower.
-  &--threat    { padding-left: var(--si-sys-sizing-spacing-x-70); }
-  &--dr        { padding-left: var(--si-sys-sizing-spacing-x-70); }
-  &--dr-page   { padding-left: var(--si-sys-sizing-spacing-x-110); font: var(--si-sys-typography-body-sm); }
-  &--component { padding-left: var(--si-sys-sizing-spacing-x-70); }
-  &--feature   { padding-left: var(--si-sys-sizing-spacing-x-90); }
-  &--model     { padding-left: var(--si-sys-sizing-spacing-x-110); font: var(--si-sys-typography-body-sm); }
+  &--threat    { padding-left: var(--tm-space-70); }
+  &--dr        { padding-left: var(--tm-space-70); }
+  &--dr-page   { padding-left: var(--tm-space-110); font: var(--mat-sys-body-small); }
+  &--component { padding-left: var(--tm-space-70); }
+  &--feature   { padding-left: var(--tm-space-90); }
+  &--model     { padding-left: var(--tm-space-110); font: var(--mat-sys-body-small); }
+
+  mat-icon { width: var(--tm-space-50); height: var(--tm-space-50); font-size: var(--tm-space-50); flex-shrink: 0; }
 
   &__chevron {
     display: flex;
     align-items: center;
     justify-content: center;
-    width: var(--si-sys-sizing-icon-sm);
+    width: var(--tm-space-50);
     flex-shrink: 0;
-    color: var(--si-sys-color-text-secondary);
-    transition: transform var(--theme-default-time) ease;
+    color: var(--mat-sys-on-surface-variant);
+    transition: transform var(--tm-motion-fast) ease;
 
     &--open { transform: rotate(90deg); }
   }
 
   &__icon {
     flex-shrink: 0;
-    &--project   { color: var(--si-sys-color-text-accent); }
-    &--component { color: var(--si-sys-color-text-accent-hover); }
-    &--feature   { color: var(--si-sys-color-text-secondary); }
-    &--model     { color: var(--si-sys-color-text-accent); }
+    &--project   { color: var(--mat-sys-primary); }
+    &--component { color: var(--tm-primary-hover); }
+    &--feature   { color: var(--mat-sys-on-surface-variant); }
+    &--model     { color: var(--mat-sys-primary); }
     // Security: a shield, in its own colour so it stands out from the test hierarchy.
-    &--threat    { color: var(--si-sys-color-text-warning); }
+    &--threat    { color: var(--tm-warning); }
     // Resilience: the disaster recovery plan of the project.
-    &--dr        { color: var(--si-sys-color-text-accent); }
+    &--dr        { color: var(--mat-sys-primary); }
   }
 
   // Status dot on model rows
   &__dot {
-    width: var(--si-sys-sizing-size-30);
-    height: var(--si-sys-sizing-size-30);
+    width: var(--tm-space-30);
+    height: var(--tm-space-30);
     border-radius: 50%;
     flex-shrink: 0;
 
-    &--draft    { background: var(--si-sys-color-background-neutral); }
-    &--review   { background: var(--si-sys-color-background-warning); }
-    &--approved { background: var(--si-sys-color-background-success); }
+    &--draft    { background: var(--mat-sys-outline); }
+    &--review   { background: var(--tm-warning); }
+    &--approved { background: var(--tm-success); }
   }
 
   &__label {
@@ -106,25 +117,37 @@
     flex: 1;
     min-width: 0;
     font: inherit;
-    color: var(--si-sys-color-text-primary);
-    background: var(--si-sys-color-background-1);
-    border: var(--si-sys-sizing-border-width-default) solid var(--si-sys-color-border-accent);
-    border-radius: var(--si-sys-sizing-border-radius-sm);
-    padding: 0 var(--si-sys-sizing-spacing-x-20);
+    color: var(--mat-sys-on-surface);
+    background: var(--mat-sys-surface-container-low);
+    border: var(--tm-border-default) solid var(--mat-sys-primary);
+    border-radius: var(--mat-sys-corner-extra-small);
+    padding: 0 var(--tm-space-20);
     outline: none;
   }
 
   // The add button shows on hover and keyboard focus; the row stays tidy otherwise.
-  &__add { flex-shrink: 0; opacity: 0; transition: opacity var(--theme-default-time) ease; }
+  &__add { @include compact-icon-button; flex-shrink: 0; opacity: 0; transition: opacity var(--tm-motion-fast) ease; }
   &:hover .tree-item__add, &:focus-within .tree-item__add { opacity: 1; }
 }
 
 .tree-empty {
-  padding: var(--si-sys-sizing-spacing-y-80) var(--si-sys-sizing-spacing-x-60);
+  padding: var(--tm-space-80) var(--tm-space-60);
   text-align: center;
 
-  p { color: var(--si-sys-color-text-secondary); margin-bottom: var(--si-sys-sizing-spacing-y-40); }
+  p { color: var(--mat-sys-on-surface-variant); margin-bottom: var(--tm-space-40); }
 }
 
-// Context menu and dialog visuals come from the global utilities in
-// styles/_ui.scss; nothing component-specific is needed here.
+// Context menu (mat-menu): the anchor is an invisible point placed at the pointer.
+.ctx-anchor { position: fixed; width: 0; height: 0; pointer-events: none; }
+
+.ctx-header {
+  display: flex;
+  align-items: baseline;
+  gap: var(--tm-space-30);
+  padding: var(--tm-space-30) var(--tm-space-50);
+  color: var(--mat-sys-on-surface);
+}
+
+.ctx-kind { color: var(--mat-sys-on-surface-variant); }
+
+.ctx-danger { color: var(--mat-sys-error); }

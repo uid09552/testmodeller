@@ -1,49 +1,52 @@
 <aside class="dp" [class.dp--bare]="bare()" aria-label="Properties">
   @if (!bare()) {
   <header class="dp__head">
-    <h2 class="dp__title typography-h6">{{ heading() }}</h2>
-    <ix-icon-button variant="subtle-tertiary" [icon]="iconClose" aria-label="Close properties" title="Close properties"
-                    (click)="closed.emit()" />
+    <h2 class="dp__title tm-h6">{{ heading() }}</h2>
+    <button type="button" matIconButton aria-label="Close properties" matTooltip="Close properties" (click)="closed.emit()">
+      <mat-icon>close</mat-icon>
+    </button>
   </header>
   }
 
   @if (single(); as s) {
     @if (!bare()) {
-      <ix-button class="dp__wide" variant="secondary" (click)="edit.emit()">Edit details</ix-button>
+      <button type="button" class="dp__wide" matButton="outlined" (click)="edit.emit()">Edit details</button>
     }
 
     @if (s.kind === 'node') {
       <div class="dp__section">
-        <span class="typography-body-sbold" id="dp-shape">Shape</span>
-        <div class="dp__shapes" role="group" aria-labelledby="dp-shape">
-          <ix-toggle-button [pressed]="!s.shape" title="By type" (click)="shapeChange.emit(null)">Auto</ix-toggle-button>
+        <span class="tm-body-sbold" id="dp-shape">Shape</span>
+        <mat-button-toggle-group class="dp__shapes" aria-labelledby="dp-shape" [value]="s.shape ?? ''"
+                                 (change)="shapeChange.emit(fv.nul($event))">
+          <mat-button-toggle value="" matTooltip="By type">Auto</mat-button-toggle>
           @for (sh of shapes; track sh.value) {
-            <!-- The drawing of the shape, not an icon: exempt from the iX icon rule (DESIGN.md). -->
-            <ix-toggle-button [pressed]="s.shape === sh.value" [attr.aria-label]="sh.label" [title]="sh.label"
-                              (click)="shapeChange.emit(sh.value)">
+            <!-- The drawing of the shape, not an icon: exempt from the icon rule (DESIGN.md). -->
+            <mat-button-toggle [value]="sh.value" [aria-label]="sh.label" [matTooltip]="sh.label">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
                 <path [attr.d]="shapeIcon(sh.value).d" [attr.transform]="shapeIcon(sh.value).transform" />
               </svg>
-            </ix-toggle-button>
+            </mat-button-toggle>
           }
-        </div>
+        </mat-button-toggle-group>
       </div>
     }
 
     @if (s.kind === 'edge') {
       <div class="dp__section">
-        <span class="typography-body-sbold" id="dp-routing">Routing</span>
-        <div class="dp__shapes" role="group" aria-labelledby="dp-routing">
-          <ix-toggle-button [pressed]="s.routing !== 'orthogonal'" (click)="routingChange.emit('curved')">Curved</ix-toggle-button>
-          <ix-toggle-button [pressed]="s.routing === 'orthogonal'" (click)="routingChange.emit('orthogonal')">Right-angle</ix-toggle-button>
-        </div>
+        <span class="tm-body-sbold" id="dp-routing">Routing</span>
+        <mat-button-toggle-group class="dp__shapes" aria-labelledby="dp-routing"
+                                 [value]="s.routing === 'orthogonal' ? 'orthogonal' : 'curved'"
+                                 (change)="routingChange.emit(fv.str($event))">
+          <mat-button-toggle value="curved">Curved</mat-button-toggle>
+          <mat-button-toggle value="orthogonal">Right-angle</mat-button-toggle>
+        </mat-button-toggle-group>
         @if (s.curved && s.routing !== 'orthogonal') {
-          <ix-button class="dp__wide" variant="secondary" (click)="straighten.emit()">Straighten</ix-button>
+          <button type="button" class="dp__wide" matButton="outlined" (click)="straighten.emit()">Straighten</button>
         }
       </div>
     }
   }
 
   <tm-style-section [targets]="targets()" (changed)="styleChange.emit($event)" />
-  <ix-button class="dp__wide" variant="secondary" (click)="resetStyle.emit()">Reset style</ix-button>
+  <button type="button" class="dp__wide" matButton="outlined" (click)="resetStyle.emit()">Reset style</button>
 </aside>

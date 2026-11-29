@@ -1,51 +1,51 @@
 :host { display: block; flex: 1; min-height: 0; overflow-y: auto; }
 
-.page { max-width: var(--si-sys-sizing-size-200); }
+.page { max-width: var(--tm-size-200); }
 
 .settings {
-  &__card { --ix-card--width: 100%; display: block; margin-bottom: var(--si-sys-sizing-spacing-y-80); }
-  &__title { margin-bottom: var(--si-sys-sizing-spacing-y-10); }
-  &__desc { color: var(--si-sys-color-text-secondary); margin-bottom: var(--si-sys-sizing-spacing-y-80); }
-  &__state { display: flex; align-items: center; gap: var(--si-sys-sizing-spacing-x-40); }
-  &__hint { color: var(--si-sys-color-text-secondary); margin-top: var(--si-sys-sizing-spacing-y-20); }
+  &__card { display: block; margin-bottom: var(--tm-space-80); }
+  &__title { margin-bottom: var(--tm-space-10); }
+  &__desc { color: var(--mat-sys-on-surface-variant); margin-bottom: var(--tm-space-80); }
+  &__state { display: flex; align-items: center; gap: var(--tm-space-40); }
+  &__hint { color: var(--mat-sys-on-surface-variant); margin-top: var(--tm-space-20); }
 }
 
 // ── AI configuration (read-only) ─────────────────────────────────────────────
 .ai-config {
   display: grid;
   grid-template-columns: max-content 1fr;
-  gap: var(--si-sys-sizing-spacing-y-40) var(--si-sys-sizing-spacing-x-80);
-  margin: var(--si-sys-sizing-spacing-y-20) 0 var(--si-sys-sizing-spacing-y-80);
+  gap: var(--tm-space-40) var(--tm-space-80);
+  margin: var(--tm-space-20) 0 var(--tm-space-80);
 
-  dt { color: var(--si-sys-color-text-secondary); }
+  dt { color: var(--mat-sys-on-surface-variant); }
 
-  dd { color: var(--si-sys-color-text-primary); display: flex; align-items: center; gap: var(--si-sys-sizing-spacing-x-40); }
+  dd { color: var(--mat-sys-on-surface); display: flex; align-items: center; gap: var(--tm-space-40); }
 
   code {
-    padding: 0 var(--si-sys-sizing-spacing-x-20);
-    border-radius: var(--si-sys-sizing-border-radius-sm);
-    background: var(--si-sys-color-background-2);
+    padding: 0 var(--tm-space-20);
+    border-radius: var(--mat-sys-corner-extra-small);
+    background: var(--mat-sys-surface-container);
   }
 }
 
 .ai-howto {
-  padding: var(--si-sys-sizing-spacing-y-60) var(--si-sys-sizing-spacing-x-60);
-  border: var(--si-sys-sizing-border-width-default) solid var(--si-sys-color-border-3);
-  border-left: var(--si-sys-sizing-border-width-selected) solid var(--si-sys-color-border-accent);
-  border-radius: var(--si-sys-sizing-border-radius-sm);
-  background: var(--si-sys-color-background-0);
+  padding: var(--tm-space-60) var(--tm-space-60);
+  border: var(--tm-border-default) solid var(--mat-sys-outline-variant);
+  border-left: var(--tm-border-selected) solid var(--mat-sys-primary);
+  border-radius: var(--mat-sys-corner-extra-small);
+  background: var(--mat-sys-surface);
 
   &__lead {
-    color: var(--si-sys-color-text-secondary);
-    margin-bottom: var(--si-sys-sizing-spacing-y-40);
+    color: var(--mat-sys-on-surface-variant);
+    margin-bottom: var(--tm-space-40);
   }
 
   &__code {
-    margin: 0 0 var(--si-sys-sizing-spacing-y-40);
-    padding: var(--si-sys-sizing-spacing-y-40) var(--si-sys-sizing-spacing-x-60);
+    margin: 0 0 var(--tm-space-40);
+    padding: var(--tm-space-40) var(--tm-space-60);
     overflow-x: auto;
-    border-radius: var(--si-sys-sizing-border-radius-sm);
-    background: var(--si-sys-color-background-inverse);
-    color: var(--si-sys-color-text-inverse);
+    border-radius: var(--mat-sys-corner-extra-small);
+    background: var(--mat-sys-inverse-surface);
+    color: var(--mat-sys-inverse-on-surface);
   }
 }

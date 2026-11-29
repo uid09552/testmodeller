@@ -5,13 +5,18 @@ import { ReportTabComponent } from './report-tab/report-tab';
 import { RisksTabComponent } from './risks-tab/risks-tab';
 import { ThreatsTabComponent } from './threats-tab/threats-tab';
 import { component, control, flow, model, summary, threat } from '../testing/fixtures';
-import { byText, ixField, mount, setValue } from '../testing/setup';
+import { byText, fieldByLabel, Harness, mount, pickOption, typeInto } from '../testing/setup';
 
-/** The "Verified" item of the control editor's status select. */
-function verifiedItem(root: HTMLElement): HTMLElement & { disabled?: boolean } {
-  const status = ixField(root.querySelector<HTMLElement>('tm-editor-drawer')!, 'Status');
-  return [...status.querySelectorAll<HTMLElement & { value?: string; disabled?: boolean }>('ix-select-item')]
-    .find(i => i.value === 'verified')!;
+/** Whether the "Verified" option of the control editor's status select is disabled (opens and closes the panel). */
+async function verifiedDisabled(h: Harness<unknown>): Promise<boolean> {
+  const drawer = h.root.querySelector<HTMLElement>('tm-editor-drawer')!;
+  fieldByLabel(drawer, 'Status').querySelector<HTMLElement>('.mat-mdc-select-trigger')!.click();
+  await h.settle();
+  const opt = byText(document.body, 'mat-option', 'Verified');
+  const disabled = opt.getAttribute('aria-disabled') === 'true';
+  document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+  await h.settle();
+  return disabled;
 }
 
 describe('assurance', () => {
@@ -28,7 +33,7 @@ describe('assurance', () => {
     it('shows the residual score and switches the matrix to residual', async () => {
       const h = await mount(RisksTabComponent, api => { api.data.threats = [t1]; });
       expect(h.root.querySelector('tm-entity-table tbody')!.textContent).toContain('6 ▃ Moderate');
-      byText(h.root, 'ix-toggle-button', 'Residual').click();
+      byText(h.root, 'mat-button-toggle button', 'Residual').click();
       await h.settle();
       const cell = h.root.querySelector('[aria-label^="Likelihood 2 Unlikely, impact 3 Moderate"]')!;
       expect(cell.getAttribute('aria-label')).toContain('1 threat');
@@ -50,10 +55,10 @@ describe('assurance', () => {
       const h = await mount(RisksTabComponent, api => { api.data.threats = [t1]; });
       h.root.querySelector<HTMLElement>('tbody .et__open')!.click();
       await h.settle();
-      expect(() => ixField(h.root, 'Acceptance expires')).toThrow();
-      setValue(ixField(h.root, 'Treatment'), 'accept');
+      expect(() => fieldByLabel(h.root, 'Acceptance expires')).toThrow();
+      await pickOption(h.fixture, 'Treatment', 'Accept');
       await h.settle();
-      expect(ixField(h.root, 'Acceptance expires')).not.toBeNull();
+      expect(fieldByLabel(h.root, 'Acceptance expires')).not.toBeNull();
     });
 
     it('shows why a residual flag is raised', async () => {
@@ -72,7 +77,7 @@ describe('assurance', () => {
       });
       h.root.querySelector<HTMLElement>('tbody .et__open')!.click();
       await h.settle();
-      expect(verifiedItem(h.root).disabled).toBe(true);
+      expect(await verifiedDisabled(h)).toBe(true);
       expect(h.root.querySelector('tm-editor-drawer')!.textContent).toContain('once it has evidence');
     });
 
@@ -83,8 +88,8 @@ describe('assurance', () => {
       h.root.querySelector<HTMLElement>('tbody .et__open')!.click();
       await h.settle();
       expect(h.root.querySelector('tm-editor-drawer')!.textContent).toContain('No evidence yet');
-      setValue(ixField(h.root, 'Evidence title'), 'Pen test');
-      setValue(ixField(h.root, 'Link'), 'https://x/report');
+      typeInto(h.root, 'Evidence title', 'Pen test');
+      typeInto(h.root, 'Link', 'https://x/report');
       await h.settle();
       byText(h.root, 'button', 'Add evidence').click();
       await h.settle();
@@ -93,8 +98,8 @@ describe('assurance', () => {
       }));
       expect(h.root.querySelector('tm-editor-drawer')!.textContent).toContain('Pen test');
       // The control the editor was opened with is stale now; verified must be offered anyway.
-      expect(verifiedItem(h.root).disabled).toBe(false);
-      byText(h.root, 'tm-editor-drawer ix-button[aria-label^="Delete evidence"]', 'Delete').click();
+      expect(await verifiedDisabled(h)).toBe(false);
+      byText(h.root, 'tm-editor-drawer button[aria-label^="Delete evidence"]', 'Delete').click();
       await h.settle();
       expect(h.api.writes('deleteEvidence')).toHaveLength(1);
       expect(h.root.querySelector('tm-editor-drawer')!.textContent).toContain('No evidence yet');
@@ -119,7 +124,7 @@ describe('assurance', () => {
           levelsBaseline: { high: 1 }, levelsLive: { low: 1 },
         };
       });
-      setValue(ixField(h.root, 'Name'), 'Release 2.3 review');
+      typeInto(h.root, 'Name', 'Release 2.3 review');
       byText(h.root, 'button', 'Create baseline').click();
       await h.settle();
       expect(h.api.writes('createBaseline')[0].args[0]).toEqual({ name: 'Release 2.3 review', note: null });
@@ -133,7 +138,7 @@ describe('assurance', () => {
       expect(cmp).toContain('high → low');
       expect(cmp).toContain('CTL-1: Planned → Verified');
 
-      byText(h.root, 'table ix-button', 'Delete').click();
+      byText(h.root, 'table button', 'Delete').click();
       await h.settle();
       expect(h.api.writes('deleteBaseline')).toHaveLength(1);
       expect(h.root.textContent).toContain('No baselines yet');
@@ -191,7 +196,7 @@ describe('assurance', () => {
         if (tag === 'a') el.click = click;
         return el;
       }) as typeof document.createElement);
-      byText(h.root, 'ix-button', 'Export Markdown').click();
+      byText(h.root, 'button', 'Export Markdown').click();
       expect(click).toHaveBeenCalled();
     });
   });
@@ -208,7 +213,7 @@ describe('assurance', () => {
       const text = h.root.textContent!;
       expect(text).toContain('1 open finding(s)');
       expect(text).toContain('THR-1 Spoofed');
-      byText(h.root, 'ix-button', 'Web has no owner').click();
+      byText(h.root, 'button', 'Web has no owner').click();
       expect(h.nav.go).toHaveBeenCalledWith('components', { select: 'a' });
     });
 
@@ -232,7 +237,7 @@ describe('assurance', () => {
       h.root.querySelector<HTMLElement>('tbody .et__open')!.click();
       await h.settle();
       expect(h.root.querySelector('[aria-label="Affected trust boundaries"]')!.textContent).toContain('Trust 3 to 0');
-      setValue(ixField(h.root, 'Threat source'), 'malicious tenant admin');
+      typeInto(h.root, 'Threat source', 'malicious tenant admin');
       byText(h.root, 'button', 'Save').click();
       await h.settle();
       expect(h.api.writes('updateItem')[0].args[3]).toEqual(expect.objectContaining({

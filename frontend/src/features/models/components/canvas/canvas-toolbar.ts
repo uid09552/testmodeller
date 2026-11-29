@@ -1,5 +1,11 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, output, signal } from '@angular/core';
-import { IxModule } from '@siemens/ix-angular';
+import { MatButtonModule } from '@angular/material/button';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatIconModule } from '@angular/material/icon';
+import { MatInputModule } from '@angular/material/input';
+import { MatSelectModule } from '@angular/material/select';
+import { fv } from '../../../../core/ui/form-events';
+import { StatusPillComponent } from '../../../../shared/components/status-pill/status-pill';
 import { CoverageView, ModelEditorStore, StateKind, coverageLabel } from '../../state/model-editor.store';
 import { CANVAS_ICONS } from './canvas-icons';
 import type { CanvasTool } from './canvas-types';
@@ -14,7 +20,7 @@ import type { CanvasTool } from './canvas-types';
  */
 @Component({
   selector: 'tm-canvas-toolbar',
-  imports: [IxModule],
+  imports: [MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule, MatSelectModule, StatusPillComponent],
   templateUrl: './canvas-toolbar.html',
   styleUrl: './canvas-toolbar.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -46,13 +52,7 @@ export class CanvasToolbarComponent {
   readonly toolChange = output<CanvasTool>();
   readonly tidy = output<void>();
 
-  /** The text of an iX field after `ixChange` (committed on leaving it). */
-  fieldValue(e: Event): string { return String((e.target as { value?: string | null }).value ?? ''); }
-  /** The value of an iX `valueChange` event. */
-  fieldPick(e: Event): string {
-    const v = (e as CustomEvent<string | string[] | null>).detail;
-    return String((Array.isArray(v) ? v[0] : v) ?? '');
-  }
+  readonly fv = fv;
 
   // ── Coverage overlay ──────────────────────────────────────────────────
   /** e.g. "3/5 states, 4/7 transitions (as of last save)". */

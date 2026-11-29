@@ -1,68 +1,68 @@
 :host { display: block; }
 
 .dg {
-  display: flex; flex-direction: column; gap: var(--si-sys-sizing-spacing-y-60);
-  padding: var(--si-sys-sizing-spacing-y-60) var(--si-sys-sizing-spacing-x-60);
+  display: flex; flex-direction: column; gap: var(--tm-space-60);
+  padding: var(--tm-space-60) var(--tm-space-60);
 }
-.dg__head { display: flex; align-items: flex-end; flex-wrap: wrap; gap: var(--si-sys-sizing-spacing-x-60); }
-.dg__head > div { flex: 1; min-width: var(--si-sys-sizing-size-160); }
-.dg__sub { color: var(--si-sys-color-text-secondary); }
+.dg__head { display: flex; align-items: flex-end; flex-wrap: wrap; gap: var(--tm-space-60); }
+.dg__head > div { flex: 1; min-width: var(--tm-size-160); }
+.dg__sub { color: var(--mat-sys-on-surface-variant); }
 
-.dg__body { display: grid; grid-template-columns: var(--si-sys-sizing-size-160) 1fr var(--si-sys-sizing-size-160);
-  gap: var(--si-sys-sizing-spacing-x-40); align-items: start; }
+.dg__body { display: grid; grid-template-columns: var(--tm-size-160) 1fr var(--tm-size-160);
+  gap: var(--tm-space-40); align-items: start; }
 @media (max-width: 1100px) { .dg__body { grid-template-columns: 1fr; } }
 
 .dg__palette, .dg__panel {
-  display: flex; flex-direction: column; gap: var(--si-sys-sizing-spacing-y-40);
-  padding: var(--si-sys-sizing-spacing-y-40) var(--si-sys-sizing-spacing-x-40);
-  background: var(--si-sys-color-background-1);
-  border: var(--si-sys-sizing-border-width-default) solid var(--si-sys-color-border-4);
+  display: flex; flex-direction: column; gap: var(--tm-space-40);
+  padding: var(--tm-space-40) var(--tm-space-40);
+  background: var(--mat-sys-surface-container-low);
+  border: var(--tm-border-default) solid var(--mat-sys-outline-variant);
 }
 .dg__tile {
-  display: flex; flex-direction: column; gap: var(--si-sys-sizing-spacing-y-10);
-  padding: var(--si-sys-sizing-spacing-y-40) var(--si-sys-sizing-spacing-x-40);
-  background: var(--si-sys-color-background-2);
-  border: var(--si-sys-sizing-border-width-default) solid var(--si-sys-color-border-1);
-  border-radius: var(--si-sys-sizing-border-radius-sm); cursor: grab;
+  display: flex; flex-direction: column; gap: var(--tm-space-10);
+  padding: var(--tm-space-40) var(--tm-space-40);
+  background: var(--mat-sys-surface-container);
+  border: var(--tm-border-default) solid var(--mat-sys-outline);
+  border-radius: var(--mat-sys-corner-extra-small); cursor: grab;
 }
 .dg__legend { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column;
-  gap: var(--si-sys-sizing-spacing-y-20); }
-.dg__legend li { display: flex; align-items: center; gap: var(--si-sys-sizing-spacing-x-20); }
-.dg__actions { display: flex; flex-direction: column; gap: var(--si-sys-sizing-spacing-y-20); }
+  gap: var(--tm-space-20); }
+.dg__legend li { display: flex; align-items: center; gap: var(--tm-space-20); }
+.dg__actions { display: flex; flex-direction: column; gap: var(--tm-space-20); }
 
 .dg__scroll {
   position: relative; overflow: auto; max-height: 70vh;
-  background: var(--si-sys-color-background-0);
-  border: var(--si-sys-sizing-border-width-default) solid var(--si-sys-color-border-4);
+  background: var(--mat-sys-surface);
+  border: var(--tm-border-default) solid var(--mat-sys-outline-variant);
 }
 .dg__svg { display: block; touch-action: none; user-select: none; }
 
-.dg__rect { fill: var(--si-sys-color-background-2); stroke: var(--si-sys-color-border-1);
-  stroke-width: var(--si-sys-sizing-border-width-default); }
+.dg__rect { fill: var(--mat-sys-surface-container); stroke: var(--mat-sys-outline);
+  stroke-width: var(--tm-border-default); }
 .dg__node { cursor: grab; outline: none; }
-.dg__node--external .dg__rect { fill: var(--si-sys-color-background-3); stroke-dasharray: 6 3; }
-.dg__node--spof .dg__rect { stroke: var(--si-sys-color-border-danger);
-  stroke-width: var(--si-sys-sizing-border-width-emphasis); }
-.dg__node--selected .dg__rect { stroke: var(--si-sys-color-border-accent);
-  stroke-width: var(--si-sys-sizing-border-width-selected); }
+.dg__node--external .dg__rect { fill: var(--mat-sys-surface-container-high); stroke-dasharray: 6 3; }
+.dg__node--spof .dg__rect { stroke: var(--mat-sys-error);
+  stroke-width: var(--tm-border-emphasis); }
+.dg__node--selected .dg__rect { stroke: var(--mat-sys-primary);
+  stroke-width: var(--tm-border-selected); }
 .dg__node:focus-visible .dg__rect, .dg__edge-group:focus-visible .dg__edge {
-  stroke: var(--si-sys-color-effects-focus); stroke-width: var(--si-sys-sizing-border-width-selected); }
-.dg__title { font: var(--si-sys-typography-body-sbold); fill: var(--si-sys-color-text-primary); pointer-events: none; }
-.dg__sub { font: var(--si-sys-typography-body-sm); fill: var(--si-sys-color-text-secondary); pointer-events: none; }
-.dg__flag { font: var(--si-sys-typography-body-sm-sbold); fill: var(--si-sys-color-text-danger); pointer-events: none; }
-.dg__badge { fill: var(--si-sys-color-background-accent); }
-.dg__badge-text { font: var(--si-sys-typography-body-sm-sbold); fill: var(--si-sys-color-text-on-accent); pointer-events: none; }
-.dg__handle { fill: var(--si-sys-color-background-accent); stroke: var(--si-sys-color-border-1);
+  stroke: var(--mat-sys-primary); stroke-width: var(--tm-border-selected); }
+.dg__title { font: var(--mat-sys-label-large); fill: var(--mat-sys-on-surface); pointer-events: none; }
+.dg__sub { font: var(--mat-sys-body-small); fill: var(--mat-sys-on-surface-variant); pointer-events: none; }
+.dg__flag { font: var(--mat-sys-label-medium); fill: var(--mat-sys-error); pointer-events: none; }
+.dg__badge { fill: var(--mat-sys-primary); }
+.dg__badge-text { font: var(--mat-sys-label-medium); fill: var(--mat-sys-on-primary); pointer-events: none; }
+.dg__handle { fill: var(--mat-sys-primary); stroke: var(--mat-sys-outline);
   cursor: crosshair; }
-.dg__handle:hover { fill: var(--si-sys-color-background-accent-hover); }
+.dg__handle:hover { fill: var(--tm-primary-hover); }
 
-.dg__edge { fill: none; stroke: var(--si-sys-color-text-secondary);
-  stroke-width: var(--si-sys-sizing-border-width-emphasis); pointer-events: none; }
+.dg__edge { fill: none; stroke: var(--mat-sys-on-surface-variant);
+  stroke-width: var(--tm-border-emphasis); pointer-events: none; }
 .dg__edge--degradable { stroke-dasharray: 8 4; }
 .dg__edge--optional { stroke-dasharray: 2 4; }
-.dg__edge--conflict { stroke: var(--si-sys-color-border-warning); }
-.dg__edge--selected { stroke: var(--si-sys-color-border-accent); }
-.dg__edge--ghost { stroke: var(--si-sys-color-border-accent); stroke-dasharray: 4 4; }
+.dg__edge--conflict { stroke: var(--tm-warning); }
+.dg__edge--selected { stroke: var(--mat-sys-primary); }
+.dg__edge--ghost { stroke: var(--mat-sys-primary); stroke-dasharray: 4 4; }
 .dg__hit { fill: none; stroke: transparent; stroke-width: 14px; cursor: pointer; }
 .dg__edge-group { outline: none; }
-.dg__arrow { fill: var(--si-sys-color-text-secondary); }
+.dg__arrow { fill: var(--mat-sys-on-surface-variant); }

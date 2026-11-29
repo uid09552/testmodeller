@@ -4,7 +4,7 @@ type: adr
 status: accepted
 date: 2026-11-29
 tags: [frontend, api, codegen]
-related: [0005-jwt-auth-and-tenancy.md, 0014-siemens-ix-design-system.md, ../specification/05-api.md, ../guides/angular-coding-guide.md]
+related: [0005-jwt-auth-and-tenancy.md, 0036-material-design-system.md, ../specification/05-api.md, ../guides/angular-coding-guide.md]
 ---
 
 # 0035. A shared API client and types generated from the OpenAPI contract

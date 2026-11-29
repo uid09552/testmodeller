@@ -1,8 +1,12 @@
 import {
   ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked,
 } from '@angular/core';
-import { IxModule, ModalService, ToastService } from '@siemens/ix-angular';
-import { iconPlus } from '@siemens/ix-icons/icons';
+import { MatButtonModule } from '@angular/material/button';
+import { MatDialog } from '@angular/material/dialog';
+import { MatIconModule } from '@angular/material/icon';
+import { firstValueFrom } from 'rxjs';
+import { ToastService } from '../../../core/ui/toast';
+import { EmptyStateComponent, MessageBarComponent, StatusPillComponent } from '../../../shared/components';
 import { DependencyAnalysis, DrApi, DrItem } from '../../../core/api/dr-api';
 import { ConfirmService } from '../../../core/ui/confirm';
 import { errorMessage } from '../../threat-model/state/threat-model.store';
@@ -38,40 +42,40 @@ const NEW_DEPENDENCY: Field[] = [
  */
 @Component({
   selector: 'tm-dr-diagram-page',
-  imports: [IxModule],
+  imports: [EmptyStateComponent, MatButtonModule, MatIconModule, MessageBarComponent, StatusPillComponent],
   template: `
     <section class="dg" aria-labelledby="dr-title">
       <header class="dg__head">
         <div>
-          <h1 id="dr-title" class="typography-h2">Deployment diagram</h1>
-          <p class="typography-body-sm dg__sub">
+          <h1 id="dr-title" class="tm-h2">Deployment diagram</h1>
+          <p class="tm-body-sm dg__sub">
             What the IT service runs on. An arrow points from an element to what it depends on.
           </p>
         </div>
-        <ix-button variant="primary" [icon]="plus" [disabled]="!ctx.selectedId()" (click)="addElement(null)">
-          Add element
-        </ix-button>
+        <button matButton="filled" type="button" [disabled]="!ctx.selectedId()" (click)="addElement(null)">
+          <mat-icon>add</mat-icon>Add element
+        </button>
       </header>
 
       @if (error(); as err) {
-        <ix-message-bar type="danger" [persistent]="true">{{ err }}</ix-message-bar>
+        <tm-message-bar type="danger">{{ err }}</tm-message-bar>
       }
 
       @if (ctx.selectedId() && loaded()) {
         <div class="dg__body">
           <aside class="dg__palette" aria-label="Palette">
-            <p class="typography-body-sm">Drag onto the canvas</p>
+            <p class="tm-body-sm">Drag onto the canvas</p>
             <div class="dg__tile" draggable="true" (dragstart)="dragStart($event)"
                  role="note" aria-label="Element tile: drag it onto the canvas, or use Add element">
-              <span class="typography-body-sbold">Element</span>
-              <span class="typography-body-sm">A part of the service</span>
+              <span class="tm-body-sbold">Element</span>
+              <span class="tm-body-sm">A part of the service</span>
             </div>
-            <p class="typography-body-sm">
+            <p class="tm-body-sm">
               To connect, drag the round handle at the bottom of an element onto another node. Drop it on empty
               space to add an outside dependency.
             </p>
-            <h2 class="typography-h6">Legend</h2>
-            <ul class="dg__legend typography-body-sm">
+            <h2 class="tm-h6">Legend</h2>
+            <ul class="dg__legend tm-body-sm">
               <li><svg width="40" height="8" aria-hidden="true"><line x1="0" y1="4" x2="40" y2="4" class="dg__edge"/></svg> Critical</li>
               <li><svg width="40" height="8" aria-hidden="true"><line x1="0" y1="4" x2="40" y2="4" class="dg__edge dg__edge--degradable"/></svg> Degradable</li>
               <li><svg width="40" height="8" aria-hidden="true"><line x1="0" y1="4" x2="40" y2="4" class="dg__edge dg__edge--optional"/></svg> Optional</li>
@@ -81,7 +85,7 @@ const NEW_DEPENDENCY: Field[] = [
 
           <div class="dg__scroll" (dragover)="$event.preventDefault()" (drop)="dropNew($event)">
             @if (diagram().nodes.length === 0) {
-              <ix-empty-state header="No elements yet"
+              <tm-empty-state header="No elements yet" icon="hub"
                               description="Add the parts of this IT service: drag Element onto the canvas." />
             }
             <svg #svg class="dg__svg" role="group" aria-label="Deployment diagram"
@@ -144,36 +148,40 @@ const NEW_DEPENDENCY: Field[] = [
 
           <aside class="dg__panel" aria-label="Details" aria-live="polite">
             @if (selectedNode(); as n) {
-              <h2 class="typography-h5">{{ n.label }}</h2>
-              <p class="typography-body-sm">
+              <h2 class="tm-h5">{{ n.label }}</h2>
+              <p class="tm-body-sm">
                 {{ n.type === 'element' ? 'Element' : 'Outside dependency' }}, {{ n.sub }}
               </p>
               @if (spof().has(n.key)) {
-                <p class="typography-body"><ix-pill variant="danger">Single point of failure</ix-pill></p>
+                <p class="tm-body"><tm-pill variant="danger">Single point of failure</tm-pill></p>
               }
               @if (dependents(n.key).length) {
-                <p class="typography-body-sm">Needed by: {{ dependents(n.key).join(', ') }}</p>
+                <p class="tm-body-sm">Needed by: {{ dependents(n.key).join(', ') }}</p>
               }
               @if (n.type === 'element') {
                 <div class="dg__actions">
-                  <ix-button variant="secondary" (click)="editElement(n.key)">Edit</ix-button>
-                  <ix-button variant="secondary" (click)="addDependency(n.key)">Add dependency</ix-button>
-                  <ix-button variant="danger-secondary" (click)="removeElement(n.key)">Delete</ix-button>
+                  <button matButton="outlined" type="button" (click)="editElement(n.key)">Edit</button>
+                  <button matButton="outlined" type="button" (click)="addDependency(n.key)">Add dependency</button>
+                  <button matButton="outlined" type="button" (click)="removeElement(n.key)">
+                    <mat-icon>delete</mat-icon>Delete
+                  </button>
                 </div>
               }
             } @else if (selectedEdge(); as e) {
-              <h2 class="typography-h5">Dependency</h2>
-              <p class="typography-body">{{ edgeLabel(e) }}</p>
+              <h2 class="tm-h5">Dependency</h2>
+              <p class="tm-body">{{ edgeLabel(e) }}</p>
               @if (conflicts().has(e.id)) {
-                <p class="typography-body"><ix-pill variant="warning">RTO conflict</ix-pill></p>
+                <p class="tm-body"><tm-pill variant="warning">RTO conflict</tm-pill></p>
               }
               <div class="dg__actions">
-                <ix-button variant="secondary" (click)="editEdge(e.id)">Edit</ix-button>
-                <ix-button variant="danger-secondary" (click)="removeEdge(e.id)">Remove</ix-button>
+                <button matButton="outlined" type="button" (click)="editEdge(e.id)">Edit</button>
+                <button matButton="outlined" type="button" (click)="removeEdge(e.id)">
+                  <mat-icon>delete</mat-icon>Remove
+                </button>
               </div>
             } @else {
-              <p class="typography-body-sm">Select a node or an arrow to see its details.</p>
-              <p class="typography-body-sm">
+              <p class="tm-body-sm">Select a node or an arrow to see its details.</p>
+              <p class="tm-body-sm">
                 Keyboard: Tab to a node, arrow keys move it (Shift for bigger steps), Delete removes it.
               </p>
             }
@@ -188,11 +196,10 @@ const NEW_DEPENDENCY: Field[] = [
 export class DrDiagramPageComponent {
   readonly ctx = inject(DrContext);
   private readonly api = inject(DrApi);
-  private readonly modals = inject(ModalService);
+  private readonly dialog = inject(MatDialog);
   private readonly toasts = inject(ToastService);
   private readonly confirm = inject(ConfirmService);
 
-  readonly plus = iconPlus;
   readonly short = short;
   readonly elements = signal<DrItem[]>([]);
   readonly dependencies = signal<DrItem[]>([]);
@@ -469,13 +476,10 @@ export class DrDiagramPageComponent {
   private async open(heading: string, action: string, fields: Field[], values: Record<string, unknown>,
     refs: Record<string, Option[]>, save: (body: Record<string, unknown>) => Promise<unknown>): Promise<boolean> {
     const data: DrFormData = { heading, action, fields, values, refs, save };
-    const modal = await this.modals.open<DrFormData, boolean>({
-      content: DrFormDialogComponent, data, size: '480',
+    const ref = this.dialog.open<DrFormDialogComponent, DrFormData, boolean>(DrFormDialogComponent, {
+      data, width: '30rem', maxWidth: '95vw',
     });
-    return new Promise(resolve => {
-      modal.onClose.once(saved => resolve(!!saved));
-      modal.onDismiss.once(() => resolve(false));
-    });
+    return !!(await firstValueFrom(ref.afterClosed()));
   }
 
   private elementOptions(except?: string): Option[] {

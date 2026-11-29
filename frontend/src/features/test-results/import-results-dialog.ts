@@ -1,9 +1,16 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { IxActiveModal, IxModule } from '@siemens/ix-angular';
+import { MatButtonModule } from '@angular/material/button';
+import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatIconModule } from '@angular/material/icon';
+import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
+import { MatSelectModule } from '@angular/material/select';
 import { ApiError } from '../../core/api/api-error';
 import {
   formatFromName, ImportReport, MAX_RESULT_FILE_BYTES, ResultFormat, TestResultsApi,
 } from '../../core/api/test-results-api';
+import { fv } from '../../core/ui/form-events';
+import { MessageBarComponent } from '../../shared/components/message-bar/message-bar';
 
 /** What the dialog is opened with. */
 export interface ImportResultsDialogData {
@@ -21,16 +28,19 @@ export interface ImportResultsDialogData {
  */
 @Component({
   selector: 'tm-import-results-dialog',
-  imports: [IxModule],
+  imports: [
+    MatButtonModule, MatDialogModule, MatFormFieldModule, MatIconModule, MatProgressSpinnerModule, MatSelectModule,
+    MessageBarComponent,
+  ],
   templateUrl: './import-results-dialog.html',
   styleUrl: './import-results-dialog.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ImportResultsDialogComponent {
   private readonly api = inject(TestResultsApi);
-  private readonly modal = inject<IxActiveModal<ImportResultsDialogData, null>>(IxActiveModal);
+  private readonly ref = inject<MatDialogRef<ImportResultsDialogComponent>>(MatDialogRef);
 
-  readonly data = this.modal.data!;
+  readonly data = inject<ImportResultsDialogData>(MAT_DIALOG_DATA);
   readonly projects = signal(this.data.projects);
 
   private readonly chosenProject = signal<string | null>(null);
@@ -44,26 +54,21 @@ export class ImportResultsDialogComponent {
 
   readonly canSend = computed(() => !!this.project() && !!this.file() && !this.busy());
 
-  private choice(e: Event): string {
-    const v = (e as CustomEvent<string | string[]>).detail;
-    return Array.isArray(v) ? v[0] : v;
-  }
-
-  setProject(e: Event): void {
-    const id = this.choice(e);
+  setProject(e: unknown): void {
+    const id = fv.str(e);
     if (this.projects().some(p => p.id === id)) this.chosenProject.set(id);
     this.report.set(null);
   }
 
-  setFormat(e: Event): void {
-    const f = this.choice(e);
+  setFormat(e: unknown): void {
+    const f = fv.str(e);
     if (f === 'junit' || f === 'cucumber') this.format.set(f);
     this.report.set(null);
   }
 
-  /** From `ix-upload`'s `filesChanged`. */
+  /** From the file input's `change`. */
   pickFiles(e: Event): void {
-    this.pickFile((e as CustomEvent<File[]>).detail?.[0] ?? null);
+    this.pickFile((e.target as HTMLInputElement).files?.[0] ?? null);
   }
 
   pickFile(f: File | null): void {
@@ -100,5 +105,5 @@ export class ImportResultsDialogComponent {
     }
   }
 
-  close(): void { this.modal.dismiss(null); }
+  close(): void { this.ref.close(); }
 }

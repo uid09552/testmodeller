@@ -1,14 +1,20 @@
 import { ChangeDetectionStrategy, Component, computed, signal } from '@angular/core';
-import { IxModule } from '@siemens/ix-angular';
+import { MatButtonModule } from '@angular/material/button';
+import { MatCardModule } from '@angular/material/card';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
+import { fv } from '../../../core/ui/form-events';
+import { PageHeaderComponent } from '../../../shared/components/page-header/page-header';
 
 @Component({
   selector: 'tm-profile-page',
-  imports: [IxModule],
+  imports: [MatButtonModule, MatCardModule, MatFormFieldModule, MatInputModule, PageHeaderComponent],
   templateUrl: './profile-page.html',
   styleUrl: './profile-page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ProfilePageComponent {
+  protected readonly fv = fv;
   readonly name  = signal('Max');
   readonly email = signal('max.rgbg@gmail.com');
   readonly role  = signal('Test Engineer');

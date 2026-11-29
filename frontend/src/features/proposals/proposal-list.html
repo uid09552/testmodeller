@@ -1,75 +1,84 @@
 <section class="props" aria-labelledby="props-title">
   <header class="props__head">
     <div>
-      <h1 id="props-title" class="typography-h2">AI proposals</h1>
-      <p class="typography-body-sm props__sub">
+      <h1 id="props-title" class="tm-h2">AI proposals</h1>
+      <p class="tm-body-sm props__sub">
         {{ pendingCount() }} proposal{{ pendingCount() === 1 ? '' : 's' }} awaiting review
       </p>
     </div>
     <div class="props__filters">
       @if (projects().length > 1) {
-        <ix-select label="Project" [value]="projectId() ?? ''" (valueChange)="setProject($event)">
-          @for (p of projects(); track p.id) { <ix-select-item [value]="p.id" [label]="p.name" /> }
-        </ix-select>
+        <mat-form-field>
+          <mat-label>Project</mat-label>
+          <mat-select [value]="projectId() ?? ''" (selectionChange)="setProject($event)">
+            @for (p of projects(); track p.id) { <mat-option [value]="p.id">{{ p.name }}</mat-option> }
+          </mat-select>
+        </mat-form-field>
       }
-      <ix-select label="Show" [value]="filter()" (valueChange)="setFilter($event)">
-        @for (f of filters; track f.value) { <ix-select-item [value]="f.value" [label]="f.label" /> }
-      </ix-select>
+      <mat-form-field>
+        <mat-label>Show</mat-label>
+        <mat-select [value]="filter()" (selectionChange)="setFilter($event)">
+          @for (f of filters; track f.value) { <mat-option [value]="f.value">{{ f.label }}</mat-option> }
+        </mat-select>
+      </mat-form-field>
     </div>
   </header>
 
-  <ix-message-bar type="information" [persistent]="true">
+  <tm-message-bar type="information">
     AI proposals are never saved to your project until you accept them. Review each one first.
-  </ix-message-bar>
+  </tm-message-bar>
 
   @if (error(); as err) {
-    <ix-message-bar type="danger" [persistent]="true">{{ err }} Reload the page to try again.</ix-message-bar>
+    <tm-message-bar type="danger">{{ err }} Reload the page to try again.</tm-message-bar>
   }
 
   @if (loading()) {
-    <p class="typography-body-sm props__loading" role="status">
-      <ix-spinner size="sm" aria-hidden="true" /> Loading proposals…
+    <p class="tm-body-sm props__loading" role="status">
+      <mat-spinner diameter="16" aria-label="Loading" /> Loading proposals…
     </p>
   } @else if (!projects().length) {
-    <ix-empty-state header="No projects yet" description="Create a project, then ask the AI assistant for proposals." />
+    <tm-empty-state header="No projects yet" description="Create a project, then ask the AI assistant for proposals." icon="folder_off" />
   } @else if (!shown().length) {
-    <ix-empty-state header="No proposals in this view"
+    <tm-empty-state header="No proposals in this view" icon="auto_awesome"
                     description="Ask the AI assistant in the model editor for a model, states, test cases or a description." />
   } @else {
     <ul class="props__list">
       @for (p of shown(); track p.id) {
         <li>
-          <ix-card class="prop" [attr.aria-labelledby]="'prop-' + p.id">
-            <ix-card-content>
+          <mat-card appearance="outlined" class="prop" [attr.aria-labelledby]="'prop-' + p.id">
+            <mat-card-content>
               <div class="prop__body">
                 <div class="prop__head">
-                  <ix-pill [variant]="statusVariant(p.status)" [outline]="p.status !== 'pending'">
+                  <tm-pill [variant]="statusVariant(p.status)" [icon]="statusIcon(p.status)" [outline]="p.status !== 'pending'">
                     {{ statusLabel(p.status) }}
-                  </ix-pill>
-                  <span class="typography-body-sm prop__kind">{{ kindLabel[p.kind] }}</span>
-                  <span class="typography-body-sm prop__meta">{{ targetOf()(p) }} · {{ p.createdAt.slice(0, 10) }}</span>
+                  </tm-pill>
+                  <span class="tm-body-sm prop__kind">{{ kindLabel[p.kind] }}</span>
+                  <span class="tm-body-sm prop__meta">{{ targetOf()(p) }} · {{ p.createdAt.slice(0, 10) }}</span>
                 </div>
-                <h2 [id]="'prop-' + p.id" class="typography-h5">{{ summary(p) }}</h2>
+                <h2 [id]="'prop-' + p.id" class="tm-h5">{{ summary(p) }}</h2>
                 @if (p.rationale) {
-                  <p class="typography-body-paragraph">{{ p.rationale }}</p>
+                  <p class="tm-body-paragraph">{{ p.rationale }}</p>
                 }
                 <details class="prop__details">
-                  <summary class="typography-body-sm">
+                  <summary class="tm-body-sm">
                     {{ p.status === 'pending' ? 'What accepting adds' : 'What was proposed' }}
                   </summary>
-                  <ul class="typography-body prop__items">
+                  <ul class="tm-body prop__items">
                     @for (item of details(p); track $index) { <li>{{ item }}</li> }
                   </ul>
                 </details>
                 @if (p.status === 'pending') {
                   <div class="prop__actions">
-                    <ix-button variant="secondary" [disabled]="busyId() === p.id" (click)="reject(p)">Reject</ix-button>
-                    <ix-button variant="primary" [loading]="busyId() === p.id" (click)="accept(p)">Accept</ix-button>
+                    <button matButton="outlined" [disabled]="busyId() === p.id" (click)="reject(p)">Reject</button>
+                    <button matButton="filled" [disabled]="busyId() === p.id" (click)="accept(p)">
+                      @if (busyId() === p.id) { <mat-spinner diameter="18" aria-label="Saving" /> }
+                      Accept
+                    </button>
                   </div>
                 }
               </div>
-            </ix-card-content>
-          </ix-card>
+            </mat-card-content>
+          </mat-card>
         </li>
       }
     </ul>

@@ -2,21 +2,21 @@
 // (The toolbar, quick bar and selection bar have their own components.)
 
 .canvas-wrap--drop {
-  outline: var(--si-sys-sizing-border-width-selected) dashed var(--si-sys-color-border-accent-hover);
-  outline-offset: calc(-1 * var(--si-sys-sizing-size-30));
-  background: var(--si-sys-color-background-selected);
+  outline: var(--tm-border-selected) dashed var(--mat-sys-primary);
+  outline-offset: calc(-1 * var(--tm-space-30));
+  background: var(--mat-sys-secondary-container);
 }
 
 .edge-drawing--reconnect {
-  stroke: var(--si-sys-color-border-accent);
+  stroke: var(--mat-sys-primary);
   stroke-dasharray: 5 4;
 }
 
 .path-banner {
-  position: absolute; z-index: 5; top: var(--si-sys-sizing-spacing-y-50); left: 50%; transform: translateX(-50%);
-  display: flex; align-items: center; gap: var(--si-sys-sizing-spacing-x-40);
-  padding: var(--si-sys-sizing-spacing-y-20) var(--si-sys-sizing-spacing-x-40);
-  font: var(--si-sys-typography-body-sm); background: var(--si-sys-color-background-1);
-  border: var(--si-sys-sizing-border-width-default) solid var(--si-sys-color-border-accent-hover);
-  border-radius: var(--si-sys-sizing-border-radius-sm);
+  position: absolute; z-index: 5; top: var(--tm-space-50); left: 50%; transform: translateX(-50%);
+  display: flex; align-items: center; gap: var(--tm-space-40);
+  padding: var(--tm-space-20) var(--tm-space-40);
+  font: var(--mat-sys-body-small); background: var(--mat-sys-surface-container-low);
+  border: var(--tm-border-default) solid var(--mat-sys-primary);
+  border-radius: var(--mat-sys-corner-extra-small);
 }

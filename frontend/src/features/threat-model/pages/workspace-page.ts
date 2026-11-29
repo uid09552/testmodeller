@@ -3,11 +3,19 @@ import {
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
-import { IxModule } from '@siemens/ix-angular';
+import { MatButtonModule } from '@angular/material/button';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
+import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
+import { MatSelectModule } from '@angular/material/select';
+import { MatTabsModule } from '@angular/material/tabs';
+import { fv } from '../../../core/ui/form-events';
+import { EmptyStateComponent } from '../../../shared/components/empty-state/empty-state';
+import { MessageBarComponent } from '../../../shared/components/message-bar/message-bar';
+import { PageHeaderComponent } from '../../../shared/components/page-header/page-header';
 import { ExplorerStore } from '../../explorer/state/explorer.store';
 import { AssetsTabComponent } from '../components/assets-tab/assets-tab';
 import { ComponentsTabComponent } from '../components/components-tab/components-tab';
-import { iconAi } from '@siemens/ix-icons/icons';
 import { ChatWindowComponent } from '../../../shared/components/chat-window/chat-window';
 import { AiChatComponent } from '../components/ai-chat/ai-chat';
 import { BaselinesTabComponent } from '../components/baselines-tab/baselines-tab';
@@ -32,7 +40,8 @@ import { WorkspaceNav } from '../state/workspace-nav';
 @Component({
   selector: 'tm-workspace-page',
   imports: [
-    IxModule,
+    MatButtonModule, MatFormFieldModule, MatInputModule, MatProgressSpinnerModule, MatSelectModule, MatTabsModule,
+    EmptyStateComponent, MessageBarComponent, PageHeaderComponent,
     OverviewTabComponent, ThreatDiagramComponent, ComponentsTabComponent, FlowsTabComponent,
     ZonesTabComponent, AssetsTabComponent, ThreatsTabComponent, RisksTabComponent,
     ControlsTabComponent, SecurityTestsTabComponent, BaselinesTabComponent, ReportTabComponent, ChatWindowComponent, AiChatComponent,
@@ -48,7 +57,7 @@ export class WorkspacePageComponent {
   private readonly explorer = inject(ExplorerStore);
   private readonly nav = inject(WorkspaceNav);
   readonly store = inject(ThreatModelStore);
-  readonly chatIcon = iconAi;
+  readonly v = fv;
 
   readonly tabs = TABS;
   readonly projects = this.explorer.projects;
@@ -85,12 +94,6 @@ export class WorkspacePageComponent {
 
   open(tab: string | undefined): void {
     if (isTab(tab) && tab !== this.tab()) this.nav.go(tab);
-  }
-
-  /** The value an iX select or input reports. */
-  pick(e: Event): string {
-    const v = (e as CustomEvent<string | string[] | null>).detail;
-    return String((Array.isArray(v) ? v[0] : v) ?? '');
   }
 
   async create(): Promise<void> {

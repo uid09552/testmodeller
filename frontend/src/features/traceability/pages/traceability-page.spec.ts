@@ -1,22 +1,10 @@
-import { CUSTOM_ELEMENTS_SCHEMA, signal } from '@angular/core';
+import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { Traceability, TraceabilityApi, TraceQuery } from '../../../core/api/traceability-api';
 import { ExplorerStore } from '../../explorer/state/explorer.store';
 import { TraceabilityPageComponent } from './traceability-page';
-import { IxModule } from '@siemens/ix-angular';
-
-// Importing iX registers its custom elements, which upgrade in jsdom and observe
-// visibility, an API jsdom does not have.
-beforeAll(() => {
-  class NoIntersectionObserver {
-    observe(): void { /* jsdom has no layout */ }
-    unobserve(): void { /* nothing observed */ }
-    disconnect(): void { /* nothing observed */ }
-    takeRecords(): [] { return []; }
-  }
-  (globalThis as { IntersectionObserver?: unknown }).IntersectionObserver ??= NoIntersectionObserver;
-});
+import { byText, pickOption, settle as settleFixture, typeInto } from '../../../core/ui/testing';
 
 const TRACE: Traceability = {
   items: [
@@ -42,20 +30,12 @@ const TRACE: Traceability = {
   summary: { backlogItems: 2, testCases: 4, untraced: 1, unimplemented: 2, noElements: 1, untestedRequirements: 1 },
 };
 
-/** What an iX field does when the user changes it: a `valueChange` event with the new value. */
-function change(el: Element, value: string): void {
-  el.dispatchEvent(new CustomEvent('valueChange', { detail: value }));
-}
-
 describe('TraceabilityPageComponent', () => {
   let queries: { projectId: string; query: TraceQuery }[];
   let root: HTMLElement;
   let fixture: ReturnType<typeof TestBed.createComponent<TraceabilityPageComponent>>;
 
-  async function settle(): Promise<void> {
-    await fixture.whenStable();
-    fixture.detectChanges();
-  }
+  const settle = (): Promise<void> => settleFixture(fixture);
 
   beforeEach(async () => {
     queries = [];
@@ -66,10 +46,6 @@ describe('TraceabilityPageComponent', () => {
         features: [{ id: 'f1', name: 'Login', description: '', models: [], expanded: true }],
       }],
     }]);
-    TestBed.overrideComponent(TraceabilityPageComponent, {
-      remove: { imports: [IxModule] },
-      add: { schemas: [CUSTOM_ELEMENTS_SCHEMA] },
-    });
     await TestBed.configureTestingModule({
       imports: [TraceabilityPageComponent],
       providers: [
@@ -129,7 +105,7 @@ describe('TraceabilityPageComponent', () => {
   });
 
   it('narrows by search text', async () => {
-    change(root.querySelector('ix-input[label="Search"]')!, 'wrong');
+    typeInto(root, 'Search', 'wrong');
     await settle();
     expect(root.textContent).toContain('Wrong password');
     expect(root.textContent).not.toContain('Valid login');
@@ -137,33 +113,28 @@ describe('TraceabilityPageComponent', () => {
   });
 
   it('asks the server for the chosen gap', async () => {
-    change(root.querySelector('ix-select[label="Gap"]')!, 'unimplemented');
-    await settle();
+    await pickOption(fixture, 'Gap', 'No implementation');
     expect(queries.at(-1)?.query.gap).toBe('unimplemented');
   });
 
   it('shows the gap counts on the gaps tab and selects a gap', async () => {
-    const tab = root.querySelector('ix-tab-item[tabKey="gaps"], ix-tab-item[tabkey="gaps"]') as
-      (HTMLElement & { counter?: number }) | null;
-    expect(tab?.counter).toBe(5);
-    root.querySelector('ix-tabs')!.dispatchEvent(new CustomEvent('tabChange', { detail: 'gaps' }));
+    const tab = byText(root, '[mat-tab-link]', 'Gaps');
+    expect(tab.textContent).toContain('5');
+    tab.click();
     await settle();
     expect(queries.at(-1)?.query.gap).toBe('untraced');
-    const radios = [...root.querySelectorAll<HTMLElement & { label?: string }>('ix-radio-group ix-radio')];
-    expect(radios.map(r => r.label)).toEqual([
-      'No backlog item (1)', 'No implementation (2)', 'No model element (1)',
-    ]);
-    change(root.querySelector('ix-radio-group')!, 'no-elements');
+    const radios = [...root.querySelectorAll('mat-radio-group mat-radio-button')]
+      .map(r => (r.textContent ?? '').replace(/\s+/g, ' ').trim());
+    expect(radios).toEqual(['No backlog item (1)', 'No implementation (2)', 'No model element (1)']);
+    byText(root, 'mat-radio-button', 'No model element').querySelector('input')!.click();
     await settle();
     expect(queries.at(-1)?.query.gap).toBe('no-elements');
   });
 
   it('narrows to a component and a feature', async () => {
-    change(root.querySelector('ix-select[label="Component"]')!, 'c1');
-    await settle();
+    await pickOption(fixture, 'Component', 'Auth');
     expect(queries.at(-1)?.query.componentId).toBe('c1');
-    change(root.querySelector('ix-select[label="Feature"]')!, 'f1');
-    await settle();
+    await pickOption(fixture, 'Feature', 'Login');
     expect(queries.at(-1)?.query.featureId).toBe('f1');
   });
 
@@ -173,11 +144,11 @@ describe('TraceabilityPageComponent', () => {
     expect(rows).toHaveLength(2);
     expect(rows[0].textContent).toContain('REQ-1');
     expect(rows[0].textContent).toContain('Valid login');
-    expect(rows[1].querySelector('ix-pill')?.textContent).toContain('No test case');
-    expect(root.querySelector('ix-kpi[label="Requirements without a test"]')).not.toBeNull();
+    expect(rows[1].querySelector('tm-pill')?.textContent).toContain('No test case');
+    expect(byText(root, 'tm-kpi', 'Requirements without a test')).toBeTruthy();
     expect(root.querySelector('a[href="https://jira.example/TM-9"]')).not.toBeNull();
 
-    change(root.querySelector('ix-input[label="Search"]')!, 'req-1');
+    typeInto(root, 'Search', 'req-1');
     await settle();
     expect(section.querySelectorAll('tbody tr')).toHaveLength(1);
   });

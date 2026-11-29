@@ -1,20 +1,15 @@
-import { CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
+import { Component, input } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { IxModule } from '@siemens/ix-angular';
+import { settle } from '../../../../core/ui/testing';
 import { ModelEditorStore } from '../../state/model-editor.store';
 import { SimulationPanelComponent } from '../simulation-panel/simulation-panel';
 import { BottomPanelComponent } from './bottom-panel';
 
-// Importing iX registers its custom elements, which observe visibility, an API jsdom lacks.
-beforeAll(() => {
-  class NoIntersectionObserver {
-    observe(): void { /* jsdom has no layout */ }
-    unobserve(): void { /* nothing observed */ }
-    disconnect(): void { /* nothing observed */ }
-    takeRecords(): [] { return []; }
-  }
-  (globalThis as { IntersectionObserver?: unknown }).IntersectionObserver ??= NoIntersectionObserver;
-});
+@Component({ selector: 'tm-simulation-panel', template: '' })
+class SimulationPanelStub {
+  readonly modelId = input<string | null>(null);
+  readonly featureId = input<string | null>(null);
+}
 
 describe('BottomPanelComponent', () => {
   let fixture: ReturnType<typeof TestBed.createComponent<BottomPanelComponent>>;
@@ -25,57 +20,54 @@ describe('BottomPanelComponent', () => {
     await TestBed.configureTestingModule({
       imports: [BottomPanelComponent],
       providers: [ModelEditorStore],
-    }).compileComponents();
-    // The iX wrappers start real web components; here they are inert elements.
-    TestBed.overrideComponent(BottomPanelComponent, {
-      remove: { imports: [IxModule, SimulationPanelComponent] },
-      add: { schemas: [CUSTOM_ELEMENTS_SCHEMA] },
-    });
+    })
+      .overrideComponent(BottomPanelComponent, {
+        remove: { imports: [SimulationPanelComponent] },
+        add: { imports: [SimulationPanelStub] },
+      })
+      .compileComponents();
     fixture = TestBed.createComponent(BottomPanelComponent);
     store = TestBed.inject(ModelEditorStore);
     fixture.detectChanges();
     root = fixture.nativeElement;
   });
 
-  const tabChange = (key: string) => {
-    root.querySelector('ix-tabs')!.dispatchEvent(new CustomEvent('tabChange', { detail: key }));
-    fixture.detectChanges();
+  const tabLinks = () => [...root.querySelectorAll<HTMLElement>('a[mat-tab-link]')];
+
+  const openTab = async (label: string) => {
+    tabLinks().find(t => (t.textContent ?? '').includes(label))!.click();
+    await settle(fixture, 1);
   };
 
-  it('has four tabs in an ix-tabs strip and no hand-built tab buttons', () => {
-    const keys = [...root.querySelectorAll('ix-tab-item')].map(t => t.getAttribute('tabkey'));
-    expect(keys).toEqual(['scenario', 'testcases', 'validation', 'simulate']);
-    expect(root.querySelector('[role="tab"]')).toBeNull();
+  it('has four tabs in a Material tab bar and no hand-built tab buttons', () => {
+    expect(root.querySelector('nav[mat-tab-nav-bar]')).toBeTruthy();
+    expect(tabLinks().length).toBe(4);
   });
 
-  it('switches the store tab when ix-tabs reports a change', () => {
-    tabChange('testcases');
+  it('switches the store tab when a tab is chosen', async () => {
+    await openTab('Test cases');
     expect(store.bottomTab()).toBe('testcases');
     expect(root.querySelector('[aria-label="Test cases"]')).toBeTruthy();
   });
 
-  it('says why the test case list is empty and what to do', () => {
-    tabChange('testcases');
-    const empty = root.querySelector('ix-empty-state') as unknown as { header: string; description: string };
-    expect(empty.header).toBe('No test cases yet');
-    expect(empty.description).toContain('Add test case');
+  it('says why the test case list is empty and what to do', async () => {
+    await openTab('Test cases');
+    const empty = root.querySelector('tm-empty-state')!;
+    expect(empty.textContent).toContain('No test cases yet');
+    expect(empty.textContent).toContain('Add test case');
   });
 
-  it('names the severity of each issue in text and puts the error count in the tab label', () => {
-    tabChange('validation');
-    const pill = root.querySelector('.bp-issue ix-pill') as HTMLElement;
-    expect(pill.textContent?.trim()).toBe('Error');
-    expect(root.querySelector('.bp-issue ix-icon-button')).toBeNull();
+  it('names the severity of each issue in text and puts the error count in the tab label', async () => {
+    await openTab('Validation');
+    const pill = root.querySelector('.bp-issue tm-pill') as HTMLElement;
+    expect(pill.textContent).toContain('Error');
+    expect(root.querySelector('.bp-issue button[matIconButton]')).toBeNull();
     expect(fixture.componentInstance.validationLabel()).toBe('Validation (1 error)');
   });
 
-  it('says in words that the model is valid when it has no issues', () => {
-    spyOnIssues([]);
-    tabChange('validation');
+  it('says in words that the model is valid when it has no issues', async () => {
+    (store as unknown as { issues: () => never[] }).issues = () => [];
+    await openTab('Validation');
     expect(root.textContent).toContain('Model is valid');
   });
-
-  function spyOnIssues(issues: never[]): void {
-    (store as unknown as { issues: () => never[] }).issues = () => issues;
-  }
 });

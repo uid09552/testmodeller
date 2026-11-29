@@ -1,15 +1,15 @@
-<ix-modal-header>History — {{ data.modelName }}</ix-modal-header>
-<ix-modal-content>
+<h2 mat-dialog-title>History — {{ data.modelName }}</h2>
+<mat-dialog-content>
   <div class="hist">
     @if (error(); as err) {
-      <ix-message-bar type="danger" [persistent]="true">{{ err }}</ix-message-bar>
+      <tm-message-bar type="danger">{{ err }}</tm-message-bar>
     }
     @if (loading()) {
-      <p class="typography-body-sm" role="status"><ix-spinner size="sm" aria-hidden="true" /> Loading…</p>
+      <p class="tm-body-sm" role="status"><mat-spinner diameter="16" aria-label="Loading" /> Loading…</p>
     } @else if (versions().length === 0) {
-      <p class="typography-body">This model has no earlier versions yet.</p>
+      <p class="tm-body">This model has no earlier versions yet.</p>
     } @else {
-      <table class="ix-table hist__table" aria-label="Versions">
+      <table class="hist__table" aria-label="Versions">
         <thead><tr><th>Version</th><th>When</th><th>Change</th><th><span class="hist__sr">Actions</span></th></tr></thead>
         <tbody>
           @for (v of versions(); track v.version) {
@@ -18,10 +18,10 @@
               <td>{{ v.createdAt | date: 'medium' }}</td>
               <td>{{ v.summary ?? '' }}</td>
               <td class="hist__actions">
-                <ix-button variant="secondary" [attr.aria-label]="'Compare version ' + v.version + ' with the current model'"
-                           (click)="compare(v.version)">Compare</ix-button>
-                <ix-button variant="secondary" [disabled]="busy()"
-                           [attr.aria-label]="'Restore version ' + v.version" (click)="restore(v.version)">Restore</ix-button>
+                <button matButton="outlined" [attr.aria-label]="'Compare version ' + v.version + ' with the current model'"
+                        (click)="compare(v.version)">Compare</button>
+                <button matButton="outlined" [disabled]="busy()"
+                        [attr.aria-label]="'Restore version ' + v.version" (click)="restore(v.version)">Restore</button>
               </td>
             </tr>
           }
@@ -31,24 +31,24 @@
 
     @if (comparing() !== null) {
       <section aria-labelledby="hist-cmp">
-        <h3 id="hist-cmp" class="typography-h6">Version {{ comparing() }} compared with the current model</h3>
+        <h3 id="hist-cmp" class="tm-h6">Version {{ comparing() }} compared with the current model</h3>
         @if (lines(); as ls) {
           @if (ls.length === 0) {
-            <p class="typography-body">No differences.</p>
+            <p class="tm-body">No differences.</p>
           } @else {
-            <ul class="typography-body hist__list">
+            <ul class="tm-body hist__list">
               @for (l of ls; track $index) {
-                <li><ix-pill [variant]="l.kind === 'added' ? 'success' : l.kind === 'removed' ? 'danger' : 'warning'">{{ l.kind }}</ix-pill> {{ l.text }}</li>
+                <li><tm-pill [variant]="l.kind === 'added' ? 'success' : l.kind === 'removed' ? 'danger' : 'warning'">{{ l.kind }}</tm-pill> {{ l.text }}</li>
               }
             </ul>
           }
         } @else if (!error()) {
-          <p class="typography-body-sm" role="status"><ix-spinner size="sm" aria-hidden="true" /> Comparing…</p>
+          <p class="tm-body-sm" role="status"><mat-spinner diameter="16" aria-label="Comparing" /> Comparing…</p>
         }
       </section>
     }
   </div>
-</ix-modal-content>
-<ix-modal-footer>
-  <ix-button variant="primary" (click)="close()">Close</ix-button>
-</ix-modal-footer>
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+  <button matButton="filled" (click)="close()">Close</button>
+</mat-dialog-actions>

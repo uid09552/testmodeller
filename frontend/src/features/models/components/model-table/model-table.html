@@ -2,18 +2,18 @@
   @for (grid of grids; track grid.key) {
     <section class="mt__section" [attr.aria-labelledby]="'mt-title-' + grid.key">
       <header class="mt__head">
-        <h2 class="typography-h5 mt__title" [id]="'mt-title-' + grid.key">{{ grid.title }} ({{ rows(grid.key).length }})</h2>
-        <ix-button variant="secondary" [icon]="icons.plus"
-                   (click)="grid.key === 'states' ? addState() : addTransition()"
-                   [disabled]="grid.key === 'transitions' && !states().length">
+        <h2 class="tm-h5 mt__title" [id]="'mt-title-' + grid.key">{{ grid.title }} ({{ rows(grid.key).length }})</h2>
+        <button matButton="outlined" (click)="grid.key === 'states' ? addState() : addTransition()"
+                [disabled]="grid.key === 'transitions' && !states().length">
+          <mat-icon>{{ icons.plus }}</mat-icon>
           Add {{ grid.key === 'states' ? 'state' : 'transition' }}
-        </ix-button>
+        </button>
       </header>
 
       @if (!rows(grid.key).length) {
-        <p class="typography-body-sm mt__empty">No {{ grid.title.toLowerCase() }} yet.</p>
+        <p class="tm-body-sm mt__empty">No {{ grid.title.toLowerCase() }} yet.</p>
       } @else {
-        <table class="typography-body mt__grid" role="grid" [attr.aria-labelledby]="'mt-title-' + grid.key">
+        <table class="tm-body mt__grid" role="grid" [attr.aria-labelledby]="'mt-title-' + grid.key">
           <thead>
             <tr role="row">
               @for (c of columns(grid.key); track c.key) { <th role="columnheader" scope="col">{{ c.label }}</th> }
@@ -53,7 +53,7 @@
                     }
                   </td>
                 }
-                <td role="gridcell" class="typography-body-sm mt__issue" [id]="'mt-issue-' + r.id" aria-readonly="true">
+                <td role="gridcell" class="tm-body-sm mt__issue" [id]="'mt-issue-' + r.id" aria-readonly="true">
                   {{ issues().get(r.id) ?? '' }}
                   @if (pendingDelete()?.id === r.id) {
                     <strong role="alert">Press Delete again to delete, Esc to keep.</strong>
@@ -66,7 +66,7 @@
       }
     </section>
   }
-  <p class="typography-body-sm mt__help">
+  <p class="tm-body-sm mt__help">
     Arrows move between cells · Enter or F2 edits · Enter saves · Esc cancels ·
     Delete twice deletes a row · Ctrl+Z undoes, as on the canvas.
   </p>

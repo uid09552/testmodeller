@@ -1,13 +1,15 @@
 ---
 title: 0025. iX components load lazily through IxModule
 type: adr
-status: accepted
+status: superseded
 date: 2026-11-28
 tags: [frontend, ix, bundle]
-related: [0014-siemens-ix-design-system.md, ../../DESIGN.md]
+related: [0036-material-design-system.md, 0014-siemens-ix-design-system.md, ../../DESIGN.md]
 ---
 
 # 0025. iX components load lazily through IxModule
+
+> **Superseded by [ADR 0036](0036-material-design-system.md).** iX is gone; Angular Material is tree-shaken per module import and needs no lazy loader.
 
 ## Context
 ADR 0014 imported iX from `@siemens/ix-angular/standalone`. That entry point is

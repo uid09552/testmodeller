@@ -1,32 +1,35 @@
 <div class="et">
   <div class="et__tools">
-    <ix-input class="et__filter" [attr.aria-label]="'Filter ' + caption()" placeholder="Filter…"
-              [value]="filter()" (valueChange)="filter.set($any($event).detail ?? '')">
-      <ix-icon slot="start" [name]="iconSearch" size="16" aria-hidden="true" />
-    </ix-input>
-    <span class="et__count typography-body-sm" role="status">{{ visible().length }} of {{ rows().length }}</span>
+    <mat-form-field class="et__filter" subscriptSizing="dynamic">
+      <mat-label>Filter</mat-label>
+      <mat-icon matPrefix aria-hidden="true">search</mat-icon>
+      <input matInput placeholder="Filter…" [attr.aria-label]="'Filter ' + caption()" [value]="filter()" (input)="filter.set(fv.str($event))">
+    </mat-form-field>
+    <span class="et__count tm-body-sm" role="status">{{ visible().length }} of {{ rows().length }}</span>
     <ng-content select="[toolbar]" />
   </div>
 
   @if (rows().length === 0) {
-    <ix-empty-state class="et__empty" header="Nothing here yet" [description]="emptyText()" />
+    <tm-empty-state header="Nothing here yet" [description]="emptyText()" icon="inbox" />
   } @else {
     <div class="et__wrap">
-      <table class="ix-table et__table typography-body">
+      <table class="et__table tm-body">
         <caption class="et__sr">{{ caption() }}</caption>
         <thead>
           <tr>
             @if (selectable()) {
               <th class="et__check">
-                <ix-checkbox aria-label="Select all" [checked]="allChecked()" (checkedChange)="toggleAll()" />
+                <mat-checkbox aria-label="Select all" [checked]="allChecked()" (change)="toggleAll()" />
               </th>
             }
             @for (c of columns(); track c.key) {
               <th [attr.aria-sort]="ariaSort(c.key)">
-                <ix-button class="et__sort" variant="subtle-tertiary" (click)="sortBy(c.key)"
-                           [icon]="sortKey() === c.key ? (sortDir() === 1 ? iconSortAscending : iconSortDescending) : undefined">
+                <button matButton class="et__sort" type="button" (click)="sortBy(c.key)">
                   {{ c.label }}
-                </ix-button>
+                  @if (sortKey() === c.key) {
+                    <mat-icon iconPositionEnd aria-hidden="true">{{ sortDir() === 1 ? 'arrow_upward' : 'arrow_downward' }}</mat-icon>
+                  }
+                </button>
               </th>
             }
           </tr>
@@ -38,14 +41,14 @@
                 (keydown)="onRowKey($event, r, i)" (dblclick)="open.emit(r)">
               @if (selectable()) {
                 <td class="et__check">
-                  <ix-checkbox [attr.aria-label]="'Select ' + columns()[0].text(r)"
-                               [checked]="checked().has(r.id)" (checkedChange)="toggle(r.id)" />
+                  <mat-checkbox [attr.aria-label]="'Select ' + columns()[0].text(r)"
+                                [checked]="checked().has(r.id)" (change)="toggle(r.id)" />
                 </td>
               }
               @for (c of columns(); track c.key; let first = $first) {
                 <td>
                   @if (first) {
-                    <ix-button class="et__open" variant="subtle-primary" (click)="open.emit(r)">{{ c.text(r) }}</ix-button>
+                    <button matButton class="et__open" type="button" (click)="open.emit(r)">{{ c.text(r) }}</button>
                   } @else {
                     {{ c.text(r) }}
                   }

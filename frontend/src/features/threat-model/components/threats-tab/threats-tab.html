@@ -1,38 +1,53 @@
 <div class="tm-filters" role="group" aria-label="Filter threats">
-  <ix-select label="Status" [value]="status() || v.none" (valueChange)="status.set(v.nul($event) ?? '')">
-    <ix-select-item [value]="v.none" label="All statuses" />
-    @for (s of statuses; track s) { <ix-select-item [value]="s" [label]="label(s)" /> }
-  </ix-select>
-  <ix-select label="Category" [value]="category() || v.none" (valueChange)="category.set(v.nul($event) ?? '')">
-    <ix-select-item [value]="v.none" label="All categories" />
-    @for (c of categories; track c) { <ix-select-item [value]="c" [label]="label(c)" /> }
-  </ix-select>
-  <ix-select label="Origin" [value]="origin() || v.none" (valueChange)="origin.set(v.nul($event) ?? '')">
-    <ix-select-item [value]="v.none" label="Any origin" />
-    <ix-select-item value="manual" label="Manual" />
-    <ix-select-item value="rule" label="Rule" />
-  </ix-select>
-  <ix-select label="Current risk level" [value]="level() || v.none" (valueChange)="level.set(v.nul($event) ?? '')">
-    <ix-select-item [value]="v.none" label="Any risk" />
-    @for (l of levels; track l) { <ix-select-item [value]="l" [label]="label(l)" /> }
-    <ix-select-item value="none" label="Not assessed" />
-  </ix-select>
-  <ix-select label="Target" [value]="target() || v.none" (valueChange)="target.set(v.nul($event) ?? '')">
-    <ix-select-item [value]="v.none" label="All targets" />
-    @for (o of targetOptions(); track o.id) { <ix-select-item [value]="o.id" [label]="o.label" /> }
-  </ix-select>
+  <mat-form-field>
+    <mat-label>Status</mat-label>
+    <mat-select [value]="status() || v.none" (selectionChange)="status.set(v.nul($event) ?? '')">
+      <mat-option [value]="v.none">All statuses</mat-option>
+      @for (s of statuses; track s) { <mat-option [value]="s">{{ label(s) }}</mat-option> }
+    </mat-select>
+  </mat-form-field>
+  <mat-form-field>
+    <mat-label>Category</mat-label>
+    <mat-select [value]="category() || v.none" (selectionChange)="category.set(v.nul($event) ?? '')">
+      <mat-option [value]="v.none">All categories</mat-option>
+      @for (c of categories; track c) { <mat-option [value]="c">{{ label(c) }}</mat-option> }
+    </mat-select>
+  </mat-form-field>
+  <mat-form-field>
+    <mat-label>Origin</mat-label>
+    <mat-select [value]="origin() || v.none" (selectionChange)="origin.set(v.nul($event) ?? '')">
+      <mat-option [value]="v.none">Any origin</mat-option>
+      <mat-option value="manual">Manual</mat-option>
+      <mat-option value="rule">Rule</mat-option>
+    </mat-select>
+  </mat-form-field>
+  <mat-form-field>
+    <mat-label>Current risk level</mat-label>
+    <mat-select [value]="level() || v.none" (selectionChange)="level.set(v.nul($event) ?? '')">
+      <mat-option [value]="v.none">Any risk</mat-option>
+      @for (l of levels; track l) { <mat-option [value]="l">{{ label(l) }}</mat-option> }
+      <mat-option value="none">Not assessed</mat-option>
+    </mat-select>
+  </mat-form-field>
+  <mat-form-field>
+    <mat-label>Target</mat-label>
+    <mat-select [value]="target() || v.none" (selectionChange)="target.set(v.nul($event) ?? '')">
+      <mat-option [value]="v.none">All targets</mat-option>
+      @for (o of targetOptions(); track o.id) { <mat-option [value]="o.id">{{ o.label }}</mat-option> }
+    </mat-select>
+  </mat-form-field>
 </div>
 
-@if (message(); as m) { <p class="tt__message typography-body" role="status">{{ m }}</p> }
+@if (message(); as m) { <p class="tt__message tm-body" role="status">{{ m }}</p> }
 
 <tm-entity-table caption="Threats" [rows]="rows()" [columns]="columns()" [selectable]="true"
                  [selectedId]="editor.editing()?.item?.id ?? null"
                  emptyText="No threats yet. Add one, or let the STRIDE rules suggest candidates from the architecture."
                  (open)="edit($event)" (checkedChange)="checked.set($event)">
-  <ix-button toolbar variant="secondary" [disabled]="!checked().length" (click)="bulk('open')">Confirm</ix-button>
-  <ix-button toolbar variant="secondary" [disabled]="!checked().length" (click)="bulk('dismissed')">Dismiss</ix-button>
-  <ix-button toolbar variant="secondary" (click)="suggest()">Suggest threats</ix-button>
-  <ix-button toolbar variant="primary" (click)="add()">Add threat</ix-button>
+  <button type="button" matButton="outlined" toolbar [disabled]="!checked().length" (click)="bulk('open')">Confirm</button>
+  <button type="button" matButton="outlined" toolbar [disabled]="!checked().length" (click)="bulk('dismissed')">Dismiss</button>
+  <button type="button" matButton="outlined" toolbar (click)="suggest()">Suggest threats</button>
+  <button type="button" matButton="filled" toolbar (click)="add()">Add threat</button>
 </tm-entity-table>
 
 @if (editor.editing(); as e) {
@@ -40,71 +55,105 @@
                     [busy]="editor.busy()" [canDelete]="!!e.item" [error]="editor.error()"
                     (save)="editor.save()" (closed)="editor.close()"
                     (remove)="editor.remove('Delete threat ' + e.item?.displayId + '?')">
-    @if (e.item?.origin === 'ai') { <p class="typography-body"><tm-ai-badge origin="ai" [source]="e.item!.source" /> Created from an AI proposal.</p> }
+    @if (e.item?.origin === 'ai') { <p class="tm-body"><tm-ai-badge origin="ai" [source]="e.item!.source" /> Created from an AI proposal.</p> }
     @if (e.item?.status === 'candidate') {
-      <ix-message-bar type="information" [persistent]="true" class="tt__candidate">
-        <ix-pill variant="information" [icon]="iconInfo">Candidate</ix-pill>
+      <tm-message-bar type="information" class="tt__candidate">
+        <tm-pill variant="information" icon="info">Candidate</tm-pill>
         Suggested by a rule. Confirm it to make it an open threat, or dismiss it.
-      </ix-message-bar>
+      </tm-message-bar>
     }
     @if (e.item?.explanation; as x) {
-      <section class="tt__why typography-body" aria-label="Why this was suggested">
-        <h3 class="typography-h6">Why: {{ x.ruleName }} <span class="typography-code-sm">({{ x.ruleId }} v{{ x.ruleVersion }})</span></h3>
+      <section class="tt__why tm-body" aria-label="Why this was suggested">
+        <h3 class="tm-h6">Why: {{ x.ruleName }} <span class="tm-code-sm">({{ x.ruleId }} v{{ x.ruleVersion }})</span></h3>
         <ul>@for (f of x.facts; track f) { <li>{{ f }}</li> }</ul>
-        <h4 class="typography-body-sbold">To confirm or dismiss</h4>
+        <h4 class="tm-body-sbold">To confirm or dismiss</h4>
         <ul>@for (m of x.missing; track m) { <li>{{ m }}</li> }</ul>
-        <h4 class="typography-body-sbold">Recommended controls</h4>
+        <h4 class="tm-body-sbold">Recommended controls</h4>
         <ul>
           @for (r of x.recommendations; track r) {
             <li>{{ r }}
               @if (!hasControlNamed(e.item!, r)) {
-                <ix-button variant="secondary" (click)="addControl(e.item!, r)">Add as control</ix-button>
-              } @else { <span class="tm-hint typography-body-sm">(linked)</span> }
+                <button type="button" matButton="outlined" (click)="addControl(e.item!, r)">Add as control</button>
+              } @else { <span class="tm-hint tm-body-sm">(linked)</span> }
             </li>
           }
         </ul>
       </section>
     }
-    @for (f of e.item?.flags ?? []; track f) { <p class="tm-hint typography-body-sm">Warning: {{ flagText[f] }}</p> }
-    <ix-input label="Title" required invalidText="Enter a title for the threat."
-              [class.ix-invalid]="editor.attempted() && !e.draft.title.trim()"
-              [value]="e.draft.title" (valueChange)="e.draft.title = v.str($event)" />
-    <ix-select label="STRIDE category" [value]="e.draft.category" (valueChange)="e.draft.category = v.str($event)">
-      @for (c of categories; track c) { <ix-select-item [value]="c" [label]="label(c)" /> }
-    </ix-select>
-    <ix-select label="Status" [value]="e.draft.status" (valueChange)="e.draft.status = v.str($event)">
-      @for (s of statuses; track s) {
-        @if (s !== 'candidate' || e.item?.status === 'candidate') { <ix-select-item [value]="s" [label]="label(s)" /> }
-      }
-    </ix-select>
+    @for (f of e.item?.flags ?? []; track f) { <p class="tm-hint tm-body-sm">Warning: {{ flagText[f] }}</p> }
+    <mat-form-field>
+      <mat-label>Title</mat-label>
+      <input matInput required [value]="e.draft.title" [tmInvalid]="editor.attempted() && !e.draft.title.trim()" (input)="e.draft.title = v.str($event)">
+      <mat-error>Enter a title for the threat.</mat-error>
+    </mat-form-field>
+    <mat-form-field>
+      <mat-label>STRIDE category</mat-label>
+      <mat-select [value]="e.draft.category" (selectionChange)="e.draft.category = v.str($event)">
+        @for (c of categories; track c) { <mat-option [value]="c">{{ label(c) }}</mat-option> }
+      </mat-select>
+    </mat-form-field>
+    <mat-form-field>
+      <mat-label>Status</mat-label>
+      <mat-select [value]="e.draft.status" (selectionChange)="e.draft.status = v.str($event)">
+        @for (s of statuses; track s) {
+          @if (s !== 'candidate' || e.item?.status === 'candidate') { <mat-option [value]="s">{{ label(s) }}</mat-option> }
+        }
+      </mat-select>
+    </mat-form-field>
     @if (e.draft.status === 'dismissed') {
-      <ix-input label="Reason for dismissal" required invalidText="Say why the threat is dismissed."
-                [class.ix-invalid]="editor.attempted() && !(e.draft.dismissReason ?? '').trim()"
-                [value]="e.draft.dismissReason ?? ''" (valueChange)="e.draft.dismissReason = v.str($event)" />
+      <mat-form-field>
+        <mat-label>Reason for dismissal</mat-label>
+        <input matInput required [value]="e.draft.dismissReason ?? ''" [tmInvalid]="editor.attempted() && !(e.draft.dismissReason ?? '').trim()" (input)="e.draft.dismissReason = v.str($event)">
+        <mat-error>Say why the threat is dismissed.</mat-error>
+      </mat-form-field>
     }
     <tm-multi-pick legend="Targets (components and flows)" [options]="targetOptions()" [(value)]="e.draft.targetIds" />
-    <ix-textarea label="Scenario" textareaRows="3" [value]="e.draft.scenario ?? ''" (valueChange)="e.draft.scenario = v.str($event)" />
-    <ix-input label="Attacker objective" helperText="Optional" [value]="e.draft.attackerObjective ?? ''"
-              (valueChange)="e.draft.attackerObjective = v.str($event)" />
-    <ix-textarea label="Preconditions" helperText="Optional" textareaRows="2" [value]="e.draft.preconditions ?? ''"
-                 (valueChange)="e.draft.preconditions = v.str($event)" />
-    <ix-textarea label="Consequences" helperText="Optional" textareaRows="2" [value]="e.draft.consequences ?? ''"
-                 (valueChange)="e.draft.consequences = v.str($event)" />
-    <ix-input label="Threat source" helperText="Optional, for example external attacker or malicious tenant admin"
-              [value]="e.draft.threatSource ?? ''" (valueChange)="e.draft.threatSource = v.str($event)" />
-    <ix-textarea label="Existing mitigations" helperText="Optional" textareaRows="2" [value]="e.draft.existingMitigations ?? ''"
-                 (valueChange)="e.draft.existingMitigations = v.str($event)" />
-    <ix-textarea label="Detection opportunities" helperText="Optional" textareaRows="2" [value]="e.draft.detection ?? ''"
-                 (valueChange)="e.draft.detection = v.str($event)" />
-    <ix-select label="Confidence in this assessment" helperText="Optional" [value]="v.sel(e.draft.confidence)"
-               (valueChange)="e.draft.confidence = v.nul($event)">
-      <ix-select-item [value]="v.none" label="Not set" />
-      @for (c of confidences; track c) { <ix-select-item [value]="c" [label]="label(c)" /> }
-    </ix-select>
+    <mat-form-field>
+      <mat-label>Scenario</mat-label>
+      <textarea matInput [value]="e.draft.scenario ?? ''" (input)="e.draft.scenario = v.str($event)" rows="3"></textarea>
+    </mat-form-field>
+    <mat-form-field>
+      <mat-label>Attacker objective</mat-label>
+      <input matInput [value]="e.draft.attackerObjective ?? ''" (input)="e.draft.attackerObjective = v.str($event)">
+      <mat-hint>Optional</mat-hint>
+    </mat-form-field>
+    <mat-form-field>
+      <mat-label>Preconditions</mat-label>
+      <textarea matInput [value]="e.draft.preconditions ?? ''" (input)="e.draft.preconditions = v.str($event)" rows="2"></textarea>
+      <mat-hint>Optional</mat-hint>
+    </mat-form-field>
+    <mat-form-field>
+      <mat-label>Consequences</mat-label>
+      <textarea matInput [value]="e.draft.consequences ?? ''" (input)="e.draft.consequences = v.str($event)" rows="2"></textarea>
+      <mat-hint>Optional</mat-hint>
+    </mat-form-field>
+    <mat-form-field>
+      <mat-label>Threat source</mat-label>
+      <input matInput [value]="e.draft.threatSource ?? ''" (input)="e.draft.threatSource = v.str($event)">
+      <mat-hint>Optional, for example external attacker or malicious tenant admin</mat-hint>
+    </mat-form-field>
+    <mat-form-field>
+      <mat-label>Existing mitigations</mat-label>
+      <textarea matInput [value]="e.draft.existingMitigations ?? ''" (input)="e.draft.existingMitigations = v.str($event)" rows="2"></textarea>
+      <mat-hint>Optional</mat-hint>
+    </mat-form-field>
+    <mat-form-field>
+      <mat-label>Detection opportunities</mat-label>
+      <textarea matInput [value]="e.draft.detection ?? ''" (input)="e.draft.detection = v.str($event)" rows="2"></textarea>
+      <mat-hint>Optional</mat-hint>
+    </mat-form-field>
+    <mat-form-field>
+      <mat-label>Confidence in this assessment</mat-label>
+      <mat-select [value]="v.sel(e.draft.confidence)" (selectionChange)="e.draft.confidence = v.nul($event)">
+        <mat-option [value]="v.none">Not set</mat-option>
+        @for (c of confidences; track c) { <mat-option [value]="c">{{ label(c) }}</mat-option> }
+      </mat-select>
+      <mat-hint>Optional</mat-hint>
+    </mat-form-field>
     @if (e.item?.affectedBoundaries?.length) {
       <section aria-label="Affected trust boundaries">
-        <h3 class="typography-body-sbold">Affected trust boundaries</h3>
-        <ul class="typography-body">
+        <h3 class="tm-body-sbold">Affected trust boundaries</h3>
+        <ul class="tm-body">
           @for (b of e.item!.affectedBoundaries; track $index) {
             <li>Trust {{ b.fromTrust ?? 'no zone' }} to {{ b.toTrust ?? 'no zone' }} ({{ label(b.direction) }})</li>
           }
@@ -115,6 +164,6 @@
     <tm-multi-pick legend="Addressed by controls" [options]="controlOptions()" [(value)]="e.draft.controlIds"
                    emptyText="No controls yet." />
     @if (e.item) { <tm-covering-tests [testCaseIds]="e.item.testCaseIds ?? []" /> }
-    <p class="tm-hint typography-body-sm">Rate the risk and decide its treatment on the Risks tab.</p>
+    <p class="tm-hint tm-body-sm">Rate the risk and decide its treatment on the Risks tab.</p>
   </tm-editor-drawer>
 }

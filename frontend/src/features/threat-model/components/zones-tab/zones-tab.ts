@@ -1,12 +1,16 @@
 import {
   ChangeDetectionStrategy, Component, computed, effect, inject, input, signal, TemplateRef, untracked,
 } from '@angular/core';
-import { IxModule } from '@siemens/ix-angular';
+import { MatButtonModule } from '@angular/material/button';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
+import { MatSelectModule } from '@angular/material/select';
+import { fv } from '../../../../core/ui/form-events';
 import { Zone, ZoneInput, ZoneKind } from '../../../../core/api/threat-model-api';
 import { EditorState, orNull } from '../../state/editor-state';
-import { ixValue } from '../../state/ix-form';
 import { ThreatModelStore } from '../../state/threat-model.store';
 import { label, aiMark } from '../../state/threat-model-view';
+import { InvalidFieldDirective } from '../../../../shared/components/invalid-field';
 import { AiBadgeComponent } from '../ai-badge/ai-badge';
 import { EditorDrawerComponent } from '../editor-drawer/editor-drawer';
 import { Column, EntityTableComponent } from '../entity-table/entity-table';
@@ -19,13 +23,16 @@ export const ZONE_KINDS: ZoneKind[] = [
 /** Exposure zones and their trust level (FR-062). */
 @Component({
   selector: 'tm-zones-tab',
-  imports: [AiBadgeComponent, IxModule, EntityTableComponent, EditorDrawerComponent],
+  imports: [InvalidFieldDirective, 
+    AiBadgeComponent, EntityTableComponent, EditorDrawerComponent,
+    MatButtonModule, MatFormFieldModule, MatInputModule, MatSelectModule,
+  ],
   templateUrl: './zones-tab.html',
   styleUrl: '../tm-shared.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ZonesTabComponent {
-  readonly v = ixValue;
+  readonly v = fv;
   readonly store = inject(ThreatModelStore);
   readonly selectId = input<string | null>(null);
   /** Only the editor, for the diagram. */

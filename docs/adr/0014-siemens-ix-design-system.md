@@ -1,13 +1,15 @@
 ---
 title: 0014. The UI uses the Siemens iX design system
 type: adr
-status: accepted
+status: superseded
 date: 2026-11-27
 tags: [ui, frontend, design-system]
-related: [../../DESIGN.md, ../specification/06-ui.md, ../guides/angular-coding-guide.md]
+related: [0036-material-design-system.md, ../../DESIGN.md, ../specification/06-ui.md, ../guides/angular-coding-guide.md]
 ---
 
 # 0014. The UI uses the Siemens iX design system
+
+> **Superseded by [ADR 0036](0036-material-design-system.md).** The UI now uses Material Design (Angular Material).
 
 ## Context
 

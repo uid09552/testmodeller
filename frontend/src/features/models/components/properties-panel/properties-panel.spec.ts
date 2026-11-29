@@ -1,20 +1,7 @@
-import { CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { IxModule } from '@siemens/ix-angular';
+import { inputByLabel, optionsOf, pickOption } from '../../../../core/ui/testing';
 import { ModelEditorStore } from '../../state/model-editor.store';
 import { PropertiesPanelComponent } from './properties-panel';
-
-// Importing iX registers its custom elements, which upgrade in jsdom and observe
-// visibility, an API jsdom does not have.
-beforeAll(() => {
-  class NoIntersectionObserver {
-    observe(): void { /* jsdom has no layout */ }
-    unobserve(): void { /* nothing observed */ }
-    disconnect(): void { /* nothing observed */ }
-    takeRecords(): [] { return []; }
-  }
-  (globalThis as { IntersectionObserver?: unknown }).IntersectionObserver ??= NoIntersectionObserver;
-});
 
 describe('PropertiesPanelComponent transition weight (ADR 0017)', () => {
   let store: ModelEditorStore;
@@ -26,11 +13,6 @@ describe('PropertiesPanelComponent transition weight (ADR 0017)', () => {
       imports: [PropertiesPanelComponent],
       providers: [ModelEditorStore],
     }).compileComponents();
-    // The iX wrapper starts a real web component; here it is an inert element.
-    TestBed.overrideComponent(PropertiesPanelComponent, {
-      remove: { imports: [IxModule] },
-      add: { schemas: [CUSTOM_ELEMENTS_SCHEMA] },
-    });
     fixture = TestBed.createComponent(PropertiesPanelComponent);
     store = TestBed.inject(ModelEditorStore);
     const a = store.addNode('regular', 0, 0);
@@ -40,8 +22,8 @@ describe('PropertiesPanelComponent transition weight (ADR 0017)', () => {
     fixture.detectChanges();
   });
 
-  const send = (detail: unknown) =>
-    fixture.componentInstance.setEdgeWeight(store.edgeById(edgeId)!, new CustomEvent('valueChange', { detail }));
+  const send = (value: unknown) =>
+    fixture.componentInstance.setEdgeWeight(store.edgeById(edgeId)!, { value });
 
   it('stores a weight, and clears it back to the default when empty or out of range', () => {
     send(7);
@@ -56,8 +38,9 @@ describe('PropertiesPanelComponent transition weight (ADR 0017)', () => {
   });
 
   it('offers the field with the default weight shown', () => {
-    const field = fixture.nativeElement.querySelector('ix-number-input.props__weight') as HTMLElement;
-    expect(field.getAttribute('label')).toBe('Weight');
+    const input = inputByLabel(fixture.nativeElement, 'Weight');
+    expect(input.type).toBe('number');
+    expect(input.value).toBe('1');
   });
 });
 
@@ -72,10 +55,6 @@ describe('PropertiesPanelComponent transition routing', () => {
       imports: [PropertiesPanelComponent],
       providers: [ModelEditorStore],
     }).compileComponents();
-    TestBed.overrideComponent(PropertiesPanelComponent, {
-      remove: { imports: [IxModule] },
-      add: { schemas: [CUSTOM_ELEMENTS_SCHEMA] },
-    });
     fixture = TestBed.createComponent(PropertiesPanelComponent);
     store = TestBed.inject(ModelEditorStore);
     const a = store.addNode('regular', 0, 0);
@@ -87,11 +66,10 @@ describe('PropertiesPanelComponent transition routing', () => {
   });
 
   const button = (text: string) =>
-    [...root.querySelectorAll<HTMLElement>('ix-button')].find(b => b.textContent?.trim() === text);
+    [...root.querySelectorAll<HTMLElement>('button')].find(b => b.textContent?.trim() === text);
 
-  it('sets the routing style', () => {
-    const select = root.querySelector<HTMLElement>('ix-select.props__routing')!;
-    select.dispatchEvent(new CustomEvent('valueChange', { detail: 'orthogonal' }));
+  it('sets the routing style', async () => {
+    await pickOption(fixture, 'Routing', 'Right-angle');
     expect(store.edgeById(edgeId)!.routing).toBe('orthogonal');
   });
 
@@ -108,7 +86,7 @@ describe('PropertiesPanelComponent transition routing', () => {
     store.addWaypoint(edgeId, 0, { x: 100, y: 50 });
     store.addWaypoint(edgeId, 1, { x: 300, y: 50 });
     fixture.detectChanges();
-    const remove = root.querySelector<HTMLElement>('ix-icon-button[aria-label="Remove bend point 1"]')!;
+    const remove = root.querySelector<HTMLElement>('button[aria-label="Remove bend point 1"]')!;
     remove.click();
     expect(store.edgeById(edgeId)!.waypoints).toEqual([{ x: 300, y: 50 }]);
   });
@@ -133,15 +111,12 @@ describe('PropertiesPanelComponent state shape', () => {
     const n = store.addNode('decision', 0, 0);
     store.select(n.id, 'node');
     fixture.detectChanges();
-    const root = fixture.nativeElement as HTMLElement;
 
-    const select = root.querySelector<HTMLElement>('ix-select.props__shape')!;
-    const items = [...select.querySelectorAll('ix-select-item')];
-    expect(items.map(i => i.getAttribute('label') ?? (i as unknown as { label: string }).label)).toEqual([
+    const options = await optionsOf(fixture, 'Shape');
+    expect(options).toEqual([
       'Circle', 'Rectangle', 'Diamond (decision)', 'Hexagon', 'Parallelogram', 'Cylinder', 'Document',
     ]);
-    select.dispatchEvent(new CustomEvent('valueChange', { detail: 'hexagon' }));
-    fixture.detectChanges();
+    await pickOption(fixture, 'Shape', 'Hexagon');
     expect(store.nodeById(n.id)!.shape).toBe('hexagon');
     expect(store.nodeById(n.id)!.kind).toBe('decision');
   });
@@ -209,8 +184,10 @@ describe('PropertiesPanelComponent styling', () => {
     store.setStyle([a.id], 'bold', true);
     store.selectNodes([a.id, b.id]);
     fixture.detectChanges();
-    expect((option('Bold') as HTMLElement & { pressed?: boolean }).pressed).toBe(false);
-    expect(option('Bold').getAttribute('title')).toBe('Bold (mixed)');
+    const bold = option('Bold');
+    const toggle = bold.matches('button') ? bold : bold.querySelector('button');
+    expect(toggle?.getAttribute('aria-pressed')).toBe('false');
+    expect(option('Bold').closest('mat-button-toggle')!.getAttribute('title')).toBe('Bold (mixed)');
   });
 });
 
@@ -228,10 +205,10 @@ describe('PropertiesPanelComponent annotations', () => {
     const root = fixture.nativeElement as HTMLElement;
 
     expect(root.querySelector('.props__title')!.textContent).toBe('Note');
-    const text = root.querySelector<HTMLElement & { value: string; helperText: string }>('ix-textarea')!;
-    expect(text.helperText).toContain('Not part of the model');
+    expect(root.querySelector('mat-form-field mat-hint')!.textContent).toContain('Not part of the model');
+    const text = inputByLabel(root, 'Text');
     text.value = 'Ask ops\nabout timeouts';
-    text.dispatchEvent(new CustomEvent('ixChange'));
+    text.dispatchEvent(new Event('change', { bubbles: true }));
     root.querySelector<HTMLButtonElement>('[aria-label="Fill colour: Blue"]')!.click();
     expect(store.annotationById(n.id)).toMatchObject({ text: 'Ask ops\nabout timeouts', style: { fill: '#4f6ef2' } });
     expect(root.querySelector('[aria-label="Arrowhead"]')).toBeNull();
@@ -263,10 +240,6 @@ describe('PropertiesPanelComponent requirement tags (ADR 0021)', () => {
       imports: [PropertiesPanelComponent],
       providers: [ModelEditorStore],
     }).compileComponents();
-    TestBed.overrideComponent(PropertiesPanelComponent, {
-      remove: { imports: [IxModule] },
-      add: { schemas: [CUSTOM_ELEMENTS_SCHEMA] },
-    });
     const fixture = TestBed.createComponent(PropertiesPanelComponent);
     const store = TestBed.inject(ModelEditorStore);
     const a = store.addNode('regular', 0, 0);
@@ -274,7 +247,7 @@ describe('PropertiesPanelComponent requirement tags (ADR 0021)', () => {
     const edge = store.addEdge(a.id, b.id);
     store.select(a.id, 'node');
     fixture.detectChanges();
-    const ev = (detail: string) => new CustomEvent('valueChange', { detail });
+    const ev = (value: string) => ({ value });
     const panel = fixture.componentInstance;
 
     panel.setNodeRequirements(store.nodeById(a.id)!, ev(' REQ-1, https://jira/TM-2 ,REQ-1,, '));

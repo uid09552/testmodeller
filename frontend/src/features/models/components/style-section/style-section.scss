@@ -1,15 +1,15 @@
-// The style controls of the Properties panel: iX toggle buttons per option, and
+// The style controls of the Properties panel: Material button toggles per option, and
 // `tm-color-control` for colours.
-.style { display: flex; flex-direction: column; gap: var(--si-sys-sizing-spacing-y-30); }
+.style { display: flex; flex-direction: column; gap: var(--tm-space-30); }
 
 .props__label {
-  color: var(--si-sys-color-text-secondary);
+  color: var(--mat-sys-on-surface-variant);
   text-transform: uppercase;
   letter-spacing: 0.04em;
-  margin-top: var(--si-sys-sizing-spacing-y-40);
+  margin-top: var(--tm-space-40);
 }
 
-.style__row { display: flex; flex-wrap: wrap; gap: var(--si-sys-sizing-spacing-x-20); align-items: center; }
+.style__row { display: flex; flex-wrap: wrap; gap: var(--tm-space-20); align-items: center; }
 
 // The group's values differ: no option is pressed.
-.style__mixed { color: var(--si-sys-color-text-secondary); }
+.style__mixed { color: var(--mat-sys-on-surface-variant); }

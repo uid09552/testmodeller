@@ -1,13 +1,18 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, untracked } from '@angular/core';
-import { IxModule } from '@siemens/ix-angular';
+import { MatButtonModule } from '@angular/material/button';
+import { MatCheckboxModule } from '@angular/material/checkbox';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
+import { MatSelectModule } from '@angular/material/select';
+import { fv } from '../../../../core/ui/form-events';
 import {
   Asset, AssetCategory, AssetInput, CiaLevel, Classification, TriState,
 } from '../../../../core/api/threat-model-api';
 import { EditorState, orNull } from '../../state/editor-state';
-import { ixValue } from '../../state/ix-form';
 import { componentInput, flowInput } from '../../state/inputs';
 import { ThreatModelStore } from '../../state/threat-model.store';
 import { label, targetName, aiMark } from '../../state/threat-model-view';
+import { InvalidFieldDirective } from '../../../../shared/components/invalid-field';
 import { AiBadgeComponent } from '../ai-badge/ai-badge';
 import { EditorDrawerComponent } from '../editor-drawer/editor-drawer';
 import { Column, EntityTableComponent } from '../entity-table/entity-table';
@@ -23,13 +28,16 @@ export const ASSET_CATEGORIES: AssetCategory[] = [
 /** Assets: independent, linked to any number of components and flows (FR-063). */
 @Component({
   selector: 'tm-assets-tab',
-  imports: [AiBadgeComponent, IxModule, EntityTableComponent, EditorDrawerComponent, MultiPickComponent],
+  imports: [InvalidFieldDirective, 
+    AiBadgeComponent, EntityTableComponent, EditorDrawerComponent, MultiPickComponent,
+    MatButtonModule, MatCheckboxModule, MatFormFieldModule, MatInputModule, MatSelectModule,
+  ],
   templateUrl: './assets-tab.html',
   styleUrl: '../tm-shared.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AssetsTabComponent {
-  readonly v = ixValue;
+  readonly v = fv;
   readonly store = inject(ThreatModelStore);
   readonly selectId = input<string | null>(null);
   readonly categories = ASSET_CATEGORIES;

@@ -1,13 +1,19 @@
 import {
   ChangeDetectionStrategy, Component, computed, effect, inject, input, signal, untracked,
 } from '@angular/core';
-import { IxModule } from '@siemens/ix-angular';
+import { MatButtonModule } from '@angular/material/button';
+import { MatCardModule } from '@angular/material/card';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
+import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
+import { MatSelectModule } from '@angular/material/select';
+import { fv } from '../../../../core/ui/form-events';
+import { MessageBarComponent } from '../../../../shared/components/message-bar/message-bar';
 import { ProposalPillComponent } from '../../../../shared/components/proposal-pill/proposal-pill';
 import {
   TmContextPreview, TmProposal, TmProposalKind,
 } from '../../../../core/api/threat-model-api';
 import { idsIn, inferKind, KIND_LABEL, KINDS } from '../../state/ai-intent';
-import { ixValue } from '../../state/ix-form';
 import { AiTranscript } from '../../state/ai-transcript';
 import { errorMessage, ThreatModelStore } from '../../state/threat-model.store';
 import { label, levelText, TabSlug, targetName } from '../../state/threat-model-view';
@@ -28,13 +34,16 @@ type Payload = Record<string, any>; // eslint-disable-line @typescript-eslint/no
  */
 @Component({
   selector: 'tm-ai-chat',
-  imports: [IxModule, ProposalPillComponent],
+  imports: [
+    MatButtonModule, MatCardModule, MatFormFieldModule, MatInputModule, MatProgressSpinnerModule, MatSelectModule,
+    MessageBarComponent, ProposalPillComponent,
+  ],
   templateUrl: './ai-chat.html',
   styleUrls: ['../tm-shared.scss', './ai-chat.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AiChatComponent {
-  readonly v = ixValue;
+  readonly v = fv;
   readonly store = inject(ThreatModelStore);
   readonly nav = inject(WorkspaceNav);
   readonly transcript = inject(AiTranscript);

@@ -1,20 +1,21 @@
 // The page scrolls inside the shell, like every other page.
 :host { display: block; flex: 1; min-height: 0; overflow-y: auto; }
 
-.tmw__project { min-width: var(--si-sys-sizing-size-160); }
+.tmw__project { min-width: var(--tm-size-160); }
 
 // The diagram uses the full width of the window.
 .tmw--wide { max-width: none; }
 
-.tmw__loading { display: flex; align-items: center; gap: var(--si-sys-sizing-spacing-x-40); }
+.tmw__loading { display: flex; align-items: center; gap: var(--tm-space-40); }
 
 .tmw__create {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: var(--si-sys-sizing-spacing-y-40);
-  max-width: var(--si-sys-sizing-size-170);
+  gap: var(--tm-space-40);
+  max-width: var(--tm-size-170);
   margin: 0 auto;
 }
 
-.tmw__tabs { margin-bottom: var(--si-sys-sizing-spacing-y-80); }
+.tmw__tabs { margin-bottom: var(--tm-space-40); }
+.tmw__panel { display: block; }

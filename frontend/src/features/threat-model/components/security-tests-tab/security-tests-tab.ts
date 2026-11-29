@@ -1,15 +1,22 @@
 import {
   ChangeDetectionStrategy, Component, computed, effect, inject, input, signal, untracked, viewChild,
 } from '@angular/core';
-import { IxModule } from '@siemens/ix-angular';
-import { iconClose, iconWarning } from '@siemens/ix-icons/icons';
-import { ModalService } from '@siemens/ix-angular';
+import { MatButtonModule } from '@angular/material/button';
+import { MatCheckboxModule } from '@angular/material/checkbox';
+import { MatDialog } from '@angular/material/dialog';
+import { MatExpansionModule } from '@angular/material/expansion';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatIconModule } from '@angular/material/icon';
+import { MatInputModule } from '@angular/material/input';
+import { MatSelectModule } from '@angular/material/select';
+import { fv } from '../../../../core/ui/form-events';
+import { StatusPillComponent } from '../../../../shared/components/status-pill/status-pill';
+import { InvalidFieldDirective } from '../../../../shared/components/invalid-field';
 import { RecordResultDialogComponent, RecordResultDialogData } from '../record-result-dialog/record-result-dialog';
 import {
   SecurityTest, SecurityTestInput, SecurityTestOutcome, SecurityTestStatus, SecurityTestType,
 } from '../../../../core/api/threat-model-api';
 import { EditorState, orNull } from '../../state/editor-state';
-import { ixValue } from '../../state/ix-form';
 import { testInput } from '../../state/inputs';
 import { errorMessage, ThreatModelStore } from '../../state/threat-model.store';
 import {
@@ -36,7 +43,8 @@ type TestDraft = SecurityTestInput & { preconditionsText: string };
 @Component({
   selector: 'tm-security-tests-tab',
   imports: [
-    AiBadgeComponent, IxModule, EntityTableComponent, EditorDrawerComponent, MultiPickComponent,
+    AiBadgeComponent, MatButtonModule, MatCheckboxModule, MatExpansionModule, MatFormFieldModule, MatIconModule,
+    MatInputModule, MatSelectModule, StatusPillComponent, InvalidFieldDirective, EntityTableComponent, EditorDrawerComponent, MultiPickComponent,
     ConvertTestComponent,
   ],
   templateUrl: './security-tests-tab.html',
@@ -44,11 +52,9 @@ type TestDraft = SecurityTestInput & { preconditionsText: string };
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class SecurityTestsTabComponent {
-  readonly v = ixValue;
-  readonly iconClose = iconClose;
-  readonly iconWarning = iconWarning;
+  readonly v = fv;
   readonly store = inject(ThreatModelStore);
-  private readonly modals = inject(ModalService);
+  private readonly dialog = inject(MatDialog);
   readonly selectId = input<string | null>(null);
   readonly types: SecurityTestType[] = [
     'negative-authorization', 'authentication', 'input-validation', 'transport-security',
@@ -170,16 +176,15 @@ export class SecurityTestsTabComponent {
   }
 
   /** Opens the "Record result" dialog; a stored result closes the drawer too. */
-  async startRecording(t: SecurityTest): Promise<void> {
-    const instance = await this.modals.open<RecordResultDialogData, boolean>({
-      content: RecordResultDialogComponent,
+  startRecording(t: SecurityTest): void {
+    const ref = this.dialog.open<RecordResultDialogComponent, RecordResultDialogData, boolean>(RecordResultDialogComponent, {
+      width: '30rem', maxWidth: '95vw',
       data: {
         heading: `${t.displayId} ${t.title}`,
         save: (outcome, note) => this.store.recordResult(t.id, outcome, note),
       },
-      size: '480',
     });
-    instance.onClose.once(stored => {
+    ref.afterClosed().subscribe(stored => {
       if (stored) this.editor.close();
     });
   }

@@ -9,7 +9,7 @@
   min-width: 0;
   min-height: 0;
   overflow: hidden;
-  background: var(--si-sys-color-background-1);
+  background: var(--mat-sys-surface-container-low);
 }
 
 .props {
@@ -24,93 +24,93 @@
 .props__head {
   display: flex;
   align-items: center;
-  gap: var(--si-sys-sizing-spacing-x-40);
-  padding: var(--si-sys-sizing-spacing-y-50) var(--si-sys-sizing-spacing-x-60) var(--si-sys-sizing-spacing-y-40);
-  border-bottom: var(--si-sys-sizing-border-width-default) solid var(--si-sys-color-border-4);
+  gap: var(--tm-space-40);
+  padding: var(--tm-space-50) var(--tm-space-60) var(--tm-space-40);
+  border-bottom: var(--tm-border-default) solid var(--mat-sys-outline-variant);
   flex-shrink: 0;
   position: sticky;
   top: 0;
-  background: var(--si-sys-color-background-1);
+  background: var(--mat-sys-surface-container-low);
   z-index: 1;
 }
 
 .props__title {
   flex: 1;
   margin: 0;
-  color: var(--si-sys-color-text-primary);
+  color: var(--mat-sys-on-surface);
 }
 
 .props__body {
-  padding: var(--si-sys-sizing-spacing-y-60) var(--si-sys-sizing-spacing-x-60);
+  padding: var(--tm-space-60) var(--tm-space-60);
   display: flex;
   flex-direction: column;
-  gap: var(--si-sys-sizing-spacing-y-40);
+  gap: var(--tm-space-40);
 }
 
 .props__label {
   margin: 0;
-  color: var(--si-sys-color-text-secondary);
+  color: var(--mat-sys-on-surface-variant);
 }
 
-.props__value { color: var(--si-sys-color-text-secondary); }
+.props__value { color: var(--mat-sys-on-surface-variant); }
 
 .props__from-to {
   display: flex;
   align-items: center;
-  gap: var(--si-sys-sizing-spacing-x-30);
-  padding: var(--si-sys-sizing-spacing-y-30) var(--si-sys-sizing-spacing-x-40);
-  background: var(--si-sys-color-background-0);
-  border-radius: var(--si-sys-sizing-border-radius-sm);
-  border: var(--si-sys-sizing-border-width-default) solid var(--si-sys-color-border-3);
+  gap: var(--tm-space-30);
+  padding: var(--tm-space-30) var(--tm-space-40);
+  background: var(--mat-sys-surface);
+  border-radius: var(--mat-sys-corner-extra-small);
+  border: var(--tm-border-default) solid var(--mat-sys-outline-variant);
 }
 
 .props__ft-node {
-  color: var(--si-sys-color-text-accent);
-  background: var(--si-sys-color-background-selected);
-  padding: var(--si-sys-sizing-spacing-y-10) var(--si-sys-sizing-spacing-x-30);
-  border-radius: var(--si-sys-sizing-border-radius-sm);
+  color: var(--mat-sys-primary);
+  background: var(--mat-sys-secondary-container);
+  padding: var(--tm-space-10) var(--tm-space-30);
+  border-radius: var(--mat-sys-corner-extra-small);
 }
 
 .props__meta {
   display: flex;
   align-items: center;
-  gap: var(--si-sys-sizing-spacing-x-40);
-  padding-top: var(--si-sys-sizing-spacing-y-30);
-  border-top: var(--si-sys-sizing-border-width-default) solid var(--si-sys-color-border-4);
+  gap: var(--tm-space-40);
+  padding-top: var(--tm-space-30);
+  border-top: var(--tm-border-default) solid var(--mat-sys-outline-variant);
 }
 
 .props__meta-label,
-.props__meta-val { color: var(--si-sys-color-text-secondary); }
+.props__meta-val { color: var(--mat-sys-on-surface-variant); }
 
 // Model counts: one quiet line above the name, because the numbers are a glance
 // and the editable fields are what the panel is for.
 .props__counts {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--si-sys-sizing-spacing-y-20) var(--si-sys-sizing-spacing-x-40);
-  color: var(--si-sys-color-text-secondary);
+  gap: var(--tm-space-20) var(--tm-space-40);
+  color: var(--mat-sys-on-surface-variant);
 }
 
 .props__count {
   display: inline-flex;
   align-items: baseline;
-  gap: var(--si-sys-sizing-spacing-x-20);
+  gap: var(--tm-space-20);
   white-space: nowrap;
 
-  &--error { color: var(--si-sys-color-text-danger); }
+  &--error { color: var(--mat-sys-error); }
 }
 
 .props__count-val {
   font-variant-numeric: tabular-nums;
-  color: var(--si-sys-color-text-primary);
+  color: var(--mat-sys-on-surface);
 
-  .props__count--error & { color: var(--si-sys-color-text-danger); }
+  .props__count--error & { color: var(--mat-sys-error); }
 }
 
 .props__tip,
 .props__empty-hint {
   margin: 0;
-  color: var(--si-sys-color-text-secondary);
+  color: var(--mat-sys-on-surface-variant);
 }
 
 .props__tip { text-align: center; }
@@ -123,12 +123,31 @@
 }
 
 // Group colour swatches: native buttons, because they show the data colour the group is painted in.
-.color-row { display: flex; flex-wrap: wrap; gap: var(--si-sys-sizing-spacing-x-30); }
+.color-row { display: flex; flex-wrap: wrap; gap: var(--tm-space-30); }
 .swatch { @include swatch.swatch; }
 
 // Align icons, four to a row.
 .align-grid {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
-  gap: var(--si-sys-sizing-spacing-x-20);
+  gap: var(--tm-space-20);
+}
+
+.props__hint { color: var(--mat-sys-on-surface-variant); margin: 0; }
+
+.props__slider { width: 100%; }
+
+// The colour a group has: data the user chose, shown next to the word "group".
+.props__swatch {
+  display: inline-block;
+  width: var(--tm-space-40);
+  height: var(--tm-space-40);
+  margin-inline-end: var(--tm-space-20);
+  border-radius: var(--mat-sys-corner-full);
+}
+
+// Destructive trigger: the text and outline carry the error colour; the action is irreversible, so keep it apart.
+.props__danger {
+  --mat-button-outlined-label-text-color: var(--mat-sys-error);
+  --mat-button-outlined-outline-color: var(--mat-sys-error);
 }

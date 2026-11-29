@@ -1,7 +1,16 @@
 import {
   ChangeDetectionStrategy, Component, computed, inject, OnInit, signal,
 } from '@angular/core';
-import { IxModule, IxActiveModal } from '@siemens/ix-angular';
+import { MatButtonModule } from '@angular/material/button';
+import { MatCheckboxModule } from '@angular/material/checkbox';
+import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
+import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
+import { MatSelectModule } from '@angular/material/select';
+import { fv } from '../../../../core/ui/form-events';
+import { InvalidFieldDirective } from '../../../../shared/components/invalid-field';
+import { MessageBarComponent } from '../../../../shared/components/message-bar/message-bar';
 import { ApiError } from '../../../../core/api/api-error';
 import { TestCase } from '../../../../core/api/api.types';
 import { CoverageCriterion, GenerationResult, OrgApi } from '../../../../core/api/org-api';
@@ -40,16 +49,21 @@ export interface Element { id: string; label: string }
  */
 @Component({
   selector: 'tm-generate-dialog',
-  imports: [IxModule],
+  imports: [
+    MatButtonModule, MatCheckboxModule, MatDialogModule, MatFormFieldModule, MatInputModule,
+    MatProgressSpinnerModule, MatSelectModule, MessageBarComponent, InvalidFieldDirective,
+  ],
   templateUrl: './generate-dialog.html',
   styleUrl: './generate-dialog.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class GenerateDialogComponent implements OnInit {
-  private readonly modal = inject<IxActiveModal<GenerateDialogData, GenerateDialogResult | null>>(IxActiveModal);
+  private readonly ref = inject<MatDialogRef<GenerateDialogComponent, GenerateDialogResult | null>>(MatDialogRef);
   private readonly api = inject(OrgApi);
 
-  readonly data = this.modal.data!;
+  readonly data = inject<GenerateDialogData>(MAT_DIALOG_DATA);
+  readonly fv = fv;
+
   readonly criteria = CRITERIA;
   readonly criterion = signal<CoverageCriterion>('transition');
   readonly maxPathLength = signal(8);
@@ -116,59 +130,55 @@ export class GenerateDialogComponent implements OnInit {
     }
   }
 
-  setTarget(e: Event): void {
-    const v = (e as CustomEvent<string | string[]>).detail;
-    const id = Array.isArray(v) ? v[0] : v;
+  setTarget(e: unknown): void {
+    const id = fv.str(e);
     this.targetId.set(this.elements().some(x => x.id === id) ? id : null);
     this.result.set(null);
   }
 
-  setData(e: Event): void {
-    const v = (e as CustomEvent<string | string[]>).detail;
-    const d = Array.isArray(v) ? v[0] : v;
+  setData(e: unknown): void {
+    const d = fv.str(e);
     if (d === 'none' || d === 'boundary' || d === 'pairwise') {
       this.testData.set(d);
       this.result.set(null);
     }
   }
 
-  setCompose(e: Event): void {
-    this.compose.set(Boolean((e as CustomEvent<boolean>).detail));
+  setCompose(e: unknown): void {
+    this.compose.set(fv.bool(e));
     this.result.set(null);
   }
 
-  setMaxDataRows(e: Event): void {
-    this.maxDataRows.set(Number((e as CustomEvent<number>).detail));
+  setMaxDataRows(e: unknown): void {
+    this.maxDataRows.set(fv.num(e));
     this.result.set(null);
   }
 
-  setStopAfter(e: Event): void {
-    this.stopAfterTests.set(Number((e as CustomEvent<number>).detail));
+  setStopAfter(e: unknown): void {
+    this.stopAfterTests.set(fv.num(e));
     this.result.set(null);
   }
 
-  setStopCoverage(e: Event): void {
-    const v = (e as CustomEvent<string | number>).detail;
-    this.stopAtCoverage.set(v === '' || v === null || v === undefined ? null : Number(v));
+  setStopCoverage(e: unknown): void {
+    this.stopAtCoverage.set(fv.numNul(e));
     this.result.set(null);
   }
 
-  setCriterion(e: Event): void {
-    const v = (e as CustomEvent<string | string[]>).detail;
-    const c = (Array.isArray(v) ? v[0] : v) as CoverageCriterion;
+  setCriterion(e: unknown): void {
+    const c = fv.str(e) as CoverageCriterion;
     if (CRITERIA.some(x => x.value === c)) {
       this.criterion.set(c);
       this.result.set(null);
     }
   }
 
-  setMaxPathLength(e: Event): void {
-    this.maxPathLength.set(Number((e as CustomEvent<number>).detail));
+  setMaxPathLength(e: unknown): void {
+    this.maxPathLength.set(fv.num(e));
     this.result.set(null);
   }
 
-  setSeed(e: Event): void {
-    this.seed.set(String((e as CustomEvent<string>).detail ?? ''));
+  setSeed(e: unknown): void {
+    this.seed.set(fv.str(e));
     this.result.set(null);
   }
 
@@ -208,12 +218,12 @@ export class GenerateDialogComponent implements OnInit {
   async save(): Promise<void> {
     await this.run('save', async () => {
       const stored = await this.api.generate(this.data.modelId, this.request(true));
-      this.modal.close({ saved: stored.testCases });
+      this.ref.close({ saved: stored.testCases });
     });
   }
 
   cancel(): void {
-    this.modal.dismiss(null);
+    this.ref.close();
   }
 
   private async run(kind: 'preview' | 'save', work: () => Promise<void>): Promise<void> {

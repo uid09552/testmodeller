@@ -204,7 +204,7 @@ describe('Annotation palette tools', () => {
     Object.assign(new MouseEvent('drop', { clientX: x, clientY: y }), { dataTransfer: null }) as unknown as DragEvent;
 
   it('offers a note and a text tool instead of the border colour row', () => {
-    const tools = [...root.querySelectorAll('.quickbar ix-icon-button[draggable="true"]')].map(b => b.getAttribute('aria-label'));
+    const tools = [...root.querySelectorAll('.quickbar button[draggable="true"]')].map(b => b.getAttribute('aria-label'));
     expect(tools).toEqual(expect.arrayContaining(['Note', 'Text']));
     expect(root.querySelector('.qb-colors')).toBeNull();
   });

@@ -6,7 +6,7 @@
   min-height: 0;
   overflow: hidden;
   position: relative;   // anchor for context menu
-  background: var(--si-sys-color-background-0);
+  background: var(--mat-sys-surface);
 }
 
 // ── Canvas wrap ───────────────────────────────────────────────────────────────
@@ -40,7 +40,7 @@
 
 .edge-drawing {
   fill: none;
-  stroke: var(--si-sys-color-border-2);
+  stroke: var(--mat-sys-outline);
   stroke-width: 1.5;
   stroke-dasharray: 6 3;
   pointer-events: none;
@@ -54,19 +54,19 @@
   text-align: center;
   pointer-events: none;
 
-  p { margin: 0; color: var(--si-sys-color-text-secondary); }
-  &__sub { margin-top: var(--si-sys-sizing-spacing-y-20); }
+  p { margin: 0; color: var(--mat-sys-on-surface-variant); }
+  &__sub { margin-top: var(--tm-space-20); }
 }
 
 // Overlays on the canvas: search, shortcut help, minimap.
 .canvas-overlay { position: absolute; z-index: 5; }
-.canvas-overlay--search { top: var(--si-sys-sizing-spacing-y-40); right: var(--si-sys-sizing-spacing-x-50); }
+.canvas-overlay--search { top: var(--tm-space-40); right: var(--tm-space-50); }
 // Above the editor's AI button, which sits in the bottom-right corner.
 .canvas-overlay--minimap {
-  bottom: calc(var(--si-sys-sizing-size-80) + var(--si-sys-sizing-size-70));
-  right: var(--si-sys-sizing-spacing-x-50);
+  bottom: calc(var(--tm-space-80) + var(--tm-space-70));
+  right: var(--tm-space-50);
 }
-.canvas-wrap:focus-visible { outline: var(--si-sys-sizing-border-width-selected) solid var(--si-sys-color-border-accent-hover); outline-offset: calc(-1 * var(--si-sys-sizing-border-width-selected)); }
+.canvas-wrap:focus-visible { outline: var(--tm-border-selected) solid var(--mat-sys-primary); outline-offset: calc(-1 * var(--tm-border-selected)); }
 
-.snap-guide { stroke: var(--si-sys-color-border-accent); stroke-width: 1; stroke-dasharray: 4 3; pointer-events: none; }
+.snap-guide { stroke: var(--mat-sys-primary); stroke-width: 1; stroke-dasharray: 4 3; pointer-events: none; }
 

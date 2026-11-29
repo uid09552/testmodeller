@@ -1,17 +1,13 @@
-import { CUSTOM_ELEMENTS_SCHEMA, signal } from '@angular/core';
+import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { IxModule, ToastService } from '@siemens/ix-angular';
+import { ToastService } from '../../core/ui/toast';
+import { settle } from '../../core/ui/testing';
 import { AiApi } from '../../core/api/ai-api';
 import { ApiError } from '../../core/api/api-error';
 import { Proposal } from '../../core/api/api.types';
 import { ExplorerStore } from '../explorer/state/explorer.store';
 import { ProposalListComponent } from './proposal-list';
 import { details, summary } from './proposal-view';
-
-const INERT = {
-  remove: { imports: [IxModule] },
-  add: { schemas: [CUSTOM_ELEMENTS_SCHEMA] },
-};
 
 const proposal = (id: string, over: Partial<Proposal> = {}): Proposal => ({
   id, projectId: 'p1', featureId: 'f1', kind: 'test-cases', status: 'pending', createdAt: '2026-11-28T10:00:00Z',
@@ -33,7 +29,7 @@ describe('ProposalListComponent', () => {
       acceptProposal: vi.fn(async (id: string) => ({ ...list.find(p => p.id === id)!, status: 'accepted' })),
       rejectProposal: vi.fn(async (id: string) => ({ ...list.find(p => p.id === id)!, status: 'rejected' })),
     };
-    const toasts = { show: vi.fn(async () => undefined) };
+    const toasts = { show: vi.fn() };
     TestBed.configureTestingModule({
       imports: [ProposalListComponent],
       providers: [
@@ -42,12 +38,8 @@ describe('ProposalListComponent', () => {
         { provide: ExplorerStore, useValue: { projects: signal(PROJECTS), modelPaths: signal([]) } },
       ],
     });
-    TestBed.overrideComponent(ProposalListComponent, INERT);
     const f = TestBed.createComponent(ProposalListComponent);
-    f.detectChanges();
-    await f.whenStable();
-    for (let i = 0; i < 3; i++) await new Promise(r => setTimeout(r));
-    f.detectChanges();
+    await settle(f);
     return { f, api, toasts, root: f.nativeElement as HTMLElement };
   }
 
@@ -55,13 +47,13 @@ describe('ProposalListComponent', () => {
     const { f, api, root } = await render([proposal('a'), proposal('b', { status: 'accepted' })]);
     expect(api.listProposals).toHaveBeenCalledWith('p1');
     expect(f.componentInstance.shown().map(p => p.id)).toEqual(['a']);
-    const card = root.querySelector('ix-card')!;
-    expect(card.querySelector('ix-pill')!.textContent).toContain('Proposal');
+    const card = root.querySelector('mat-card')!;
+    expect(card.querySelector('tm-pill')!.textContent).toContain('Proposal');
     expect(card.textContent).toContain('Test case "Case a"');
     expect(card.textContent).toContain('Covers the happy path.');
     expect(card.textContent).toContain('Checkout › Cart');
-    const buttons = [...card.querySelectorAll('ix-button')].map(b => [b.textContent!.trim(), b.getAttribute('variant')]);
-    expect(buttons).toEqual([['Reject', 'secondary'], ['Accept', 'primary']]);
+    const buttons = [...card.querySelectorAll('button')].map(b => [b.textContent!.trim(), b.classList.contains('mat-mdc-unelevated-button')]);
+    expect(buttons).toEqual([['Reject', false], ['Accept', true]]);
   });
 
   it('accepts only on an explicit decision, and shows the result', async () => {
@@ -84,7 +76,7 @@ describe('ProposalListComponent', () => {
     const { f } = await render([proposal('a'), proposal('b', { status: 'rejected' })]);
     f.componentInstance.setFilter('all');
     expect(f.componentInstance.shown().length).toBe(2);
-    f.componentInstance.setFilter(new CustomEvent('valueChange', { detail: 'rejected' }));
+    f.componentInstance.setFilter({ value: 'rejected' });
     expect(f.componentInstance.shown().map(p => p.id)).toEqual(['b']);
   });
 });

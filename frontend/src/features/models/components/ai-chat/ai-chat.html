@@ -5,18 +5,18 @@
 
     @if (store.entries().length === 0) {
       <div class="chat__intro">
-        <p class="typography-body-sm chat__intro-text">
+        <p class="tm-body-sm chat__intro-text">
           Ask for scenarios, test cases or missing states. Your message goes to
           the API as a proposal request, and what comes back is shown here —
           nothing is applied to the model until you accept it.
         </p>
-        <p class="typography-body-sm chat__intro-text">
+        <p class="tm-body-sm chat__intro-text">
           The feature and this model are synced to the backend on the first
           question, so the assistant reasons about what is on the canvas now.
         </p>
         @if (!store.ready()) {
-          <p class="typography-body-sm chat__warn" role="status">
-            <ix-icon [name]="icons.warning" size="16" aria-hidden="true" />
+          <p class="tm-body-sm chat__warn" role="status">
+            <mat-icon aria-hidden="true">{{ icons.warning }}</mat-icon>
             This model is not in a project yet, so there is no feature to ask
             about. Create it from the Projects tree, or open it from there.
           </p>
@@ -24,7 +24,7 @@
         <ul class="chat__suggestions" role="list">
           @for (s of suggestions; track s) {
             <li>
-              <ix-button class="chat__suggestion" variant="tertiary" (click)="use(s)">{{ s }}</ix-button>
+              <button matButton class="chat__suggestion" (click)="use(s)">{{ s }}</button>
             </li>
           }
         </ul>
@@ -36,73 +36,73 @@
 
         @case ('said') {
           <div class="msg msg--{{ entry.role }}">
-            <span class="typography-body-sm-sbold msg__who">{{ entry.role === 'user' ? 'You' : 'Assistant' }}</span>
-            <p class="typography-body-sm msg__text">{{ entry.text }}</p>
+            <span class="tm-body-sm-sbold msg__who">{{ entry.role === 'user' ? 'You' : 'Assistant' }}</span>
+            <p class="tm-body-sm msg__text">{{ entry.text }}</p>
           </div>
         }
 
         @case ('failure') {
           <div class="msg msg--failure" role="alert">
-            <span class="typography-body-sm-sbold msg__who">Failed</span>
-            <p class="typography-body-sm msg__text">{{ entry.text }}</p>
+            <span class="tm-body-sm-sbold msg__who">Failed</span>
+            <p class="tm-body-sm msg__text">{{ entry.text }}</p>
             @if (entry.hint) {
-              <p class="typography-body-sm msg__hint">{{ entry.hint }}</p>
+              <p class="tm-body-sm msg__hint">{{ entry.hint }}</p>
             }
           </div>
         }
 
         @case ('card') {
           @if (isCard(entry)) {
-            <ix-card class="card" variant="base">
-              <ix-card-content>
+            <mat-card class="card" appearance="outlined">
+              <mat-card-content>
                 <div class="card__body">
                   <header class="card__head">
                     <tm-proposal-pill [state]="entry.state" />
-                    <ix-pill variant="neutral" [outline]="true">{{ kindLabel(entry.proposal.kind) }}</ix-pill>
+                    <tm-pill variant="neutral" [outline]="true">{{ kindLabel(entry.proposal.kind) }}</tm-pill>
                   </header>
-                  <h3 class="typography-body-sbold card__title">{{ cardTitle(entry) }}</h3>
+                  <h3 class="tm-body-sbold card__title">{{ cardTitle(entry) }}</h3>
 
-                  <ul class="typography-body-sm card__lines" role="list">
+                  <ul class="tm-body-sm card__lines" role="list">
                     @for (line of cardSummary(entry); track $index) {
                       <li>{{ line }}</li>
                     }
                   </ul>
 
                   @if (entry.proposal.rationale) {
-                    <p class="typography-body-paragraph card__rationale">
-                      <span class="typography-body-sm-sbold">Why: </span>{{ entry.proposal.rationale }}
+                    <p class="tm-body-paragraph card__rationale">
+                      <span class="tm-body-sm-sbold">Why: </span>{{ entry.proposal.rationale }}
                     </p>
                   }
 
                   @if (entry.proposal.source) {
-                    <p class="typography-body-sm card__source">AI proposal, {{ entry.proposal.source }}</p>
+                    <p class="tm-body-sm card__source">AI proposal, {{ entry.proposal.source }}</p>
                   }
 
                   @if (entry.error) {
-                    <p class="typography-body-sm card__error" role="alert">
-                      <ix-icon [name]="icons.error" size="16" aria-hidden="true" />{{ entry.error }}
+                    <p class="tm-body-sm card__error" role="alert">
+                      <mat-icon aria-hidden="true">{{ icons.error }}</mat-icon>{{ entry.error }}
                     </p>
                   }
 
                   @switch (entry.state) {
                     @case ('pending') {
                       <div class="card__actions">
-                        <ix-button variant="secondary" (click)="reject(entry)">Reject</ix-button>
-                        <ix-button variant="primary" (click)="accept(entry)">Accept</ix-button>
+                        <button matButton="outlined" (click)="reject(entry)">Reject</button>
+                        <button matButton="filled" (click)="accept(entry)">Accept</button>
                       </div>
                     }
                     @case ('working') {
-                      <p class="typography-body-sm card__state" role="status">
-                        <ix-spinner size="small" /> Working…
+                      <p class="tm-body-sm card__state" role="status">
+                        <mat-spinner diameter="16" aria-hidden="true" /> Working…
                       </p>
                     }
                     @case ('accepted') {
-                      <p class="typography-body-sm card__state">{{ entry.applied }}</p>
+                      <p class="tm-body-sm card__state">{{ entry.applied }}</p>
                     }
                   }
                 </div>
-              </ix-card-content>
-            </ix-card>
+              </mat-card-content>
+            </mat-card>
           }
         }
       }
@@ -110,37 +110,41 @@
 
     @if (store.working(); as status) {
       <div class="chat__working">
-        <ix-spinner size="small" />
-        <span class="typography-body-sm" role="status">{{ status }}</span>
-        <ix-button variant="secondary" (click)="store.cancel()">Cancel</ix-button>
+        <mat-spinner diameter="16" aria-hidden="true" />
+        <span class="tm-body-sm" role="status">{{ status }}</span>
+        <button matButton="outlined" (click)="store.cancel()">Cancel</button>
       </div>
     }
   </div>
 
   <!-- ── Composer ─────────────────────────────────────────────────────────── -->
   <div class="chat__composer">
-    <ix-radio-group label="What to ask for" direction="row" [value]="store.intent()"
-                    (valueChange)="setIntent(pick($event))">
+    <span class="tm-body-sm-sbold" id="chat-intent-label">What to ask for</span>
+    <mat-radio-group class="chat__intents" aria-labelledby="chat-intent-label" [value]="store.intent()"
+                     (change)="setIntent(fv.str($event))">
       @for (i of intents; track i.value) {
-        <ix-radio [value]="i.value" [label]="i.label" [checked]="store.intent() === i.value" />
+        <mat-radio-button [value]="i.value">{{ i.label }}</mat-radio-button>
       }
-    </ix-radio-group>
+    </mat-radio-group>
 
-    <ix-textarea class="chat__input" label="Message" textareaRows="3"
-                 placeholder="e.g. propose negative test cases for the login state"
-                 [value]="draft()" (valueChange)="draft.set(pick($event))"
-                 (keydown)="onKeydown($event)" />
+    <mat-form-field class="chat__input" subscriptSizing="dynamic">
+      <mat-label>Message</mat-label>
+      <textarea matInput rows="3" placeholder="e.g. propose negative test cases for the login state"
+                [value]="draft()" (input)="draft.set(fv.str($event))" (keydown)="onKeydown($event)"></textarea>
+    </mat-form-field>
 
     <div class="chat__send-row">
       @if (previewKind(); as kind) {
-        <span class="typography-body-sm chat__preview">Sends as: {{ kind }}</span>
+        <span class="tm-body-sm chat__preview">Sends as: {{ kind }}</span>
       } @else {
-        <span class="typography-body-sm chat__preview chat__preview--muted">Enter sends · Shift+Enter newline</span>
+        <span class="tm-body-sm chat__preview chat__preview--muted">Enter sends · Shift+Enter newline</span>
       }
       @if (store.entries().length) {
-        <ix-button variant="tertiary" (click)="store.clear()">Clear</ix-button>
+        <button matButton (click)="store.clear()">Clear</button>
       }
-      <ix-button variant="secondary" [icon]="icons.send" [disabled]="!canSend()" [loading]="!!store.working()" (click)="send()">Send</ix-button>
+      <button matButton="outlined" [disabled]="!canSend()" (click)="send()">
+        <mat-icon>{{ icons.send }}</mat-icon>Send
+      </button>
     </div>
   </div>
 </section>

@@ -14,10 +14,22 @@ import {
 import {
   TestCaseDialogComponent, TestDraft,
 } from '../../models/components/test-case-dialog/test-case-dialog';
-import { IxModule, ModalService, ToastService } from '@siemens/ix-angular';
-import {
-  iconCancel, iconExport, iconImport, iconReload, iconSearch,
-} from '@siemens/ix-icons/icons';
+import { MatButtonModule } from '@angular/material/button';
+import { MatButtonToggleModule } from '@angular/material/button-toggle';
+import { MatDialog } from '@angular/material/dialog';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatIconModule } from '@angular/material/icon';
+import { MatInputModule } from '@angular/material/input';
+import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
+import { MatRadioModule } from '@angular/material/radio';
+import { MatSelectModule } from '@angular/material/select';
+import { firstValueFrom } from 'rxjs';
+import { ToastService } from '../../../core/ui/toast';
+import { fv } from '../../../core/ui/form-events';
+import { EmptyStateComponent } from '../../../shared/components/empty-state/empty-state';
+import { KpiComponent } from '../../../shared/components/kpi/kpi';
+import { MessageBarComponent } from '../../../shared/components/message-bar/message-bar';
+import { PageHeaderComponent } from '../../../shared/components/page-header/page-header';
 import type { ImportResultsDialogData } from '../../test-results/import-results-dialog';
 import {
   CATEGORY_ORDER, EMPTY_FILTERS, GroupKey, LinkFilter, SortKey, SortState, TestCaseFilters,
@@ -37,17 +49,20 @@ const DEFAULT_SORT: SortState = { key: 'ref', dir: 'asc' };
 
 @Component({
   selector: 'tm-test-case-list-page',
-  imports: [IxModule, TestCaseDialogComponent, TestCaseGridComponent],
+  imports: [
+    MatButtonModule, MatButtonToggleModule, MatFormFieldModule, MatIconModule, MatInputModule,
+    MatProgressSpinnerModule, MatRadioModule, MatSelectModule,
+    EmptyStateComponent, KpiComponent, MessageBarComponent, PageHeaderComponent,
+    TestCaseDialogComponent, TestCaseGridComponent,
+  ],
   templateUrl: './test-case-list-page.html',
   styleUrl: './test-case-list-page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class TestCaseListPageComponent {
-  private readonly modals   = inject(ModalService);
+  private readonly dialog   = inject(MatDialog);
   private readonly toasts   = inject(ToastService);
-  readonly icons = {
-    import: iconImport, export: iconExport, retry: iconReload, search: iconSearch, clear: iconCancel,
-  };
+  protected readonly fv = fv;
   private readonly explorer = inject(ExplorerStore);
   private readonly api      = inject(OrgApi);
   private readonly route    = inject(ActivatedRoute);
@@ -286,14 +301,9 @@ export class TestCaseListPageComponent {
   readonly implementedCount = computed(() =>
     this.rows().filter(r => !!r.test.implementationUrl?.trim()).length);
 
-  /** The value an iX select, input or radio group reports. */
-  pick(e: Event): string {
-    const v = (e as CustomEvent<string | string[] | null>).detail;
-    return String((Array.isArray(v) ? v[0] : v) ?? '');
-  }
-  linkOf(e: Event): LinkFilter { return (this.pick(e) || 'all') as LinkFilter; }
-  groupOf(e: Event): GroupKey { return (this.pick(e) || 'none') as GroupKey; }
-  polarityOf(e: Event): TestCaseFilters['polarity'] { return (this.pick(e) || 'all') as TestCaseFilters['polarity']; }
+  linkOf(e: unknown): LinkFilter { return (fv.str(e) || 'all') as LinkFilter; }
+  groupOf(e: unknown): GroupKey { return (fv.str(e) || 'none') as GroupKey; }
+  polarityOf(e: unknown): TestCaseFilters['polarity'] { return (fv.str(e) || 'all') as TestCaseFilters['polarity']; }
   cap(text: string): string { return text.charAt(0).toUpperCase() + text.slice(1); }
 
   readonly resultLabel = resultLabel;
@@ -349,9 +359,9 @@ export class TestCaseListPageComponent {
       };
       await this.api.replaceTestCase(current.id, current.version, input);
       await this.reloadModel(ids.modelId);
-      void this.toasts.show({ type: 'success', message: 'The test case was saved.' });
+      this.toasts.show({ type: 'success', message: 'The test case was saved.' });
     } catch {
-      void this.toasts.show({ type: 'error', message: 'The test case could not be saved. Try again.' });
+      this.toasts.show({ type: 'error', message: 'The test case could not be saved. Try again.' });
     }
   }
 
@@ -359,25 +369,23 @@ export class TestCaseListPageComponent {
     try {
       await this.api.deleteTestCase(row.test.id);
       await this.reloadModel(row.modelId);
-      void this.toasts.show({ type: 'success', message: `Test case ${row.ref} was removed.` });
+      this.toasts.show({ type: 'success', message: `Test case ${row.ref} was removed.` });
     } catch {
-      void this.toasts.show({ type: 'error', message: `Test case ${row.ref} could not be removed. Try again.` });
+      this.toasts.show({ type: 'error', message: `Test case ${row.ref} could not be removed. Try again.` });
     }
   }
 
   // ── Result import ──────────────────────────────────────────────────────────
-  /** Opens the import dialog (an iX modal, loaded on first use). */
+  /** Opens the import dialog (a Material dialog, loaded on first use). */
   async openImport(): Promise<void> {
     const { ImportResultsDialogComponent } = await import('../../test-results/import-results-dialog');
-    await this.modals.open<ImportResultsDialogData, null>({
-      content: ImportResultsDialogComponent,
-      data: {
-        projects: this.projects().map(p => ({ id: p.id, name: p.name })),
-        projectId: this.importProject(),
-        imported: () => this.onImported(),
-      },
-      size: '600',
-    });
+    const data: ImportResultsDialogData = {
+      projects: this.projects().map(p => ({ id: p.id, name: p.name })),
+      projectId: this.importProject(),
+      imported: () => this.onImported(),
+    };
+    const ref = this.dialog.open(ImportResultsDialogComponent, { data, width: '37.5rem' });
+    await firstValueFrom(ref.afterClosed(), { defaultValue: undefined });
   }
 
   /** The project filter, if one is chosen, preselects the import's project. */
@@ -389,7 +397,7 @@ export class TestCaseListPageComponent {
   /** New results change the badges: reload what is shown. */
   onImported(): void {
     void this.load(Object.keys(this.stored()));
-    void this.toasts.show({ type: 'success', message: 'Test results were imported.' });
+    this.toasts.show({ type: 'success', message: 'Test results were imported.' });
   }
 
   // ── Export ─────────────────────────────────────────────────────────────────
@@ -421,6 +429,6 @@ export class TestCaseListPageComponent {
     a.download = 'test-cases.feature';
     a.click();
     URL.revokeObjectURL(url);
-    void this.toasts.show({ type: 'success', message: `Exported ${rows.length} test cases as test-cases.feature.` });
+    this.toasts.show({ type: 'success', message: `Exported ${rows.length} test cases as test-cases.feature.` });
   }
 }

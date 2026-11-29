@@ -1,25 +1,30 @@
 <section class="style" aria-label="Style">
   @if (hasLine()) {
-    <span class="typography-body-sm-sbold props__label">Line</span>
+    <span class="tm-body-sm-sbold props__label">Line</span>
     @if (has('dash')) {
       <div class="style__row" role="group" aria-label="Line pattern">
-        @for (d of dashes; track d.label) {
-          <ix-icon-toggle-button variant="secondary" size="16" [icon]="d.icon"
-                                 [pressed]="checked('dash', d.value) === 'true'"
-                                 [title]="d.label" [attr.aria-label]="d.label" (click)="set('dash', d.value)" />
-        }
-        @if (isMixed('dash')) { <span class="typography-body-sm style__mixed">Mixed</span> }
+        <mat-button-toggle-group hideSingleSelectionIndicator aria-label="Line pattern options">
+          @for (d of dashes; track d.label) {
+            <mat-button-toggle [checked]="checked('dash', d.value) === 'true'" [aria-label]="d.label"
+                               [title]="d.label" (click)="set('dash', d.value)">
+              <mat-icon>{{ d.icon }}</mat-icon>
+            </mat-button-toggle>
+          }
+        </mat-button-toggle-group>
+        @if (isMixed('dash')) { <span class="tm-body-sm style__mixed">Mixed</span> }
       </div>
     }
     @if (has('width')) {
       <div class="style__row" role="group" aria-label="Line width">
-        @for (w of widths; track w.label) {
-          <ix-toggle-button variant="secondary" [pressed]="checked('width', w.value) === 'true'"
-                            [title]="w.value ? w.label + ' px' : 'Default width'"
-                            [attr.aria-label]="w.value ? 'Width ' + w.label + ' px' : 'Default width'"
-                            (click)="set('width', w.value)">{{ w.label }}</ix-toggle-button>
-        }
-        @if (isMixed('width')) { <span class="typography-body-sm style__mixed">Mixed</span> }
+        <mat-button-toggle-group hideSingleSelectionIndicator aria-label="Line width options">
+          @for (w of widths; track w.label) {
+            <mat-button-toggle [checked]="checked('width', w.value) === 'true'"
+                               [title]="w.value ? w.label + ' px' : 'Default width'"
+                               [aria-label]="w.value ? 'Width ' + w.label + ' px' : 'Default width'"
+                               (click)="set('width', w.value)">{{ w.label }}</mat-button-toggle>
+          }
+        </mat-button-toggle-group>
+        @if (isMixed('width')) { <span class="tm-body-sm style__mixed">Mixed</span> }
       </div>
     }
     @if (has('stroke')) {
@@ -28,42 +33,47 @@
   }
 
   @if (has('arrow')) {
-    <span class="typography-body-sm-sbold props__label">Arrowhead</span>
+    <span class="tm-body-sm-sbold props__label">Arrowhead</span>
     <div class="style__row" role="group" aria-label="Arrowhead">
-      @for (a of arrows; track a.label) {
-        <ix-toggle-button variant="secondary" [pressed]="checked('arrow', a.value) === 'true'"
-                          [title]="a.label" [attr.aria-label]="a.label"
-                          (click)="set('arrow', a.value)">{{ a.label }}</ix-toggle-button>
-      }
-      @if (isMixed('arrow')) { <span class="typography-body-sm style__mixed">Mixed</span> }
+      <mat-button-toggle-group hideSingleSelectionIndicator aria-label="Arrowhead options">
+        @for (a of arrows; track a.label) {
+          <mat-button-toggle [checked]="checked('arrow', a.value) === 'true'" [title]="a.label" [aria-label]="a.label"
+                             (click)="set('arrow', a.value)">{{ a.label }}</mat-button-toggle>
+        }
+      </mat-button-toggle-group>
+      @if (isMixed('arrow')) { <span class="tm-body-sm style__mixed">Mixed</span> }
     </div>
   }
 
   @if (has('fill')) {
-    <span class="typography-body-sm-sbold props__label">Fill</span>
+    <span class="tm-body-sm-sbold props__label">Fill</span>
     <tm-color-control label="Fill colour" [value]="colour('fill')" (pick)="set('fill', $event)" />
   }
 
   @if (hasText()) {
-    <span class="typography-body-sm-sbold props__label">Text</span>
+    <span class="tm-body-sm-sbold props__label">Text</span>
     <div class="style__row">
       @if (has('size')) {
         <div class="style__row" role="group" aria-label="Text size">
-          @for (z of sizes; track z.label) {
-            <ix-toggle-button variant="secondary" [pressed]="checked('size', z.value) === 'true'"
-                              [title]="z.name" [attr.aria-label]="z.name + ' text'"
-                              (click)="set('size', z.value)">{{ z.label }}</ix-toggle-button>
-          }
-          @if (isMixed('size')) { <span class="typography-body-sm style__mixed">Mixed</span> }
+          <mat-button-toggle-group hideSingleSelectionIndicator aria-label="Text size options">
+            @for (z of sizes; track z.label) {
+              <mat-button-toggle [checked]="checked('size', z.value) === 'true'" [title]="z.name"
+                                 [aria-label]="z.name + ' text'"
+                                 (click)="set('size', z.value)">{{ z.label }}</mat-button-toggle>
+            }
+          </mat-button-toggle-group>
+          @if (isMixed('size')) { <span class="tm-body-sm style__mixed">Mixed</span> }
         </div>
       }
       @if (has('bold')) {
-        <ix-icon-toggle-button variant="secondary" size="16" [icon]="icons.bold" [pressed]="pressed('bold') === 'true'"
-                               [title]="pressed('bold') === 'mixed' ? 'Bold (mixed)' : 'Bold'" aria-label="Bold" (click)="toggle('bold')" />
+        <mat-button-toggle [checked]="pressed('bold') === 'true'" aria-label="Bold"
+                           [title]="pressed('bold') === 'mixed' ? 'Bold (mixed)' : 'Bold'"
+                           (click)="toggle('bold')"><mat-icon>{{ icons.bold }}</mat-icon></mat-button-toggle>
       }
       @if (has('italic')) {
-        <ix-icon-toggle-button variant="secondary" size="16" [icon]="icons.italic" [pressed]="pressed('italic') === 'true'"
-                               [title]="pressed('italic') === 'mixed' ? 'Italic (mixed)' : 'Italic'" aria-label="Italic" (click)="toggle('italic')" />
+        <mat-button-toggle [checked]="pressed('italic') === 'true'" aria-label="Italic"
+                           [title]="pressed('italic') === 'mixed' ? 'Italic (mixed)' : 'Italic'"
+                           (click)="toggle('italic')"><mat-icon>{{ icons.italic }}</mat-icon></mat-button-toggle>
       }
     </div>
     @if (has('text')) {

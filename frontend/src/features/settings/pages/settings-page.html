@@ -1,49 +1,49 @@
 <section class="page">
-  <ix-content-header headerTitle="Settings" headerSubtitle="Workspace preferences and AI configuration" />
+  <tm-page-header title="Settings" subtitle="Workspace preferences and AI configuration" />
 
   <!-- ── AI provider ───────────────────────────────────────────────────────── -->
   <!-- Read-only: the provider is configured in .env and passed to the backend
        by compose.yaml (07-ai-integration.md). -->
-  <ix-card class="settings__card"><ix-card-content>
-    <h2 class="settings__title typography-h5">AI integration</h2>
-    <p class="settings__desc typography-body-sm">
+  <mat-card appearance="outlined" class="settings__card"><mat-card-content>
+    <h2 class="settings__title tm-h5">AI integration</h2>
+    <p class="settings__desc tm-body-sm">
       Used for generating model and test-case proposals. All proposals require your
       approval before anything is saved.
     </p>
 
     @if (loading()) {
       <div class="settings__state" role="status">
-        <ix-spinner size="sm" aria-hidden="true" />
-        <span class="typography-body-sm">Loading the current configuration…</span>
+        <mat-spinner diameter="20" aria-hidden="true" />
+        <span class="tm-body-sm">Loading the current configuration…</span>
       </div>
     } @else if (error(); as err) {
-      <ix-message-bar type="danger" [persistent]="true">
+      <tm-message-bar type="danger">
         {{ err }} Reload the page to try again.
-      </ix-message-bar>
+      </tm-message-bar>
     } @else if (settings(); as s) {
-      <dl class="ai-config typography-body">
-        <dt class="typography-body-sm-sbold">Provider</dt>
+      <dl class="ai-config tm-body">
+        <dt class="tm-body-sm-sbold">Provider</dt>
         <dd>
           {{ providerLabel() }}
           @if (configured()) {
-            <ix-pill variant="success" [icon]="icons.ok">Ready</ix-pill>
+            <tm-pill variant="success" icon="check_circle">Ready</tm-pill>
           } @else if (choice() !== 'none') {
-            <ix-pill variant="warning" [icon]="icons.warn">No API key</ix-pill>
+            <tm-pill variant="warning" icon="warning">No API key</tm-pill>
           }
         </dd>
 
         @if (choice() !== 'none') {
-          <dt class="typography-body-sm-sbold">Model</dt>
-          <dd><code class="typography-code-sm">{{ s.model || 'provider default' }}</code></dd>
+          <dt class="tm-body-sm-sbold">Model</dt>
+          <dd><code class="tm-code-sm">{{ s.model || 'provider default' }}</code></dd>
 
-          <dt class="typography-body-sm-sbold">Endpoint</dt>
-          <dd><code class="typography-code-sm">{{ s.baseUrl || 'provider default' }}</code></dd>
+          <dt class="tm-body-sm-sbold">Endpoint</dt>
+          <dd><code class="tm-code-sm">{{ s.baseUrl || 'provider default' }}</code></dd>
 
-          <dt class="typography-body-sm-sbold">API key</dt>
+          <dt class="tm-body-sm-sbold">API key</dt>
           <dd>{{ s.secretConfigured ? 'Configured' : 'Not set' }}</dd>
 
           @if (s.maxTokensPerRequest) {
-            <dt class="typography-body-sm-sbold">Max output tokens</dt>
+            <dt class="tm-body-sm-sbold">Max output tokens</dt>
             <dd>{{ s.maxTokensPerRequest }}</dd>
           }
         }
@@ -52,18 +52,18 @@
 
     <!-- How to change it: the one thing this section is for now. -->
     <div class="ai-howto">
-      <p class="ai-howto__lead typography-body-paragraph">
-        The provider is configured in <code class="typography-code-sm">.env</code> and passed to the backend by
-        <code class="typography-code-sm">compose.yaml</code>. Change it there, then restart the backend
-        (<code class="typography-code-sm">make up</code>, or <code class="typography-code-sm">make dev</code> locally).
+      <p class="ai-howto__lead tm-body-paragraph">
+        The provider is configured in <code class="tm-code-sm">.env</code> and passed to the backend by
+        <code class="tm-code-sm">compose.yaml</code>. Change it there, then restart the backend
+        (<code class="tm-code-sm">make up</code>, or <code class="tm-code-sm">make dev</code> locally).
       </p>
-      <pre class="ai-howto__code typography-code-sm"><code class="typography-code-sm">{{ envExample() }}</code></pre>
-      <p class="typography-body-sm settings__hint">
-        The key is never shown here and never logged. See <code class="typography-code-sm">.env.example</code>
+      <pre class="ai-howto__code tm-code-sm"><code class="tm-code-sm">{{ envExample() }}</code></pre>
+      <p class="tm-body-sm settings__hint">
+        The key is never shown here and never logged. See <code class="tm-code-sm">.env.example</code>
         for every option.
       </p>
     </div>
-  </ix-card-content></ix-card>
+  </mat-card-content></mat-card>
 
   <tm-mcp-access />
 </section>

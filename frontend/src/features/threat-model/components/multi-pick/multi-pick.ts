@@ -1,20 +1,19 @@
 import { ChangeDetectionStrategy, Component, input, model } from '@angular/core';
-import { IxModule } from '@siemens/ix-angular';
+import { MatCheckboxModule } from '@angular/material/checkbox';
 
 export interface PickOption { id: string; label: string }
 
 /** A labelled list of checkboxes choosing ids, e.g. the assets of a component. */
 @Component({
   selector: 'tm-multi-pick',
-  imports: [IxModule],
+  imports: [MatCheckboxModule],
   template: `
     <fieldset class="mp">
-      <legend class="typography-body-sbold">{{ legend() }}</legend>
+      <legend class="tm-body-sbold">{{ legend() }}</legend>
       @for (o of options(); track o.id) {
-        <ix-checkbox class="mp__row" [label]="o.label" [checked]="value().includes(o.id)"
-                     (checkedChange)="toggle(o.id)" />
+        <mat-checkbox class="mp__row" [checked]="value().includes(o.id)" (change)="toggle(o.id)">{{ o.label }}</mat-checkbox>
       } @empty {
-        <p class="mp__empty typography-body-sm">{{ emptyText() }}</p>
+        <p class="mp__empty tm-body-sm">{{ emptyText() }}</p>
       }
     </fieldset>
   `,
@@ -24,14 +23,14 @@ export interface PickOption { id: string; label: string }
       padding: 0;
       margin: 0;
       min-width: 0;
-      max-height: var(--si-sys-sizing-size-150);
+      max-height: var(--tm-size-150);
       overflow: auto;
       display: flex;
       flex-direction: column;
-      gap: var(--si-sys-sizing-spacing-y-10);
+      gap: var(--tm-space-10);
     }
-    .mp legend { padding: 0; margin-bottom: var(--si-sys-sizing-spacing-y-10); }
-    .mp__empty { margin: 0; color: var(--si-sys-color-text-secondary); }
+    .mp legend { padding: 0; margin-bottom: var(--tm-space-10); }
+    .mp__empty { margin: 0; color: var(--mat-sys-on-surface-variant); }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

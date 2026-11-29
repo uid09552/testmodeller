@@ -1,117 +1,103 @@
 <!-- ── Toolbar ──────────────────────────────────────────────────────────── -->
 <div class="canvas-toolbar" role="toolbar" aria-label="Canvas toolbar">
 
-  <ix-input class="toolbar__model-name" aria-label="Model name" placeholder="Model name"
-            [value]="store.name()" [readonly]="readonly()"
-            (ixChange)="store.setName(fieldValue($event))" />
+  <mat-form-field class="toolbar__model-name" subscriptSizing="dynamic">
+    <mat-label>Model name</mat-label>
+    <input matInput placeholder="Model name" [value]="store.name()" [readonly]="readonly()"
+           (change)="store.setName(fv.str($event))" />
+  </mat-form-field>
 
   <div class="toolbar__sep edit-only" aria-hidden="true"></div>
 
   <div class="toolbar__group edit-only" role="group" aria-label="Add a state">
-    <ix-button variant="tertiary" [icon]="icons.initial" title="Add initial state" (click)="addState.emit('initial')">Initial</ix-button>
-    <ix-button variant="tertiary" [icon]="icons.regular" title="Add regular state" (click)="addState.emit('regular')">State</ix-button>
-    <ix-button variant="tertiary" [icon]="icons.decision" title="Add decision" (click)="addState.emit('decision')">Decision</ix-button>
-    <ix-button variant="tertiary" [icon]="icons.final" title="Add final state" (click)="addState.emit('final')">Final</ix-button>
+    <button matButton title="Add initial state" (click)="addState.emit('initial')"><mat-icon>{{ icons.initial }}</mat-icon>Initial</button>
+    <button matButton title="Add regular state" (click)="addState.emit('regular')"><mat-icon>{{ icons.regular }}</mat-icon>State</button>
+    <button matButton title="Add decision" (click)="addState.emit('decision')"><mat-icon>{{ icons.decision }}</mat-icon>Decision</button>
+    <button matButton title="Add final state" (click)="addState.emit('final')"><mat-icon>{{ icons.final }}</mat-icon>Final</button>
   </div>
 
   <div class="toolbar__sep edit-only" aria-hidden="true"></div>
 
   <div class="toolbar__group edit-only" role="group" aria-label="History">
-    <ix-icon-button variant="subtle-tertiary" size="16" [icon]="icons.undo" title="Undo (Ctrl+Z)" aria-label="Undo"
-                    [disabled]="!store.canUndo()" (click)="store.undo()" />
-    <ix-icon-button variant="subtle-tertiary" size="16" [icon]="icons.redo" title="Redo (Ctrl+Y)" aria-label="Redo"
-                    [disabled]="!store.canRedo()" (click)="store.redo()" />
+    <button matIconButton title="Undo (Ctrl+Z)" aria-label="Undo" [disabled]="!store.canUndo()" (click)="store.undo()"><mat-icon>{{ icons.undo }}</mat-icon></button>
+    <button matIconButton title="Redo (Ctrl+Y)" aria-label="Redo" [disabled]="!store.canRedo()" (click)="store.redo()"><mat-icon>{{ icons.redo }}</mat-icon></button>
   </div>
 
   <div class="toolbar__sep" aria-hidden="true"></div>
 
   <div class="toolbar__group" role="group" aria-label="View">
-    <ix-icon-button variant="subtle-tertiary" size="16" [icon]="icons.zoomOut" title="Zoom out" aria-label="Zoom out"
-                    (click)="zoomOut.emit()" />
-    <span class="typography-body-sm tb-zoom-label">{{ (zoom() * 100).toFixed(0) }}%</span>
-    <ix-icon-button variant="subtle-tertiary" size="16" [icon]="icons.zoomIn" title="Zoom in" aria-label="Zoom in"
-                    (click)="zoomIn.emit()" />
-    <ix-icon-button variant="subtle-tertiary" size="16" [icon]="icons.centre"
-                    title="Centre the diagram (or double-click the canvas)" aria-label="Centre the diagram"
-                    (click)="centre.emit()" />
-    <ix-icon-button variant="subtle-tertiary" size="16" [icon]="icons.reset" title="Reset view" aria-label="Reset view"
-                    (click)="resetView.emit()" />
-    <ix-icon-button variant="subtle-tertiary" size="16" [icon]="icons.fit" title="Zoom to fit (Shift+1)"
-                    aria-label="Zoom to fit" (click)="zoomToFit.emit()" />
-    <ix-icon-button variant="subtle-tertiary" size="16" [icon]="icons.zoomSelection" title="Zoom to selection (Shift+2)"
-                    aria-label="Zoom to selection" [disabled]="store.selectionCount() === 0"
-                    (click)="zoomToSelection.emit()" />
+    <button matIconButton title="Zoom out" aria-label="Zoom out" (click)="zoomOut.emit()"><mat-icon>{{ icons.zoomOut }}</mat-icon></button>
+    <span class="tm-body-sm tb-zoom-label">{{ (zoom() * 100).toFixed(0) }}%</span>
+    <button matIconButton title="Zoom in" aria-label="Zoom in" (click)="zoomIn.emit()"><mat-icon>{{ icons.zoomIn }}</mat-icon></button>
+    <button matIconButton title="Centre the diagram (or double-click the canvas)" aria-label="Centre the diagram" (click)="centre.emit()"><mat-icon>{{ icons.centre }}</mat-icon></button>
+    <button matIconButton title="Reset view" aria-label="Reset view" (click)="resetView.emit()"><mat-icon>{{ icons.reset }}</mat-icon></button>
+    <button matIconButton title="Zoom to fit (Shift+1)" aria-label="Zoom to fit" (click)="zoomToFit.emit()"><mat-icon>{{ icons.fit }}</mat-icon></button>
+    <button matIconButton title="Zoom to selection (Shift+2)" aria-label="Zoom to selection" [disabled]="store.selectionCount() === 0" (click)="zoomToSelection.emit()"><mat-icon>{{ icons.zoomSelection }}</mat-icon></button>
   </div>
 
   <div class="toolbar__sep" aria-hidden="true"></div>
 
   <div class="toolbar__group" role="group" aria-label="Helpers">
-    <ix-icon-toggle-button variant="subtle-tertiary" size="16" [icon]="icons.search" [pressed]="searchOpen()"
-                           title="Find a state or transition (Ctrl+F)" aria-label="Find a state or transition"
-                           (click)="openSearch.emit()" />
-    <ix-icon-toggle-button variant="subtle-tertiary" size="16" [icon]="icons.snap" [pressed]="snapOn()"
-                           title="Snap to grid and to other states (hold Alt to place freely)" aria-label="Snapping"
-                           (click)="toggleSnap.emit()" />
-    <ix-icon-toggle-button variant="subtle-tertiary" size="16" [icon]="icons.map" [pressed]="minimapOn()"
-                           title="Show or hide the overview map" aria-label="Overview map"
-                           (click)="toggleMinimap.emit()" />
-    <ix-icon-toggle-button variant="subtle-tertiary" size="16" [icon]="icons.help" [pressed]="helpOpen()"
-                           title="Keyboard shortcuts (?)" aria-label="Keyboard shortcuts"
-                           (click)="toggleHelp.emit()" />
+    <button matIconButton class="tb-toggle" [class.tb-toggle--on]="searchOpen()" [attr.aria-pressed]="searchOpen()" title="Find a state or transition (Ctrl+F)" aria-label="Find a state or transition" (click)="openSearch.emit()"><mat-icon>{{ icons.search }}</mat-icon></button>
+    <button matIconButton class="tb-toggle" [class.tb-toggle--on]="snapOn()" [attr.aria-pressed]="snapOn()" title="Snap to grid and to other states (hold Alt to place freely)" aria-label="Snapping" (click)="toggleSnap.emit()"><mat-icon>{{ icons.snap }}</mat-icon></button>
+    <button matIconButton class="tb-toggle" [class.tb-toggle--on]="minimapOn()" [attr.aria-pressed]="minimapOn()" title="Show or hide the overview map" aria-label="Overview map" (click)="toggleMinimap.emit()"><mat-icon>{{ icons.map }}</mat-icon></button>
+    <button matIconButton class="tb-toggle" [class.tb-toggle--on]="helpOpen()" [attr.aria-pressed]="helpOpen()" title="Keyboard shortcuts (?)" aria-label="Keyboard shortcuts" (click)="toggleHelp.emit()"><mat-icon>{{ icons.help }}</mat-icon></button>
   </div>
 
   <div class="toolbar__sep" aria-hidden="true"></div>
 
   <!-- Select and pan are modes, not actions, so the active one stays pressed. -->
   <div class="toolbar__group tb-tools edit-only" role="group" aria-label="Canvas tool">
-    <ix-icon-toggle-button variant="subtle-tertiary" size="16" [icon]="icons.select" [pressed]="tool() === 'select'"
-                           title="Select and move (V)" aria-label="Select and move" (click)="toolChange.emit('select')" />
-    <ix-icon-toggle-button variant="subtle-tertiary" size="16" [icon]="icons.pan" [pressed]="tool() === 'pan'"
-                           title="Pan the view (H), or hold Shift while dragging" aria-label="Pan the view"
-                           (click)="toolChange.emit('pan')" />
+    <button matIconButton class="tb-toggle" [class.tb-toggle--on]="tool() === 'select'" [attr.aria-pressed]="tool() === 'select'" title="Select and move (V)" aria-label="Select and move" (click)="toolChange.emit('select')"><mat-icon>{{ icons.select }}</mat-icon></button>
+    <button matIconButton class="tb-toggle" [class.tb-toggle--on]="tool() === 'pan'" [attr.aria-pressed]="tool() === 'pan'" title="Pan the view (H), or hold Shift while dragging" aria-label="Pan the view" (click)="toolChange.emit('pan')"><mat-icon>{{ icons.pan }}</mat-icon></button>
   </div>
 
   <div class="toolbar__sep" aria-hidden="true"></div>
 
-  <ix-button class="edit-only" variant="tertiary" [icon]="icons.tidy" title="Tidy the diagram into layers"
-             [disabled]="store.nodes().length === 0" (click)="tidy.emit()">Align</ix-button>
+  <button matButton class="edit-only" title="Tidy the diagram into layers"
+          [disabled]="store.nodes().length === 0" (click)="tidy.emit()"><mat-icon>{{ icons.tidy }}</mat-icon>Align</button>
 
   <div class="toolbar__sep" aria-hidden="true"></div>
 
   <div class="toolbar__group tb-coverage">
-    <ix-toggle-button variant="tertiary" [pressed]="store.coverageView() !== 'off'"
-                      title="Highlight states and transitions without a test case"
-                      (click)="toggleCoverage()">Coverage</ix-toggle-button>
+    <button matButton class="tb-toggle" [class.tb-toggle--on]="store.coverageView() !== 'off'"
+              [attr.aria-pressed]="store.coverageView() !== 'off'"
+              title="Highlight states and transitions without a test case"
+              (click)="toggleCoverage()">Coverage</button>
     @if (store.coverageView() !== 'off') {
-      <ix-select class="tb-select" aria-label="Coverage of" [value]="store.coverageView()"
-                 (valueChange)="setCoverageView(fieldPick($event))">
-        <ix-select-item value="both" label="States and transitions" />
-        <ix-select-item value="states" label="States" />
-        <ix-select-item value="transitions" label="Transitions" />
-      </ix-select>
-      <span class="typography-body-sm tb-coverage__counts" role="status">{{ coverageSummary() }}</span>
+      <mat-form-field class="tb-select" subscriptSizing="dynamic">
+        <mat-label>Coverage of</mat-label>
+        <mat-select [value]="store.coverageView()" (selectionChange)="setCoverageView(fv.str($event))">
+          <mat-option value="both">States and transitions</mat-option>
+          <mat-option value="states">States</mat-option>
+          <mat-option value="transitions">Transitions</mat-option>
+        </mat-select>
+      </mat-form-field>
+      <span class="tm-body-sm tb-coverage__counts" role="status">{{ coverageSummary() }}</span>
     }
   </div>
 
   <div class="toolbar__spacer" aria-hidden="true"></div>
 
   @if (store.errorCount() > 0) {
-    <ix-button class="badge--status" variant="danger-secondary" [icon]="icons.error"
-               [attr.aria-label]="store.errorCount() + (store.errorCount() === 1 ? ' error' : ' errors') + ', open validation'"
-               (click)="store.showValidation()">
+    <button matButton="outlined" class="badge--status badge--error"
+            [attr.aria-label]="store.errorCount() + (store.errorCount() === 1 ? ' error' : ' errors') + ', open validation'"
+            (click)="store.showValidation()">
+      <mat-icon>{{ icons.error }}</mat-icon>
       {{ store.errorCount() }} error{{ store.errorCount() === 1 ? '' : 's' }}
-    </ix-button>
+    </button>
   } @else if (store.warningCount() > 0) {
-    <ix-button class="badge--status" variant="secondary" [icon]="icons.warning"
-               [attr.aria-label]="store.warningCount() + (store.warningCount() === 1 ? ' warning' : ' warnings') + ', open validation'"
-               (click)="store.showValidation()">
+    <button matButton="outlined" class="badge--status"
+            [attr.aria-label]="store.warningCount() + (store.warningCount() === 1 ? ' warning' : ' warnings') + ', open validation'"
+            (click)="store.showValidation()">
+      <mat-icon>{{ icons.warning }}</mat-icon>
       {{ store.warningCount() }} warning{{ store.warningCount() === 1 ? '' : 's' }}
-    </ix-button>
+    </button>
   } @else {
-    <ix-pill class="badge--status" variant="success" [icon]="icons.success" role="status">Valid</ix-pill>
+    <tm-pill class="badge--status" variant="success" [icon]="icons.success" role="status">Valid</tm-pill>
   }
 
   @if (store.dirty()) {
-    <ix-pill variant="caution" [icon]="icons.warning" role="status">Unsaved changes</ix-pill>
+    <tm-pill variant="caution" [icon]="icons.warning" role="status">Unsaved changes</tm-pill>
   }
 </div>

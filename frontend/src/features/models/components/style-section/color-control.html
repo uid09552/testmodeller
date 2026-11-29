@@ -10,15 +10,15 @@
             (click)="pick.emit(c.value)"></button>
   }
   <!-- Custom: the native picker behind a swatch, reachable by keyboard. -->
-  <label class="swatch swatch--custom typography-body" [class.swatch--on]="!!custom()"
+  <label class="swatch swatch--custom tm-body" [class.swatch--on]="!!custom()"
          [style.background]="custom()" [title]="label() + ': custom' + (custom() ? ' ' + custom() : '')">
     @if (!custom()) { <span aria-hidden="true">+</span> }
     <input type="color" class="swatch__input" [value]="pickerValue()"
            [attr.aria-label]="label() + ': custom colour'" (change)="onCustom($event)" />
   </label>
   @if (isMixed()) {
-    <span class="color-note typography-body-sm">Mixed</span>
+    <span class="color-note tm-body-sm">Mixed</span>
   } @else if (custom()) {
-    <code class="color-note typography-code-sm">{{ custom() }}</code>
+    <code class="color-note tm-code-sm">{{ custom() }}</code>
   }
 </div>

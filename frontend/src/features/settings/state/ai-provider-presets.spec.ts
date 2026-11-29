@@ -39,11 +39,10 @@ describe('SettingsPageComponent env example', () => {
     TestBed.resetTestingModule();
     const { CUSTOM_ELEMENTS_SCHEMA } = await import('@angular/core');
     const { McpAccessComponent } = await import('../components/mcp-access/mcp-access');
-    const { IxModule } = await import('@siemens/ix-angular');
     TestBed.configureTestingModule({ providers: [provideHttpClient()] });
     // The MCP card has its own spec; here it is an inert element.
     TestBed.overrideComponent(SettingsPageComponent, {
-      remove: { imports: [McpAccessComponent, IxModule] }, add: { schemas: [CUSTOM_ELEMENTS_SCHEMA] },
+      remove: { imports: [McpAccessComponent] }, add: { schemas: [CUSTOM_ELEMENTS_SCHEMA] },
     });
     const page = TestBed.createComponent(SettingsPageComponent).componentInstance;
     page.settings.set(settings);

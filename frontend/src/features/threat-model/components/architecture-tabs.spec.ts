@@ -3,7 +3,12 @@ import { ComponentsTabComponent } from './components-tab/components-tab';
 import { FlowsTabComponent } from './flows-tab/flows-tab';
 import { ZonesTabComponent } from './zones-tab/zones-tab';
 import { asset, component, flow, zone } from '../testing/fixtures';
-import { byText, itemsOf, ixField, mount, setValue } from '../testing/setup';
+import { byText, fieldByLabel, mount, optionsOf, pickOption, typeInto } from '../testing/setup';
+
+/** Ticks the Material checkbox with this label (the multi-pick rows and the editors' checkboxes). */
+function tick(root: HTMLElement, label: string): void {
+  byText(root, 'mat-checkbox', label).querySelector<HTMLInputElement>('input')!.click();
+}
 
 describe('architecture tabs', () => {
   describe('Zones', () => {
@@ -11,9 +16,9 @@ describe('architecture tabs', () => {
       const h = await mount(ZonesTabComponent);
       byText(h.root, 'button', 'Add zone').click();
       await h.settle();
-      setValue(ixField(h.root, 'Name'), 'Internet');
+      typeInto(h.root, 'Name', 'Internet');
       await h.settle();
-      setValue(ixField(h.root, 'Trust level'), '0');
+      await pickOption(h.fixture, 'Trust level', '0 — untrusted');
       byText(h.root, 'button', 'Save').click();
       await h.settle();
       const [c] = h.api.writes('createItem');
@@ -26,12 +31,12 @@ describe('architecture tabs', () => {
       const h = await mount(ZonesTabComponent);
       byText(h.root, 'button', 'Add zone').click();
       await h.settle();
-      expect(ixField(h.root, 'Name').classList.contains('ix-invalid')).toBe(false);
+      expect(fieldByLabel(h.root, 'Name').classList.contains('mat-form-field-invalid')).toBe(false);
       h.api.failNext = { status: 422, message: 'name must not be empty' };
       byText(h.root, 'button', 'Save').click();
       await h.settle();
-      expect(ixField(h.root, 'Name').classList.contains('ix-invalid')).toBe(true);
-      expect(ixField(h.root, 'Name').getAttribute('invalidText')).toBe('Enter a name for the zone.');
+      expect(fieldByLabel(h.root, 'Name').classList.contains('mat-form-field-invalid')).toBe(true);
+      expect(fieldByLabel(h.root, 'Name').querySelector('mat-error')?.textContent).toContain('Enter a name for the zone.');
     });
 
     it('says that deleting a zone leaves its components without one', async () => {
@@ -49,17 +54,17 @@ describe('architecture tabs', () => {
       const h = await mount(ComponentsTabComponent);
       byText(h.root, 'button', 'Add component').click();
       await h.settle();
-      const items = itemsOf(ixField(h.root, 'Type'));
-      const layers = items.map(([, l]) => l.split(': ')[0]).filter((l, i, all) => all.indexOf(l) === i);
+      const items = await optionsOf(h.fixture, 'Type');
+      const layers = items.map(l => l.split(': ')[0]).filter((l, i, all) => all.indexOf(l) === i);
       expect(layers).toEqual(['Client', 'Integration', 'Logic', 'Data', 'Identity and security', 'Platform', 'External']);
-      expect(items.find(([v]) => v === 'cicd-pipeline')?.[1]).toContain('CI/CD pipeline');
+      expect(items.find(l => l.includes('CI/CD pipeline'))).toBeDefined();
     });
 
     it('shows the server\'s reason when a name clashes', async () => {
       const h = await mount(ComponentsTabComponent);
       byText(h.root, 'button', 'Add component').click();
       await h.settle();
-      setValue(ixField(h.root, 'Name'), 'Web app');
+      typeInto(h.root, 'Name', 'Web app');
       h.api.failNext = { status: 409, message: "a component named 'Web app' already exists" };
       byText(h.root, 'button', 'Save').click();
       await h.settle();
@@ -70,9 +75,9 @@ describe('architecture tabs', () => {
       const h = await mount(ComponentsTabComponent, api => { api.data.assets = [asset('r', 'Customer records')]; });
       byText(h.root, 'button', 'Add component').click();
       await h.settle();
-      setValue(ixField(h.root, 'Name'), 'Payments svc');
-      setValue(ixField(h.root, 'Component'), 'c1');
-      setValue(ixField(h.root, 'Customer records'), true);
+      typeInto(h.root, 'Name', 'Payments svc');
+      await pickOption(h.fixture, 'Component', 'Payments');
+      tick(h.root, 'Customer records');
       await h.settle();
       byText(h.root, 'button', 'Save').click();
       await h.settle();
@@ -88,9 +93,8 @@ describe('architecture tabs', () => {
       expect(h.root.querySelectorAll('tbody tr')[1].textContent).toContain('—');
       byText(h.root, 'tbody .et__open', 'Payments svc').click();
       await h.settle();
-      const sel = ixField(h.root, 'Feature');
-      expect(itemsOf(sel).map(([, l]) => l)).toEqual(['Not mapped', 'Payments › Pay']);
-      setValue(sel, 'f1');
+      expect(await optionsOf(h.fixture, 'Feature')).toEqual(['Not mapped', 'Payments › Pay']);
+      await pickOption(h.fixture, 'Feature', 'Payments › Pay');
       await h.settle();
       byText(h.root, 'button', 'Save').click();
       await h.settle();
@@ -124,7 +128,7 @@ describe('architecture tabs', () => {
       });
       h.root.querySelector<HTMLElement>('tbody .et__open')!.click();
       await h.settle();
-      setValue(ixField(h.root, 'Reporting'), true);
+      tick(h.root, 'Reporting');
       await h.settle();
       byText(h.root, 'button', 'Save').click();
       await h.settle();
@@ -144,7 +148,7 @@ describe('architecture tabs', () => {
         ];
       });
       expect(h.root.querySelectorAll('tbody tr')).toHaveLength(2);
-      setValue(ixField(h.root, 'Crosses trust boundary'), true);
+      tick(h.root, 'Crosses trust boundary');
       await h.settle();
       const rows = h.root.querySelectorAll('tbody tr');
       expect(rows).toHaveLength(1);
@@ -156,9 +160,9 @@ describe('architecture tabs', () => {
       const h = await mount(FlowsTabComponent, api => { api.data.components = [component('a', 'A'), component('b', 'B')]; });
       byText(h.root, 'button', 'Add data flow').click();
       await h.settle();
-      setValue(ixField(h.root, 'Authentication'), 'method');
+      await pickOption(h.fixture, 'Authentication', 'Method…');
       await h.settle();
-      setValue(ixField(h.root, 'Method'), 'mTLS');
+      typeInto(h.root, 'Method', 'mTLS');
       await h.settle();
       byText(h.root, 'button', 'Save').click();
       await h.settle();

@@ -14,12 +14,12 @@
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: var(--si-sys-sizing-spacing-x-30);
-  padding: var(--si-sys-sizing-spacing-y-20) var(--si-sys-sizing-spacing-x-60);
+  gap: var(--tm-space-30);
+  padding: var(--tm-space-20) var(--tm-space-60);
   flex-shrink: 0;
-  background: var(--si-sys-color-background-1);
-  border-bottom: var(--si-sys-sizing-border-width-default) solid var(--si-sys-color-border-4);
-  color: var(--si-sys-color-text-secondary);
+  background: var(--mat-sys-surface-container-low);
+  border-bottom: var(--tm-border-default) solid var(--mat-sys-outline-variant);
+  color: var(--mat-sys-on-surface-variant);
 }
 
 .editor-breadcrumb__spacer { flex: 1; }
@@ -27,8 +27,8 @@
 .editor-breadcrumb__error {
   display: inline-flex;
   align-items: center;
-  gap: var(--si-sys-sizing-spacing-x-20);
-  color: var(--si-sys-color-text-danger);
+  gap: var(--tm-space-20);
+  color: var(--mat-sys-error);
 }
 
 // ── Editor grid ───────────────────────────────────────────────────────────────
@@ -43,8 +43,8 @@
   overflow: hidden;
   // --props-w / --bottom-h are bound inline by the component (collapse
   // included); the fallbacks only matter before first render.
-  transition: grid-template-columns var(--theme-medium-time) ease,
-              grid-template-rows    var(--theme-medium-time) ease;
+  transition: grid-template-columns var(--tm-motion) ease,
+              grid-template-rows    var(--tm-motion) ease;
 }
 
 .editor-canvas {
@@ -67,14 +67,26 @@
   min-height: 0;
   min-width: 0;
   overflow: hidden;
-  background: var(--si-sys-color-background-1);
-  border-left: var(--si-sys-sizing-border-width-default) solid var(--si-sys-color-border-3);
+  background: var(--mat-sys-surface-container-low);
+  border-left: var(--tm-border-default) solid var(--mat-sys-outline-variant);
 }
 
 .side-tabs {
   flex-shrink: 0;
-  background: var(--si-sys-color-background-0);
+  background: var(--mat-sys-surface);
 }
+.side-tabs__count { color: var(--mat-sys-on-surface-variant); margin-left: var(--tm-space-10); }
+.side-panel {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+// A pressed panel toggle: a filled background, not colour alone (the label says what it does).
+.panel-toggle--on { background: var(--mat-sys-secondary-container); color: var(--mat-sys-on-secondary-container); }
+.delete-model { color: var(--mat-sys-error); }
 
 .editor-bottom {
   grid-column: 1;
@@ -111,10 +123,10 @@
   align-items: center;
   justify-content: center;
   background: transparent;
-  transition: background var(--theme-default-time) ease;
+  transition: background var(--tm-motion-fast) ease;
 
   &:hover,
-  &:active { background: var(--si-sys-color-background-accent-hover); }
+  &:active { background: var(--tm-primary-hover); }
 
   &:hover .splitter__grip,
   &:active .splitter__grip { opacity: 1; }
@@ -124,8 +136,8 @@
   &--v {
     top: 0;
     bottom: 0;
-    width: var(--si-sys-sizing-size-30);
-    margin-right: calc(-1 * var(--si-sys-sizing-size-20));      // straddle the border so it is easy to grab
+    width: var(--tm-space-30);
+    margin-right: calc(-1 * var(--tm-space-20));      // straddle the border so it is easy to grab
     cursor: col-resize;
   }
 
@@ -133,20 +145,20 @@
   &--h {
     left: 0;
     right: 0;
-    height: var(--si-sys-sizing-size-30);
-    margin-bottom: calc(-1 * var(--si-sys-sizing-size-20));
+    height: var(--tm-space-30);
+    margin-bottom: calc(-1 * var(--tm-space-20));
     cursor: row-resize;
   }
 
   &__grip {
-    background: var(--si-sys-color-background-1);
-    border-radius: var(--si-sys-sizing-border-radius-xs);
+    background: var(--mat-sys-surface-container-low);
+    border-radius: var(--mat-sys-corner-extra-small);
     opacity: 0;
-    transition: opacity var(--theme-default-time) ease;
+    transition: opacity var(--tm-motion-fast) ease;
   }
 
-  &--v .splitter__grip { width: var(--si-sys-sizing-size-10); height: var(--si-sys-sizing-size-80); }
-  &--h .splitter__grip { width: var(--si-sys-sizing-size-80); height: var(--si-sys-sizing-size-10); }
+  &--v .splitter__grip { width: var(--tm-space-10); height: var(--tm-space-80); }
+  &--h .splitter__grip { width: var(--tm-space-80); height: var(--tm-space-10); }
 }
 
 // Keep the cursor consistent while dragging, even off the handle.
@@ -156,13 +168,13 @@
 // View switch (Canvas / Table / Present) and the way out of present mode.
 .mode-switch {
   display: inline-flex;
-  gap: var(--si-sys-sizing-spacing-x-10);
-  margin-right: var(--si-sys-sizing-spacing-x-40);
+  gap: var(--tm-space-10);
+  margin-right: var(--tm-space-40);
 }
 .editor-canvas { position: relative; }
 .present-exit {
   position: absolute;
   z-index: 6;
-  bottom: var(--si-sys-sizing-spacing-y-60);
-  left: var(--si-sys-sizing-spacing-x-60);
+  bottom: var(--tm-space-60);
+  left: var(--tm-space-60);
 }

@@ -1,19 +1,8 @@
-import { CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
+import { ApplicationRef } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { IxModule } from '@siemens/ix-angular';
+import { byText, fieldByLabel, openDialog, settle, typeInto } from '../../../../core/ui/testing';
 import { TestCaseDialogComponent } from './test-case-dialog';
 import { StateTest } from '../../state/model-editor.store';
-
-// Importing iX registers its custom elements, which observe visibility, an API jsdom lacks.
-beforeAll(() => {
-  class NoIntersectionObserver {
-    observe(): void { /* jsdom has no layout */ }
-    unobserve(): void { /* nothing observed */ }
-    disconnect(): void { /* nothing observed */ }
-    takeRecords(): [] { return []; }
-  }
-  (globalThis as { IntersectionObserver?: unknown }).IntersectionObserver ??= NoIntersectionObserver;
-});
 
 const TEST: StateTest = {
   id: 't1', seq: 1, name: 'Valid login', category: 'unit', polarity: 'positive',
@@ -22,20 +11,13 @@ const TEST: StateTest = {
 
 describe('TestCaseDialogComponent', () => {
   let fixture: ReturnType<typeof TestBed.createComponent<TestCaseDialogComponent>>;
-  let root: HTMLElement;
   let cancels: number;
   let saves: number;
-  let shown: number;
 
   beforeEach(async () => {
-    shown = 0;
-    (HTMLElement.prototype as unknown as { showModal: () => void }).showModal = () => { shown++; };
-    await TestBed.configureTestingModule({ imports: [TestCaseDialogComponent] }).compileComponents();
-    // The iX wrappers start real web components; here they are inert elements.
-    TestBed.overrideComponent(TestCaseDialogComponent, {
-      remove: { imports: [IxModule] },
-      add: { schemas: [CUSTOM_ELEMENTS_SCHEMA] },
-    });
+    await TestBed.configureTestingModule({
+      imports: [TestCaseDialogComponent],
+    }).compileComponents();
     fixture = TestBed.createComponent(TestCaseDialogComponent);
     fixture.componentRef.setInput('test', TEST);
     cancels = 0;
@@ -43,29 +25,38 @@ describe('TestCaseDialogComponent', () => {
     fixture.componentInstance.cancelled.subscribe(() => cancels++);
     fixture.componentInstance.save.subscribe(() => saves++);
     fixture.detectChanges();
-    await fixture.whenStable();
-    root = fixture.nativeElement;
+    await settle(fixture);
   });
 
-  const button = (label: string) =>
-    [...root.querySelectorAll<HTMLElement>('ix-button')].find(b => b.textContent?.trim() === label)!;
+  afterEach(() => fixture.destroy());
 
-  const invalid = (sel: string) => (root.querySelector(sel) as unknown as { invalidText: string }).invalidText;
+  // The dialog's view belongs to the overlay: it is refreshed by the application tick, not the fixture.
+  const refresh = async () => { await settle(fixture, 1); TestBed.inject(ApplicationRef).tick(); TestBed.inject(ApplicationRef).tick(); };
+  const dialog = () => openDialog()!;
+  const button = (label: string) => byText(dialog(), 'button', label);
+  const fieldError = (label: string) => fieldByLabel(dialog(), label).querySelector('mat-error')?.textContent?.trim() ?? '';
 
-  it('opens the modal when it renders', () => {
-    expect(shown).toBe(1);
+  it('opens the dialog when it renders and closes it when it is removed', async () => {
+    expect(openDialog()).toBeTruthy();
+    fixture.destroy();
+    for (let i = 0; i < 20 && openDialog(); i++) await new Promise(r => setTimeout(r, 50));
+    expect(openDialog()).toBeNull();
   });
 
-  it('cannot be dismissed by Escape or the backdrop (the draft is kept)', () => {
-    const modal = root.querySelector('ix-modal') as unknown as { beforeDismiss: () => boolean };
-    expect(modal.beforeDismiss()).toBe(false);
+  it('cannot be dismissed by Escape or the backdrop (the draft is kept)', async () => {
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    dialog().dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    await settle(fixture, 1);
+    (document.querySelector('.cdk-overlay-backdrop') as HTMLElement).click();
+    await settle(fixture, 1);
+    expect(openDialog()).toBeTruthy();
     expect(cancels).toBe(0);
   });
 
-  it('has Cancel (secondary) before Save (primary) and one primary button', () => {
-    const buttons = [...root.querySelectorAll('ix-modal-footer ix-button')];
+  it('has Cancel (outlined) before Save (filled) and one filled button', () => {
+    const buttons = [...dialog().querySelectorAll('mat-dialog-actions button')];
     expect(buttons.map(b => b.textContent?.trim())).toEqual(['Cancel', 'Save test case']);
-    expect(buttons.map(b => b.getAttribute('variant'))).toEqual(['secondary', 'primary']);
+    expect(buttons.map(b => b.getAttribute('matButton'))).toEqual(['outlined', 'filled']);
   });
 
   it('closes via Cancel', () => {
@@ -78,20 +69,21 @@ describe('TestCaseDialogComponent', () => {
     expect(saves).toBe(1);
   });
 
-  it('does not save without a name and says what is missing after the attempt', () => {
-    fixture.componentInstance.setName('  ');
+  it('does not save without a name and says what is missing after the attempt', async () => {
+    typeInto(dialog(), 'Scenario name', '  ', true);
+    expect(fieldError('Scenario name')).toBe('');
     button('Save test case').click();
-    fixture.detectChanges();
+    await refresh();
     expect(saves).toBe(0);
-    expect(invalid('.tcd__name')).toContain('Enter a name');
+    expect(fieldError('Scenario name')).toContain('Enter a name');
   });
 
-  it('flags a bad link only after the field was left', () => {
-    fixture.componentInstance.setImplementationUrl('not a url');
-    fixture.detectChanges();
-    expect(invalid('.tcd__link-input')).toBe('');
+  it('flags a bad link only after the field was left', async () => {
+    typeInto(dialog(), 'Implementation', 'not a url');
+    await refresh();
+    expect(fieldError('Implementation')).toBe('');
     fixture.componentInstance.implementationTouched.set(true);
-    fixture.detectChanges();
-    expect(invalid('.tcd__link-input')).toContain('http(s) URL');
+    await refresh();
+    expect(fieldError('Implementation')).toContain('http(s) URL');
   });
 });

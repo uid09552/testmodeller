@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRouteSnapshot, NavigationEnd, Router, RouterLink } from '@angular/router';
-import { IxModule } from '@siemens/ix-angular';
+import { MatIconModule } from '@angular/material/icon';
 import { filter, map, startWith } from 'rxjs';
 import { ExplorerStore } from '../../../features/explorer/state/explorer.store';
 
@@ -72,17 +72,30 @@ export function modelCrumbs(place: ModelPlace): Crumb[] {
  */
 @Component({
   selector: 'tm-breadcrumb',
-  imports: [RouterLink, IxModule],
+  imports: [RouterLink, MatIconModule],
   template: `
-    <ix-breadcrumb aria-label="Breadcrumb">
-      @for (crumb of crumbs(); track $index; let last = $last, i = $index) {
-        @if (!last && crumb.route) {
-          <ix-breadcrumb-item [breadcrumbKey]="i + ':' + crumb.route" [label]="crumb.label" [routerLink]="crumb.route" />
-        } @else {
-          <ix-breadcrumb-item [breadcrumbKey]="i + ':' + crumb.label" [label]="crumb.label" aria-current="page" />
+    <nav aria-label="Breadcrumb">
+      <ol class="crumbs tm-body">
+        @for (crumb of crumbs(); track $index; let last = $last) {
+          <li>
+            @if (!last && crumb.route) {
+              <a [routerLink]="crumb.route">{{ crumb.label }}</a>
+              <mat-icon class="crumbs__sep" aria-hidden="true">chevron_right</mat-icon>
+            } @else {
+              <span aria-current="page">{{ crumb.label }}</span>
+            }
+          </li>
         }
-      }
-    </ix-breadcrumb>
+      </ol>
+    </nav>
+  `,
+  styles: `
+    .crumbs { display: flex; align-items: center; flex-wrap: nowrap; color: var(--mat-sys-on-surface-variant); }
+    li { display: flex; align-items: center; white-space: nowrap; }
+    a { color: inherit; text-decoration: none; }
+    a:hover { color: var(--mat-sys-primary); text-decoration: underline; }
+    [aria-current='page'] { color: var(--mat-sys-on-surface); }
+    .crumbs__sep { font-size: 1.125rem; width: 1.125rem; height: 1.125rem; }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

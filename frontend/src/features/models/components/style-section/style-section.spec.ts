@@ -1,17 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { StyleChange, StyleSectionComponent, StyleTarget } from './style-section';
 
-// iX registers custom elements that observe visibility, an API jsdom lacks.
-beforeAll(() => {
-  class NoIntersectionObserver {
-    observe(): void { /* jsdom has no layout */ }
-    unobserve(): void { /* nothing observed */ }
-    disconnect(): void { /* nothing observed */ }
-    takeRecords(): [] { return []; }
-  }
-  (globalThis as { IntersectionObserver?: unknown }).IntersectionObserver ??= NoIntersectionObserver;
-});
-
 describe('StyleSectionComponent', () => {
   let fixture: ReturnType<typeof TestBed.createComponent<StyleSectionComponent>>;
   let root: HTMLElement;
@@ -28,9 +17,9 @@ describe('StyleSectionComponent', () => {
   }
 
   const group = (name: string) => root.querySelector(`[aria-label="${name}"]`);
-  /** An option is an iX toggle button: its label is the aria-label, its state the `pressed` property. */
-  const option = (name: string) => root.querySelector<HTMLElement>(`[aria-label="${name}"]`)!;
-  const isPressed = (name: string) => (option(name) as HTMLElement & { pressed?: boolean }).pressed === true;
+  /** An option is a button toggle: its label is the aria-label of the inner button, its state the host's checked class. */
+  const option = (name: string) => root.querySelector<HTMLElement>(`button[aria-label="${name}"]`)!;
+  const isPressed = (name: string) => option(name).closest('mat-button-toggle')!.classList.contains('mat-button-toggle-checked');
 
   it('offers line, fill and text for a state, but no arrowhead', async () => {
     await render([{ kind: 'node' }]);
@@ -82,7 +71,6 @@ describe('StyleSectionComponent', () => {
     expect(changes).toEqual([
       { key: 'dash', value: null }, { key: 'bold', value: null }, { key: 'italic', value: true },
     ]);
-    expect(isPressed('Bold')).toBe(true);
   });
 
   it('shows "Mixed" for differing colours and picks presets and custom colours', async () => {

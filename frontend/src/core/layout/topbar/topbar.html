@@ -1,21 +1,40 @@
-<ix-application-header name="TestModeller">
-  <tm-breadcrumb slot="secondary" />
+<mat-toolbar class="topbar">
+  <button matIconButton type="button" [attr.aria-label]="nav.open() ? 'Collapse navigation' : 'Expand navigation'"
+          [attr.aria-expanded]="nav.open()" (click)="nav.toggle()">
+    <mat-icon>menu</mat-icon>
+  </button>
+  <a class="topbar__name tm-h5" routerLink="/">TestModeller</a>
+  <tm-breadcrumb />
+  <span class="topbar__spacer"></span>
 
-  <ix-icon-button
-    variant="subtle-tertiary"
-    [icon]="icons.search"
-    aria-label="Global search (⌘K)"
-    title="Search (⌘K)" />
-
-  <ix-avatar
-    slot="ix-application-header-avatar"
-    initials="U"
-    username="User"
-    extra="user&#64;testmodeller.io"
-    aria-label="Open user menu">
-    <ix-dropdown-item [icon]="icons.profile" label="Profile" (click)="open('/profile')" />
-    <ix-dropdown-item [icon]="icons.settings" label="Settings" (click)="open('/settings')" />
-    <ix-divider />
-    <ix-dropdown-item [icon]="icons.signOut" label="Sign out" (click)="signOut()" />
-  </ix-avatar>
-</ix-application-header>
+  <button matIconButton type="button" aria-label="Global search (⌘K)" title="Search (⌘K)">
+    <mat-icon>search</mat-icon>
+  </button>
+  <button matIconButton type="button" aria-label="Colour theme" [matMenuTriggerFor]="themeMenu">
+    <mat-icon>contrast</mat-icon>
+  </button>
+  <mat-menu #themeMenu="matMenu">
+    @for (s of schemes; track s.value) {
+      <button mat-menu-item type="button" role="menuitemradio" [attr.aria-checked]="theme.scheme() === s.value"
+              (click)="theme.set(s.value)">
+        <mat-icon>{{ s.icon }}</mat-icon><span>{{ s.label }}</span>
+        @if (theme.scheme() === s.value) { <mat-icon iconPositionEnd>check</mat-icon> }
+      </button>
+    }
+  </mat-menu>
+  <button matIconButton type="button" aria-label="Open user menu" [matMenuTriggerFor]="userMenu">
+    <mat-icon>account_circle</mat-icon>
+  </button>
+  <mat-menu #userMenu="matMenu">
+    <button mat-menu-item type="button" (click)="open('/profile')">
+      <mat-icon>person</mat-icon><span>Profile</span>
+    </button>
+    <button mat-menu-item type="button" (click)="open('/settings')">
+      <mat-icon>settings</mat-icon><span>Settings</span>
+    </button>
+    <mat-divider />
+    <button mat-menu-item type="button" (click)="signOut()">
+      <mat-icon>logout</mat-icon><span>Sign out</span>
+    </button>
+  </mat-menu>
+</mat-toolbar>

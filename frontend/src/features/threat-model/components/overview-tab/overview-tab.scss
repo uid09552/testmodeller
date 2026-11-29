@@ -1,10 +1,10 @@
-.ov__start { margin-bottom: var(--si-sys-sizing-spacing-y-40); }
+.ov__start { margin-bottom: var(--tm-space-40); }
 
 .ov__stats {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(var(--si-sys-sizing-size-150), 1fr));
-  gap: var(--si-sys-sizing-spacing-x-40);
-  margin-bottom: var(--si-sys-sizing-spacing-y-40);
+  grid-template-columns: repeat(auto-fill, minmax(var(--tm-size-150), 1fr));
+  gap: var(--tm-space-40);
+  margin-bottom: var(--tm-space-40);
 }
 
 // The matrix has a fixed width; the other cards share what is left and wrap
@@ -13,12 +13,12 @@
   display: flex;
   flex-wrap: wrap;
   align-items: flex-start;
-  gap: var(--si-sys-sizing-spacing-x-40);
-  margin-bottom: var(--si-sys-sizing-spacing-y-40);
+  gap: var(--tm-space-40);
+  margin-bottom: var(--tm-space-40);
 }
 
 .ov__card {
-  flex: 1 1 var(--si-sys-sizing-size-170);
+  flex: 1 1 var(--tm-size-170);
   min-width: 0;
 
   &--matrix {
@@ -27,16 +27,16 @@
     overflow-x: auto;
   }
 
-  h2 { margin: 0 0 var(--si-sys-sizing-spacing-y-20); }
-  h2:not(:first-child) { margin-top: var(--si-sys-sizing-spacing-y-40); }
-  ul { margin: 0; padding-left: var(--si-sys-sizing-spacing-x-40); }
+  h2 { margin: 0 0 var(--tm-space-20); }
+  h2:not(:first-child) { margin-top: var(--tm-space-40); }
+  ul { margin: 0; padding-left: var(--tm-space-40); }
 }
 
 .ov__list {
   list-style: none;
   padding: 0 !important;
 
-  li { display: flex; justify-content: space-between; gap: var(--si-sys-sizing-spacing-x-30); padding: var(--si-sys-sizing-spacing-y-10) 0; }
+  li { display: flex; justify-content: space-between; gap: var(--tm-space-30); padding: var(--tm-space-10) 0; }
 }
 
-.ov__scope { display: block; max-width: var(--si-sys-sizing-size-190); }
+.ov__scope { display: block; max-width: var(--tm-size-190); }

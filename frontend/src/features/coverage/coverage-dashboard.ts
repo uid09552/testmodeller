@@ -2,12 +2,20 @@ import {
   ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { IxModule } from '@siemens/ix-angular';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatProgressBarModule } from '@angular/material/progress-bar';
+import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
+import { MatSelectModule } from '@angular/material/select';
 import { ApiError } from '../../core/api/api-error';
 import { OrgApi } from '../../core/api/org-api';
+import { fv } from '../../core/ui/form-events';
+import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state';
+import { KpiComponent } from '../../shared/components/kpi/kpi';
+import { MessageBarComponent } from '../../shared/components/message-bar/message-bar';
+import { StatusPillComponent } from '../../shared/components/status-pill/status-pill';
 import { ExplorerStore } from '../explorer/state/explorer.store';
 import {
-  byFeature, Count, level, LEVEL_LABEL, LEVEL_VARIANT, ModelRow, modelRows, percent, totals,
+  byFeature, Count, level, LEVEL_ICON, LEVEL_LABEL, LEVEL_VARIANT, ModelRow, modelRows, percent, totals,
   withCoverage,
 } from './coverage-view';
 
@@ -18,7 +26,10 @@ import {
  */
 @Component({
   selector: 'tm-coverage-dashboard',
-  imports: [RouterLink, IxModule],
+  imports: [
+    RouterLink, MatFormFieldModule, MatProgressBarModule, MatProgressSpinnerModule, MatSelectModule,
+    EmptyStateComponent, KpiComponent, MessageBarComponent, StatusPillComponent,
+  ],
   templateUrl: './coverage-dashboard.html',
   styleUrl: './coverage-dashboard.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -40,6 +51,7 @@ export class CoverageDashboardComponent {
 
   readonly label = LEVEL_LABEL;
   readonly variant = LEVEL_VARIANT;
+  readonly icon = LEVEL_ICON;
 
   constructor() {
     // Open on the first project, and move off one that was deleted.
@@ -56,10 +68,9 @@ export class CoverageDashboardComponent {
     });
   }
 
-  /** From `ix-select`'s `valueChange`, or a plain id. */
-  setProject(value: Event | string): void {
-    const raw = typeof value === 'string' ? value : (value as CustomEvent<string | string[]>).detail;
-    const id = Array.isArray(raw) ? raw[0] : raw;
+  /** From the project select's `selectionChange`, or a plain id. */
+  setProject(value: unknown): void {
+    const id = fv.str(value);
     if (id && this.projects().some(p => p.id === id)) this.projectId.set(id);
   }
 

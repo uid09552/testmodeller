@@ -1,6 +1,13 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
-import { IxModule, IxActiveModal } from '@siemens/ix-angular';
+import { MatButtonModule } from '@angular/material/button';
+import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
+import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
+import { MatSelectModule } from '@angular/material/select';
 import { SecurityTestOutcome } from '../../../../core/api/threat-model-api';
+import { fv } from '../../../../core/ui/form-events';
+import { MessageBarComponent } from '../../../../shared/components/message-bar/message-bar';
 import { errorMessage } from '../../state/threat-model.store';
 import { label } from '../../state/threat-model-view';
 
@@ -10,39 +17,51 @@ export interface RecordResultDialogData {
   save: (outcome: SecurityTestOutcome, note: string | undefined) => Promise<unknown>;
 }
 
-/** "Record result" of a security test (FR-075): an outcome and an optional note. */
+/** "Record result" of a security test (FR-075): an outcome and an optional note. Closes with `true` once recorded. */
 @Component({
   selector: 'tm-record-result-dialog',
-  imports: [IxModule],
+  imports: [
+    MatButtonModule, MatDialogModule, MatFormFieldModule, MatInputModule, MatProgressSpinnerModule,
+    MatSelectModule, MessageBarComponent,
+  ],
   template: `
-    <ix-modal-header>Result of {{ data.heading }}</ix-modal-header>
-    <ix-modal-content>
+    <h2 mat-dialog-title>Result of {{ data.heading }}</h2>
+    <mat-dialog-content>
       <div class="rec">
-        <ix-select label="Outcome" [value]="outcome()" (valueChange)="setOutcome($event)">
-          @for (o of outcomes; track o) {
-            <ix-select-item [value]="o" [label]="label(o)" />
-          }
-        </ix-select>
-        <ix-input label="Note" helperText="Optional." [maxLength]="2000"
-                  [value]="note()" (valueChange)="setNote($event)" />
+        <mat-form-field>
+          <mat-label>Outcome</mat-label>
+          <mat-select [value]="outcome()" (selectionChange)="setOutcome($event)">
+            @for (o of outcomes; track o) {
+              <mat-option [value]="o">{{ label(o) }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+        <mat-form-field>
+          <mat-label>Note</mat-label>
+          <input matInput maxlength="2000" [value]="note()" (input)="setNote($event)">
+          <mat-hint>Optional.</mat-hint>
+        </mat-form-field>
         @if (error(); as err) {
-          <ix-message-bar type="danger" [persistent]="true">{{ err }}</ix-message-bar>
+          <tm-message-bar type="danger">{{ err }}</tm-message-bar>
         }
       </div>
-    </ix-modal-content>
-    <ix-modal-footer>
-      <ix-button variant="secondary" (click)="cancel()">Cancel</ix-button>
-      <ix-button variant="primary" [loading]="busy()" (click)="record()">Record</ix-button>
-    </ix-modal-footer>
+    </mat-dialog-content>
+    <mat-dialog-actions align="end">
+      <button matButton="outlined" type="button" (click)="cancel()">Cancel</button>
+      <button matButton="filled" type="button" [disabled]="busy()" [attr.aria-busy]="busy()" (click)="record()">
+        @if (busy()) { <mat-spinner diameter="18" aria-label="Recording" /> }
+        Record
+      </button>
+    </mat-dialog-actions>
   `,
   styles: `
-    .rec { display: flex; flex-direction: column; gap: var(--si-sys-sizing-spacing-y-40); }
+    .rec { display: flex; flex-direction: column; gap: var(--tm-space-40); padding-top: var(--tm-space-20); }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class RecordResultDialogComponent {
-  private readonly modal = inject<IxActiveModal<RecordResultDialogData, boolean>>(IxActiveModal);
-  readonly data = this.modal.data!;
+  private readonly ref = inject<MatDialogRef<RecordResultDialogComponent, boolean>>(MatDialogRef);
+  readonly data = inject<RecordResultDialogData>(MAT_DIALOG_DATA);
   readonly outcomes: SecurityTestOutcome[] = ['passed', 'failed', 'not-run'];
   readonly label = label;
   readonly outcome = signal<SecurityTestOutcome>('passed');
@@ -50,14 +69,13 @@ export class RecordResultDialogComponent {
   readonly error = signal<string | null>(null);
   readonly busy = signal(false);
 
-  setOutcome(e: Event): void {
-    const v = (e as CustomEvent<string | string[]>).detail;
-    const o = (Array.isArray(v) ? v[0] : v) as SecurityTestOutcome;
+  setOutcome(e: unknown): void {
+    const o = fv.str(e) as SecurityTestOutcome;
     if (this.outcomes.includes(o)) this.outcome.set(o);
   }
 
-  setNote(e: Event): void {
-    this.note.set(String((e as CustomEvent<string>).detail ?? ''));
+  setNote(e: unknown): void {
+    this.note.set(fv.str(e));
   }
 
   async record(): Promise<void> {
@@ -66,7 +84,7 @@ export class RecordResultDialogComponent {
     this.error.set(null);
     try {
       await this.data.save(this.outcome(), this.note().trim() || undefined);
-      this.modal.close(true);
+      this.ref.close(true);
     } catch (e) {
       this.error.set(errorMessage(e));
     } finally {
@@ -75,6 +93,6 @@ export class RecordResultDialogComponent {
   }
 
   cancel(): void {
-    this.modal.dismiss(false);
+    this.ref.close(false);
   }
 }

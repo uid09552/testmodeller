@@ -1,6 +1,6 @@
 @use 'features/models/components/swatch';
 
-.color-row { display: flex; flex-wrap: wrap; gap: var(--si-sys-sizing-spacing-x-30); align-items: center; }
+.color-row { display: flex; flex-wrap: wrap; gap: var(--tm-space-30); align-items: center; }
 
 .swatch { @include swatch.swatch; }
 
@@ -8,11 +8,11 @@
 // Enter on it opens the browser's colour dialog.
 .swatch--custom {
   position: relative;
-  color: var(--si-sys-color-text-secondary);
-  background: var(--si-sys-color-background-1);
+  color: var(--mat-sys-on-surface-variant);
+  background: var(--mat-sys-surface-container-low);
   &:focus-within {
-    outline: var(--si-sys-sizing-border-width-selected) solid var(--si-sys-color-effects-focus);
-    outline-offset: var(--si-sys-sizing-border-width-selected);
+    outline: var(--tm-border-selected) solid var(--mat-sys-primary);
+    outline-offset: var(--tm-border-selected);
   }
 }
 
@@ -27,4 +27,4 @@
   padding: 0;
 }
 
-.color-note { color: var(--si-sys-color-text-secondary); }
+.color-note { color: var(--mat-sys-on-surface-variant); }

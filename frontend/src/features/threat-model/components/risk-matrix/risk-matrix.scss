@@ -1,48 +1,48 @@
 .rm {
   border-collapse: separate;
-  border-spacing: var(--si-sys-sizing-spacing-x-10);
+  border-spacing: var(--tm-space-10);
 
   th {
-    font: var(--si-sys-typography-body-sm-sbold);
-    color: var(--si-sys-color-text-secondary);
+    font: var(--mat-sys-label-medium);
+    color: var(--mat-sys-on-surface-variant);
     text-align: left;
-    padding: var(--si-sys-sizing-spacing-y-10) var(--si-sys-sizing-spacing-x-20);
+    padding: var(--tm-space-10) var(--tm-space-20);
   }
 }
 
 .rm__caption {
   text-align: left;
-  font: var(--si-sys-typography-body-sbold);
-  padding-bottom: var(--si-sys-sizing-spacing-y-20);
+  font: var(--mat-sys-label-large);
+  padding-bottom: var(--tm-space-20);
 }
 
 // The matrix is a heat map, not a button bar: its cells keep their own fills
-// (iX status tokens). Level name and score are written in every cell.
+// (status tokens). Level name and score are written in every cell.
 .rm__cell {
   all: unset;
   box-sizing: border-box;
   cursor: pointer;
-  width: var(--si-sys-sizing-size-130);
-  min-height: var(--si-sys-sizing-size-110);
-  border-radius: var(--si-sys-sizing-border-radius-sm);
+  width: var(--tm-space-130);
+  min-height: var(--tm-space-110);
+  border-radius: var(--mat-sys-corner-extra-small);
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--si-sys-sizing-spacing-x-10);
-  padding: var(--si-sys-sizing-spacing-y-10) var(--si-sys-sizing-spacing-x-20);
-  border: var(--si-sys-sizing-border-width-emphasis) solid transparent;
+  gap: var(--tm-space-10);
+  padding: var(--tm-space-10) var(--tm-space-20);
+  border: var(--tm-border-emphasis) solid transparent;
 
   &:focus-visible {
-    outline: var(--si-sys-sizing-border-width-emphasis) solid var(--si-sys-color-effects-focus);
-    outline-offset: var(--si-sys-sizing-border-width-emphasis);
+    outline: var(--tm-border-emphasis) solid var(--mat-sys-primary);
+    outline-offset: var(--tm-border-emphasis);
   }
-  &--low      { background: var(--si-sys-color-background-success-subtle); }
-  &--moderate { background: var(--si-sys-color-background-caution-subtle); }
-  &--high     { background: var(--si-sys-color-background-warning-subtle); }
-  &--critical { background: var(--si-sys-color-background-danger-subtle); }
-  &--selected { border-color: var(--si-sys-color-border-1); }
+  &--low      { background: var(--tm-success-container); }
+  &--moderate { background: var(--tm-caution-container); }
+  &--high     { background: var(--tm-warning-container); }
+  &--critical { background: var(--mat-sys-error-container); }
+  &--selected { border-color: var(--mat-sys-outline); }
 }
 
-.rm__score { color: var(--si-sys-color-text-primary); }
+.rm__score { color: var(--mat-sys-on-surface); }
 
-.rm__count { font: var(--si-sys-typography-body-sbold); color: var(--si-sys-color-text-primary); }
+.rm__count { font: var(--mat-sys-label-large); color: var(--mat-sys-on-surface); }

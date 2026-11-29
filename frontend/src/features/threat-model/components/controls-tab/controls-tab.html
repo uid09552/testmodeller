@@ -1,20 +1,26 @@
 <div class="tm-filters" role="group" aria-label="Filter controls">
-  <ix-select label="Status" [value]="status() || v.none" (valueChange)="status.set(v.nul($event) ?? '')">
-    <ix-select-item [value]="v.none" label="All statuses" />
-    @for (s of statuses; track s) { <ix-select-item [value]="s" [label]="label(s)" /> }
-  </ix-select>
-  <ix-select label="Coverage gap" [value]="gap() || v.none" (valueChange)="gap.set(v.nul($event) ?? '')">
-    <ix-select-item [value]="v.none" label="Any coverage" />
-    <ix-select-item value="no-threats" label="Without threats" />
-    <ix-select-item value="no-tests" label="Without tests" />
-  </ix-select>
+  <mat-form-field>
+    <mat-label>Status</mat-label>
+    <mat-select [value]="status() || v.none" (selectionChange)="status.set(v.nul($event) ?? '')">
+      <mat-option [value]="v.none">All statuses</mat-option>
+      @for (s of statuses; track s) { <mat-option [value]="s">{{ label(s) }}</mat-option> }
+    </mat-select>
+  </mat-form-field>
+  <mat-form-field>
+    <mat-label>Coverage gap</mat-label>
+    <mat-select [value]="gap() || v.none" (selectionChange)="gap.set(v.nul($event) ?? '')">
+      <mat-option [value]="v.none">Any coverage</mat-option>
+      <mat-option value="no-threats">Without threats</mat-option>
+      <mat-option value="no-tests">Without tests</mat-option>
+    </mat-select>
+  </mat-form-field>
 </div>
 
 <tm-entity-table caption="Security controls" [rows]="rows()" [columns]="columns()"
                  [selectedId]="editor.editing()?.item?.id ?? null"
                  emptyText="No controls yet. Controls prevent, detect or correct threats."
                  (open)="edit($event)">
-  <ix-button toolbar variant="primary" (click)="add()">Add control</ix-button>
+  <button toolbar matButton="filled" type="button" (click)="add()">Add control</button>
 </tm-entity-table>
 
 @if (editor.editing(); as e) {
@@ -22,74 +28,115 @@
                     [canDelete]="!!e.item" [error]="editor.error()"
                     (save)="editor.save()" (closed)="editor.close()"
                     (remove)="editor.remove('Delete control ' + e.item?.displayId + '? Its threats stay, with their ratings.')">
-    @if (e.item?.origin === 'ai') { <p class="typography-body"><tm-ai-badge origin="ai" [source]="e.item!.source" /> Created from an AI proposal.</p> }
-    <ix-input label="Name" required invalidText="Enter a name for the control."
-              [class.ix-invalid]="editor.attempted() && !e.draft.name.trim()"
-              [value]="e.draft.name" (valueChange)="e.draft.name = v.str($event)" />
-    <ix-select label="Type" [value]="e.draft.type" (valueChange)="e.draft.type = v.str($event)">
-      @for (t of types; track t) { <ix-select-item [value]="t" [label]="label(t)" /> }
-    </ix-select>
-    <ix-select label="Category" [value]="e.draft.category" (valueChange)="e.draft.category = v.str($event)">
-      @for (c of categories; track c) { <ix-select-item [value]="c" [label]="label(c)" /> }
-    </ix-select>
-    <ix-select label="Status" [value]="e.draft.status" (valueChange)="e.draft.status = v.str($event)">
-      @for (s of statuses; track s) {
-        <ix-select-item [value]="s" [label]="label(s)" [disabled]="s === 'verified' && !canVerify(e.item)" />
-      }
-    </ix-select>
-    @if (!canVerify(e.item)) { <p class="tm-hint typography-body-sm">A control can be verified once it has evidence.</p> }
-    @for (f of e.item?.flags ?? []; track f) { <p class="tm-hint typography-body-sm">Warning: {{ flagText[f] }}</p> }
-    <ix-date-input label="Review by" helperText="Optional" format="yyyy-LL-dd"
-                   [value]="e.draft.reviewBy ?? ''" (valueChange)="e.draft.reviewBy = v.str($event)" />
-    @if (e.item?.verifiedAt) { <p class="tm-hint typography-body-sm">Verified on {{ e.item!.verifiedAt!.slice(0, 10) }}</p> }
-    <ix-input label="Owner" helperText="Optional" [value]="e.draft.owner ?? ''" (valueChange)="e.draft.owner = v.str($event)" />
-    <ix-textarea label="Acceptance criteria" helperText="Optional" textareaRows="2"
-                 [value]="e.draft.acceptanceCriteria ?? ''" (valueChange)="e.draft.acceptanceCriteria = v.str($event)" />
+    @if (e.item?.origin === 'ai') { <p class="tm-body"><tm-ai-badge origin="ai" [source]="e.item!.source" /> Created from an AI proposal.</p> }
+    <mat-form-field>
+      <mat-label>Name</mat-label>
+      <input matInput required [tmInvalid]="editor.attempted() && !e.draft.name.trim()" [value]="e.draft.name" (input)="e.draft.name = v.str($event)">
+      <mat-error>Enter a name for the control.</mat-error>
+    </mat-form-field>
+    <mat-form-field>
+      <mat-label>Type</mat-label>
+      <mat-select [value]="e.draft.type" (selectionChange)="e.draft.type = v.str($event)">
+        @for (t of types; track t) { <mat-option [value]="t">{{ label(t) }}</mat-option> }
+      </mat-select>
+    </mat-form-field>
+    <mat-form-field>
+      <mat-label>Category</mat-label>
+      <mat-select [value]="e.draft.category" (selectionChange)="e.draft.category = v.str($event)">
+        @for (c of categories; track c) { <mat-option [value]="c">{{ label(c) }}</mat-option> }
+      </mat-select>
+    </mat-form-field>
+    <mat-form-field>
+      <mat-label>Status</mat-label>
+      <mat-select [value]="e.draft.status" (selectionChange)="e.draft.status = v.str($event)">
+        @for (s of statuses; track s) {
+          <mat-option [value]="s" [disabled]="s === 'verified' && !canVerify(e.item)">{{ label(s) }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+    @if (!canVerify(e.item)) { <p class="tm-hint tm-body-sm">A control can be verified once it has evidence.</p> }
+    @for (f of e.item?.flags ?? []; track f) { <p class="tm-hint tm-body-sm">Warning: {{ flagText[f] }}</p> }
+    <mat-form-field>
+      <mat-label>Review by</mat-label>
+      <input matInput type="date" [value]="e.draft.reviewBy ?? ''" (input)="e.draft.reviewBy = v.str($event)">
+      <mat-hint>Optional</mat-hint>
+    </mat-form-field>
+    @if (e.item?.verifiedAt) { <p class="tm-hint tm-body-sm">Verified on {{ e.item!.verifiedAt!.slice(0, 10) }}</p> }
+    <mat-form-field>
+      <mat-label>Owner</mat-label>
+      <input matInput [value]="e.draft.owner ?? ''" (input)="e.draft.owner = v.str($event)">
+      <mat-hint>Optional</mat-hint>
+    </mat-form-field>
+    <mat-form-field>
+      <mat-label>Acceptance criteria</mat-label>
+      <textarea matInput rows="2" [value]="e.draft.acceptanceCriteria ?? ''" (input)="e.draft.acceptanceCriteria = v.str($event)"></textarea>
+      <mat-hint>Optional</mat-hint>
+    </mat-form-field>
     <tm-multi-pick legend="Addresses threats" [options]="threatOptions()" [(value)]="e.draft.threatIds"
                    emptyText="No threats yet." />
     <tm-multi-pick legend="Applies to components" [options]="componentOptions()" [(value)]="e.draft.componentIds" />
     @if (e.item) {
       <section aria-label="Security tests">
-        <h3 class="typography-body-sbold">Security tests</h3>
-        <ul class="typography-body">
+        <h3 class="tm-body-sbold">Security tests</h3>
+        <ul class="tm-body">
           @for (t of testsOf(e.item); track t.id) {
-            <li><ix-button variant="subtle-primary" (click)="nav.go('security-tests', { select: t.id })">{{ t.displayId }} {{ t.title }}</ix-button></li>
-          } @empty { <li class="tm-hint typography-body-sm">No security test verifies this control yet.</li> }
+            <li><button matButton type="button" (click)="nav.go('security-tests', { select: t.id })">{{ t.displayId }} {{ t.title }}</button></li>
+          } @empty { <li class="tm-hint tm-body-sm">No security test verifies this control yet.</li> }
         </ul>
       </section>
     }
     @if (e.item; as c) {
       <section class="ctl__evidence tm-stack" aria-label="Evidence">
-        <h3 class="typography-body-sbold">Evidence</h3>
-        @if (evidenceError(); as err) { <ix-message-bar type="danger" [persistent]="true" role="alert">{{ err }}</ix-message-bar> }
-        <ul class="typography-body">
+        <h3 class="tm-body-sbold">Evidence</h3>
+        @if (evidenceError(); as err) { <tm-message-bar type="danger">{{ err }}</tm-message-bar> }
+        <ul class="tm-body">
           @for (ev of evidence(); track ev.id) {
             <li>
               <strong>{{ label(ev.kind) }}:</strong> {{ ev.title }} ({{ ev.evidenceDate }}{{ ev.reviewer ? ', ' + ev.reviewer : '' }})
               @if (ev.link) { <a [href]="ev.link" target="_blank" rel="noopener noreferrer">link</a> }
-              @if (ev.note) { <span class="tm-hint typography-body-sm"> {{ ev.note }}</span> }
-              <ix-button variant="secondary" [attr.aria-label]="'Delete evidence ' + ev.title" (click)="removeEvidence(c, ev)">Delete</ix-button>
+              @if (ev.note) { <span class="tm-hint tm-body-sm"> {{ ev.note }}</span> }
+              <button matButton="outlined" type="button" [attr.aria-label]="'Delete evidence ' + ev.title" (click)="removeEvidence(c, ev)">Delete</button>
             </li>
-          } @empty { <li class="tm-hint typography-body-sm">No evidence yet.</li> }
+          } @empty { <li class="tm-hint tm-body-sm">No evidence yet.</li> }
         </ul>
-        <ix-select label="Kind" [value]="newEvidence().kind" (valueChange)="patchEvidence({ kind: v.str($event) })">
-          @for (k of evidenceKinds; track k) { <ix-select-item [value]="k" [label]="label(k)" /> }
-        </ix-select>
-        <ix-input label="Evidence title" [value]="newEvidence().title" (valueChange)="patchEvidence({ title: v.str($event) })" />
-        <ix-input label="Link" helperText="Enter a link, a note, or both" [value]="newEvidence().link ?? ''"
-                  (valueChange)="patchEvidence({ link: v.str($event) })" />
-        <ix-input label="Note" helperText="Enter a link, a note, or both" [value]="newEvidence().note ?? ''"
-                  (valueChange)="patchEvidence({ note: v.str($event) })" />
-        <ix-date-input label="Date" format="yyyy-LL-dd" [value]="newEvidence().evidenceDate"
-                       (valueChange)="patchEvidence({ evidenceDate: v.str($event) })" />
-        <ix-input label="Reviewer" helperText="Optional" [value]="newEvidence().reviewer ?? ''"
-                  (valueChange)="patchEvidence({ reviewer: v.str($event) })" />
+        <mat-form-field>
+          <mat-label>Kind</mat-label>
+          <mat-select [value]="newEvidence().kind" (selectionChange)="patchEvidence({ kind: v.str($event) })">
+            @for (k of evidenceKinds; track k) { <mat-option [value]="k">{{ label(k) }}</mat-option> }
+          </mat-select>
+        </mat-form-field>
+        <mat-form-field>
+          <mat-label>Evidence title</mat-label>
+          <input matInput [value]="newEvidence().title" (input)="patchEvidence({ title: v.str($event) })">
+        </mat-form-field>
+        <mat-form-field>
+          <mat-label>Link</mat-label>
+          <input matInput [value]="newEvidence().link ?? ''" (input)="patchEvidence({ link: v.str($event) })">
+          <mat-hint>Enter a link, a note, or both</mat-hint>
+        </mat-form-field>
+        <mat-form-field>
+          <mat-label>Note</mat-label>
+          <input matInput [value]="newEvidence().note ?? ''" (input)="patchEvidence({ note: v.str($event) })">
+          <mat-hint>Enter a link, a note, or both</mat-hint>
+        </mat-form-field>
+        <mat-form-field>
+          <mat-label>Date</mat-label>
+          <input matInput type="date" [value]="newEvidence().evidenceDate" (input)="patchEvidence({ evidenceDate: v.str($event) })">
+        </mat-form-field>
+        <mat-form-field>
+          <mat-label>Reviewer</mat-label>
+          <input matInput [value]="newEvidence().reviewer ?? ''" (input)="patchEvidence({ reviewer: v.str($event) })">
+          <mat-hint>Optional</mat-hint>
+        </mat-form-field>
         <div>
-          <ix-button variant="secondary" [disabled]="!newEvidence().title.trim()" (click)="addEvidence(c)">Add evidence</ix-button>
+          <button matButton="outlined" type="button" [disabled]="!newEvidence().title.trim()" (click)="addEvidence(c)">Add evidence</button>
         </div>
       </section>
     }
-    <ix-textarea label="Description" helperText="Optional" textareaRows="3"
-                 [value]="e.draft.description ?? ''" (valueChange)="e.draft.description = v.str($event)" />
+    <mat-form-field>
+      <mat-label>Description</mat-label>
+      <textarea matInput rows="3" [value]="e.draft.description ?? ''" (input)="e.draft.description = v.str($event)"></textarea>
+      <mat-hint>Optional</mat-hint>
+    </mat-form-field>
   </tm-editor-drawer>
 }

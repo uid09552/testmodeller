@@ -1,14 +1,27 @@
-// The expanded menu holds the project tree (ADR 0004), so it is wider than
-// iX's default; `--ix-menu--width--expanded` is ix-menu's documented knob.
-ix-menu {
-  --ix-menu--width--expanded: var(--nav-width);
+:host { display: block; height: 100%; }
+
+.sidenav {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow-y: auto;
 }
 
 .sidenav__tree {
   display: flex;
   flex-direction: column;
+  flex: 1 1 auto;
   min-height: 0;
-  margin-bottom: var(--si-sys-sizing-spacing-y-40);
-  padding-bottom: var(--si-sys-sizing-spacing-y-40);
-  border-bottom: var(--si-sys-sizing-border-width-default) solid var(--si-sys-color-border-4);
+  margin-bottom: var(--tm-space-40);
+  padding-bottom: var(--tm-space-40);
+  border-bottom: var(--tm-border-default) solid var(--mat-sys-outline-variant);
 }
+
+.sidenav__group {
+  font: var(--mat-sys-title-small);
+  display: flex;
+  align-items: center;
+  gap: var(--tm-space-30);
+}
+
+.sidenav__bottom { margin-top: auto; }

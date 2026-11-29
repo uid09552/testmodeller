@@ -1,30 +1,30 @@
 // Rules shared by the threat-model tabs and their editors (include through `styleUrls`).
 .tm-hint {
   margin: 0;
-  color: var(--si-sys-color-text-secondary);
+  color: var(--mat-sys-on-surface-variant);
 }
 
 .tm-filters {
   display: flex;
   flex-wrap: wrap;
-  align-items: flex-end;
-  gap: var(--si-sys-sizing-spacing-x-30);
-  margin-bottom: var(--si-sys-sizing-spacing-y-30);
+  align-items: center;
+  gap: var(--tm-space-30);
+  margin-bottom: var(--tm-space-30);
 
-  ix-select { min-width: var(--si-sys-sizing-size-150); }
+  mat-form-field { min-width: var(--tm-size-150); }
 }
 
 .tm-stack {
   display: flex;
   flex-direction: column;
-  gap: var(--si-sys-sizing-spacing-y-30);
+  gap: var(--tm-space-30);
 }
 
 .tm-row {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--si-sys-sizing-spacing-x-20);
+  gap: var(--tm-space-20);
 }
 
 fieldset.tm-fieldset {
@@ -33,5 +33,5 @@ fieldset.tm-fieldset {
   margin: 0;
   min-width: 0;
 
-  legend { padding: 0; margin-bottom: var(--si-sys-sizing-spacing-y-20); }
+  legend { padding: 0; margin-bottom: var(--tm-space-20); }
 }

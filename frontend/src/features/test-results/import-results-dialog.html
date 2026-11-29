@@ -1,33 +1,44 @@
-<ix-modal-header>Import test results</ix-modal-header>
-<ix-modal-content>
+<h2 mat-dialog-title>Import test results</h2>
+<mat-dialog-content>
   <div class="import">
-    <p class="typography-body-sm import__hint">
+    <p class="tm-body-sm import__hint">
       JUnit XML or Cucumber JSON, up to 10 MB. Results are matched by the <code>&#64;tm-…</code>
       tag from the exports, otherwise by exact test case name.
     </p>
 
-    <ix-select label="Project" [value]="project()" (valueChange)="setProject($event)">
-      @for (p of projects(); track p.id) { <ix-select-item [value]="p.id" [label]="p.name" /> }
-    </ix-select>
+    <mat-form-field>
+      <mat-label>Project</mat-label>
+      <mat-select [value]="project()" (selectionChange)="setProject($event)">
+        @for (p of projects(); track p.id) { <mat-option [value]="p.id">{{ p.name }}</mat-option> }
+      </mat-select>
+    </mat-form-field>
 
-    <ix-upload accept=".xml,.json,application/xml,application/json" selectFileText="Choose a file"
-               (filesChanged)="pickFiles($event)" />
-    @if (file(); as f) {
-      <p class="typography-body-sm" role="status">{{ f.name }}</p>
-    }
+    <div class="import__file">
+      <input #picker class="import__input" type="file" tabindex="-1" aria-hidden="true"
+             accept=".xml,.json,application/xml,application/json" (change)="pickFiles($event)" />
+      <button matButton="outlined" type="button" (click)="picker.click()">
+        <mat-icon>upload</mat-icon>Choose a file
+      </button>
+      @if (file(); as f) {
+        <span class="tm-body-sm" role="status">{{ f.name }}</span>
+      }
+    </div>
 
-    <ix-select label="Format" [value]="format()" (valueChange)="setFormat($event)">
-      <ix-select-item value="junit" label="JUnit XML" />
-      <ix-select-item value="cucumber" label="Cucumber JSON" />
-    </ix-select>
+    <mat-form-field>
+      <mat-label>Format</mat-label>
+      <mat-select [value]="format()" (selectionChange)="setFormat($event)">
+        <mat-option value="junit">JUnit XML</mat-option>
+        <mat-option value="cucumber">Cucumber JSON</mat-option>
+      </mat-select>
+    </mat-form-field>
 
     @if (error(); as err) {
-      <ix-message-bar type="danger" [persistent]="true">{{ err }}</ix-message-bar>
+      <tm-message-bar type="danger">{{ err }}</tm-message-bar>
     }
 
     @if (report(); as r) {
       <section class="import__report" aria-live="polite">
-        <p class="typography-body">
+        <p class="tm-body">
           @if (r.dryRun) { <strong>Preview:</strong> }
           {{ r.total }} result{{ r.total === 1 ? '' : 's' }} in the file,
           {{ r.matched }} matched,
@@ -39,23 +50,26 @@
           {{ r.duplicates }} already imported.
         </p>
         @if (r.unmatched.length) {
-          <p class="typography-body-sm-sbold">Unmatched ({{ r.unmatched.length }})</p>
-          <ul class="typography-body-sm import__list">
+          <p class="tm-body-sm-sbold">Unmatched ({{ r.unmatched.length }})</p>
+          <ul class="tm-body-sm import__list">
             @for (n of r.unmatched; track $index) { <li>{{ n || '(no name)' }}</li> }
           </ul>
         }
         @if (r.ambiguous.length) {
-          <p class="typography-body-sm-sbold">Ambiguous: several test cases have this name ({{ r.ambiguous.length }})</p>
-          <ul class="typography-body-sm import__list">
+          <p class="tm-body-sm-sbold">Ambiguous: several test cases have this name ({{ r.ambiguous.length }})</p>
+          <ul class="tm-body-sm import__list">
             @for (n of r.ambiguous; track $index) { <li>{{ n }}</li> }
           </ul>
         }
       </section>
     }
   </div>
-</ix-modal-content>
-<ix-modal-footer>
-  <ix-button variant="secondary" (click)="close()">Close</ix-button>
-  <ix-button variant="secondary" [disabled]="!canSend()" (click)="preview()">Preview</ix-button>
-  <ix-button variant="primary" [disabled]="!canSend()" [loading]="busy()" (click)="run()">Import</ix-button>
-</ix-modal-footer>
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+  <button matButton="outlined" type="button" (click)="close()">Close</button>
+  <button matButton="outlined" type="button" [disabled]="!canSend()" (click)="preview()">Preview</button>
+  <button matButton="filled" type="button" [disabled]="!canSend()" (click)="run()">
+    @if (busy()) { <mat-spinner diameter="18" aria-label="Importing" /> }
+    Import
+  </button>
+</mat-dialog-actions>

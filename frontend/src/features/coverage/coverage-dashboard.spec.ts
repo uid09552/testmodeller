@@ -1,19 +1,11 @@
-import { CUSTOM_ELEMENTS_SCHEMA, signal } from '@angular/core';
+import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { IxModule } from '@siemens/ix-angular';
+import { settle } from '../../core/ui/testing';
 import { ApiError } from '../../core/api/api-error';
 import { OrgApi } from '../../core/api/org-api';
 import { ExplorerProject, ExplorerStore } from '../explorer/state/explorer.store';
 import { CoverageDashboardComponent } from './coverage-dashboard';
-
-/** The iX wrappers start real web components; here they are inert elements. */
-const INERT = {
-  remove: {
-    imports: [IxModule],
-  },
-  add: { schemas: [CUSTOM_ELEMENTS_SCHEMA] },
-};
 
 const project = (id: string, models: string[]): ExplorerProject => ({
   id, name: `Project ${id}`, expanded: true,
@@ -26,24 +18,7 @@ const project = (id: string, models: string[]): ExplorerProject => ({
   }],
 });
 
-class NoIntersectionObserver {
-  observe(): void { /* jsdom has no layout */ }
-  unobserve(): void { /* nothing observed */ }
-  disconnect(): void { /* nothing observed */ }
-  takeRecords(): [] { return []; }
-}
-
-/** Lets the coverage requests resolve and renders the result. */
-async function settle(f: { detectChanges(): void }): Promise<void> {
-  for (let i = 0; i < 3; i++) await new Promise(r => setTimeout(r));
-  f.detectChanges();
-}
-
 describe('CoverageDashboardComponent', () => {
-  beforeAll(() => {
-    (globalThis as { IntersectionObserver?: unknown }).IntersectionObserver ??= NoIntersectionObserver;
-  });
-
   async function render(projects: ExplorerProject[], coverage: (id: string) => Promise<unknown>) {
     const api = { modelCoverage: vi.fn(coverage) };
     TestBed.configureTestingModule({
@@ -54,10 +29,7 @@ describe('CoverageDashboardComponent', () => {
         { provide: ExplorerStore, useValue: { projects: signal(projects) } },
       ],
     });
-    TestBed.overrideComponent(CoverageDashboardComponent, INERT);
     const f = TestBed.createComponent(CoverageDashboardComponent);
-    f.detectChanges();
-    await f.whenStable();
     await settle(f);
     return { f, api };
   }
@@ -84,7 +56,6 @@ describe('CoverageDashboardComponent', () => {
     const { f, api } = await render([project('p1', ['m1']), project('p2', ['m3'])], async () =>
       ({ states: { covered: 1, total: 2 }, transitions: { covered: 0, total: 1 } }));
     f.componentInstance.setProject('p2');
-    f.detectChanges();
     await settle(f);
     expect(api.modelCoverage).toHaveBeenLastCalledWith('m3');
     expect(f.componentInstance.rows().map(r => r.modelId)).toEqual(['m3']);
@@ -103,6 +74,6 @@ describe('CoverageDashboardComponent', () => {
   it('shows an empty state without projects', async () => {
     const { f, api } = await render([], async () => ({}));
     expect(api.modelCoverage).not.toHaveBeenCalled();
-    expect(f.nativeElement.querySelector('ix-empty-state')).not.toBeNull();
+    expect(f.nativeElement.querySelector('tm-empty-state')).not.toBeNull();
   });
 });

@@ -2,8 +2,13 @@ import {
   afterNextRender, ChangeDetectionStrategy, Component, computed, DestroyRef, effect, ElementRef,
   inject, signal, untracked, viewChild,
 } from '@angular/core';
-import { IxModule } from '@siemens/ix-angular';
-import { iconZoomIn, iconZoomOut } from '@siemens/ix-icons/icons';
+import { MatButtonModule } from '@angular/material/button';
+import { MatCheckboxModule } from '@angular/material/checkbox';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatIconModule } from '@angular/material/icon';
+import { MatSelectModule } from '@angular/material/select';
+import { MatTooltipModule } from '@angular/material/tooltip';
+import { fv } from '../../../../core/ui/form-events';
 import {
   ArchComponent, ArchComponentType, Flow, RiskLevel,
 } from '../../../../core/api/threat-model-api';
@@ -30,7 +35,6 @@ import {
   DiagramLayout, EdgeLayout, NODE_H, NODE_W, parseLayout, resolveLayout, zoneAt,
 } from '../../state/diagram-layout';
 import { componentInput, flowInput } from '../../state/inputs';
-import { ixValue } from '../../state/ix-form';
 import { errorMessage, ThreatModelStore } from '../../state/threat-model.store';
 import {
   freeSpot, highestLevel, label, LEVEL_TEXT, openThreatsOn, Rect, TYPE_GROUPS,
@@ -63,8 +67,8 @@ const LAYER_ICON: Record<string, string> = {
 };
 
 const SAVE_DELAY_MS = 600;
-const EDGE_COLOUR = 'var(--si-sys-color-border-2)';
-const SELECTED_COLOUR = 'var(--si-sys-color-text-accent)';
+const EDGE_COLOUR = 'var(--mat-sys-outline)';
+const SELECTED_COLOUR = 'var(--mat-sys-primary)';
 const NAME_PX = 13;
 const LABEL_PX = 11;
 
@@ -83,7 +87,8 @@ interface Marker { id: string; kind: 'filled' | 'open' | 'line'; colour: string 
 @Component({
   selector: 'tm-threat-diagram',
   imports: [
-    IxModule, CanvasMinimapComponent, ComponentsTabComponent, FlowsTabComponent, ZonesTabComponent,
+    MatButtonModule, MatCheckboxModule, MatFormFieldModule, MatIconModule, MatSelectModule, MatTooltipModule,
+    CanvasMinimapComponent, ComponentsTabComponent, FlowsTabComponent, ZonesTabComponent,
     DiagramPropertiesComponent, DiagramMenuComponent,
   ],
   templateUrl: './threat-diagram.html',
@@ -91,9 +96,7 @@ interface Marker { id: string; kind: 'filled' | 'open' | 'line'; colour: string 
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ThreatDiagramComponent {
-  readonly v = ixValue;
-  readonly iconZoomIn = iconZoomIn;
-  readonly iconZoomOut = iconZoomOut;
+  readonly v = fv;
   readonly store = inject(ThreatModelStore);
   private readonly confirmer = inject(ConfirmService);
   private readonly nav = inject(WorkspaceNav);
@@ -731,7 +734,7 @@ export class ThreatDiagramComponent {
     this.menu.set(null);
   }
 
-  /** The iX dropdown closes itself on Escape or an outside click; focus goes back to the canvas. */
+  /** The menu closes itself on Escape or an outside click; focus goes back to the canvas. */
   onMenuShow(show: boolean): void {
     if (show || !this.menu()) return;
     this.closeMenu();

@@ -1,9 +1,13 @@
 import { ChangeDetectionStrategy, Component, inject, OnInit, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
-import { IxActiveModal, IxModule } from '@siemens/ix-angular';
+import { MatButtonModule } from '@angular/material/button';
+import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
+import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { ApiError } from '../../../../core/api/api-error';
 import { ModelComparison, ModelVersion, OrgApi } from '../../../../core/api/org-api';
 import { ConfirmService } from '../../../../core/ui/confirm';
+import { MessageBarComponent } from '../../../../shared/components/message-bar/message-bar';
+import { StatusPillComponent } from '../../../../shared/components/status-pill/status-pill';
 
 /** What the dialog is opened with. */
 export interface HistoryDialogData {
@@ -43,17 +47,17 @@ export function diffLines(c: ModelComparison): DiffLine[] {
  */
 @Component({
   selector: 'tm-history-dialog',
-  imports: [DatePipe, IxModule],
+  imports: [DatePipe, MatButtonModule, MatDialogModule, MatProgressSpinnerModule, MessageBarComponent, StatusPillComponent],
   templateUrl: './history-dialog.html',
   styleUrl: './history-dialog.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class HistoryDialogComponent implements OnInit {
-  private readonly modal = inject<IxActiveModal<HistoryDialogData, HistoryDialogResult | null>>(IxActiveModal);
+  private readonly ref = inject<MatDialogRef<HistoryDialogComponent, HistoryDialogResult | null>>(MatDialogRef);
   private readonly api = inject(OrgApi);
   private readonly confirmer = inject(ConfirmService);
 
-  readonly data = this.modal.data!;
+  readonly data = inject<HistoryDialogData>(MAT_DIALOG_DATA);
   readonly versions = signal<ModelVersion[]>([]);
   readonly loading = signal(true);
   readonly error = signal<string | null>(null);
@@ -93,7 +97,7 @@ export class HistoryDialogComponent implements OnInit {
     this.busy.set(true);
     try {
       await this.api.restoreVersion(this.data.modelId, version);
-      this.modal.close({ restored: true });
+      this.ref.close({ restored: true });
     } catch (e) {
       this.error.set(this.message(e, 'The version could not be restored.'));
     } finally {
@@ -102,7 +106,7 @@ export class HistoryDialogComponent implements OnInit {
   }
 
   close(): void {
-    this.modal.dismiss(null);
+    this.ref.close();
   }
 
   private message(e: unknown, fallback: string): string {

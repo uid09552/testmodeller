@@ -1,310 +1,192 @@
----
-title: Design system
-type: guide
-status: active
-tags: [ui, design, siemens-ix, frontend]
-related: [docs/specification/06-ui.md, docs/guides/angular-coding-guide.md, docs/adr/0014-siemens-ix-design-system.md]
----
+# Design system: Material Design (Angular Material)
 
-# Design system: Siemens Industrial Experience (iX)
+The TestModeller UI uses **Material Design 3** through **Angular Material** — https://material.angular.dev/ and
+https://m3.material.io/ — as its design system ([ADR 0036](docs/adr/0036-material-design-system.md), which replaces
+[ADR 0014](docs/adr/0014-siemens-ix-design-system.md)). This file is binding for every change in `frontend/`.
+Agents and humans read it before writing UI code.
 
-The TestModeller UI uses **Siemens iX** — https://ix.siemens.io/ — as its
-design system ([ADR 0014](docs/adr/0014-siemens-ix-design-system.md)).
-This file is binding for every change in `frontend/`. Agents and humans
-read it before writing UI code.
-
-Versions referenced here: `@siemens/ix` 6.0.0, `@siemens/ix-angular` 6.0.0,
-`@siemens/ix-icons` 4.0.0, `@siemens/ix-aggrid` 6.0.0. Token and component
-names below were taken from those packages. If the iX docs and this file
-disagree, the iX docs for the installed version win — fix this file in the
+Versions: `@angular/material` and `@angular/cdk` 21.2 (same minor as Angular), `@fontsource/material-symbols-outlined`
+for icons. If the Material docs and this file disagree, the docs for the installed version win — fix this file in the
 same change.
 
 ## Rules (must)
 
-1. **Use an iX component when one exists.** Do not hand-build buttons,
-   inputs, selects, checkboxes, toggles, modals, toasts, tabs, menus,
-   dropdowns, tooltips, cards, trees, pagination, spinners or message bars.
-   See [Component map](#component-map).
-2. **Style only with iX tokens.** Colours, spacing, sizes, radii, borders,
-   shadows and typography come from `--si-sys-*` custom properties or iX
-   typography classes. No hex/rgb literals, no px font sizes, no new
-   `--clr-*` tokens in component styles.
-3. **Never restyle iX internals.** Do not pierce shadow DOM or override
-   component internals; use the component's props, variants, slots and
-   documented `--ix-*` CSS parts/variables only.
-4. **Both colour schemas work.** Every screen must be usable in `dark` and
-   `light` (`data-ix-color-schema`). Never assume a background colour.
-5. **Icons come from `@siemens/ix-icons`** via `<ix-icon>` or the `icon`
-   prop of iX buttons. No other icon sets, no inline SVG icons (the model
-   canvas's diagram shapes are not icons and are exempt).
-6. **Accessibility is not optional:** every input has an `ix-field-label` or
-   `label`, icon-only buttons have `aria-label`, focus stays visible (iX
-   focus ring, `--si-sys-color-effects-focus`), status is never shown by
-   colour alone (add icon or text), WCAG 2.1 AA contrast.
+1. **Use an Angular Material component when one exists.** Do not hand-build buttons, inputs, selects, checkboxes,
+   toggles, dialogs, snack bars, tabs, menus, tooltips, cards, trees, paginators, spinners or lists. See
+   [Component map](#component-map). Where Material has no component, use the shared `tm-*` component listed there.
+2. **Style only with tokens.** Colour, shape, elevation and type come from `--mat-sys-*` system tokens; spacing,
+   sizes, borders, motion and the status roles Material lacks come from `--tm-*` in `src/styles/_tokens.scss`.
+   No hex/rgb literals, no px font sizes, no new tokens in component styles (add a token to `_tokens.scss` instead,
+   with a reason).
+3. **Never restyle Material internals.** No `::ng-deep`, no `.mat-mdc-*` selectors. Change a component only through
+   its inputs, variants and documented override mixins/tokens (`--mat-button-*`, `--mat-form-field-*`, …).
+4. **Both colour schemes work.** The theme follows the system by default (`color-scheme: light dark`); the top bar's
+   theme menu (`ThemeService`, `core/ui/theme.ts`) switches System, Light or Dark and remembers it, by setting
+   `data-color-scheme` on `<html>`. Never toggle it by hand. Never assume a background colour; use `--mat-sys-surface*` and the matching `on-*` role.
+5. **Icons are Material Symbols** via `<mat-icon>name</mat-icon>` (ligature names such as `search`, `delete`). No other
+   icon sets, no inline SVG icons (the model canvas's diagram shapes are not icons and are exempt).
+6. **Accessibility is not optional:** every field has a `<mat-label>` (or `aria-label`), icon-only buttons have
+   `aria-label`, focus stays visible (Material's focus indicator), status is never shown by colour alone (add icon or
+   text), WCAG 2.1 AA contrast, everything keyboard-operable.
 7. **One primary action per view/dialog.** See [Buttons](#buttons).
 
-Exempt from rule 2: colours the *user* picks for a node or group (stored in
-the model's `layout`, so they are data, not styling), and the report's print
-stylesheet, which targets paper (black on white) whatever the screen schema.
+Exempt from rule 2: colours the *user* picks for a node or group (stored in the model's `layout`, so they are data,
+not styling), the `light-dark()` literals that define the status roles in `_tokens.scss`, and the report's print
+stylesheet, which targets paper (black on white) whatever the screen scheme.
 
-The model canvas (SVG graph editor) and threat-model diagram are custom
-drawing surfaces. Their *chrome* (toolbars, palettes, context menus,
-dialogs) uses iX components; the drawing itself uses iX colour tokens
-(`--si-sys-color-border-*`, `--si-sys-color-data-categorical-*`,
-`--si-sys-color-background-selected`, …) instead of literals.
+The model canvas (SVG graph editor) and threat-model diagram are custom drawing surfaces. Their *chrome* (toolbars,
+palettes, context menus, dialogs) uses Material components; the drawing itself uses system tokens
+(`--mat-sys-outline*`, `--mat-sys-primary`, `--mat-sys-tertiary`, `--mat-sys-secondary-container`, …) instead of literals.
 
 ## Setup
 
-### Packages
-
 ```bash
-npm i @siemens/ix @siemens/ix-angular @siemens/ix-icons
+npm i @angular/material @angular/cdk @fontsource/material-symbols-outlined
 # only when using AG Grid:
-npm i @siemens/ix-aggrid ag-grid-community
+npm i ag-grid-community
 ```
 
-`@siemens/ix-angular` 6 requires Angular `>=21.2.25`.
-
-### Global styles (`angular.json` → `styles`)
-
-```json
-"styles": ["node_modules/@siemens/ix/dist/siemens-ix/siemens-ix.css", "src/styles.scss"]
-```
-
-`siemens-ix.css` contains reset, foundation, utilities, typography and the
-`community` theme (dark + light). It comes first so the app's own partials
-(`styles/_tokens.scss` holds only shell geometry) can build on it. The
-iX stylesheet and the shell's iX components cost about 100 kB gzipped, which
-is why the initial bundle budget is 1.2 MB (warning) / 1.5 MB (error).
-
-### Theme attributes (`index.html`)
-
-```html
-<html lang="en" data-ix-theme="community" data-ix-color-schema="system">
-```
-
-| Attribute | Values | Default for TestModeller |
-| --- | --- | --- |
-| `data-ix-theme` | `community` (bundled); `brand` only with the licensed Siemens brand theme package | `community` |
-| `data-ix-color-schema` | `dark`, `light`, `system` | `system` |
-| `data-ix-density` | `default`, `compact` | `default`; `compact` allowed for dense data views |
-
-Switch at runtime with the `themeSwitcher` exported by `@siemens/ix`
-(`setTheme`, `setColorSchema`, `toggleMode`, `getCurrentSystemAppearance`);
-do not toggle CSS classes by hand.
-
-### Angular (standalone components, lazy iX loader)
-
-The app's components are standalone, and iX is loaded lazily
-([ADR 0025](docs/adr/0025-ix-lazy-loader.md)): a component imports `IxModule`
-from `@siemens/ix-angular`, which only declares thin Angular proxies. The iX
-web components themselves are registered by `IxModule.forRoot()` in
-`app.config.ts` and fetched when a page first renders them, so they stay out of
-the initial bundle. Never import from `@siemens/ix-angular/standalone`: that
-entry point bundles every component you name into the initial chunk.
-
-```ts
-import { IxModule } from '@siemens/ix-angular';
-
-@Component({
-  selector: 'app-feature-form',
-  imports: [IxModule, ReactiveFormsModule],
-  changeDetection: ChangeDetectionStrategy.OnPush,
-  templateUrl: './feature-form.html',
-})
-export class FeatureForm {}
-```
-
-- Forms: `IxModule` includes the iX value accessors
-  (`IxTextValueAccessorDirective`, `IxSelectValueAccessorDirective`,
-  `IxBooleanValueAccessorDirective`, `IxRadioValueAccessorDirective`,
-  `IxDateValueAccessorDirective`, …), so `formControl`/`ngModel` work.
-- Specs: replace `IxModule` with `CUSTOM_ELEMENTS_SCHEMA` and stub
-  `IntersectionObserver` (see any dialog spec), because jsdom cannot run the
-  real elements.
-- Overlays: use the injectable `ModalService`, `ToastService`,
-  `MessageService` and `LoadingService` from `@siemens/ix-angular` — never
-  build modal/toast DOM yourself.
-- `IxModule.forRoot()` is provided once, in `app.config.ts`; components import plain `IxModule`.
-- Icons: import the constants from `@siemens/ix-icons/icons` (e.g.
-  `iconSearch`) and bind them to `icon` / `name`. Named imports keep the
-  bundle to the icons actually used.
-- Host a component inside an iX slot with `host: { slot: '…' }` (the shell's
-  `tm-topbar` and `tm-sidenav` do this for `ix-application`).
-- Set initial-only props such as `ix-menu`'s `start-expanded` as static
-  attributes; a property binding arrives after the component has initialised
-  and is ignored.
+- `angular.json` → `styles`: `node_modules/@fontsource/material-symbols-outlined/400.css`, then `src/styles.scss`.
+- `src/styles/_theme.scss` applies `mat.theme(...)` (M3: azure primary, blue tertiary, `color-scheme` light + dark,
+  system font stack, density -1). Change the palette there, nowhere else.
+- `app.config.ts` provides `MAT_ICON_DEFAULT_OPTIONS` (`fontSet: 'material-symbols-outlined'`) and
+  `MAT_FORM_FIELD_DEFAULT_OPTIONS` (`appearance: 'outline'`, `subscriptSizing: 'dynamic'`).
+- Components are standalone and import the Material module they use (`MatButtonModule`, `MatIconModule`, …), never a
+  catch-all. Angular Material is tree-shaken per import, so there is no lazy loader.
+- Forms: Material controls work with `formControl`/`ngModel`; for signal-driven drafts bind `[value]`/`[checked]` and
+  the output (`(input)`, `(selectionChange)`, `(change)`). Date fields use `<input matInput type="date">`.
+- Overlays: inject `MatDialog` (dialogs), `ToastService` from `core/ui/toast` (snack bars), `ConfirmService` from
+  `core/ui/confirm` (confirmation dialogs). Never build overlay DOM yourself.
+- Specs: Material components render in jsdom, so specs mount the real component (no inert schema needed). Query by
+  role, label or text; for a `mat-select` click the `.mat-mdc-select` trigger, then click the `mat-option`.
 
 ## Foundations
 
-### Colour (`--si-sys-color-*`)
-
-Use semantic tokens by role, never reference tokens (`--si-ref-*`) or hex.
+### Colour (`--mat-sys-*`)
 
 | Role | Tokens |
 | --- | --- |
-| Surfaces (page → raised) | `background-0` (app), `background-1`, `background-2`, `background-3`, `background-4` |
-| Interaction states | `background-hover`, `background-active`, `background-selected`, `background-disabled` |
-| Accent (primary action) | `background-accent`, `-hover`, `-active`; `text-on-accent` |
-| Secondary accent | `background-accent-secondary`, `-hover`, `-active`; `text-on-accent-secondary` |
-| Text | `text-primary`, `text-secondary`, `text-disabled`, `text-accent`, `text-inverse` |
-| Borders | `border-1` (strongest) … `border-4` (subtlest — dividers, card outlines), `border-accent`, `border-disabled` |
-| Status | `{background,text,border}-{danger,critical,warning,caution,success,information,neutral}`; subtle fills `background-*-subtle`; text on fill `text-on-*` |
-| Charts / categories | `data-categorical-1` … `-17`; sequential `data-sequential-<hue>-1..4`; ratings `data-rating-{excellent,good,average,poor,bad}` |
-| Code | `code-1` … `code-12` |
-| Effects | `effects-focus`, `effects-backdrop`, `effects-shadow-10..40`, `effects-disable-opacity` |
-
-All names are prefixed `--si-sys-color-`, e.g.
-`background: var(--si-sys-color-background-1)`.
+| Surfaces (page → raised) | `surface` (app), `surface-container-low`, `surface-container`, `surface-container-high`, `surface-container-highest` |
+| Text on a surface | `on-surface`, `on-surface-variant` (secondary text), `inverse-on-surface` |
+| Primary (main action, links, selection accent) | `primary`, `on-primary`, `primary-container`, `on-primary-container` |
+| Secondary / selected | `secondary-container`, `on-secondary-container` |
+| Tertiary (second accent, e.g. data series) | `tertiary`, `tertiary-container` |
+| Outline | `outline` (strong), `outline-variant` (dividers, card outlines) |
+| Error | `error`, `on-error`, `error-container`, `on-error-container` |
+| Elevation | `level1` … `level5` (box-shadow), `scrim` |
+| Interaction states | `--tm-hover`, `--tm-primary-hover`, `--tm-primary-active`, `--tm-backdrop` |
+| Status Material lacks | `--tm-success[-container]`, `--tm-warning[-container]`, `--tm-caution[-container]` (follow the colour scheme) |
 
 Domain mapping (keep consistent across screens):
 
 | Domain meaning | Token family |
 | --- | --- |
-| Test passed / covered | `success` |
-| Test failed / threat high | `danger` |
-| Threat critical | `critical` |
-| Validation warning / partially covered | `warning` |
-| Needs attention, not blocking | `caution` |
-| AI proposal (pending approval) | `information` |
-| Not run / unknown | `neutral` |
+| Test passed / covered | `--tm-success` |
+| Test failed / threat high or critical | `--mat-sys-error` |
+| Validation warning / partially covered | `--tm-warning` |
+| Needs attention, not blocking | `--tm-caution` |
+| AI proposal (pending approval) | `secondary-container` (the `information` pill) |
+| Not run / unknown | `surface-container-highest` + `on-surface-variant` (the `neutral` pill) |
 
 ### Typography
 
-Font: Siemens Sans (`'SiemensSans Pro VF', 'SiemensSans Pro', helvetica, …`)
-as set by the theme — do not load other fonts.
+System font stack from the theme. Use the `tm-*` classes (`src/styles/_typography.scss`, on the Material type scale)
+or `font: var(--mat-sys-<role>)` in SCSS; never ad-hoc `font-size`.
 
-Use classes (or `<ix-typography format="…">`), not custom font rules:
+| Use | Class | Material role |
+| --- | --- | --- |
+| Page title (the `h1` in `tm-page-header`) | `tm-h2` | headline-small |
+| Section / panel title | `tm-h4`, `tm-h5`, `tm-h6` | title-large / medium / small |
+| Body, table cells, form text | `tm-body` | body-medium |
+| Long-form text (descriptions, AI rationale) | `tm-body-paragraph` | body-medium, 1.5 line height |
+| Secondary/meta text | `tm-body-sm` | body-small |
+| Emphasis | `tm-body-sbold`, `tm-body-sm-sbold`, `tm-weight-bold` | label-large / label-medium |
+| Code, ids, guards/actions | `tm-code`, `tm-code-sm` | `--tm-code`, `--tm-code-sm` |
 
-| Use | Class |
-| --- | --- |
-| Page title | `typography-h2` (`h1` only for landing/empty states) |
-| Section / panel title | `typography-h4` – `typography-h6` |
-| Body, table cells, form text | `typography-body` |
-| Long-form text (descriptions, AI rationale) | `typography-body-paragraph` |
-| Secondary/meta text | `typography-body-sm` |
-| Emphasis | `*-sbold` variants, `typography-weight-bold` |
-| Code, ids, guards/actions | `typography-code`, `typography-code-sm` |
-| KPI numbers | `typography-display` … `typography-display-xl` |
+### Spacing, shape, motion
 
-In SCSS, the matching shorthand tokens are `--si-sys-typography-*`
-(e.g. `font: var(--si-sys-typography-body)`).
-
-### Spacing and sizing
-
-- Spacing: `--si-sys-sizing-spacing-x-{10..140}` (horizontal) and
-  `--si-sys-sizing-spacing-y-{10..140}` (vertical). Use these for
-  `padding`, `margin`, `gap`. Rem variants `--si-sys-sizing-rem-spacing-*`
-  where the layout must scale with user font size.
-- Sizes: `--si-sys-sizing-size-{10..200}`; icons
-  `--si-sys-sizing-icon-{sm,md,lg,xl,xxl}`.
-- Radius: `--si-sys-sizing-border-radius-{none,xs,sm,full}`.
-- Border width: `--si-sys-sizing-border-width-{none,default,emphasis,selected}`.
-- Breakpoints: `--si-sys-sizing-breakpoint-{sm,md,lg,xl,xxl}`; prefer
-  `ix-layout-grid`/`ix-row`/`ix-col` or `ix-layout-auto` over hand-rolled grids.
-- Density follows `data-ix-density`; do not hardcode heights for controls.
+- Spacing and sizes: `--tm-space-{10..140}` for `padding`, `margin`, `gap`; `--tm-size-{150..200}` for panel and
+  dialog widths. They are rem, so they follow the user's font size.
+- Shape: `--mat-sys-corner-{extra-small,small,medium,large,full}`. Border width: `--tm-border-{default,selected,emphasis}`.
+- Motion: `--tm-motion-fast` (150 ms), `--tm-motion` (250 ms). Respect `prefers-reduced-motion` for anything that moves.
+- Density is set once in the theme (-1); do not hardcode heights of Material controls.
 
 ## Layout
 
-The application shell maps onto iX like this (see `06-ui.md` → Layout):
-
-| TestModeller area | iX |
+| TestModeller area | Material |
 | --- | --- |
-| App root | `ix-application` |
-| Top bar (product name, user) | `ix-application-header` (`tm-topbar`): route breadcrumb in `slot="secondary"`, actions as `ix-icon-button`, user menu as `ix-avatar` + `ix-dropdown-item` |
-| Nav bar with Projects tree | `ix-menu` (`tm-sidenav`): the project tree in its default slot, shown only while expanded; views as `ix-menu-item`; Settings as a `slot="bottom"` item. Width via `--ix-menu--width--expanded` |
-| Page body | `ix-content` + `ix-content-header` (title, back, actions) |
-| Editor side & bottom panels | `ix-pane-layout` + `ix-pane` |
-| Panel tabs (Test Cases / Properties, bottom tabs) | `ix-tabs` + `ix-tab-item` |
-| Breadcrumb (Project > Component > Feature > Model) | `ix-breadcrumb` + `ix-breadcrumb-item` |
-| Empty screens | `ix-empty-state` |
-| Errors / not found | `ix-info-page` |
+| App root | `tm-shell`: `mat-toolbar` (`tm-topbar`) above `mat-sidenav-container` |
+| Top bar (product name, breadcrumb, user) | `mat-toolbar`; actions as `matIconButton`; user menu as `mat-menu` |
+| Nav drawer with Projects tree | `mat-sidenav` (`tm-sidenav`): the project tree first, then views as `mat-nav-list` / `a mat-list-item`; the toolbar's menu button toggles it |
+| Page body | the routed page inside `mat-sidenav-content`, titled by `tm-page-header` |
+| Editor side & bottom panels | plain flex/grid panels with `--mat-sys-outline-variant` dividers; tabs as `mat-tab-group` |
+| Breadcrumb (Project > Component > Feature > Model) | `tm-breadcrumb` (an `ol` of links with `chevron_right`; Material has no breadcrumb) |
+| Empty screens | `tm-empty-state` |
+| Errors / not found | `tm-empty-state` with `icon="error"` and a way back |
 
 ## Component map
 
 | Need | Use |
 | --- | --- |
-| Action | `ix-button`, `ix-icon-button`, `ix-split-button`, `ix-dropdown-button`, `ix-link-button` |
-| Toggle action (toolbar) | `ix-toggle-button`, `ix-icon-toggle-button` |
-| Text / number / multiline | `ix-input`, `ix-number-input`, `ix-textarea` |
-| Choice | `ix-select` + `ix-select-item`, `ix-radio-group`, `ix-checkbox(-group)`, `ix-toggle` |
-| Dates | `ix-date-input`, `ix-datetime-input`, `ix-date-dropdown` |
-| Labels & help | `ix-field-label`, `ix-helper-text` (validation via `ix-input` invalid/warning/info states) |
-| Filter / search | `ix-category-filter`, `ix-filter-chip`, `ix-expanding-search` |
-| Dialog | `ix-modal` (+ header/content/footer) via `ModalService` |
-| Transient feedback | `ToastService` (`ix-toast`) |
-| Persistent page notice | `ix-message-bar` |
-| Context / overflow menu | `ix-dropdown` + `ix-dropdown-item`, `ix-group-context-menu` |
-| Hint | `ix-tooltip`, `ix-popover` |
-| Lists & groups | `ix-list`/`ix-list-item`, `ix-group`/`ix-group-item`, `ix-event-list` |
-| Cards / tiles / KPIs | `ix-card` (+ title/content), `ix-action-card`, `ix-push-card`, `ix-kpi`, `ix-tile` |
-| Key/value details (Properties) | `ix-key-value-list` + `ix-key-value` |
-| Status labels | `ix-pill` (status), `ix-chip` (removable tag), `ix-badge` (count) |
-| Progress | `ix-spinner`, `ix-progress-indicator`, `LoadingService` |
-| Steps (generate wizard) | `ix-workflow-steps` + `ix-workflow-step` |
-| Tables | `ix-pagination`; small tables: a semantic `<table class="ix-table">` (`ix-table-striped` for zebra rows); large/sortable: AG Grid with `@siemens/ix-aggrid` theme |
-| File upload (test result import) | `ix-upload` |
-| AI assistant chat | `ix-chat`, `ix-chat-input`, `ix-chat-user-message`, `ix-chat-ai-message` |
-| Divider | `ix-divider` |
+| Action | `button matButton="filled|tonal|outlined|elevated"`, text button `matButton`, `matIconButton`, `matFab`/`matMiniFab`; link-like: `a matButton` |
+| Toggle action (toolbar) | `mat-button-toggle-group` + `mat-button-toggle` (single or `multiple`) |
+| Text / number / multiline | `mat-form-field` + `matInput` (`type="number"`, `<textarea matInput>`), `mat-label`, `mat-hint`, `mat-error` |
+| Choice | `mat-select` + `mat-option`, `mat-radio-group`, `mat-checkbox`, `mat-slide-toggle`, `mat-slider` |
+| Autocomplete / filter | `mat-autocomplete`, `mat-chip-set` + `mat-chip-option` |
+| Dates | `<input matInput type="date">` (no date adapter needed) |
+| Dialog | `MatDialog` + `mat-dialog-title` / `mat-dialog-content` / `mat-dialog-actions`; confirmations via `ConfirmService` |
+| Transient feedback | `ToastService.show({ message, type })` (snack bar) |
+| Persistent page notice | `tm-message-bar` |
+| Context / overflow menu | `mat-menu` + `mat-menu-item` (`matMenuTriggerFor`), sections with `mat-divider` |
+| Hint | `matTooltip` (never the only carrier of information) |
+| Lists & groups | `mat-list` / `mat-nav-list` / `mat-selection-list`, `mat-expansion-panel`, `mat-tree` |
+| Cards / tiles | `mat-card` (`appearance="outlined"`) with `mat-card-header` / `mat-card-content` / `mat-card-actions` |
+| KPIs | `tm-kpi` |
+| Key/value details (Properties) | `<dl>` with `tm-body-sm` terms, or `mat-list` with `matListItemTitle` / `matListItemLine` |
+| Status labels | `tm-pill` (status), `mat-chip-set` + `mat-chip` (removable tag, filter), `matBadge` (count) |
+| Progress | `mat-spinner` (`diameter`), `mat-progress-bar`, `mat-progress-spinner` |
+| Steps (guide, wizard) | `mat-stepper` (or `mat-nav-list` when the stages are routed pages) |
+| Tables | small: `mat-table` or a semantic `<table class="tm-table">`; sort `matSort`; paging `mat-paginator`; large grids: AG Grid with its built-in `themeQuartz` themed through `--mat-sys-*` |
+| File upload | a `matButton` that triggers a hidden `<input type="file">`, announced by its label |
+| AI assistant chat | `tm-chat-window` (shared) around a message list and a `matInput` with a send `matIconButton` |
+| Empty state | `tm-empty-state` |
+| Page title | `tm-page-header` |
+| Divider | `mat-divider` |
+
+Shared components (`src/shared/components`, import from `shared/components/index`): `tm-pill`, `tm-kpi`,
+`tm-empty-state`, `tm-message-bar`, `tm-page-header`, `tm-chat-window`, `tm-proposal-pill`.
 
 ### Buttons
 
-`ix-button` `variant`: `primary`, `secondary`, `tertiary`,
-`subtle-primary`, `subtle-secondary`, `subtle-tertiary`,
-`danger-primary`, `danger-secondary`, `danger-tertiary`.
+`matButton` appearances: `filled` (the primary action), `tonal`, `outlined`, `elevated`, and plain text (no value).
 
-- One `primary` per view or dialog (e.g. *Generate*, *Save*, *Accept*).
-- Alternatives (`Cancel`, `Reject`) are `secondary`; low-emphasis and
-  toolbar actions are `tertiary`/`subtle-*`.
-- Destructive actions use `danger-*` and require a confirmation modal.
-- Dialog footer order: secondary left, primary right.
-- Long-running actions set `loading` instead of disabling silently.
+- One `filled` per view or dialog (e.g. *Generate*, *Save*, *Accept*).
+- Alternatives (`Cancel`, `Reject`) are `outlined` or text; low-emphasis and toolbar actions are text or `matIconButton`.
+- Destructive actions are confirmed with `ConfirmService.danger(...)`; their trigger is a text or `outlined` button, and
+  the confirming button in the dialog is drawn in the error colour.
+- Dialog footer (`mat-dialog-actions align="end"`): secondary left, primary right.
+- Long-running actions show a `mat-spinner` (`diameter="18"`) inside the button and set `disabled` plus `aria-busy`.
 
 ### AI proposals (AGENTS.md rule 8)
 
-Proposals are visibly *not yet accepted data*:
-`ix-card` with an `ix-pill` "Proposal" in the `information` family,
-rationale in `typography-body-paragraph`, and explicit **Accept**
-(`primary`) / **Reject** (`secondary`) buttons. Never style a proposal
-like accepted content.
+Proposals are visibly *not yet accepted data*: `mat-card appearance="outlined"` with a `tm-pill` "Proposal"
+(`information` variant), rationale in `tm-body-paragraph`, and explicit **Accept** (`filled`) / **Reject** (`outlined`)
+buttons. Never style a proposal like accepted content.
 
 ## Content
 
 - Sentence case for labels, buttons and titles ("Generate test cases").
-- Buttons are verbs. Use the domain terms from `01-glossary.md`
-  (Project > Component > Feature > Model; "Scenario" only for
-  `scenarioDescription`).
+- Buttons are verbs. Use the domain terms from `01-glossary.md` (Project > Component > Feature > Model; "Scenario" only
+  for `scenarioDescription`).
 - Error messages say what happened and what to do next.
 
 ## Review checklist
 
 A frontend change is not done unless:
 
-- [ ] iX components used wherever the component map has an entry
-- [ ] No hex/rgb/px-font literals or new non-iX tokens in changed styles
-- [ ] Looks right in `dark` **and** `light`
+- [ ] Angular Material components used wherever the component map has an entry
+- [ ] No hex/rgb/px-font literals, `::ng-deep` or `.mat-mdc-*` selectors in changed styles; only `--mat-sys-*` / `--tm-*`
+- [ ] Looks right in light **and** dark
 - [ ] Keyboard-operable, labelled, visible focus, status not colour-only
-- [ ] At most one primary button per view/dialog
+- [ ] At most one filled button per view/dialog
 - [ ] Screenshots in `docs/screenshots/` refreshed if a screen changed
-
-## Migration
-
-Done:
-
-- iX is installed and loaded globally; theme `community`, schema `system`.
-- Every colour, radius, shadow, font and motion value uses iX tokens; the
-  legacy `--clr-*`, `--radius-*`, `--shadow-*`, `--text-*` and
-  `--transition-*` tokens are gone. Dark and light both work.
-- The shell is iX: `ix-application`, `ix-application-header`,
-  `ix-breadcrumb`, `ix-avatar` and `ix-menu`.
-
-Still to do, incrementally — any component you touch moves to iX in the same
-change:
-
-- Feature pages still use the hand-built controls from `styles/_ui.scss`
-  (`.btn`, tabs, dialogs, inputs, selects, pills, tables). Replace them with
-  the iX components in the [Component map](#component-map), and delete each
-  `_ui.scss` primitive once nothing uses it.
-- Inline SVG icons in feature templates move to `@siemens/ix-icons`.
-- Font sizes are rem values on the iX scale; move them to `typography-*`
-  classes as templates are touched.

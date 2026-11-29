@@ -1,13 +1,17 @@
 import {
   ChangeDetectionStrategy, Component, computed, effect, inject, input, signal, untracked, viewChild,
 } from '@angular/core';
-import { IxModule } from '@siemens/ix-angular';
-import { iconInfo } from '@siemens/ix-icons/icons';
+import { MatButtonModule } from '@angular/material/button';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
+import { MatSelectModule } from '@angular/material/select';
+import { fv } from '../../../../core/ui/form-events';
+import { MessageBarComponent } from '../../../../shared/components/message-bar/message-bar';
+import { StatusPillComponent } from '../../../../shared/components/status-pill/status-pill';
 import {
   Confidence, RiskLevel, StrideCategory, Threat, ThreatInput, ThreatStatus,
 } from '../../../../core/api/threat-model-api';
 import { EditorState, orNull } from '../../state/editor-state';
-import { ixValue } from '../../state/ix-form';
 import { threatInput } from '../../state/inputs';
 import { errorMessage, ThreatModelStore } from '../../state/threat-model.store';
 import { FLAG_TEXT, label, levelText, targetName, aiMark } from '../../state/threat-model-view';
@@ -15,6 +19,7 @@ import { AiBadgeComponent } from '../ai-badge/ai-badge';
 import { EditorDrawerComponent } from '../editor-drawer/editor-drawer';
 import { Column, EntityTableComponent } from '../entity-table/entity-table';
 import { crossingText } from '../flows-tab/flows-tab';
+import { InvalidFieldDirective } from '../../../../shared/components/invalid-field';
 import { MultiPickComponent } from '../multi-pick/multi-pick';
 import { CoveringTestsComponent } from '../covering-tests/covering-tests';
 
@@ -30,7 +35,8 @@ type ThreatDraft = ThreatInput & { targetIds: string[] };
 @Component({
   selector: 'tm-threats-tab',
   imports: [
-    AiBadgeComponent, IxModule, EntityTableComponent, EditorDrawerComponent, MultiPickComponent,
+    AiBadgeComponent, MatButtonModule, MatFormFieldModule, MatInputModule, MatSelectModule, MessageBarComponent, StatusPillComponent, InvalidFieldDirective,
+    EntityTableComponent, EditorDrawerComponent, MultiPickComponent,
     CoveringTestsComponent,
   ],
   templateUrl: './threats-tab.html',
@@ -38,8 +44,7 @@ type ThreatDraft = ThreatInput & { targetIds: string[] };
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ThreatsTabComponent {
-  readonly v = ixValue;
-  readonly iconInfo = iconInfo;
+  readonly v = fv;
   readonly store = inject(ThreatModelStore);
   readonly selectId = input<string | null>(null);
   /** Shows only threats on this component or flow (from the diagram). */

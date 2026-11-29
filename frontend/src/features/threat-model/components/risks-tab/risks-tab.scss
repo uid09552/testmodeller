@@ -1,7 +1,7 @@
 .rt {
   display: grid;
   grid-template-columns: auto 1fr;
-  gap: var(--si-sys-sizing-spacing-x-60);
+  gap: var(--tm-space-60);
   align-items: start;
 }
 
@@ -12,23 +12,23 @@
 .rt__matrix {
   display: flex;
   flex-direction: column;
-  gap: var(--si-sys-sizing-spacing-y-30);
+  gap: var(--tm-space-30);
 }
 
 .rt__thresholds {
-  ul { margin: 0 0 var(--si-sys-sizing-spacing-y-20); padding-left: var(--si-sys-sizing-spacing-x-40); }
+  ul { margin: 0 0 var(--tm-space-20); padding-left: var(--tm-space-40); }
 }
 
 .rt__th-row {
   display: grid;
-  grid-template-columns: var(--si-sys-sizing-size-120) var(--si-sys-sizing-size-130) auto var(--si-sys-sizing-size-130);
-  gap: var(--si-sys-sizing-spacing-x-20);
+  grid-template-columns: var(--tm-space-120) var(--tm-space-130) auto var(--tm-space-130);
+  gap: var(--tm-space-20);
   align-items: end;
-  margin-bottom: var(--si-sys-sizing-spacing-y-20);
+  margin-bottom: var(--tm-space-20);
 }
 
 .rt__rating {
   display: flex;
   flex-direction: column;
-  gap: var(--si-sys-sizing-spacing-y-20);
+  gap: var(--tm-space-20);
 }

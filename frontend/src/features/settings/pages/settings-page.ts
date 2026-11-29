@@ -1,8 +1,11 @@
 import {
   ChangeDetectionStrategy, Component, computed, inject, OnInit, signal,
 } from '@angular/core';
-import { IxModule } from '@siemens/ix-angular';
-import { iconSuccess, iconWarning } from '@siemens/ix-icons/icons';
+import { MatCardModule } from '@angular/material/card';
+import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
+import { MessageBarComponent } from '../../../shared/components/message-bar/message-bar';
+import { PageHeaderComponent } from '../../../shared/components/page-header/page-header';
+import { StatusPillComponent } from '../../../shared/components/status-pill/status-pill';
 import { AiApi } from '../../../core/api/ai-api';
 import { McpAccessComponent } from '../components/mcp-access/mcp-access';
 import { ApiError } from '../../../core/api/api-error';
@@ -13,14 +16,16 @@ import {
 
 @Component({
   selector: 'tm-settings-page',
-  imports: [IxModule, McpAccessComponent],
+  imports: [
+    MatCardModule, MatProgressSpinnerModule, MessageBarComponent, PageHeaderComponent,
+    StatusPillComponent, McpAccessComponent,
+  ],
   templateUrl: './settings-page.html',
   styleUrl: './settings-page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class SettingsPageComponent implements OnInit {
   private readonly api = inject(AiApi);
-  readonly icons = { ok: iconSuccess, warn: iconWarning };
 
   // ── AI provider ────────────────────────────────────────────────────────────
   // Configured in .env and passed to the backend by compose.yaml, not here

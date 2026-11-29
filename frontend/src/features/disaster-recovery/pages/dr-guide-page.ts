@@ -4,7 +4,15 @@ import {
 import { Title } from '@angular/platform-browser';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { IxModule, ModalService, ToastService } from '@siemens/ix-angular';
+import { MatButtonModule } from '@angular/material/button';
+import { MatCardModule } from '@angular/material/card';
+import { MatDialog } from '@angular/material/dialog';
+import { MatIconModule } from '@angular/material/icon';
+import { MatListModule } from '@angular/material/list';
+import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
+import { firstValueFrom } from 'rxjs';
+import { ToastService } from '../../../core/ui/toast';
+import { EmptyStateComponent, MessageBarComponent, StatusPillComponent } from '../../../shared/components';
 import { DrApi, Readiness } from '../../../core/api/dr-api';
 import { errorMessage } from '../../threat-model/state/threat-model.store';
 import { DrFormData, DrFormDialogComponent } from '../components/dr-form-dialog';
@@ -23,123 +31,139 @@ const STEP_STATUS = { done: 'success', warning: 'warning', open: 'open' } as con
  */
 @Component({
   selector: 'tm-dr-guide-page',
-  imports: [IxModule, RouterLink, DrItemsListComponent, DrAssistantComponent],
+  imports: [DrAssistantComponent, DrItemsListComponent, EmptyStateComponent, MatButtonModule, MatCardModule,
+    MatIconModule, MatListModule, MatProgressSpinnerModule, MessageBarComponent, RouterLink, StatusPillComponent],
   template: `
     <section class="gd" aria-labelledby="dr-title">
       <header class="gd__head">
         <div>
-          <h1 id="dr-title" class="typography-h2">Guide{{ ctx.selected() ? ": " + ctx.selected()!.name : "" }}</h1>
-          <p class="typography-body-sm gd__sub">Plan the recovery of an IT service, one stage at a time.</p>
+          <h1 id="dr-title" class="tm-h2">Guide{{ ctx.selected() ? ": " + ctx.selected()!.name : "" }}</h1>
+          <p class="tm-body-sm gd__sub">Plan the recovery of an IT service, one stage at a time.</p>
         </div>
       </header>
 
       @if (error(); as err) {
-        <ix-message-bar type="danger" [persistent]="true" role="alert">
+        <tm-message-bar type="danger" role="alert">
           {{ err }}
-          <ix-button variant="secondary" (click)="retry()">Retry</ix-button>
-        </ix-message-bar>
+          <button matButton="outlined" type="button" (click)="retry()">Retry</button>
+        </tm-message-bar>
       }
 
       @if (ctx.selected(); as service) {
         @if (facts(); as f) {
           <div class="gd__ready">
-            <span class="typography-body-sbold">Readiness</span>
+            <span class="tm-body-sbold">Readiness</span>
             @if (readiness(); as r) {
-              <ix-pill [variant]="variant(r.score)">{{ r.score }} %</ix-pill>
-              <span class="typography-body-sm">{{ doneCount() }} of {{ stages.length }} stages done</span>
+              <tm-pill [variant]="variant(r.score)">{{ r.score }} %</tm-pill>
+              <span class="tm-body-sm">{{ doneCount() }} of {{ stages.length }} stages done</span>
               @if (r.gaps.length) {
-                <span class="typography-body-sm">Next gap: {{ r.gaps[0].message }}</span>
+                <span class="tm-body-sm">Next gap: {{ r.gaps[0].message }}</span>
               }
             }
           </div>
 
           <div class="gd__steps" role="region" tabindex="0" aria-label="Stages of the plan, scrollable">
-          <ix-workflow-steps clickable [selectedIndex]="index()" (stepSelected)="go($event.detail)">
-            @for (s of stages; track s.key; let i = $index) {
-              <ix-workflow-step [status]="status(s)" [selected]="i === index()">
-                {{ s.title }}<span class="gd__sr"> ({{ stateText(s) }})</span>
-              </ix-workflow-step>
-            }
-          </ix-workflow-steps>
+            <mat-nav-list class="gd__stepper" aria-label="Stages of the plan">
+              @for (s of stages; track s.key; let i = $index) {
+                <a mat-list-item [routerLink]="['/disaster-recovery', service.id, 'guide', s.key]"
+                   [activated]="i === index()" [attr.aria-current]="i === index() ? 'step' : null"
+                   (click)="focusHeading()">
+                  <mat-icon matListItemIcon aria-hidden="true">{{ icon(s) }}</mat-icon>
+                  <span matListItemTitle>
+                    {{ i + 1 }}. {{ s.title }}<span class="gd__sr"> ({{ stateText(s) }})</span>
+                  </span>
+                </a>
+              }
+            </mat-nav-list>
           </div>
 
           @let stage = current();
-          <ix-card class="gd__stage" variant="outline" role="group" [attr.aria-label]="stage.title"><ix-card-content class="gd__stage-body">
+          <mat-card class="gd__stage" appearance="outlined" role="group" [attr.aria-label]="stage.title">
+            <mat-card-content class="gd__stage-body">
             <header class="gd__stage-head">
-              <h2 #stageHeading tabindex="-1" class="typography-h4">{{ index() + 1 }}. {{ stage.title }}</h2>
-              <ix-pill [variant]="stage.state(f) === 'done' ? 'success' : stage.state(f) === 'warning' ? 'caution' : 'neutral'">
+              <h2 #stageHeading tabindex="-1" class="tm-h4">{{ index() + 1 }}. {{ stage.title }}</h2>
+              <tm-pill [variant]="stage.state(f) === 'done' ? 'success' : stage.state(f) === 'warning' ? 'caution' : 'neutral'"
+                       [icon]="icon(stage)">
                 {{ stage.state(f) === 'done' ? 'Done' : stage.state(f) === 'warning' ? 'Started' : 'Open' }}
-              </ix-pill>
-              @if (stage.required) { <span class="typography-body-sm gd__sub">Required</span> }
+              </tm-pill>
+              @if (stage.required) { <span class="tm-body-sm gd__sub">Required</span> }
             </header>
-            <p class="typography-body-paragraph">{{ stage.intro }}</p>
-            <ul class="typography-body gd__questions" aria-label="Questions to answer">
+            <p class="tm-body-paragraph">{{ stage.intro }}</p>
+            <ul class="tm-body gd__questions" aria-label="Questions to answer">
               @for (q of stage.questions; track q) { <li>{{ q }}</li> }
             </ul>
             @if (stage.link; as l) {
-              <p class="typography-body-sm">
+              <p class="tm-body-sm">
                 <a [routerLink]="['/disaster-recovery', service.id, l.page]">{{ l.label }}</a>
               </p>
             }
 
             @if (stage.key === 'service') {
-              <ix-key-value-list striped>
-                <ix-key-value label="IT service" [value]="service.name" />
-                <ix-key-value label="Owner" [value]="service.owner || 'No owner yet'" />
-                <ix-key-value label="Criticality" [value]="humanize(service.criticality ?? 'tier3')" />
-                <ix-key-value label="MTPD" [value]="min(service.mtpdMinutes)" />
-                <ix-key-value label="RTO" [value]="min(service.rtoMinutes)" />
-                <ix-key-value label="RPO" [value]="min(service.rpoMinutes)" />
-              </ix-key-value-list>
-              <p class="typography-body-sm gd__sub">
+              <dl class="gd__facts">
+                <dt class="tm-body-sm">IT service</dt><dd class="tm-body">{{ service.name }}</dd>
+                <dt class="tm-body-sm">Owner</dt><dd class="tm-body">{{ service.owner || 'No owner yet' }}</dd>
+                <dt class="tm-body-sm">Criticality</dt><dd class="tm-body">{{ humanize(service.criticality ?? 'tier3') }}</dd>
+                <dt class="tm-body-sm">MTPD</dt><dd class="tm-body">{{ min(service.mtpdMinutes) }}</dd>
+                <dt class="tm-body-sm">RTO</dt><dd class="tm-body">{{ min(service.rtoMinutes) }}</dd>
+                <dt class="tm-body-sm">RPO</dt><dd class="tm-body">{{ min(service.rpoMinutes) }}</dd>
+              </dl>
+              <p class="tm-body-sm gd__sub">
                 The IT service is the project: rename it or change its description in the project tree.
               </p>
-              <div><ix-button variant="secondary" (click)="editService()">Edit owner and objectives</ix-button></div>
+              <div><button matButton="outlined" type="button" (click)="editService()">Edit owner and objectives</button></div>
             }
             @for (k of stage.kinds; track k) {
               <tm-dr-items-list [kind]="k" [serviceId]="service.id" (changed)="reload()" />
             }
             <tm-dr-assistant [stage]="stage.key" [serviceId]="service.id"
                              (accepted)="ctx.load()" (pending)="aiPending.set($event)" />
-          </ix-card-content></ix-card>
+            </mat-card-content>
+          </mat-card>
 
           <nav class="gd__nav" aria-label="Stage navigation">
-            <ix-button variant="secondary" [disabled]="index() === 0" (click)="go(index() - 1)">Back</ix-button>
+            <button matButton="outlined" type="button" [disabled]="index() === 0" (click)="go(index() - 1)">
+              <mat-icon>arrow_back</mat-icon>Back
+            </button>
             @if (index() < stages.length - 1) {
-              <ix-button [variant]="aiPending() ? 'secondary' : 'primary'" (click)="go(index() + 1)">
+              <button [matButton]="aiPending() ? 'outlined' : 'filled'" type="button" (click)="go(index() + 1)">
                 Next: {{ stages[index() + 1].title }}
-              </ix-button>
+              </button>
             } @else {
-              <ix-button [variant]="aiPending() ? 'secondary' : 'primary'" (click)="plan()">Go to the plan</ix-button>
+              <button [matButton]="aiPending() ? 'outlined' : 'filled'" type="button" (click)="plan()">Go to the plan</button>
             }
           </nav>
         } @else if (!error()) {
-          <p class="typography-body-sm" role="status"><ix-spinner size="sm" aria-hidden="true" /> Loading the guide…</p>
+          <p class="tm-body-sm gd__loading" role="status"><mat-spinner diameter="18" aria-hidden="true" /> Loading the guide…</p>
         }
       } @else if (!ctx.loaded()) {
-        <p class="typography-body-sm" role="status"><ix-spinner size="sm" aria-hidden="true" /> Loading the IT service…</p>
+        <p class="tm-body-sm gd__loading" role="status"><mat-spinner diameter="18" aria-hidden="true" /> Loading the IT service…</p>
       } @else if (!error()) {
-        <ix-empty-state header="IT service not found"
+        <tm-empty-state header="IT service not found" icon="search_off"
                         description="This project does not exist or is not in your tenant. Pick a project in the tree." />
       }
     </section>
   `,
   styles: `
-    .gd { display: flex; flex-direction: column; gap: var(--si-sys-sizing-spacing-y-60);
-      padding: var(--si-sys-sizing-spacing-y-60) var(--si-sys-sizing-spacing-x-60); }
-    .gd__head { display: flex; align-items: flex-end; flex-wrap: wrap; gap: var(--si-sys-sizing-spacing-x-60); }
-    .gd__head > div { flex: 1; min-width: var(--si-sys-sizing-size-160); }
-    .gd__sub { color: var(--si-sys-color-text-secondary); }
-    .gd__ready { display: flex; align-items: center; flex-wrap: wrap; gap: var(--si-sys-sizing-spacing-x-40); }
-    .gd__stage { display: block; width: 100%; --ix-card-width: 100%; }
-    .gd__stage-body { display: flex; flex-direction: column; gap: var(--si-sys-sizing-spacing-y-40);
-      padding: var(--si-sys-sizing-spacing-y-60) var(--si-sys-sizing-spacing-x-60); }
-    .gd__stage-head { display: flex; align-items: center; flex-wrap: wrap; gap: var(--si-sys-sizing-spacing-x-40); }
-    .gd__questions { margin: 0; padding-left: var(--si-sys-sizing-spacing-x-60); list-style: disc; }
+    .gd { display: flex; flex-direction: column; gap: var(--tm-space-60);
+      padding: var(--tm-space-60) var(--tm-space-60); }
+    .gd__head { display: flex; align-items: flex-end; flex-wrap: wrap; gap: var(--tm-space-60); }
+    .gd__head > div { flex: 1; min-width: var(--tm-size-160); }
+    .gd__sub { color: var(--mat-sys-on-surface-variant); }
+    .gd__ready { display: flex; align-items: center; flex-wrap: wrap; gap: var(--tm-space-40); }
+    .gd__stage { display: block; width: 100%; }
+    .gd__stage-body { display: flex; flex-direction: column; gap: var(--tm-space-40);
+      padding: var(--tm-space-60) var(--tm-space-60); }
+    .gd__stage-head { display: flex; align-items: center; flex-wrap: wrap; gap: var(--tm-space-40); }
+    .gd__questions { margin: 0; padding-left: var(--tm-space-60); list-style: disc; }
     .gd__steps { overflow-x: auto; }
-    .gd__nav { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--si-sys-sizing-spacing-x-40); }
-    .gd__sr { position: absolute; width: var(--si-sys-sizing-size-10); height: var(--si-sys-sizing-size-10); overflow: hidden; clip-path: inset(50%); }
-    a { color: var(--si-sys-color-text-accent); text-decoration: underline; }
+    .gd__stepper { display: flex; flex-wrap: nowrap; padding: 0; }
+    .gd__stepper a { flex: 0 0 auto; white-space: nowrap; }
+    .gd__facts { display: grid; grid-template-columns: max-content 1fr; gap: var(--tm-space-20) var(--tm-space-60); margin: 0; }
+    .gd__facts dd { margin: 0; }
+    .gd__loading { display: flex; align-items: center; gap: var(--tm-space-20); }
+    .gd__nav { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--tm-space-40); }
+    .gd__sr { position: absolute; width: var(--tm-space-10); height: var(--tm-space-10); overflow: hidden; clip-path: inset(50%); }
+    a { color: var(--mat-sys-primary); text-decoration: underline; }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -148,7 +172,7 @@ export class DrGuidePageComponent {
   private readonly api = inject(DrApi);
   private readonly router = inject(Router);
   private readonly stageParam = toSignal(inject(ActivatedRoute).paramMap);
-  private readonly modals = inject(ModalService);
+  private readonly dialog = inject(MatDialog);
   private readonly toasts = inject(ToastService);
 
   private readonly title = inject(Title);
@@ -209,6 +233,18 @@ export class DrGuidePageComponent {
     return st === 'done' ? 'done' : st === 'warning' ? 'started' : 'open';
   }
 
+  /** Material icon of a stage's state; the state is also in words, so the icon is not the only carrier. */
+  icon(s: Stage): string {
+    const f = this.facts();
+    const st = f ? s.state(f) : 'open';
+    return st === 'done' ? 'check_circle' : st === 'warning' ? 'pending' : 'radio_button_unchecked';
+  }
+
+  /** The link already navigates; keyboard and screen reader users land on the new stage's heading. */
+  focusHeading(): void {
+    setTimeout(() => this.heading()?.nativeElement.focus(), 50);
+  }
+
   retry(): void {
     this.error.set(null);
     void this.ctx.load();
@@ -262,14 +298,12 @@ export class DrGuidePageComponent {
       values: toFormValues(SERVICE_FIELDS, { ...s }), refs: {},
       save: body => this.api.updateService(s.id, s.version, body as never),
     };
-    const modal = await this.modals.open<DrFormData, boolean>({
-      content: DrFormDialogComponent, data, size: '480',
+    const ref = this.dialog.open<DrFormDialogComponent, DrFormData, boolean>(DrFormDialogComponent, {
+      data, width: '30rem', maxWidth: '95vw',
     });
-    modal.onClose.once(async saved => {
-      if (!saved) return;
-      await this.ctx.load();
-      await this.reload();
-      this.toasts.show({ message: 'IT service saved', type: 'success' });
-    });
+    if (!(await firstValueFrom(ref.afterClosed()))) return;
+    await this.ctx.load();
+    await this.reload();
+    this.toasts.show({ message: 'IT service saved', type: 'success' });
   }
 }

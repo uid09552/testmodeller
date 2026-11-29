@@ -1,8 +1,9 @@
 import {
   ChangeDetectionStrategy, Component, HostListener, computed, input, signal,
 } from '@angular/core';
-import { IxModule } from '@siemens/ix-angular';
-import { iconChevronUpSmall, iconClose, iconMinus } from '@siemens/ix-icons/icons';
+import { MatButtonModule } from '@angular/material/button';
+import { MatIconModule } from '@angular/material/icon';
+import { StatusPillComponent } from '../status-pill/status-pill';
 import { readJson, writeJson } from '../../../core/persistence/local-store';
 
 export type ChatWindowAnchor = 'bottom-right' | 'bottom-left';
@@ -22,13 +23,13 @@ function clamp(v: number, [min, max]: readonly [number, number]): number {
  */
 @Component({
   selector: 'tm-chat-window',
-  imports: [IxModule],
+  imports: [MatButtonModule, MatIconModule, StatusPillComponent],
   templateUrl: './chat-window.html',
   styleUrl: './chat-window.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ChatWindowComponent {
-  /** Icon for the launcher and title bar (an `@siemens/ix-icons` constant). */
+  /** Icon for the launcher and title bar (a Material Symbols icon name). */
   readonly icon = input.required<string>();
   /** Proposals waiting for a decision; shown on the launcher and in the title bar. */
   readonly pending = input(0);
@@ -40,8 +41,6 @@ export class ChatWindowComponent {
   readonly heightRange = input<readonly [number, number]>([260, 900]);
   readonly initialWidth = input(380);
   readonly initialHeight = input(500);
-
-  readonly icons = { expand: iconChevronUpSmall, minimise: iconMinus, close: iconClose };
 
   readonly open = signal(false);
   readonly minimised = signal(false);

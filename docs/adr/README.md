@@ -25,7 +25,7 @@ Use [0000-template.md](0000-template.md). Number sequentially.
 | [0011](0011-threat-model-entities-and-security-tests.md) | Threat models have their own entities, and security tests are a separate list | Accepted |
 | [0012](0012-residual-risk-and-baselines.md) | Residual risk is entered by the analyst, and baselines are immutable snapshots | Accepted |
 | [0013](0013-threat-model-proposals-store.md) | Threat model proposals have their own store and share the job mechanism | Accepted |
-| [0014](0014-siemens-ix-design-system.md) | The UI uses the Siemens iX design system | Accepted |
+| [0014](0014-siemens-ix-design-system.md) | The UI uses the Siemens iX design system | Superseded by 0036 |
 | [0015](0015-api-keys-and-mcp.md) | Per-user API keys authenticate an in-process MCP endpoint | Accepted |
 | [0016](0016-threats-covered-by-feature-test-cases.md) | Feature test cases can cover threats; security tests convert into them | Accepted |
 | [0017](0017-more-generation-strategies.md) | Prime paths, reach-element and weighted random walks as generation criteria | Accepted |
@@ -36,7 +36,7 @@ Use [0000-template.md](0000-template.md). Number sequentially.
 | [0022](0022-sneak-path-tests.md) | Sneak-path tests for events a state does not allow | Accepted |
 | [0023](0023-step-data.md) | Generated steps carry the variable values they start with | Accepted |
 | [0024](0024-mcp-stateless-revision.md) | MCP stateless revision 2026-07-28 and OAuth metadata | Accepted |
-| [0025](0025-ix-lazy-loader.md) | iX components load lazily through IxModule | Accepted |
+| [0025](0025-ix-lazy-loader.md) | iX components load lazily through IxModule | Superseded by 0036 |
 | [0026](0026-test-data-partitions.md) | Test data from partitions, with boundary and pairwise generation | Accepted |
 | [0027](0027-threat-model-list-paging.md) | The large threat model lists are paged | Accepted |
 | [0028](0028-signed-webhooks.md) | Signed outbound webhooks with an SSRF guard | Accepted |
@@ -46,3 +46,4 @@ Use [0000-template.md](0000-template.md). Number sequentially.
 | [0033](0033-project-is-the-it-service.md) | A project is an IT service | Accepted |
 | [0034](0034-dr-assistant.md) | A stateless AI assistant for the disaster recovery guide | Accepted |
 | [0035](0035-shared-api-client-and-generated-types.md) | A shared API client and types generated from the OpenAPI contract | Accepted |
+| [0036](0036-material-design-system.md) | The UI uses Material Design (Angular Material); supersedes 0014 and 0025 | Accepted |

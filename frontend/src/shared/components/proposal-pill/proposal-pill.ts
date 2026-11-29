@@ -1,6 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
-import { IxModule } from '@siemens/ix-angular';
-import { iconCancelled, iconSuccess } from '@siemens/ix-icons/icons';
+import { StatusPillComponent } from '../status-pill/status-pill';
 
 export type ProposalState = 'pending' | 'working' | 'accepted' | 'rejected';
 
@@ -11,8 +10,8 @@ export type ProposalState = 'pending' | 'working' | 'accepted' | 'rejected';
  */
 @Component({
   selector: 'tm-proposal-pill',
-  imports: [IxModule],
-  template: `<ix-pill [variant]="view().variant" [icon]="view().icon">{{ view().text }}</ix-pill>`,
+  imports: [StatusPillComponent],
+  template: `<tm-pill [variant]="view().variant" [icon]="view().icon">{{ view().text }}</tm-pill>`,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ProposalPillComponent {
@@ -20,9 +19,9 @@ export class ProposalPillComponent {
 
   readonly view = computed(() => {
     switch (this.state()) {
-      case 'accepted': return { variant: 'success' as const, icon: iconSuccess, text: 'Accepted' };
-      case 'rejected': return { variant: 'neutral' as const, icon: iconCancelled, text: 'Rejected' };
-      default: return { variant: 'information' as const, icon: undefined, text: 'Proposal' };
+      case 'accepted': return { variant: 'success' as const, icon: 'check_circle', text: 'Accepted' };
+      case 'rejected': return { variant: 'neutral' as const, icon: 'cancel', text: 'Rejected' };
+      default: return { variant: 'information' as const, icon: '', text: 'Proposal' };
     }
   });
 }
