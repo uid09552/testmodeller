@@ -7,7 +7,9 @@ import { IxModule } from '@siemens/ix-angular';
 import { ExplorerStore } from '../../explorer/state/explorer.store';
 import { AssetsTabComponent } from '../components/assets-tab/assets-tab';
 import { ComponentsTabComponent } from '../components/components-tab/components-tab';
-import { AiChatWindowComponent } from '../components/ai-chat-window/ai-chat-window';
+import { iconAi } from '@siemens/ix-icons/icons';
+import { ChatWindowComponent } from '../../../shared/components/chat-window/chat-window';
+import { AiChatComponent } from '../components/ai-chat/ai-chat';
 import { BaselinesTabComponent } from '../components/baselines-tab/baselines-tab';
 import { ReportTabComponent } from '../components/report-tab/report-tab';
 import { ControlsTabComponent } from '../components/controls-tab/controls-tab';
@@ -33,7 +35,7 @@ import { WorkspaceNav } from '../state/workspace-nav';
     IxModule,
     OverviewTabComponent, ThreatDiagramComponent, ComponentsTabComponent, FlowsTabComponent,
     ZonesTabComponent, AssetsTabComponent, ThreatsTabComponent, RisksTabComponent,
-    ControlsTabComponent, SecurityTestsTabComponent, BaselinesTabComponent, ReportTabComponent, AiChatWindowComponent,
+    ControlsTabComponent, SecurityTestsTabComponent, BaselinesTabComponent, ReportTabComponent, ChatWindowComponent, AiChatComponent,
   ],
   providers: [ThreatModelStore, WorkspaceNav, AiTranscript],
   templateUrl: './workspace-page.html',
@@ -46,6 +48,7 @@ export class WorkspacePageComponent {
   private readonly explorer = inject(ExplorerStore);
   private readonly nav = inject(WorkspaceNav);
   readonly store = inject(ThreatModelStore);
+  readonly chatIcon = iconAi;
 
   readonly tabs = TABS;
   readonly projects = this.explorer.projects;

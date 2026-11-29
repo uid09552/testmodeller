@@ -11,7 +11,8 @@ import { ThreatModelIndex } from '../state/threat-model-index';
 import { ThreatModelStore } from '../state/threat-model.store';
 import { WorkspaceNav } from '../state/workspace-nav';
 import { AiBadgeComponent } from '../components/ai-badge/ai-badge';
-import { AiChatWindowComponent } from '../components/ai-chat-window/ai-chat-window';
+import { ChatWindowComponent } from '../../../shared/components/chat-window/chat-window';
+import { ProposalPillComponent } from '../../../shared/components/proposal-pill/proposal-pill';
 import { AiChatComponent } from '../components/ai-chat/ai-chat';
 import { AssetsTabComponent } from '../components/assets-tab/assets-tab';
 import { BaselinesTabComponent } from '../components/baselines-tab/baselines-tab';
@@ -47,7 +48,7 @@ beforeAll(() => {
 
 /** Every threat-model component that renders iX elements; mounted inert, with plain custom elements. */
 const IX_COMPONENTS: Type<unknown>[] = [
-  AiBadgeComponent, AiChatWindowComponent, AiChatComponent, AssetsTabComponent, BaselinesTabComponent,
+  AiBadgeComponent, ChatWindowComponent, ProposalPillComponent, AiChatComponent, AssetsTabComponent, BaselinesTabComponent,
   ComponentsTabComponent, ControlsTabComponent, ConvertTestComponent, CoveringTestsComponent,
   DiagramPropertiesComponent, EditorDrawerComponent, EntityTableComponent, FlowsTabComponent,
   MultiPickComponent, OverviewTabComponent, ReportTabComponent, RiskMatrixComponent, RisksTabComponent,

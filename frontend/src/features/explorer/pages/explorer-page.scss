@@ -8,9 +8,7 @@
   overflow: hidden;
 }
 
-// ── Detail panel ──────────────────────────────────────────────────────────────
 // The tree moved into the nav bar (ADR 0004), so this page is a single column.
-// Its visuals (.detail-*, .feature-card, .comp-row) come from styles/_ui.scss.
 .explorer-detail {
   display: flex;
   flex-direction: column;
@@ -20,73 +18,23 @@
   background: var(--si-sys-color-background-0);
 }
 
-.detail-header {
+.detail-body { padding: var(--si-sys-sizing-spacing-y-60) var(--si-sys-sizing-spacing-x-60); }
+
+.detail-meta {
+  color: var(--si-sys-color-text-secondary);
+  margin: var(--si-sys-sizing-spacing-y-40) 0 var(--si-sys-sizing-spacing-y-60);
+}
+
+.detail-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(var(--si-sys-sizing-size-150), 1fr));
+  gap: var(--si-sys-sizing-spacing-x-40);
+}
+
+.detail-list {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 12px 24px;
-  flex-shrink: 0;
-  background: var(--si-sys-color-background-1);
-  border-bottom: 1px solid var(--si-sys-color-border-3);
-  font-size: 0.875rem;
-
-  &__breadcrumb {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    color: var(--si-sys-color-text-secondary);
-    overflow: hidden;
-
-    strong { color: var(--si-sys-color-text-primary); }
-    .sep { font-size: 0.6875rem; }
-  }
+  flex-direction: column;
+  gap: var(--si-sys-sizing-spacing-y-40);
 }
 
-.detail-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 6px 14px;
-  border-radius: var(--si-sys-sizing-border-radius-sm);
-  font-size: 0.75rem;
-  font-weight: 500;
-  cursor: pointer;
-  text-decoration: none;
-  white-space: nowrap;
-  flex-shrink: 0;
-  transition: background var(--theme-default-time) ease;
-
-  &--primary {
-    background: var(--si-sys-color-background-accent);
-    color: var(--si-sys-color-text-on-accent);
-    border: 1px solid var(--si-sys-color-border-accent-active);
-    &:hover { background: var(--si-sys-color-background-accent-active); }
-  }
-
-  &--secondary {
-    background: var(--si-sys-color-background-1);
-    color: var(--si-sys-color-text-secondary);
-    border: 1px solid var(--si-sys-color-border-3);
-    &:hover { background: var(--si-sys-color-background-2); color: var(--si-sys-color-text-primary); }
-  }
-
-  &:focus-visible { outline: 2px solid var(--si-sys-color-border-accent); outline-offset: 2px; }
-}
-
-.detail-body { padding: 24px; }
-
-.detail-chip {
-  display: inline-block;
-  font-size: 0.625rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: .06em;
-  padding: 3px 9px;
-  border-radius: 10px;
-  margin-bottom: 10px;
-
-  &--project   { background: var(--si-sys-color-background-selected);  color: var(--si-sys-color-text-accent); }
-  &--component { background: var(--si-sys-color-background-2); color: var(--si-sys-color-text-secondary); }
-  &--feature   { background: var(--si-sys-color-background-success-subtle); color: var(--si-sys-color-text-success); }
-}
+.detail-welcome { flex: 1; }

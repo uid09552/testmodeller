@@ -2,7 +2,7 @@
 .minimap {
   display: block;
   background: var(--si-sys-color-background-1);
-  border: 1px solid var(--si-sys-color-border-3);
+  border: var(--si-sys-sizing-border-width-default) solid var(--si-sys-color-border-3);
   border-radius: var(--si-sys-sizing-border-radius-sm);
   box-shadow: var(--si-sys-color-effects-shadow-40);
   cursor: pointer;

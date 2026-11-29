@@ -1,0 +1,97 @@
+// Groups on the canvas: panels, resize handles, tools and the collapsed box.
+// Split from canvas.scss to stay inside the component style budget.
+
+// ── Group panels ──────────────────────────────────────────────────────────────
+// Painted behind the states; the fill is the group's colour at its own opacity
+// (10% by default) so the states on top stay legible.
+.group-panel {
+  &__bg {
+    cursor: grab;
+    stroke-width: 1.5;
+    stroke-dasharray: 6 4;
+    transition: stroke-width var(--theme-default-time) ease, fill-opacity var(--theme-default-time) ease;
+  }
+
+  &__bg:active { cursor: grabbing; }
+  &:hover &__bg { stroke-width: 2.5; }
+
+  &--selected &__bg {
+    stroke-width: 2.5;
+    stroke-dasharray: none;
+  }
+
+  &__label {
+    font: var(--si-sys-typography-body-sm-sbold);
+    letter-spacing: .01em;
+    cursor: grab;
+    user-select: none;
+  }
+
+  &__count {
+    font-weight: 500;
+    opacity: .7;
+  }
+}
+
+// ── Marquee ───────────────────────────────────────────────────────────────────
+.marquee {
+  fill: var(--si-sys-color-background-accent);
+  fill-opacity: .08;
+  stroke: var(--si-sys-color-border-accent);
+  stroke-width: 1;
+  stroke-dasharray: 4 3;
+  pointer-events: none;
+}
+
+// ── Group resize handles ──────────────────────────────────────────────────────
+.group-handle {
+  fill: var(--si-sys-color-background-1);
+  stroke-width: 2;
+  transition: fill var(--theme-default-time) ease;
+
+  &:hover { fill: var(--si-sys-color-background-selected); }
+}
+
+// ── Group tools (fit / delete), shown while selected ─────────────────────────
+.group-tools { cursor: pointer; }
+
+.group-tool {
+  &__bg {
+    fill: var(--si-sys-color-background-1);
+    stroke: var(--si-sys-color-border-3);
+    stroke-width: 1;
+    transition: fill var(--theme-default-time) ease, stroke var(--theme-default-time) ease;
+  }
+
+  &__icon {
+    fill: none;
+    stroke: var(--si-sys-color-border-2);
+    stroke-width: 1.7;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    pointer-events: none;
+  }
+
+  &:hover &__bg { fill: var(--si-sys-color-background-selected); stroke: var(--si-sys-color-border-accent-hover); }
+  &:hover &__icon { stroke: var(--si-sys-color-border-accent-active); }
+
+  &--danger {
+    &:hover &__bg   { fill: var(--si-sys-color-background-danger-subtle); stroke: var(--si-sys-color-border-danger); }
+    &:hover &__icon { stroke: var(--si-sys-color-border-danger); }
+  }
+}
+
+// Collapsed group: one box (see canvas-navigation).
+.group-box {
+  cursor: move;
+  &__bg { fill: var(--si-sys-color-background-1); stroke-width: 2; stroke-dasharray: 5 3; }
+  &__label { font: var(--si-sys-typography-body-sm-sbold); }
+  &__count { font: var(--si-sys-typography-body-sm); fill: var(--si-sys-color-background-neutral); }
+  &:focus-visible { outline: none; .group-box__bg { stroke-width: 3; } }
+}
+.node-group:focus-visible { outline: none; }
+.node-group:focus-visible .node-bg { stroke: var(--si-sys-color-border-accent) !important; stroke-width: 3 !important; }
+
+
+// Present mode (read-only): editing controls are removed, not just disabled.
+:host-context(.readonly) .edit-only { display: none !important; }

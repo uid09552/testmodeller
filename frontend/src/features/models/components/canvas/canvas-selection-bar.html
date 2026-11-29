@@ -1,0 +1,33 @@
+  <div class="selbar edit-only" role="toolbar" aria-label="Selection actions">
+    <span class="selbar__count typography-body-sm-sbold">{{ store.selectionCount() }} selected</span>
+
+    <div class="toolbar__sep" aria-hidden="true"></div>
+
+    @for (a of alignActions; track a.mode) {
+      <ix-icon-button variant="subtle-tertiary" size="16" [icon]="a.icon" [title]="a.label"
+                      [attr.aria-label]="a.label" (click)="align.emit(a.mode)" />
+    }
+
+    <div class="toolbar__sep" aria-hidden="true"></div>
+
+    <!-- The swatches show the colour that will be applied, so they stay native buttons:
+         the name is the label, and the "default" swatch carries a diagonal line. -->
+    <div class="selbar__colors" role="group" aria-label="Border colour">
+      @for (c of colors; track c.name) {
+        <button type="button" class="swatch swatch--ring"
+                [class.swatch--default]="c.value === null"
+                [style.border-color]="c.value"
+                [title]="c.value ? 'Border: ' + c.name : 'Default border'"
+                [attr.aria-label]="c.value ? 'Border: ' + c.name : 'Default border'"
+                (click)="colour.emit(c.value)"></button>
+      }
+    </div>
+
+    <div class="toolbar__sep" aria-hidden="true"></div>
+
+    <ix-button variant="tertiary" [icon]="icons.group" title="Group selection (Ctrl+G)"
+               (click)="group.emit()">Group</ix-button>
+
+    <ix-icon-button variant="danger-tertiary" size="16" [icon]="icons.delete" title="Delete selection (Del)"
+                    aria-label="Delete selection" (click)="remove.emit()" />
+  </div>

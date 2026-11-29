@@ -71,7 +71,9 @@
     } @else {
       <!-- AI assistant: a chat window floating over the canvas (06-ui.md). -->
       @defer (on idle) {
-        <tm-ai-chat-window />
+        <tm-chat-window [icon]="chatIcon" [pending]="chat.pendingCount()" storageKey="ai-chat-window">
+          <tm-ai-chat />
+        </tm-chat-window>
       }
     }
   </div>

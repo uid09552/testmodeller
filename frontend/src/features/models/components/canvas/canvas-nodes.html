@@ -1,0 +1,204 @@
+<!-- ── Nodes ──────────────────────────────────────────────── -->
+@for (node of nodes(); track node.id) {
+  <svg:g class="node-group" [attr.data-node-id]="node.id"
+     [class.node-group--selected]="store.isSelectedId(node.id)"
+     [class.node-group--issue]="isIssue(node.id)"
+     [class.node-group--uncovered]="store.isUncoveredState(node.id)"
+     [class.node-group--on-path]="store.highlight() && store.pathSteps(node.id)"
+     [class.node-group--sim-current]="store.simulation()?.currentId === node.id"
+     [class.node-group--dimmed]="store.highlight() && !store.pathSteps(node.id)"
+     (click)="nodeClick.emit({ event: $event, node })"
+     [attr.transform]="'translate(' + node.x + ',' + node.y + ')'"
+     (mousedown)="nodeDown.emit({ event: $event, node })"
+     (mouseup)="nodeUp.emit({ event: $event, node })"
+     (dblclick)="nodeDblClick.emit({ event: $event, node })"
+     (contextmenu)="menu.emit({ event: $event, node })"
+     (mouseenter)="hoveredNodeId.set(node.id)"
+     (mouseleave)="hoveredNodeId.set(null)"
+     role="button"
+     [attr.aria-label]="nodeAriaLabel(node)"
+     [attr.aria-pressed]="store.isSelectedId(node.id)"
+     tabindex="0"
+     (keydown.enter)="store.select(node.id, 'node')">
+
+    <!-- ── Body by shape; the user's style overrides the kind default ── -->
+    @if (isPathShape(node)) {
+      <svg:path class="node-bg"
+            [class.node-bg--initial]="node.kind === 'initial'"
+            [class.node-bg--final]="node.kind === 'final'"
+            [class.node-bg--decision]="node.kind === 'decision'"
+            [class.node-bg--outlined]="!!node.style?.stroke"
+            [attr.d]="shapePathOf(node)"
+            [style]="nodePaint(node)" />
+    } @else {
+      @switch (node.shape) {
+        @case ('circle') {
+          @if (node.kind === 'initial') {
+            <svg:ellipse class="node-ring" [attr.cx]="node.w / 2" [attr.cy]="node.h / 2"
+                     [attr.rx]="node.w / 2 + 4" [attr.ry]="node.h / 2 + 4" />
+          }
+          <svg:ellipse class="node-bg"
+                   [class.node-bg--initial]="node.kind === 'initial'"
+                   [class.node-bg--final]="node.kind === 'final'"
+                   [class.node-bg--outlined]="!!node.style?.stroke"
+                   [attr.cx]="node.w / 2" [attr.cy]="node.h / 2"
+                   [attr.rx]="node.w / 2" [attr.ry]="node.h / 2"
+                   [style]="nodePaint(node)" />
+        }
+        @case ('diamond') {
+          <svg:polygon class="node-bg"
+                   [class.node-bg--decision]="node.kind === 'decision'"
+                   [class.node-bg--outlined]="!!node.style?.stroke"
+                   [attr.points]="diamondPoints(node)"
+                   [style]="nodePaint(node)" />
+        }
+        @default {
+          <svg:rect class="node-bg"
+                [class.node-bg--initial]="node.kind === 'initial'"
+                [class.node-bg--final]="node.kind === 'final'"
+                [class.node-bg--outlined]="!!node.style?.stroke"
+                [attr.width]="node.w" [attr.height]="node.h" rx="8" ry="8"
+                [style]="nodePaint(node)" />
+          @if (node.kind === 'final') {
+            <svg:rect class="node-final-inner" x="4" y="4"
+                  [attr.width]="node.w - 8" [attr.height]="node.h - 8" rx="5" ry="5" />
+          }
+        }
+      }
+    }
+
+    @if (editId() !== node.id) {
+      @let lines = labelLines(node);
+      <svg:text class="node-label"
+            [class.node-label--light]="labelIsLight(node)"
+            [style]="labelPaint(node)"
+            [attr.x]="node.w / 2" [attr.y]="labelY(node, lines.length)">
+        @for (line of lines; track $index) {
+          <svg:tspan [attr.x]="node.w / 2" [attr.dy]="$index === 0 ? 0 : lineHeightOf(node)">{{ line || '\u00a0' }}</svg:tspan>
+        }
+      </svg:text>
+    } @else {
+      <svg:foreignObject [attr.x]="editBox(node).x" [attr.y]="editBox(node).y"
+                     [attr.width]="editBox(node).w" [attr.height]="editBox(node).h">
+        <textarea #editField class="node-edit-input" rows="1" [style.font-size.px]="editFontPx"
+                  [value]="editValue()"
+                  (input)="editInput.emit($any($event.target).value)"
+                  (blur)="editBlur.emit()"
+                  (keydown)="editKeydown.emit($event)"
+                  xmlns="http://www.w3.org/1999/xhtml"></textarea>
+      </svg:foreignObject>
+    }
+
+    <!-- Simulation: the current state, marked with text as well as colour. -->
+    @if (store.simulation()?.currentId === node.id) {
+      <svg:g class="sim-badge" [attr.transform]="'translate(' + (node.w - 34) + ',-10)'">
+        <svg:rect width="40" height="18" rx="9" />
+        <svg:text x="20" y="13">▶ now</svg:text>
+      </svg:g>
+    }
+
+    <!-- On a highlighted test path: its step numbers. -->
+    @if (store.pathSteps(node.id)?.length) {
+      <svg:g class="path-badge" [attr.transform]="'translate(-6,-6)'">
+        <svg:rect [attr.width]="12 + stepText(node.id).length * 6.5" height="18" rx="9" />
+        <svg:text x="6" y="13">{{ stepText(node.id) }}</svg:text>
+      </svg:g>
+    }
+
+    <!-- Uncovered under the coverage overlay: a dashed outline and a "0"
+         marker, so the cue does not rely on colour. -->
+    @if (store.isUncoveredState(node.id)) {
+      <svg:rect class="node-gap-outline" x="-6" y="-6"
+            [attr.width]="node.w + 12" [attr.height]="node.h + 12" rx="12" ry="12" />
+      <svg:g class="node-gap-marker" [attr.transform]="'translate(' + (node.w / 2) + ',' + (node.h + 12) + ')'">
+        <svg:circle r="8" />
+        <svg:text y="3.5">0</svg:text>
+      </svg:g>
+    }
+
+    @if (node.kind !== 'regular') {
+      <svg:text class="node-kind-badge"
+            [class.node-kind-badge--final]="node.kind === 'final'"
+            [attr.x]="node.w - 6" y="13">
+        {{ node.kind === 'initial' ? '▶' : '●' }}
+      </svg:text>
+    }
+
+    <!-- Per-category test indicators: U / I / F with counts.
+         Double-clicking them opens the state's test cases in the right
+         panel (see docs/specification/06-ui.md). -->
+    @if (node.tests.length) {
+      <svg:g class="node-tests" [attr.transform]="testsTransform(node)"
+         (dblclick)="testsDblClick($event, node)"
+         role="button" tabindex="0"
+         (keydown.enter)="revealTests.emit(node)"
+         [attr.aria-label]="'Test cases on ' + node.label + ': ' + node.tests.length
+                            + (store.staleCountOn(node) ? ', ' + store.staleCountOn(node) + ' stale' : '')
+                            + (store.failingCountOn(node) ? ', ' + store.failingCountOn(node) + ' failing' : '')
+                            + '. Double-click to open.'">
+        <svg:title>{{ node.tests.length }} test case(s) — double-click to open</svg:title>
+        <!-- One hit area behind the row: the gaps between chips are part
+             of the control, not dead space that falls through to the
+             state underneath. -->
+        <svg:rect class="node-tests__hit" x="-4" y="-14"
+              [attr.width]="testsRowWidth(node) + 8" height="25" rx="12" ry="12" />
+        @for (c of store.testCounts(node); track c.category; let i = $index) {
+          <svg:g [attr.transform]="'translate(' + (i * TEST_CHIP_STEP) + ',0)'">
+            <svg:rect class="node-tests__chip node-tests__chip--{{ c.category }}"
+                  x="0" y="-11" width="31" height="19" rx="9" ry="9" />
+            <svg:text class="node-tests__txt" x="7" y="2.5">
+              {{ c.category.charAt(0).toUpperCase() }}{{ c.count }}
+            </svg:text>
+            @if (c.negative) {
+              <svg:circle class="node-tests__neg" cx="29" cy="-10" r="4" />
+              <svg:text class="node-tests__neg-txt" x="29" y="-7.5">−</svg:text>
+            }
+          </svg:g>
+        }
+        <!-- Stale generated tests: a "!" chip, not colour alone. -->
+        @if (store.staleCountOn(node)) {
+          <svg:g class="node-tests__stale"
+             [attr.transform]="'translate(' + (store.testCounts(node).length * TEST_CHIP_STEP) + ',0)'">
+            <svg:rect x="0" y="-11" width="19" height="19" rx="9" ry="9" />
+            <svg:text x="9.5" y="3">!</svg:text>
+          </svg:g>
+        }
+        <!-- Latest result failed: a "✗" chip with the count. -->
+        @if (store.failingCountOn(node); as failing) {
+          <svg:g class="node-tests__failing"
+             [attr.transform]="'translate(' + (store.testCounts(node).length * TEST_CHIP_STEP
+                               + (store.staleCountOn(node) ? 23 : 0)) + ',0)'">
+            <svg:rect x="0" y="-11" width="27" height="19" rx="9" ry="9" />
+            <svg:text x="13.5" y="3">✗{{ failing }}</svg:text>
+          </svg:g>
+        }
+      </svg:g>
+    }
+
+    <!-- ── Connector dots: the anchor points transitions attach to ── -->
+    <!-- Shown on hover, and on every candidate target while drawing so
+         the dot that would be used is visible before releasing. -->
+    @if (tool() === 'select' && !readonly()
+         && ((hoveredNodeId() === node.id && !drawing()) || dropAnchor(node))) {
+      @for (a of anchors; track a) {
+        <svg:circle class="connector-dot"
+                [class.connector-dot--target]="dropAnchor(node) === a"
+                [attr.cx]="anchorLocal(node, a).x"
+                [attr.cy]="anchorLocal(node, a).y"
+                r="5"
+                (mousedown)="connectorDown.emit({ event: $event, node, anchor: a })" />
+      }
+    }
+
+    @if (store.isSelectedId(node.id)) {
+      @if (node.shape === 'circle') {
+        <svg:ellipse class="node-sel-ring" [attr.cx]="node.w / 2" [attr.cy]="node.h / 2"
+                 [attr.rx]="node.w / 2 + 5" [attr.ry]="node.h / 2 + 5" />
+      } @else {
+        <svg:rect class="node-sel-ring" x="-5" y="-5"
+              [attr.width]="node.w + 10" [attr.height]="node.h + 10"
+              rx="12" ry="12" />
+      }
+    }
+  </svg:g>
+}

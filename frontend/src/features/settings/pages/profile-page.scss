@@ -2,6 +2,8 @@
 
 .page { max-width: var(--si-sys-sizing-size-200); }
 
+.profile__card { --ix-card--width: 100%; display: block; margin-bottom: var(--si-sys-sizing-spacing-y-80); }
+
 .profile-head {
   padding-bottom: var(--si-sys-sizing-spacing-y-80);
   margin-bottom: var(--si-sys-sizing-spacing-y-80);

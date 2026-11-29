@@ -1,6 +1,17 @@
 import { TestBed } from '@angular/core/testing';
 import { StyleChange, StyleSectionComponent, StyleTarget } from './style-section';
 
+// iX registers custom elements that observe visibility, an API jsdom lacks.
+beforeAll(() => {
+  class NoIntersectionObserver {
+    observe(): void { /* jsdom has no layout */ }
+    unobserve(): void { /* nothing observed */ }
+    disconnect(): void { /* nothing observed */ }
+    takeRecords(): [] { return []; }
+  }
+  (globalThis as { IntersectionObserver?: unknown }).IntersectionObserver ??= NoIntersectionObserver;
+});
+
 describe('StyleSectionComponent', () => {
   let fixture: ReturnType<typeof TestBed.createComponent<StyleSectionComponent>>;
   let root: HTMLElement;
@@ -17,7 +28,9 @@ describe('StyleSectionComponent', () => {
   }
 
   const group = (name: string) => root.querySelector(`[aria-label="${name}"]`);
-  const option = (name: string) => root.querySelector<HTMLButtonElement>(`button[aria-label="${name}"]`)!;
+  /** An option is an iX toggle button: its label is the aria-label, its state the `pressed` property. */
+  const option = (name: string) => root.querySelector<HTMLElement>(`[aria-label="${name}"]`)!;
+  const isPressed = (name: string) => (option(name) as HTMLElement & { pressed?: boolean }).pressed === true;
 
   it('offers line, fill and text for a state, but no arrowhead', async () => {
     await render([{ kind: 'node' }]);
@@ -46,16 +59,17 @@ describe('StyleSectionComponent', () => {
 
   it('marks the current values, with solid and normal text as the defaults', async () => {
     await render([{ kind: 'edge', style: { dash: 'dashed', arrow: 'open' } }]);
-    expect(option('Dashed').getAttribute('aria-checked')).toBe('true');
-    expect(option('Solid').getAttribute('aria-checked')).toBe('false');
-    expect(option('Open').getAttribute('aria-checked')).toBe('true');
-    expect(option('Normal text').getAttribute('aria-checked')).toBe('true');
+    expect(isPressed('Dashed')).toBe(true);
+    expect(isPressed('Solid')).toBe(false);
+    expect(isPressed('Open')).toBe(true);
+    expect(isPressed('Normal text')).toBe(true);
   });
 
   it('shows a mixed state where values differ, and choosing one sets it on all', async () => {
     await render([{ kind: 'node', style: { width: 1 } }, { kind: 'node', style: { width: 3 } }]);
-    expect(option('Width 1 px').getAttribute('aria-checked')).toBe('mixed');
-    expect(option('Width 3 px').getAttribute('aria-checked')).toBe('mixed');
+    expect(isPressed('Width 1 px')).toBe(false);
+    expect(isPressed('Width 3 px')).toBe(false);
+    expect(group('Line width')!.textContent).toContain('Mixed');
     option('Width 2 px').click();
     expect(changes).toEqual([{ key: 'width', value: 2 }]);
   });
@@ -68,7 +82,7 @@ describe('StyleSectionComponent', () => {
     expect(changes).toEqual([
       { key: 'dash', value: null }, { key: 'bold', value: null }, { key: 'italic', value: true },
     ]);
-    expect(option('Bold').getAttribute('aria-pressed')).toBe('true');
+    expect(isPressed('Bold')).toBe(true);
   });
 
   it('shows "Mixed" for differing colours and picks presets and custom colours', async () => {

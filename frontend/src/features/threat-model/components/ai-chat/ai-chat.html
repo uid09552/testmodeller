@@ -39,8 +39,7 @@
               <ix-card class="aic__card" role="article" [attr.aria-label]="kindLabel[p.kind] + ' proposal'">
                <ix-card-content>
                 <h3 class="typography-h6">{{ kindLabel[p.kind] }}
-                  <ix-pill [variant]="p.status === 'accepted' ? 'success' : p.status === 'rejected' ? 'neutral' : 'information'"
-                           [icon]="p.status === 'accepted' ? iconSuccess : undefined">{{ p.status === 'pending' ? 'Proposal' : label(p.status) }}</ix-pill>
+                  <tm-proposal-pill [state]="p.status" />
                 </h3>
 
                 @switch (p.kind) {

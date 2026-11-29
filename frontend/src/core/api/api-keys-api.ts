@@ -1,11 +1,6 @@
-import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
-import { firstValueFrom } from 'rxjs';
-import { callApi } from './api-error';
+import { ApiClient } from './api-client';
 import { ApiKey, ApiKeyCreated, ApiKeyInput } from './api.types';
-
-/** Base path of the API; the dev server proxies it (frontend/proxy.conf.json). */
-const BASE = '/api/v1';
 
 /**
  * The caller's own API keys for the MCP endpoint (tag `ApiKeys` in
@@ -13,24 +8,20 @@ const BASE = '/api/v1';
  */
 @Injectable({ providedIn: 'root' })
 export class ApiKeysApi {
-  private readonly http = inject(HttpClient);
+  private readonly api = inject(ApiClient);
 
   /** `GET /me/api-keys` */
   list(): Promise<ApiKey[]> {
-    return this.call(() => firstValueFrom(this.http.get<ApiKey[]>(`${BASE}/me/api-keys`)));
+    return this.api.get<ApiKey[]>('/me/api-keys');
   }
 
   /** `POST /me/api-keys` — the response is the only time the key is returned. */
   create(input: ApiKeyInput): Promise<ApiKeyCreated> {
-    return this.call(() =>
-      firstValueFrom(this.http.post<ApiKeyCreated>(`${BASE}/me/api-keys`, input)));
+    return this.api.post<ApiKeyCreated>('/me/api-keys', input);
   }
 
   /** `DELETE /me/api-keys/{id}` */
   revoke(id: string): Promise<void> {
-    return this.call(() =>
-      firstValueFrom(this.http.delete<void>(`${BASE}/me/api-keys/${encodeURIComponent(id)}`)));
+    return this.api.delete(`/me/api-keys/${encodeURIComponent(id)}`);
   }
-
-  private readonly call = callApi;
 }

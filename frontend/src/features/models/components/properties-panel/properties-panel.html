@@ -48,6 +48,7 @@
                 (valueChange)="store.updateGroup(group.id, { label: pick($event) })" />
 
       <span class="typography-body-sm-sbold props__label" id="group-colour-label">Colour</span>
+      <!-- The swatches show the data colour, so they stay native buttons (aria-label, focus ring, ring when on). -->
       <div class="color-row" role="group" aria-labelledby="group-colour-label">
         @for (c of groupColors; track c) {
           <button class="swatch" type="button"
@@ -106,21 +107,13 @@
         <ix-select-item value="final" label="Final" />
       </ix-select>
 
-      <span class="typography-body-sm-sbold props__label" id="shape-label">Shape</span>
-      <!-- The buttons draw the canvas shapes themselves, which no iX icon does. -->
-      <div class="shape-row" role="radiogroup" aria-labelledby="shape-label">
+      <!-- Shape and kind are separate: a decision can be drawn as a hexagon. -->
+      <ix-select class="props__shape" label="Shape" [value]="node.shape"
+                 (valueChange)="store.updateNode(node.id, { shape: shapeOf($event) })">
         @for (sh of shapes; track sh.value) {
-          <button class="shape-btn" type="button" [class.shape-btn--on]="node.shape === sh.value"
-                  role="radio" [attr.aria-checked]="node.shape === sh.value"
-                  [title]="sh.label" [attr.aria-label]="sh.label"
-                  (click)="store.updateNode(node.id, { shape: sh.value })">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"
-                 aria-hidden="true">
-              <path [attr.d]="shapeIcon(sh.value).d" [attr.transform]="shapeIcon(sh.value).transform" />
-            </svg>
-          </button>
+          <ix-select-item [value]="sh.value" [label]="sh.label" />
         }
-      </div>
+      </ix-select>
 
       <tm-style-section [targets]="styleTargets()" (changed)="applyStyle($event)" />
 

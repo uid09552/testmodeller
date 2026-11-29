@@ -1,5 +1,5 @@
 // The host adds no box: the launcher and the window are positioned against
-// the editor's canvas cell, in its bottom-right corner.
+// the nearest positioned ancestor (right anchor) or the viewport (left anchor).
 :host { display: contents; }
 
 .ai-launcher {
@@ -7,6 +7,15 @@
   z-index: 25;
   right: var(--si-sys-sizing-spacing-x-60);
   bottom: var(--si-sys-sizing-spacing-y-60);
+
+  &--left {
+    position: fixed;
+    z-index: 30;
+    right: auto;
+    left: calc(var(--nav-width) + var(--si-sys-sizing-spacing-x-40));
+    bottom: var(--si-sys-sizing-spacing-y-40);
+    box-shadow: var(--si-sys-color-effects-shadow-40);
+  }
 }
 
 .ai-window {
@@ -25,6 +34,16 @@
   border-radius: var(--si-sys-sizing-border-radius-sm);
   box-shadow: var(--si-sys-color-effects-shadow-40);
 
+  &--left {
+    position: fixed;
+    z-index: 30;
+    right: auto;
+    left: calc(var(--nav-width) + var(--si-sys-sizing-spacing-x-40));
+    bottom: calc(var(--si-sys-sizing-spacing-y-40) + var(--si-sys-sizing-size-100));
+    max-width: calc(100vw - var(--nav-width) - var(--si-sys-sizing-spacing-x-100));
+    max-height: calc(100vh - var(--si-sys-sizing-size-130));
+  }
+
   &--min { height: auto; }
 
   &__resize {
@@ -39,6 +58,13 @@
     border-left: var(--si-sys-sizing-border-width-selected) solid var(--si-sys-color-text-secondary);
     opacity: 0.5;
     &:hover { opacity: 1; }
+  }
+  &--left &__resize {
+    left: auto;
+    right: 0;
+    cursor: nesw-resize;
+    border-left: none;
+    border-right: var(--si-sys-sizing-border-width-selected) solid var(--si-sys-color-text-secondary);
   }
 
   &__bar {

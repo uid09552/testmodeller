@@ -1,5 +1,6 @@
 @if (open()) {
   <section class="ai-window" [class.ai-window--min]="minimised()"
+           [class.ai-window--left]="anchor() === 'bottom-left'"
            aria-label="AI assistant"
            [style.width.px]="width()"
            [style.height.px]="minimised() ? null : height()">
@@ -8,9 +9,9 @@
            title="Drag to resize" aria-hidden="true"></div>
     }
     <header class="ai-window__bar">
-      <ix-icon [name]="icons.chat" size="16" aria-hidden="true" />
+      <ix-icon [name]="icon()" size="16" aria-hidden="true" />
       <h2 class="typography-body-sbold ai-window__title">AI assistant</h2>
-      @if (chat.pendingCount(); as n) {
+      @if (pending(); as n) {
         <ix-pill variant="information" title="Proposals waiting for a decision">{{ n }} to decide</ix-pill>
       }
       <ix-icon-button variant="subtle-tertiary" size="16"
@@ -23,16 +24,17 @@
     </header>
     <!-- Kept while minimised, so a draft is not lost. -->
     <div class="ai-window__body" [class.ai-window__body--hidden]="minimised()">
-      <tm-ai-chat />
+      <ng-content />
     </div>
   </section>
 }
-<ix-button class="ai-launcher" variant="secondary" [icon]="icons.chat"
+<ix-button class="ai-launcher" [class.ai-launcher--left]="anchor() === 'bottom-left'"
+           variant="secondary" [icon]="icon()"
            [attr.aria-expanded]="open()" aria-label="AI assistant"
            [title]="open() ? 'Close AI assistant' : 'Open AI assistant'"
            (click)="toggle()">
   AI
-  @if (chat.pendingCount(); as n) {
-    <ix-pill variant="information" [attr.aria-label]="n + ' proposals to decide'">{{ n }}</ix-pill>
+  @if (pending(); as n) {
+    <ix-pill class="ai-badge" variant="information" [attr.aria-label]="n + ' proposals to decide'">{{ n }}</ix-pill>
   }
 </ix-button>

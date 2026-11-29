@@ -5,7 +5,7 @@ import { labelLineH, LABEL_FONT_PX, singleLine } from '../../state/node-fit';
 import {
   ANNOTATION_MAX_TEXT, CanvasAnnotation, ModelEditorStore, NOTE_PAD, ResizeHandle,
 } from '../../state/model-editor.store';
-import { InlineStyle, shapePaint, textPaint } from '../../state/style-render';
+import { fontPx, InlineStyle, shapePaint, textPaint } from '../../state/style-render';
 
 /** A press on an annotation or one of its handles, for the canvas to turn into a drag. */
 export type AnnotationGrab =
@@ -64,7 +64,11 @@ export class CanvasAnnotationsComponent {
   }
 
   bodyPaint(a: CanvasAnnotation): InlineStyle { return shapePaint(a.style, 1); }
-  textPaint(a: CanvasAnnotation): InlineStyle { return textPaint(a.style, LABEL_FONT_PX); }
+  textPaint(a: CanvasAnnotation): InlineStyle {
+    return { ...textPaint(a.style, LABEL_FONT_PX), 'font-size': `${fontPx(a.style?.size, LABEL_FONT_PX)}px` };
+  }
+  /** Font size of the inline editor: the text's normal size. */
+  readonly editFontPx = LABEL_FONT_PX;
 
   ariaLabel(a: CanvasAnnotation): string {
     return `${a.kind === 'note' ? 'Note' : 'Text'}: ${singleLine(a.text) || '(empty)'}`;

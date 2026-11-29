@@ -1,0 +1,30 @@
+@use 'features/models/components/canvas/toolbar-sep';
+
+// The toolbar above the drawing; the host adds no box, so it stays a flex child of the canvas.
+:host { display: contents; }
+
+@include toolbar-sep.toolbar-sep;
+
+.canvas-toolbar {
+  display: flex;
+  align-items: center;
+  gap: var(--si-sys-sizing-spacing-x-20);
+  padding: var(--si-sys-sizing-spacing-y-30) var(--si-sys-sizing-spacing-x-60);
+  background: var(--si-sys-color-background-1);
+  border-bottom: var(--si-sys-sizing-border-width-default) solid var(--si-sys-color-border-3);
+  flex-shrink: 0;
+  flex-wrap: wrap;
+}
+
+.toolbar__model-name { width: var(--si-sys-sizing-size-200); }
+.toolbar__spacer { flex: 1; }
+.toolbar__group { display: flex; align-items: center; gap: var(--si-sys-sizing-spacing-x-10); }
+
+.tb-coverage { gap: var(--si-sys-sizing-spacing-x-30); }
+.tb-select { min-width: var(--si-sys-sizing-size-200); }
+.tb-coverage__counts { color: var(--si-sys-color-text-secondary); white-space: nowrap; }
+
+.tb-zoom-label { color: var(--si-sys-color-text-secondary); min-width: var(--si-sys-sizing-size-80); text-align: center; }
+
+// Present mode (read-only): editing controls are removed, not just disabled.
+:host-context(.readonly) .edit-only { display: none !important; }

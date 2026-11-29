@@ -1,5 +1,7 @@
 import { TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 import { CanvasComponent } from './canvas';
+import { CanvasNodesComponent } from './canvas-nodes';
 import { anchorPoint, ModelEditorStore } from '../../state/model-editor.store';
 
 // Importing iX registers its custom elements, which observe visibility, an API jsdom lacks.
@@ -381,7 +383,8 @@ describe('CanvasComponent multi-line state names', () => {
     c.onEditInput('A\nB\nC\nD');
     const grown = store.nodeById(node.id)!;
     expect(grown.h).toBeGreaterThan(node.h);
-    expect(c.editBox(grown).h).toBeLessThanOrEqual(grown.h);
+    const layer = fixture.debugElement.query(By.directive(CanvasNodesComponent)).componentInstance as CanvasNodesComponent;
+    expect(layer.editBox(grown).h).toBeLessThanOrEqual(grown.h);
     c.onEditInput('A');
     expect(store.nodeById(node.id)!.h).toBe(node.h);
   });
@@ -1072,39 +1075,52 @@ describe('CanvasComponent context menu from the keyboard', () => {
     vi.runAllTimers();
   }
 
-  it('opens the menu of the selected state with focus on its first item', () => {
+  /** The items of the open context menu (an `ix-dropdown`), by their label. */
+  const items = (): (HTMLElement & { label?: string })[] =>
+    [...root.querySelectorAll<HTMLElement & { label?: string }>('.canvas-menu ix-dropdown-item')];
+  const labelOf = (i: HTMLElement & { label?: string }): string => i.label ?? i.getAttribute('label') ?? '';
+
+  it('opens the menu of the selected state from the keyboard, anchored in the canvas', () => {
     const node = store.addNode('regular', 0, 0);
     store.select(node.id, 'node');
     fixture.detectChanges();
     openWithShiftF10();
     expect(fixture.componentInstance.contextMenu()).toMatchObject({ type: 'node', targetId: node.id });
-    const first = root.querySelector<HTMLElement>('.ctx-menu [role="menuitem"]')!;
-    expect(document.activeElement).toBe(first);
+    // ix-dropdown owns focus, arrow keys, Home/End and Escape; the app gives it the anchor.
+    const menu = root.querySelector<HTMLElement & { anchorPosition?: { x: number; y: number } }>('ix-dropdown.canvas-menu')!;
+    expect(menu).not.toBeNull();
+    expect(menu.anchorPosition).toEqual(fixture.componentInstance.contextMenu()!.pos);
+    expect(root.querySelector('ix-dropdown-header')).not.toBeNull();
   });
 
-  it('moves with the arrow keys, runs an item with Enter (click) and announces it', () => {
+  it('shows the shortcut in the label of an item, and runs it on click and announces it', () => {
     const node = store.addNode('regular', 0, 0);
     store.select(node.id, 'node');
     fixture.detectChanges();
     openWithShiftF10();
-    const items = [...root.querySelectorAll<HTMLElement>('.ctx-menu [role="menuitem"]')];
-    document.activeElement!.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
-    expect(document.activeElement).toBe(items[1]);
-    document.activeElement!.dispatchEvent(new KeyboardEvent('keydown', { key: 'End', bubbles: true }));
-    expect(document.activeElement).toBe(items[items.length - 1]);
+    expect(items().map(labelOf)).toEqual(expect.arrayContaining(['Rename (F2)', 'Duplicate (Ctrl+D)', 'Delete state (Del)']));
 
-    const del = items.find(b => b.textContent?.includes('Delete'))!;
-    del.click(); // Enter on a button is a click.
+    items().find(i => labelOf(i).startsWith('Delete'))!.click();
     fixture.detectChanges();
     expect(store.nodes().length).toBe(0);
     expect(fixture.componentInstance.contextMenu()).toBeNull();
     expect(root.querySelector('[aria-live="polite"]')!.textContent).toContain('State deleted');
   });
 
-  it('closes on Escape and gives focus back to the canvas', () => {
+  it('marks the current kind of the state as checked', () => {
+    const node = store.addNode('final', 0, 0);
+    store.select(node.id, 'node');
+    fixture.detectChanges();
+    openWithShiftF10();
+    const checked = items().filter(i => (i as HTMLElement & { checked?: boolean }).checked).map(labelOf);
+    expect(checked).toContain('Set as final');
+    expect(checked).not.toContain('Set as initial');
+  });
+
+  it('closes when the dropdown reports it is hidden (Escape, outside click) and gives focus back to the canvas', () => {
     openWithShiftF10();
     expect(fixture.componentInstance.contextMenu()?.type).toBe('canvas');
-    document.activeElement!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    root.querySelector('ix-dropdown.canvas-menu')!.dispatchEvent(new CustomEvent('showChange', { detail: false }));
     fixture.detectChanges();
     expect(fixture.componentInstance.contextMenu()).toBeNull();
     expect(document.activeElement).toBe(root.querySelector('.canvas-wrap'));

@@ -1,0 +1,25 @@
+<!-- ── Quick bar: drag a shape onto the canvas to add it ── -->
+  <div class="quickbar edit-only" role="toolbar" aria-label="Shape palette">
+    <span class="quickbar__hint typography-body-sm" aria-hidden="true">Drag</span>
+
+    @for (item of palette; track item.kind) {
+      <ix-icon-button variant="subtle-tertiary" size="16" draggable="true" [icon]="icons[item.kind]"
+                      [class.qb-tool--dragging]="dragKind() === item.kind"
+                      (dragstart)="dragStart.emit({ event: $event, kind: item.kind })"
+                      (dragend)="dragEnd.emit()"
+                      [title]="item.label + ' — drag onto the canvas'"
+                      [attr.aria-label]="item.label" />
+    }
+
+    <ix-divider />
+
+    <!-- Notes and text boxes: not part of the model. -->
+    @for (item of annotationTools; track item.kind) {
+      <ix-icon-button variant="subtle-tertiary" size="16" draggable="true" [icon]="icons[item.kind]"
+                      [class.qb-tool--dragging]="dragKind() === item.kind"
+                      (dragstart)="dragStart.emit({ event: $event, kind: item.kind })"
+                      (dragend)="dragEnd.emit()"
+                      [title]="item.label + ' — drag onto the canvas'"
+                      [attr.aria-label]="item.label" />
+    }
+  </div>

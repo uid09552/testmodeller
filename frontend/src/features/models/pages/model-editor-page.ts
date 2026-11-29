@@ -8,7 +8,9 @@ import { CanvasComponent } from '../components/canvas/canvas';
 import { PropertiesPanelComponent } from '../components/properties-panel/properties-panel';
 import { TestCasesPanelComponent } from '../components/test-cases-panel/test-cases-panel';
 import { BottomPanelComponent } from '../components/bottom-panel/bottom-panel';
-import { AiChatWindowComponent } from '../components/ai-chat-window/ai-chat-window';
+import { iconCommentAlt } from '@siemens/ix-icons/icons';
+import { ChatWindowComponent } from '../../../shared/components/chat-window/chat-window';
+import { AiChatComponent } from '../components/ai-chat/ai-chat';
 import { ModelTableComponent } from '../components/model-table/model-table';
 import { AiChatStore } from '../state/ai-chat.store';
 import { ModelEditorStore } from '../state/model-editor.store';
@@ -38,7 +40,7 @@ export type EditorMode = 'edit' | 'present' | 'table';
 
 @Component({
   selector: 'tm-model-editor-page',
-  imports: [CanvasComponent, TestCasesPanelComponent, PropertiesPanelComponent, BottomPanelComponent, AiChatWindowComponent, ModelTableComponent, IxModule],
+  imports: [CanvasComponent, TestCasesPanelComponent, PropertiesPanelComponent, BottomPanelComponent, ChatWindowComponent, AiChatComponent, ModelTableComponent, IxModule],
   // Each editor instance gets its own stores. The chat store is here, not in
   // the chat window, so the transcript survives closing the window.
   providers: [
@@ -63,6 +65,7 @@ export type EditorMode = 'edit' | 'present' | 'table';
 export class ModelEditorPageComponent implements OnInit {
   readonly store = inject(ModelEditorStore);
   readonly chat  = inject(AiChatStore);
+  readonly chatIcon = iconCommentAlt;
   private readonly remote   = inject(ModelPersistenceService);
   private readonly api      = inject(OrgApi);
   private readonly explorer = inject(ExplorerStore);

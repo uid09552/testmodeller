@@ -1,0 +1,64 @@
+<!-- ix-dropdown opens at the pointer (anchorPosition), moves focus into the menu, handles arrows and Escape. -->
+<ix-dropdown class="ctx-menu" [show]="true" [anchorPosition]="menu().pos" [attr.aria-label]="title()"
+             (showChange)="showChange.emit($any($event).detail)">
+  <ix-dropdown-header [label]="title()" />
+
+  @switch (menu().kind) {
+    @case ('node') {
+      <ix-dropdown-item label="Edit details… (Enter)" [icon]="iconPen" (click)="pick('edit')" />
+      <ix-dropdown-item label="Properties…" (click)="pick('properties')" />
+      <ix-dropdown-item label="Add data flow" [icon]="iconPlus" (click)="pick('add-flow')" />
+      <ix-divider />
+      <ix-dropdown-item label="Shape by type" [checked]="!nodeShape()" (click)="pick('shape')" />
+      @for (sh of shapes; track sh.value) {
+        <ix-dropdown-item [label]="'Make ' + sh.label.toLowerCase()" [checked]="nodeShape() === sh.value"
+                          (click)="pick('shape', sh.value)" />
+      }
+      <ix-divider />
+      @for (z of zones(); track z.id) {
+        @if (node()?.zoneId !== z.id) {
+          <ix-dropdown-item [label]="'Move to ' + z.name" (click)="pick('zone', z.id)" />
+        }
+      }
+      @if (node()?.zoneId) {
+        <ix-dropdown-item label="Remove from zone" (click)="pick('zone')" />
+      }
+      <ix-divider />
+      <ix-dropdown-item label="Show threats" (click)="pick('threats')" />
+      <ix-divider />
+      <ix-dropdown-item label="Delete component (Del)" [icon]="iconTrashcan" (click)="pick('delete')" />
+    }
+    @case ('edge') {
+      <ix-dropdown-item label="Edit details…" [icon]="iconPen" (click)="pick('edit')" />
+      <ix-dropdown-item label="Properties…" (click)="pick('properties')" />
+      <ix-dropdown-item label="Reverse direction" (click)="pick('reverse')" />
+      <ix-divider />
+      @if (edge()?.routing === 'orthogonal') {
+        <ix-dropdown-item label="Curved routing" (click)="pick('routing', 'curved')" />
+      } @else {
+        <ix-dropdown-item label="Right-angle routing" (click)="pick('routing', 'orthogonal')" />
+      }
+      @if (edge()?.curve) {
+        <ix-dropdown-item label="Straighten" (click)="pick('straighten')" />
+      }
+      <ix-divider />
+      <ix-dropdown-item label="Show threats" (click)="pick('threats')" />
+      <ix-divider />
+      <ix-dropdown-item label="Delete data flow (Del)" [icon]="iconTrashcan" (click)="pick('delete')" />
+    }
+    @case ('zone') {
+      <ix-dropdown-item label="Edit details…" [icon]="iconPen" (click)="pick('edit')" />
+      <ix-dropdown-item label="Properties…" (click)="pick('properties')" />
+      <ix-dropdown-item label="Fit to contents" (click)="pick('fit-zone')" />
+      <ix-divider />
+      <ix-dropdown-item label="Delete zone" [icon]="iconTrashcan" (click)="pick('delete')" />
+    }
+    @default {
+      <ix-dropdown-item [label]="'Add ' + addLabel() + ' here'" [icon]="iconPlus" (click)="pick('add-here')" />
+      <ix-dropdown-item label="Add zone here" (click)="pick('zone-here')" />
+      <ix-divider />
+      <ix-dropdown-item label="Zoom to fit (Shift+1)" (click)="pick('fit')" />
+      <ix-dropdown-item label="Show threat badges" [checked]="overlay()" (click)="pick('overlay')" />
+    }
+  }
+</ix-dropdown>

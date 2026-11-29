@@ -3,31 +3,37 @@ import {
   inject, signal, untracked, viewChild,
 } from '@angular/core';
 import { IxModule } from '@siemens/ix-angular';
-import { iconPen, iconPlus, iconTrashcan, iconZoomIn, iconZoomOut } from '@siemens/ix-icons/icons';
+import { iconZoomIn, iconZoomOut } from '@siemens/ix-icons/icons';
 import {
   ArchComponent, ArchComponentType, Flow, RiskLevel,
 } from '../../../../core/api/threat-model-api';
 import {
-  Anchor, anchorPoint, ANCHORS, CanvasEdge, CanvasNode, ElementStyle, nearestAnchor, NodeShape,
+  Anchor, anchorPoint, ANCHORS, CanvasEdge, CanvasNode, nearestAnchor, NodeShape,
 } from '../../../models/state/model-editor.store';
-import { curveThrough, edgeGeometry, facingSide } from '../../../models/state/edge-geometry';
+import { curveThrough, edgeGeometry } from '../../../models/state/edge-geometry';
 import { ALL_SHAPES, shapeIcon, shapePath } from '../../../models/state/node-shapes';
-import { snapPosition } from '../../../models/state/snapping';
 import {
   arrowMarkerId, InlineStyle, linePaint, shapePaint, textPaint,
 } from '../../../models/state/style-render';
-import { boundsOf, fitTo, MAX_ZOOM, MIN_ZOOM, View } from '../../../models/state/viewport';
+import { View } from '../../../models/state/viewport';
 import { CanvasMinimapComponent } from '../../../models/components/canvas-minimap/canvas-minimap';
 import { StyleChange, StyleTarget } from '../../../models/components/style-section/style-section';
 import {
-  DiagramLayout, EdgeLayout, exitPoint, fitAround, NODE_H, NODE_W, parseLayout, resolveLayout,
-  zoneAt,
+  draggedNodes, draggedZone, fittedZoneLayout, nudgedLayout, patchedEdge, resizedZone, shapedLayout,
+  styledLayout, unstyledLayout,
+} from '../../state/diagram-edit';
+import {
+  canvasEdge, canvasNode, centreOf, crossingMarker, DiagramSel, fittedView, labelWidth, shapeFor,
+  viewCentredOn, zoomedView,
+} from '../../state/diagram-geometry';
+import {
+  DiagramLayout, EdgeLayout, NODE_H, NODE_W, parseLayout, resolveLayout, zoneAt,
 } from '../../state/diagram-layout';
 import { componentInput, flowInput } from '../../state/inputs';
 import { ixValue } from '../../state/ix-form';
 import { errorMessage, ThreatModelStore } from '../../state/threat-model.store';
 import {
-  freeSpot, highestLevel, label, layerOf, LEVEL_TEXT, openThreatsOn, Rect, TYPE_GROUPS,
+  freeSpot, highestLevel, label, LEVEL_TEXT, openThreatsOn, Rect, TYPE_GROUPS,
 } from '../../state/threat-model-view';
 import { WorkspaceNav } from '../../state/workspace-nav';
 import { ConfirmService } from '../../../../core/ui/confirm';
@@ -35,16 +41,13 @@ import { ComponentsTabComponent } from '../components-tab/components-tab';
 import { DiagramPropertiesComponent, SingleInfo } from '../diagram-properties/diagram-properties';
 import { FlowsTabComponent } from '../flows-tab/flows-tab';
 import { ZonesTabComponent } from '../zones-tab/zones-tab';
+import { DiagramMenu, DiagramMenuComponent } from './threat-diagram-menu';
 
-type Kind = 'node' | 'edge' | 'zone';
-interface Sel { kind: Kind; id: string }
-interface Menu {
-  kind: Kind | 'bg'; id?: string;
-  /** Where the menu opens, in viewport coordinates. */
-  pos: { x: number; y: number };
-  /** Where "Add here" puts things, in canvas units. */
-  at: { x: number; y: number };
-}
+// Re-exported: the default shape of a component used to be defined here.
+export { shapeFor };
+
+type Sel = DiagramSel;
+type Menu = DiagramMenu;
 type Drag =
   | { mode: 'pan'; sx: number; sy: number; view: View }
   | { mode: 'node'; id: string; dx: number; dy: number; moved: boolean; start: DiagramLayout }
@@ -53,14 +56,6 @@ type Drag =
   | { mode: 'connect'; from: string; anchor: Anchor }
   | { mode: 'end'; flow: string; end: 'source' | 'target' }
   | { mode: 'bend'; flow: string };
-
-/** The shape a component is drawn with by default, by layer. */
-export function shapeFor(t: ArchComponentType): 'box' | NodeShape {
-  const layer = layerOf(t);
-  if (layer === 'external') return 'box';
-  if (layer === 'data') return 'cylinder';
-  return 'rect';
-}
 
 const LAYER_ICON: Record<string, string> = {
   client: '▭', integration: '⇄', logic: '⚙', data: '⛁', 'identity-security': '◈',
@@ -81,12 +76,15 @@ interface Marker { id: string; kind: 'filled' | 'open' | 'line'; colour: string 
  * shapes, flows as arrows between connector dots, zones as regions. It draws
  * and styles like the model editor's canvas; every structural edit is the same
  * entity change the tables make, and everything visual is saved as the layout.
+ *
+ * Geometry, layout edits and drag maths are pure and live in `state/diagram-geometry.ts`
+ * and `state/diagram-edit.ts`; the context menu is `threat-diagram-menu`.
  */
 @Component({
   selector: 'tm-threat-diagram',
   imports: [
     IxModule, CanvasMinimapComponent, ComponentsTabComponent, FlowsTabComponent, ZonesTabComponent,
-    DiagramPropertiesComponent,
+    DiagramPropertiesComponent, DiagramMenuComponent,
   ],
   templateUrl: './threat-diagram.html',
   styleUrl: './threat-diagram.scss',
@@ -94,9 +92,6 @@ interface Marker { id: string; kind: 'filled' | 'open' | 'line'; colour: string 
 })
 export class ThreatDiagramComponent {
   readonly v = ixValue;
-  readonly iconPen = iconPen;
-  readonly iconPlus = iconPlus;
-  readonly iconTrashcan = iconTrashcan;
   readonly iconZoomIn = iconZoomIn;
   readonly iconZoomOut = iconZoomOut;
   readonly store = inject(ThreatModelStore);
@@ -157,9 +152,9 @@ export class ThreatDiagramComponent {
       const a = byId.get(f.sourceId), b = byId.get(f.targetId);
       if (!a || !b) return [];
       const from = this.canvasNode(a, l), to = this.canvasNode(b, l);
-      const e = this.canvasEdge(f, from, to, l.edges[f.id] ?? {});
+      const e = canvasEdge(f, from, to, l.edges[f.id] ?? {});
       const g = edgeGeometry(e, from, to);
-      return [{ f, e, g, name: `${a.name} → ${b.name}`, marker: this.marker(f, a, b, l, g) }];
+      return [{ f, e, g, name: `${a.name} → ${b.name}`, marker: crossingMarker(f, a, b, l, g) }];
     });
   });
 
@@ -249,40 +244,7 @@ export class ThreatDiagramComponent {
 
   // ── Geometry ──────────────────────────────────────────────────────────
 
-  private canvasNode(c: ArchComponent, l: DiagramLayout): CanvasNode {
-    const n = l.nodes[c.id];
-    const s = n?.shape ?? shapeFor(c.type);
-    return {
-      id: c.id, label: c.name, kind: 'regular', x: n.x, y: n.y, w: n.w, h: n.h, tests: [],
-      shape: s === 'box' ? 'rect' : s, style: n.style,
-    };
-  }
-
-  /** A flow without stored dots joins the facing sides, never the centres. */
-  private canvasEdge(f: Flow, from: CanvasNode, to: CanvasNode, e: EdgeLayout): CanvasEdge {
-    const centre = (n: CanvasNode) => ({ x: n.x + n.w / 2, y: n.y + n.h / 2 });
-    return {
-      id: f.id, fromId: from.id, toId: to.id, label: f.label ?? '',
-      curve: e.curve ?? 0, routing: e.routing, style: e.style,
-      fromAnchor: e.fromAnchor ?? facingSide(from, centre(to)),
-      toAnchor: e.toAnchor ?? facingSide(to, centre(from)),
-    };
-  }
-
-  private centre(r: Rect) {
-    return { x: r.x + r.w / 2, y: r.y + r.h / 2 };
-  }
-
-  /** Where a crossing flow leaves the source's zone (or enters the target's). */
-  private marker(f: Flow, a: ArchComponent, b: ArchComponent, l: DiagramLayout, g: { src: { x: number; y: number }; tgt: { x: number; y: number } }) {
-    if (!f.crossing.crosses) return null;
-    if (a.zoneId && l.zones[a.zoneId]) {
-      const p = exitPoint(g.src, g.tgt, l.zones[a.zoneId]) ?? exitPoint(this.centre(l.nodes[a.id]), g.tgt, l.zones[a.zoneId]);
-      if (p) return p;
-    }
-    if (b.zoneId && l.zones[b.zoneId]) return exitPoint(g.tgt, g.src, l.zones[b.zoneId]) ?? exitPoint(this.centre(l.nodes[b.id]), g.src, l.zones[b.zoneId]);
-    return null;
-  }
+  private canvasNode(c: ArchComponent, l: DiagramLayout): CanvasNode { return canvasNode(c, l); }
 
   isBox(n: { c: ArchComponent; cn: CanvasNode }): boolean {
     return !this.layout().nodes[n.c.id]?.shape && shapeFor(n.c.type) === 'box';
@@ -309,9 +271,7 @@ export class ThreatDiagramComponent {
   zoneLabelPaint(id: string): InlineStyle { return textPaint(this.layout().zones[id]?.style, 12); }
 
   /** Width of a flow label's background: an estimate at the label's 11px font. */
-  labelWidth(text: string): number {
-    return Math.round(text.length * 6.2 + 12);
-  }
+  labelWidth(text: string): number { return labelWidth(text); }
 
   markerOf(e: CanvasEdge): string {
     const kind = e.style?.arrow ?? 'filled';
@@ -374,23 +334,16 @@ export class ThreatDiagramComponent {
   // ── View ──────────────────────────────────────────────────────────────
 
   fit(): void {
-    const b = boundsOf(this.boxes());
-    const { w, h } = this.size();
-    if (b && w && h) this.view.set(fitTo(b, w, h));
+    const v = fittedView(this.boxes(), this.size());
+    if (v) this.view.set(v);
   }
 
   zoomBy(f: number, at?: { x: number; y: number }): void {
-    const v = this.view();
-    const zoom = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, v.zoom * f));
-    const { w, h } = this.size();
-    const p = at ?? { x: w / 2, y: h / 2 };
-    this.view.set({ zoom, panX: p.x - (p.x - v.panX) * (zoom / v.zoom), panY: p.y - (p.y - v.panY) * (zoom / v.zoom) });
+    this.view.set(zoomedView(this.view(), f, this.size(), at));
   }
 
   panTo(p: { x: number; y: number }): void {
-    const { w, h } = this.size();
-    const z = this.view().zoom;
-    this.view.set({ zoom: z, panX: w / 2 - p.x * z, panY: h / 2 - p.y * z });
+    this.view.set(viewCentredOn(this.view(), p, this.size()));
   }
 
   onWheel(e: WheelEvent): void {
@@ -467,40 +420,21 @@ export class ThreatDiagramComponent {
         break;
       case 'node': {
         // Moves every selected component together.
-        const p = this.toCanvas(e);
-        const l = structuredClone(d.start);
-        const r = d.start.nodes[d.id];
         const ids = this.selection().filter(s => s.kind === 'node').map(s => s.id);
-        const others = Object.entries(d.start.nodes).filter(([id]) => !ids.includes(id)).map(([, b]) => b);
-        const s = e.altKey ? { x: p.x - d.dx, y: p.y - d.dy } : snapPosition({ ...r, x: p.x - d.dx, y: p.y - d.dy }, others, 6 / z);
-        const dx = s.x - r.x, dy = s.y - r.y;
-        for (const id of ids.includes(d.id) ? ids : [d.id]) {
-          const n = d.start.nodes[id];
-          if (n) l.nodes[id] = { ...n, x: n.x + dx, y: n.y + dy };
-        }
         d.moved = true;
-        this.local.set(l);
+        this.local.set(draggedNodes(d.start, d.id, ids, d, this.toCanvas(e), e.altKey, z));
         break;
       }
       case 'zone': {
         const dx = (e.clientX - d.sx) / z, dy = (e.clientY - d.sy) / z;
         if (Math.abs(dx) + Math.abs(dy) > 2) d.moved = true;
-        const l = structuredClone(d.start);
-        const zr = l.zones[d.id];
-        l.zones[d.id] = { ...zr, x: zr.x + dx, y: zr.y + dy };
-        for (const c of this.store.components()) {
-          if (c.zoneId === d.id) l.nodes[c.id] = { ...l.nodes[c.id], x: l.nodes[c.id].x + dx, y: l.nodes[c.id].y + dy };
-        }
-        this.local.set(l);
+        const members = this.store.components().filter(c => c.zoneId === d.id).map(c => c.id);
+        this.local.set(draggedZone(d.start, d.id, members, dx, dy));
         break;
       }
-      case 'resize': {
-        const l = this.layout();
-        const w = Math.max(120, d.start.w + (e.clientX - d.sx) / z);
-        const h = Math.max(80, d.start.h + (e.clientY - d.sy) / z);
-        this.local.set({ ...l, zones: { ...l.zones, [d.id]: { ...l.zones[d.id], ...d.start, w, h } } });
+      case 'resize':
+        this.local.set(resizedZone(this.layout(), d.id, d.start, (e.clientX - d.sx) / z, (e.clientY - d.sy) / z));
         break;
-      }
       case 'bend': {
         const ed = this.edges().find(x => x.f.id === d.flow);
         if (!ed) break;
@@ -546,7 +480,7 @@ export class ThreatDiagramComponent {
     const c = this.store.components().find(x => x.id === id);
     const r = this.layout().nodes[id];
     if (!c || !r) return;
-    const zone = zoneAt(this.centre(r), this.layout());
+    const zone = zoneAt(centreOf(r), this.layout());
     if ((zone ?? null) === (c.zoneId ?? null)) return;
     await this.setZone(c, zone);
   }
@@ -600,46 +534,24 @@ export class ThreatDiagramComponent {
   // ── Layout edits ──────────────────────────────────────────────────────
 
   private patchEdge(id: string, patch: Partial<EdgeLayout>, save = true): void {
-    const l = this.layout();
-    this.local.set({ ...l, edges: { ...l.edges, [id]: { ...(l.edges[id] ?? {}), ...patch } } });
+    this.local.set(patchedEdge(this.layout(), id, patch));
     if (save) this.scheduleSave();
-  }
-
-  private withStyle(style: ElementStyle | undefined, c: StyleChange): ElementStyle | undefined {
-    const next: Record<string, unknown> = { ...(style ?? {}) };
-    if (c.value === null || c.value === undefined || c.value === false) delete next[c.key];
-    else next[c.key] = c.value;
-    return Object.keys(next).length ? (next as ElementStyle) : undefined;
   }
 
   /** Applies a style change to every selected element (one save). */
   applyStyle(c: StyleChange): void {
-    const l = structuredClone(this.layout());
-    for (const s of this.selection()) {
-      if (s.kind === 'node' && l.nodes[s.id]) l.nodes[s.id].style = this.withStyle(l.nodes[s.id].style, c);
-      if (s.kind === 'zone' && l.zones[s.id]) l.zones[s.id].style = this.withStyle(l.zones[s.id].style, c);
-      if (s.kind === 'edge') l.edges[s.id] = { ...(l.edges[s.id] ?? {}), style: this.withStyle(l.edges[s.id]?.style, c) };
-    }
-    this.local.set(l);
+    this.local.set(styledLayout(this.layout(), this.selection(), c));
     this.scheduleSave();
   }
 
   resetStyle(): void {
-    const l = structuredClone(this.layout());
-    for (const s of this.selection()) {
-      if (s.kind === 'node' && l.nodes[s.id]) delete l.nodes[s.id].style;
-      if (s.kind === 'zone' && l.zones[s.id]) delete l.zones[s.id].style;
-      if (s.kind === 'edge' && l.edges[s.id]) delete l.edges[s.id].style;
-    }
-    this.local.set(l);
+    this.local.set(unstyledLayout(this.layout(), this.selection()));
     this.scheduleSave();
   }
 
   setShape(id: string, shape: NodeShape | null): void {
-    const l = structuredClone(this.layout());
-    if (!l.nodes[id]) return;
-    if (shape) l.nodes[id].shape = shape;
-    else delete l.nodes[id].shape;
+    const l = shapedLayout(this.layout(), id, shape);
+    if (!l) return;
     this.local.set(l);
     this.scheduleSave();
   }
@@ -658,10 +570,9 @@ export class ThreatDiagramComponent {
 
   private fitZone(id: string): void {
     const members = this.store.components().filter(c => c.zoneId === id).map(c => this.layout().nodes[c.id]);
-    const r = fitAround(members);
-    if (!r) return;
-    const l = this.layout();
-    this.local.set({ ...l, zones: { ...l.zones, [id]: { ...l.zones[id], ...r } } });
+    const l = fittedZoneLayout(this.layout(), id, members);
+    if (!l) return;
+    this.local.set(l);
     this.scheduleSave();
   }
 
@@ -885,8 +796,7 @@ export class ThreatDiagramComponent {
       const step = e.shiftKey ? 80 : 8;
       const dx = e.key === 'ArrowLeft' ? -step : e.key === 'ArrowRight' ? step : 0;
       const dy = e.key === 'ArrowUp' ? -step : e.key === 'ArrowDown' ? step : 0;
-      const l = this.layout(), r = l.nodes[c.id];
-      this.local.set({ ...l, nodes: { ...l.nodes, [c.id]: { ...r, x: r.x + dx, y: r.y + dy } } });
+      this.local.set(nudgedLayout(this.layout(), c.id, dx, dy));
       this.scheduleSave();
     }
   }

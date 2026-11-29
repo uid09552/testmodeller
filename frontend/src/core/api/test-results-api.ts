@@ -1,23 +1,14 @@
-import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
-import { firstValueFrom } from 'rxjs';
-import { callApi } from './api-error';
+import { ApiClient } from './api-client';
+import type { components } from './generated/openapi';
 import { TestResult } from './api.types';
 
-const BASE = '/api/v1';
+type Schemas = components['schemas'];
 
 export type ResultFormat = 'junit' | 'cucumber';
 
 /** `ImportReport` in openapi.yaml. */
-export interface ImportReport {
-  dryRun: boolean;
-  total: number;
-  matched: number;
-  recorded: number;
-  duplicates: number;
-  unmatched: string[];
-  ambiguous: string[];
-}
+export type ImportReport = Schemas['ImportReport'];
 
 /** Largest file the backend accepts. */
 export const MAX_RESULT_FILE_BYTES = 10 * 1024 * 1024;
@@ -25,25 +16,21 @@ export const MAX_RESULT_FILE_BYTES = 10 * 1024 * 1024;
 /** Import and history of test results (tag `TestResults` in openapi.yaml). */
 @Injectable({ providedIn: 'root' })
 export class TestResultsApi {
-  private readonly http = inject(HttpClient);
+  private readonly api = inject(ApiClient);
 
   /** `POST /projects/{id}/test-results`: the file is the body, its name travels in Content-Disposition. */
   async import(projectId: string, format: ResultFormat, file: File, dryRun: boolean): Promise<ImportReport> {
     const contentType = format === 'junit' ? 'application/xml' : 'application/json';
     const name = file.name.replace(/["\\\r\n]/g, '');
-    return this.call(() => firstValueFrom(this.http.post<ImportReport>(
-      `${BASE}/projects/${projectId}/test-results`, file, {
-        params: { format, dryRun: String(dryRun) },
-        headers: { 'Content-Type': contentType, 'Content-Disposition': `attachment; filename="${name}"` },
-      })));
+    return this.api.post<ImportReport>(`/projects/${projectId}/test-results`, file, {
+      params: { format, dryRun: String(dryRun) },
+      headers: { 'Content-Type': contentType, 'Content-Disposition': `attachment; filename="${name}"` },
+    });
   }
 
   async history(testCaseId: string, limit = 50): Promise<TestResult[]> {
-    return this.call(() => firstValueFrom(this.http.get<TestResult[]>(
-      `${BASE}/test-cases/${testCaseId}/results`, { params: { limit: String(limit) } })));
+    return this.api.get<TestResult[]>(`/test-cases/${testCaseId}/results`, { params: { limit } });
   }
-
-  private readonly call = callApi;
 }
 
 /** The format a file name suggests, if any. */

@@ -1,0 +1,11 @@
+// The thin divider between groups of tools, in the toolbar and the selection bar.
+// A mixin, not plain rules: `@use` would otherwise inline them into every consumer.
+@mixin toolbar-sep {
+  .toolbar__sep {
+    width: var(--si-sys-sizing-border-width-default);
+    height: var(--si-sys-sizing-size-60);
+    background: var(--si-sys-color-border-3);
+    margin: 0 var(--si-sys-sizing-spacing-x-20);
+    flex-shrink: 0;
+  }
+}

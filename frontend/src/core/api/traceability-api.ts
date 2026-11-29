@@ -1,37 +1,19 @@
-import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
-import { firstValueFrom } from 'rxjs';
-import { toApiError } from './api-error';
-import { TestResult } from './api.types';
+import { ApiClient } from './api-client';
+import type { components } from './generated/openapi';
 
-const BASE = '/api/v1';
+type Schemas = components['schemas'];
 
 /** Gap types of the `gap` query parameter. */
 export type TraceGap = 'untraced' | 'unimplemented' | 'no-elements';
 
 /** A state or transition a test case is assigned to; exactly one id is set. */
-export interface TraceElement {
-  modelId: string;
-  stateId?: string;
-  transitionId?: string;
-}
+export type TraceElement = Schemas['TraceElement'];
 
-export interface TraceTestCase {
-  id: string;
-  name: string;
-  featureId: string;
-  componentId: string;
-  implementationUrl?: string;
-  /** Latest imported result. */
-  lastResult?: TestResult;
-  elements: TraceElement[];
-}
+export type TraceTestCase = Schemas['TraceabilityTestCase'];
 
 /** A backlog item (a requirement), keyed by its normalised URL. */
-export interface TraceItem {
-  backlogUrl: string;
-  testCases: TraceTestCase[];
-}
+export type TraceItem = Schemas['TraceabilityItem'];
 
 export interface TraceSummary {
   backlogItems: number;
@@ -66,18 +48,12 @@ export interface TraceQuery {
 /** `GET /projects/{projectId}/traceability` (tag `Traceability` in openapi.yaml). */
 @Injectable({ providedIn: 'root' })
 export class TraceabilityApi {
-  private readonly http = inject(HttpClient);
+  private readonly api = inject(ApiClient);
 
   async get(projectId: string, query: TraceQuery = {}): Promise<Traceability> {
-    const params: Record<string, string> = {};
-    if (query.componentId) params['componentId'] = query.componentId;
-    if (query.featureId) params['featureId'] = query.featureId;
-    if (query.gap) params['gap'] = query.gap;
-    try {
-      return await firstValueFrom(
-        this.http.get<Traceability>(`${BASE}/projects/${projectId}/traceability`, { params }));
-    } catch (e) {
-      throw toApiError(e);
-    }
+    const { componentId, featureId, gap } = query;
+    return this.api.get<Traceability>(`/projects/${projectId}/traceability`, {
+      params: { componentId: componentId || undefined, featureId: featureId || undefined, gap },
+    });
   }
 }
