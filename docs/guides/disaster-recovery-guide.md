@@ -21,8 +21,10 @@ twice, and the plan belongs to your tenant like everything else in the project.
 ## Plan an IT service
 
 1. **Create or pick a project** in the tree. Its name and description are the IT service's.
-2. **Open Disaster recovery** (the row below the project in the tree). The guide opens, with a tab bar
-   holding every page of the plan in the order it is built, each tab with a status circle (green done, yellow started). The tour in one line shows
+2. **Open Disaster recovery** (the row below the project in the tree). The guide opens, with a stepper
+   of five phases (Understand, Design, Define recovery, Assign responsibilities, Validate) and, below it, quick links:
+   a card per phase with a link to every page of the plan, each with a status circle (green done, yellow started). The quick links can be collapsed;
+   *Plan* and the *Next* step are in the header. The tour in one line shows
    the eight stages with their state: a number for *open*, dots for *started*, a check for *done*. Each stage has questions to answer and the forms to do it. The guide opens on the first stage that
    is not done, every stage has its own address, and *Back* and *Next* move through them.
 

@@ -48,7 +48,7 @@ describe('WorkspacePageComponent', () => {
     await render({ projectId: 'p1', tab: 'zones' });
     const f = await create();
     const root: HTMLElement = f.nativeElement;
-    expect(root.querySelector('nav[aria-label="Threat model"] [aria-selected="true"]')?.textContent).toContain('Zones');
+    expect(root.querySelector('nav[aria-label="Threat model"] a[aria-current="page"]')?.textContent).toContain('Zones');
     expect(root.querySelector('tm-zones-tab')).not.toBeNull();
   });
 
@@ -65,10 +65,15 @@ describe('WorkspacePageComponent', () => {
     expect(root.querySelector('nav[aria-label="Threat model"]')).not.toBeNull();
   });
 
-  it('opens the tab the user picks', async () => {
+  it('groups the tabs by phase, and every tab keeps a direct link into the project', async () => {
     await render({ projectId: 'p1', tab: 'overview' });
     const f = await create();
-    byText(f.nativeElement as HTMLElement, 'nav button[mat-tab-link]', 'Diagram').click();
-    expect(navigate).toHaveBeenCalledWith(['/threat-modeling', 'p1', 'diagram'], { queryParams: {} });
+    const root = f.nativeElement as HTMLElement;
+    const links = [...root.querySelectorAll('nav[aria-label="Threat model"] mat-nav-list a')];
+    expect(links.map(a => a.querySelector('[matListItemTitle], .mdc-list-item__primary-text')?.textContent?.trim()))
+      .toContain('Security tests');
+    expect(links.find(a => a.textContent?.includes('Diagram'))!.getAttribute('href')).toBe('/threat-modeling/p1/diagram');
+    expect([...root.querySelectorAll('ol[aria-label="Phases"] li')].map(li => li.textContent?.replace(/\s+/g, ' ').trim()))
+      .toEqual(['1Describe', '2Assess', '3Mitigate', '4Report']);
   });
 });

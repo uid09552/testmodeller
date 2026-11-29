@@ -1,5 +1,5 @@
 import { Facts } from './dr-guide';
-import { DR_PAGES, DR_TABS, drPageOf, drTabState } from './dr-menu';
+import { DR_PAGES, DR_PHASES, DR_TABS, drPageOf, drTabState } from './dr-menu';
 
 const facts = (over: Partial<Facts> = {}): Facts => ({
   hasOwner: false, hasObjectives: false, hasMtpd: false, impacts: 0, elements: 0, dependencies: 0, disruptions: 0,
@@ -47,5 +47,11 @@ describe('DR tabs', () => {
       expect(drTabState('analysis', facts(), 55)).toBe('started');
       expect(drTabState('analysis', facts(), 100)).toBe('done');
     });
+  });
+
+  it('puts every page but Plan in exactly one phase', () => {
+    const keys = DR_PHASES.flatMap(p => p.items.map(i => i.key));
+    expect(new Set(keys).size).toBe(keys.length);
+    expect([...keys].sort()).toEqual(DR_TABS.map(t => t.key).filter(k => k !== 'plan').sort());
   });
 });

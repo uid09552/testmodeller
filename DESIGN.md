@@ -187,7 +187,7 @@ boxes, e.g. the guide's stage steps:
 | AI assistant chat | `tm-chat-window` (shared) around a message list and a `matInput` with a send `matIconButton` |
 | Empty state | `tm-empty-state` |
 | Page title | `tm-page-header`: one line, the subtitle follows the title and is cut with an ellipsis |
-| Tabs of a view (threat model, disaster recovery) | `nav mat-tab-nav-bar` with `mat-tab-link`s, one flat list in the order of the work, no sub-menus; each tab starts with a `tm-state-dot` status circle |
+| Pages of a view with many pages (threat model, disaster recovery) | `tm-phase-nav`: a one-line stepper of the phases (progress, each step links to the first page of its phase) and collapsible quick links below it, a `mat-card` per phase in a Bootstrap `row` with a `mat-nav-list` of every page and its `tm-state-dot`; navigation is never locked ([ADR 0042](docs/adr/0042-phase-stepper-and-quick-links.md)). Few pages (a drawer): `nav mat-tab-nav-bar` |
 | Status circle | `tm-state-dot`: green and solid = done, yellow and half dark = started, hollow = open; also a hidden word for screen readers |
 | Divider | `mat-divider` |
 
