@@ -1,6 +1,7 @@
-import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
-import { IxModule } from '@siemens/ix-angular';
-import { iconPen, iconPlus, iconTrashcan } from '@siemens/ix-icons/icons';
+import { afterNextRender, ChangeDetectionStrategy, Component, input, output, viewChild } from '@angular/core';
+import { MatDividerModule } from '@angular/material/divider';
+import { MatIconModule } from '@angular/material/icon';
+import { MatMenuModule, MatMenuTrigger } from '@angular/material/menu';
 import type { ArchComponent, Zone } from '../../../../core/api/threat-model-api';
 import { ALL_SHAPES } from '../../../models/state/node-shapes';
 import type { NodeShape } from '../../../models/state/model-editor.store';
@@ -24,10 +25,14 @@ export interface MenuPick { action: string; arg?: string }
  */
 @Component({
   selector: 'tm-diagram-menu',
-  imports: [IxModule],
+  imports: [MatDividerModule, MatIconModule, MatMenuModule],
   templateUrl: './threat-diagram-menu.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  styles: ':host { display: contents; }',
+  styles: `
+    :host { display: contents; }
+    .ctx-anchor { position: fixed; width: 0; height: 0; }
+    .ctx-title { padding: var(--tm-space-20) var(--tm-space-40); }
+  `,
 })
 export class DiagramMenuComponent {
   readonly menu = input.required<DiagramMenu>();
@@ -44,13 +49,15 @@ export class DiagramMenuComponent {
   readonly overlay = input(false);
 
   readonly picked = output<MenuPick>();
-  /** The dropdown opened or closed itself (Escape, outside click). */
+  /** The menu closed itself (Escape, outside click). */
   readonly showChange = output<boolean>();
 
-  readonly iconPen = iconPen;
-  readonly iconPlus = iconPlus;
-  readonly iconTrashcan = iconTrashcan;
+  private readonly trigger = viewChild.required(MatMenuTrigger);
   readonly shapes = ALL_SHAPES;
+
+  constructor() {
+    afterNextRender(() => this.trigger().openMenu());
+  }
 
   pick(action: string, arg?: string): void { this.picked.emit({ action, arg }); }
 }

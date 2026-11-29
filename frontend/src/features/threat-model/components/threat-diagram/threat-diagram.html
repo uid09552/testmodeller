@@ -1,16 +1,19 @@
 <div class="dg">
   <div class="dg__toolbar" role="toolbar" aria-label="Diagram">
-    <ix-select class="dg__type-select" label="Component type" [value]="newType()" (valueChange)="newType.set(v.str($event))">
-      @for (g of groups; track g.layer) {
-        @for (t of g.types; track t) { <ix-select-item [value]="t" [label]="label(g.layer) + ': ' + label(t)" /> }
-      }
-    </ix-select>
-    <ix-button variant="primary" (click)="addComponent()">Add component</ix-button>
+    <mat-form-field class="dg__type-select">
+      <mat-label>Component type</mat-label>
+      <mat-select [value]="newType()" (selectionChange)="newType.set(v.str($event))">
+        @for (g of groups; track g.layer) {
+          @for (t of g.types; track t) { <mat-option [value]="t">{{ label(g.layer) + ': ' + label(t) }}</mat-option> }
+        }
+      </mat-select>
+    </mat-form-field>
+    <button matButton="filled" (click)="addComponent()">Add component</button>
     <span class="dg__sep" aria-hidden="true"></span>
-    <ix-icon-button variant="subtle-tertiary" [icon]="iconZoomIn" aria-label="Zoom in" title="Zoom in (+)" (click)="zoomBy(1.2)" />
-    <ix-icon-button variant="subtle-tertiary" [icon]="iconZoomOut" aria-label="Zoom out" title="Zoom out (−)" (click)="zoomBy(1 / 1.2)" />
-    <ix-button variant="secondary" title="Zoom to fit (Shift+1)" (click)="fit()">Fit</ix-button>
-    <ix-checkbox class="dg__toggle" label="Threats" [checked]="overlay()" (checkedChange)="overlay.set(v.bool($event))" />
+    <button matIconButton aria-label="Zoom in" matTooltip="Zoom in (+)" (click)="zoomBy(1.2)"><mat-icon>zoom_in</mat-icon></button>
+    <button matIconButton aria-label="Zoom out" matTooltip="Zoom out (−)" (click)="zoomBy(1 / 1.2)"><mat-icon>zoom_out</mat-icon></button>
+    <button matButton="outlined" matTooltip="Zoom to fit (Shift+1)" (click)="fit()">Fit</button>
+    <mat-checkbox class="dg__toggle" [checked]="overlay()" (change)="overlay.set(v.bool($event))">Threats</mat-checkbox>
     @if (message(); as m) { <span class="dg__msg tm-body-sm" role="status">{{ m }}</span> }
   </div>
 
