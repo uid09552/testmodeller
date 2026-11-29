@@ -521,3 +521,121 @@ async fn protected_resource_metadata_is_served_only_when_configured_and_401_poin
     );
     // The metadata is public: it needs no token even in JWT mode (checked above).
 }
+
+#[tokio::test]
+async fn a_client_that_can_ask_cannot_accept_a_proposal_without_the_users_confirmation() {
+    let app = common::app().await;
+    let t = common::tree(&app.store, "dev").await;
+    let key = stored_key(&app, "dev", "Editor").await;
+    let stub = common::Stub::start().await;
+    let (st, v) = app
+        .send(
+            "PUT",
+            "/settings/ai",
+            Some(json!({ "provider": "openai-compatible", "baseUrl": stub.base, "model": "m", "apiKey": "sk-1" })),
+        )
+        .await;
+    assert_eq!(st, StatusCode::OK, "{v}");
+    stub.answer(
+        json!({ "proposals": [{ "rationale": "r", "testCase": { "name": "AI case",
+        "steps": [{ "action": "a", "expected": "b" }] } }] }),
+    );
+    let (_, job) = app
+        .send(
+            "POST",
+            "/ai/proposals",
+            Some(json!({ "kind": "test-cases", "featureId": t.feature, "count": 1 })),
+        )
+        .await;
+    let job_path = format!("/jobs/{}", job["id"].as_str().unwrap());
+    let mut pid = String::new();
+    for _ in 0..200 {
+        let (_, j) = app.send("GET", &job_path, None).await;
+        if j["status"] == "succeeded" {
+            pid = j["proposalIds"][0].as_str().unwrap().to_owned();
+            break;
+        }
+        tokio::time::sleep(std::time::Duration::from_millis(25)).await;
+    }
+    assert!(!pid.is_empty(), "the job did not finish");
+
+    let meta = json!({
+        "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+        "io.modelcontextprotocol/clientCapabilities": { "elicitation": {} }
+    });
+    let auth = format!("Bearer {key}");
+    let send = |params: Value| {
+        let router = app.router.clone();
+        let auth = auth.clone();
+        async move {
+            let req = Request::builder()
+                .method("POST")
+                .uri("/api/v1/mcp")
+                .header("content-type", "application/json")
+                .header("authorization", auth)
+                .header("mcp-protocol-version", "2026-07-28")
+                .header("mcp-method", "tools/call")
+                .header("mcp-name", "tm_decide_proposal")
+                .body(Body::from(
+                    json!({ "jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": params })
+                        .to_string(),
+                ))
+                .unwrap();
+            let res = router.oneshot(req).await.unwrap();
+            let bytes = res.into_body().collect().await.unwrap().to_bytes();
+            serde_json::from_slice::<Value>(&bytes).unwrap()
+        }
+    };
+    let args = json!({ "proposalId": pid, "decision": "accept" });
+
+    // Asking returns input_required and changes nothing.
+    let first =
+        send(json!({ "_meta": meta, "name": "tm_decide_proposal", "arguments": args })).await;
+    assert_eq!(first["result"]["resultType"], "input_required", "{first}");
+    let state = first["result"]["requestState"].as_str().unwrap().to_owned();
+    let (_, cases) = app
+        .send("GET", &format!("/features/{}/test-cases", t.feature), None)
+        .await;
+    assert!(
+        cases["items"].as_array().unwrap().is_empty(),
+        "nothing stored before confirmation"
+    );
+
+    // A declined confirmation and a tampered state accept nothing.
+    for (state, action) in [
+        (state.as_str(), "decline"),
+        ("9999999999.deadbeef", "accept"),
+    ] {
+        let r = send(json!({
+            "_meta": meta, "name": "tm_decide_proposal", "arguments": args,
+            "requestState": state, "inputResponses": { "approve": { "action": action } }
+        }))
+        .await;
+        assert_eq!(r["result"]["isError"], true, "{r}");
+    }
+    let (_, cases) = app
+        .send("GET", &format!("/features/{}/test-cases", t.feature), None)
+        .await;
+    assert!(cases["items"].as_array().unwrap().is_empty());
+
+    // The signed state with the user's acceptance accepts it, once.
+    let done = send(json!({
+        "_meta": meta, "name": "tm_decide_proposal", "arguments": args,
+        "requestState": state, "inputResponses": { "approve": { "action": "accept" } }
+    }))
+    .await;
+    assert_eq!(done["result"]["isError"], false, "{done}");
+    let (_, cases) = app
+        .send("GET", &format!("/features/{}/test-cases", t.feature), None)
+        .await;
+    assert_eq!(cases["items"].as_array().unwrap().len(), 1);
+    let again = send(json!({
+        "_meta": meta, "name": "tm_decide_proposal", "arguments": args,
+        "requestState": state, "inputResponses": { "approve": { "action": "accept" } }
+    }))
+    .await;
+    assert_eq!(
+        again["result"]["isError"], true,
+        "a decided proposal cannot be accepted twice: {again}"
+    );
+}

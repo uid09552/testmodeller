@@ -40,3 +40,4 @@ Use [0000-template.md](0000-template.md). Number sequentially.
 | [0026](0026-test-data-partitions.md) | Test data from partitions, with boundary and pairwise generation | Accepted |
 | [0027](0027-threat-model-list-paging.md) | The large threat model lists are paged | Accepted |
 | [0028](0028-signed-webhooks.md) | Signed outbound webhooks with an SSRF guard | Accepted |
+| [0029](0029-mcp-approval-and-tokens.md) | Enforced approval of MCP accepts, and OAuth tokens on /mcp | Accepted |

@@ -11,8 +11,8 @@ mod protocol;
 mod tools;
 
 pub use protocol::{
-    handle, handle_http, Reply, RequestHeaders, PROTOCOL_VERSION, STATELESS_VERSION,
-    SUPPORTED_VERSIONS,
+    handle, handle_http, handle_http_with, Reply, RequestContext, RequestHeaders, StateSigner,
+    PROTOCOL_VERSION, STATELESS_VERSION, SUPPORTED_VERSIONS,
 };
 pub use tools::catalogue;
 

@@ -105,6 +105,13 @@ pub fn router(state: AppState, auth: AuthMode) -> Router {
         dev: matches!(auth, AuthMode::Dev),
         internal: api(state.clone(), AuthMode::Internal, None),
         oauth: state.oauth.clone(),
+        // OAuth tokens on /mcp are accepted only when the authorization server is advertised
+        // (so the audience, the endpoint's own URL, is known) and the API validates JWTs.
+        secrets: state.secrets.clone(),
+        jwt: match (&auth, &state.oauth) {
+            (AuthMode::Jwt(a), Some(o)) => Some(Arc::new(a.for_audience(o.resource()))),
+            _ => None,
+        },
     };
     let well_known = Router::new()
         .route(

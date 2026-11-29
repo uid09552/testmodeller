@@ -35,6 +35,10 @@ pub struct McpState {
     pub internal: Router,
     /// Protected resource metadata, when an authorization server is configured.
     pub oauth: Option<std::sync::Arc<OAuthResource>>,
+    /// Validates OAuth access tokens whose audience is this endpoint (ADR 0029).
+    pub jwt: Option<std::sync::Arc<crate::auth::Authenticator>>,
+    /// Signs the approval state of `tm_decide_proposal` (ADR 0029).
+    pub secrets: std::sync::Arc<crate::secrets::SecretStore>,
 }
 
 /// What `/mcp` tells clients about OAuth (RFC 9728). Metadata only: `/mcp` still accepts
@@ -96,6 +100,14 @@ async fn post_inner(state: McpState, headers: HeaderMap, body: Bytes) -> Respons
         .get(header::AUTHORIZATION)
         .map(|v| v.to_str().unwrap_or_default())
     {
+        // A bearer that is not an API key is an OAuth access token, when those are accepted.
+        Some(value) if state.jwt.is_some() && !is_api_key(value) => {
+            let jwt = state.jwt.as_ref().expect("checked above");
+            match jwt.authenticate(value).await {
+                Ok(identity) => identity,
+                Err(e) => return e.into_response(),
+            }
+        }
         Some(value) => match api_keys::authenticate(&state.store, value).await {
             Ok(key) if key.project_id.is_some() => {
                 return ApiError::new(
@@ -116,8 +128,10 @@ async fn post_inner(state: McpState, headers: HeaderMap, body: Bytes) -> Respons
             .into_response()
         }
     };
+    let identity_tenant = identity.tenant.clone();
+    let identity_subject = identity.subject.clone().unwrap_or_default();
     let dispatcher = Dispatcher {
-        router: state.internal,
+        router: state.internal.clone(),
         identity,
     };
     let text = |name: &str| {
@@ -131,12 +145,38 @@ async fn post_inner(state: McpState, headers: HeaderMap, body: Bytes) -> Respons
         method: text("mcp-method"),
         name: text("mcp-name"),
     };
-    let reply = tm_mcp::handle_http(&dispatcher, &mcp_headers, &body).await;
+    let signer = ApprovalSigner(state.secrets.clone());
+    let who = format!("{}|{}", identity_tenant, identity_subject);
+    let ctx = tm_mcp::RequestContext {
+        subject: &who,
+        signer: Some(&signer),
+    };
+    let reply = tm_mcp::handle_http_with(&dispatcher, &mcp_headers, ctx, &body).await;
     let status = StatusCode::from_u16(reply.status).unwrap_or(StatusCode::OK);
     match reply.body {
         Some(body) => (status, Json(body)).into_response(),
         None => status.into_response(),
     }
+}
+
+/// Signs the state of an approval request with the server's secret key (ADR 0029).
+struct ApprovalSigner(std::sync::Arc<crate::secrets::SecretStore>);
+
+impl tm_mcp::StateSigner for ApprovalSigner {
+    fn sign(&self, message: &str) -> String {
+        self.0.sign("mcp-approval-v1", message)
+    }
+    fn verify(&self, message: &str, signature: &str) -> bool {
+        self.0.verify("mcp-approval-v1", message, signature)
+    }
+}
+
+/// Whether a header value is `Bearer tm_…`, an API key.
+fn is_api_key(value: &str) -> bool {
+    value
+        .strip_prefix("Bearer ")
+        .or_else(|| value.strip_prefix("bearer "))
+        .is_some_and(|t| t.trim().starts_with("tm_"))
 }
 
 /// `GET /mcp`: this server sends no stream.

@@ -120,7 +120,7 @@ key in Settings and hands it to the client.
 
 ### MCP and OAuth metadata
 
-`/mcp` accepts API keys only. When `TM_MCP_OAUTH_ISSUER` and `TM_PUBLIC_URL` are set, the server also publishes OAuth protected resource metadata (RFC 9728) at `/.well-known/oauth-protected-resource` and adds `resource_metadata` to the `WWW-Authenticate` header of a `401` from `/mcp`, so a client can discover the authorization server. Tokens of that server are not accepted yet ([ADR 0024](../adr/0024-mcp-stateless-revision.md)).
+`/mcp` accepts API keys only. When `TM_MCP_OAUTH_ISSUER` and `TM_PUBLIC_URL` are set, the server also publishes OAuth protected resource metadata (RFC 9728) at `/.well-known/oauth-protected-resource` and adds `resource_metadata` to the `WWW-Authenticate` header of a `401` from `/mcp`, so a client can discover the authorization server. Access tokens of that server are accepted on `/mcp` beside API keys when the API validates JWTs: the token's `aud` must contain the endpoint URL (`<TM_PUBLIC_URL>/api/v1/mcp`), a token without an audience is refused, and its tenant and role claims apply live on every call (unlike an API key's role, which is fixed at creation). See [ADR 0029](../adr/0029-mcp-approval-and-tokens.md).
 
 ## Upload keys (CI)
 A pipeline has no user session, so a key can be created for one project

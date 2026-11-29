@@ -76,6 +76,10 @@ status, latest result) or `full` (every field), to keep results within
 clients' tool-output limits. Every tool declares an `outputSchema` and the MCP
 tool annotations (`readOnlyHint`, `destructiveHint`, `idempotentHint`).
 
+**Enforced approval.** A client on the stateless revision that declares the `elicitation` capability cannot accept a proposal without its user: `tm_decide_proposal` with `accept` first answers `resultType: "input_required"` with an `elicitation/create` request and a signed `requestState` (valid 5 minutes, bound to the proposal, the payload and the caller); only a retry that carries that state and an `inputResponses` entry whose `action` is `accept` performs the accept. Declined, cancelled, tampered, expired or mismatched approvals change nothing. Rejecting needs no confirmation, and a client that cannot ask (an earlier revision, or no `elicitation`) keeps the plain call, so the guarantee holds against a model acting alone, not against a hostile client ([ADR 0029](../adr/0029-mcp-approval-and-tokens.md)).
+
+**OAuth tokens.** When OAuth metadata is configured and the API validates JWTs, `/mcp` also accepts an access token whose `aud` contains the endpoint's URL (`<TM_PUBLIC_URL>/api/v1/mcp`, RFC 8707) beside API keys; its tenant and role claims apply on every call.
+
 No tool accepts a proposal on its own: `tm_request_ai_proposals` and
 `tm_get_ai_job` only return pending proposals, and `tm_decide_proposal` is a
 separate, explicit call

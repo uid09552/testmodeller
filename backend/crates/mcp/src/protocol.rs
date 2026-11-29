@@ -36,6 +36,28 @@ pub struct RequestHeaders {
     pub name: Option<String>,
 }
 
+/// Signs and verifies the `requestState` of an input-required result, so a client cannot forge
+/// an approval or change what was approved.
+pub trait StateSigner: Send + Sync {
+    /// A signature of `message`.
+    fn sign(&self, message: &str) -> String;
+    /// Whether `signature` belongs to `message`.
+    fn verify(&self, message: &str, signature: &str) -> bool;
+}
+
+/// Who is calling, and how to protect approval state; the HTTP transport fills it in.
+#[derive(Default, Clone, Copy)]
+pub struct RequestContext<'a> {
+    /// Tenant and user of the caller, bound into every approval so one caller cannot use
+    /// another's.
+    pub subject: &'a str,
+    /// Without a signer, `tm_decide_proposal` keeps its plain behaviour.
+    pub signer: Option<&'a dyn StateSigner>,
+}
+
+/// How long an approval request stays valid, in seconds.
+const APPROVAL_TTL_SECS: u64 = 300;
+
 /// What the transport sends back: an HTTP status and, unless it is `202`, a JSON body.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Reply {
@@ -93,6 +115,16 @@ pub async fn handle(backend: &dyn Backend, raw: &[u8]) -> Option<Value> {
 /// checked and answered as 2026-07-28 requires; any other request keeps the handshake
 /// behaviour of the earlier revisions.
 pub async fn handle_http(backend: &dyn Backend, headers: &RequestHeaders, raw: &[u8]) -> Reply {
+    handle_http_with(backend, headers, RequestContext::default(), raw).await
+}
+
+/// [`handle_http`] with the caller's context, which enables enforced approval of proposals.
+pub async fn handle_http_with(
+    backend: &dyn Backend,
+    headers: &RequestHeaders,
+    ctx: RequestContext<'_>,
+    raw: &[u8],
+) -> Reply {
     let message: Value = match serde_json::from_slice(raw) {
         Ok(v) => v,
         Err(e) => {
@@ -155,6 +187,7 @@ pub async fn handle_http(backend: &dyn Backend, headers: &RequestHeaders, raw: &
             stateless(
                 backend,
                 headers,
+                ctx,
                 method,
                 message.get("id").cloned(),
                 &params,
@@ -228,6 +261,7 @@ fn discover() -> Value {
 async fn stateless(
     backend: &dyn Backend,
     headers: &RequestHeaders,
+    ctx: RequestContext<'_>,
     method: &str,
     id: Option<Value>,
     params: &Map<String, Value>,
@@ -282,7 +316,10 @@ async fn stateless(
             id,
             json!({ "tools": tools::catalogue(), "ttlMs": TTL_MS, "cacheScope": "private" }),
         ),
-        "tools/call" => call_tool(backend, id, params).await,
+        "tools/call" => match approval(ctx, &id, params) {
+            Some(reply) => return reply,
+            None => call_tool(backend, id, params).await,
+        },
         other => {
             return Reply::failed(
                 404,
@@ -309,6 +346,107 @@ async fn stateless(
     Reply {
         status,
         body: Some(reply),
+    }
+}
+
+fn now_secs() -> u64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |d| d.as_secs())
+}
+
+/// The text a signature covers: the proposal, what is being accepted, who asks and until when.
+fn approval_message(proposal: &str, payload: &str, subject: &str, expires: u64) -> String {
+    format!("decide|{proposal}|{payload}|{subject}|{expires}")
+}
+
+/// Enforced approval of `tm_decide_proposal` with `accept` (MRTR, 2026-07-28).
+///
+/// Only for a client that declared the `elicitation` capability, and only when the transport
+/// gave a signer; otherwise this returns `None` and the tool runs as before. The first call is
+/// answered with an `input_required` result asking the user to confirm; the retry must carry
+/// the signed `requestState` and an `inputResponses` entry where the user accepted. The state
+/// binds the proposal, the payload, the caller and an expiry, so it cannot be reused for
+/// something else. A proposal can only be accepted once, which bounds a replay.
+fn approval(ctx: RequestContext<'_>, id: &Value, params: &Map<String, Value>) -> Option<Reply> {
+    let signer = ctx.signer?;
+    if params.get("name").and_then(Value::as_str) != Some("tm_decide_proposal") {
+        return None;
+    }
+    let args = params.get("arguments").and_then(Value::as_object)?;
+    if args.get("decision").and_then(Value::as_str) != Some("accept") {
+        return None;
+    }
+    let can_ask = params
+        .get("_meta")
+        .and_then(|m| m.get(META_CAPABILITIES))
+        .and_then(Value::as_object)
+        .is_some_and(|c| c.contains_key("elicitation"));
+    if !can_ask {
+        return None;
+    }
+    let proposal = args.get("proposalId").and_then(Value::as_str)?;
+    // The payload as it will be sent; serde_json sorts object keys, so equal payloads match.
+    let payload = args.get("payload").map_or(String::new(), Value::to_string);
+    let refuse = |text: &str| {
+        let mut r = result(
+            id.clone(),
+            json!({ "content": [{ "type": "text", "text": text }], "isError": true,
+                    "resultType": "complete" }),
+        );
+        if let Some(o) = r.get_mut("result").and_then(Value::as_object_mut) {
+            o.insert("_meta".into(), json!({ META_SERVER_INFO: server_info() }));
+        }
+        Some(Reply::ok(r))
+    };
+
+    match params.get("requestState").and_then(Value::as_str) {
+        None => {
+            let expires = now_secs() + APPROVAL_TTL_SECS;
+            let signature =
+                signer.sign(&approval_message(proposal, &payload, ctx.subject, expires));
+            Some(Reply::ok(result(
+                id.clone(),
+                json!({
+                    "resultType": "input_required",
+                    "inputRequests": { "approve": {
+                        "method": "elicitation/create",
+                        "params": {
+                            "message": format!("Accept AI proposal {proposal}? It will create or change data. Nothing is stored until you accept."),
+                            "requestedSchema": { "type": "object", "properties": {} },
+                        }
+                    } },
+                    "requestState": format!("{expires}.{signature}"),
+                    "_meta": { META_SERVER_INFO: server_info() },
+                }),
+            )))
+        }
+        Some(state) => {
+            let Some((expires, signature)) = state.split_once('.') else {
+                return refuse("The approval state is malformed; ask again.");
+            };
+            let Ok(expires_at) = expires.parse::<u64>() else {
+                return refuse("The approval state is malformed; ask again.");
+            };
+            let message = approval_message(proposal, &payload, ctx.subject, expires_at);
+            if !signer.verify(&message, signature) {
+                return refuse("The approval does not match this request; ask again.");
+            }
+            if expires_at < now_secs() {
+                return refuse("The approval expired; ask again.");
+            }
+            let action = params
+                .get("inputResponses")
+                .and_then(|r| r.get("approve"))
+                .and_then(|a| a.get("action"))
+                .and_then(Value::as_str);
+            if action != Some("accept") {
+                return refuse(
+                    "The user did not approve accepting this proposal; nothing was changed.",
+                );
+            }
+            None
+        }
     }
 }
 

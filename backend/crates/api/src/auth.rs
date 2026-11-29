@@ -166,6 +166,16 @@ impl Authenticator {
         }
     }
 
+    /// A validator for the same keys and claims that also requires the token's `aud` to
+    /// contain `audience` (RFC 8707: a token minted for this server's MCP endpoint, not for
+    /// another resource). It has its own key cache.
+    pub fn for_audience(&self, audience: String) -> Self {
+        Self::new(AuthConfig {
+            audience: Some(audience),
+            ..self.config.clone()
+        })
+    }
+
     /// Validates a raw `Authorization` header value.
     pub async fn authenticate(&self, header_value: &str) -> Result<Identity, ApiError> {
         let token = header_value
@@ -196,7 +206,11 @@ impl Authenticator {
             None => validation.iss = None,
         }
         match &self.config.audience {
-            Some(aud) => validation.set_audience(&[aud]),
+            Some(aud) => {
+                validation.set_audience(&[aud]);
+                // A token with no `aud` at all must not pass an audience check.
+                validation.required_spec_claims.insert("aud".to_owned());
+            }
             None => validation.validate_aud = false,
         }
 

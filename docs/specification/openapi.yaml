@@ -768,7 +768,7 @@ paths:
         missing `_meta` is `400` with `-32602`, an unsupported version is `400` with `-32022` and `data.supported`.
         A notification is answered `202`. Each tool runs as the key's tenant and role through the same checks as
         this API. Tools and their arguments are listed in 05-api.md and returned by `tools/list`.
-        A `401` carries `WWW-Authenticate: Bearer resource_metadata="…"` when OAuth metadata is configured.
+        A `401` carries `WWW-Authenticate: Bearer resource_metadata="…"` when OAuth metadata is configured. With that configuration an OAuth access token whose `aud` contains this endpoint's URL is accepted instead of an API key. On the stateless revision, `tools/call` of `tm_decide_proposal` with `accept` from a client that declares `elicitation` answers `resultType: input_required` first (see 05-api.md).
       security: [ { ApiKey: [] } ]
       parameters:
         - { name: MCP-Protocol-Version, in: header, schema: { type: string } }

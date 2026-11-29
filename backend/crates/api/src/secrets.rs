@@ -34,6 +34,8 @@ pub enum KeySource {
 pub struct SecretStore {
     cipher: ChaCha20Poly1305,
     source: KeySource,
+    /// The raw key, to derive MAC keys for purposes other than sealing.
+    key: [u8; KEY_LEN],
 }
 
 impl SecretStore {
@@ -45,10 +47,44 @@ impl SecretStore {
                 key.len()
             ));
         }
+        let mut raw = [0u8; KEY_LEN];
+        raw.copy_from_slice(key);
         Ok(Self {
             cipher: ChaCha20Poly1305::new(Key::from_slice(key)),
             source,
+            key: raw,
         })
+    }
+
+    /// HMAC-SHA256 of `message` under a key derived from the store's key for `purpose`, in hex.
+    /// A different purpose gives an unrelated key, so a signature for one use is not valid for
+    /// another.
+    pub fn sign(&self, purpose: &str, message: &str) -> String {
+        use hmac::{Hmac, Mac};
+        use sha2::Sha256;
+        let mut derive =
+            <Hmac<Sha256> as Mac>::new_from_slice(&self.key).expect("HMAC takes any key length");
+        derive.update(purpose.as_bytes());
+        let derived = derive.finalize().into_bytes();
+        let mut mac =
+            <Hmac<Sha256> as Mac>::new_from_slice(&derived).expect("HMAC takes any key length");
+        mac.update(message.as_bytes());
+        mac.finalize()
+            .into_bytes()
+            .iter()
+            .map(|b| format!("{b:02x}"))
+            .collect()
+    }
+
+    /// Whether `signature` is [`SecretStore::sign`] of `message`; compares in constant time.
+    pub fn verify(&self, purpose: &str, message: &str, signature: &str) -> bool {
+        let expected = self.sign(purpose, message);
+        expected.len() == signature.len()
+            && expected
+                .bytes()
+                .zip(signature.bytes())
+                .fold(0u8, |acc, (a, b)| acc | (a ^ b))
+                == 0
     }
 
     /// A new random key, for the server to store and reuse.
