@@ -113,6 +113,13 @@ evidence attachments, notification delivery.
 - [x] **31. UI:** assistant panel per guide stage with proposal cards (Accept creates through the normal route).
 - [x] **32. Docs:** spec 07, ADR 0034, contract, OKF guide, skill, agents; gates; push.
 
+## Round 6: UX review, docs and agents
+
+- [x] **33. UX agents** (`UX_AGENT.md`, Copilot and Claude agents, skills) and a review of the guide page (issue 60, fixes in PR 61).
+- [x] **34. Docs:** README, documentation home, overview, domain model, requirements FR-100 to FR-116, architecture
+      overview, user management note, new user guide `docs/guides/disaster-recovery-guide.md`.
+- [x] **35. Knowledge and agents:** OKF bundle README and log, skill, `dr-planner` agent, AGENTS.md, CLAUDE.md, Copilot instructions.
+
 ## Security review (step 9)
 
 | Area | Result |

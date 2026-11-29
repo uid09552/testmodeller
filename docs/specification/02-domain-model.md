@@ -43,6 +43,15 @@ All entities: `id` (UUID), `name`, `description`, `createdAt`, `updatedAt`, `ver
 
 A project may have one threat model with its own entities (exposure zones, architecture components, assets, data flows, threats, security controls, security tests). They are described in [09-threat-modeling.md](09-threat-modeling.md). The only links into the entities above are an architecture component's optional `linkedComponentId` / `linkedFeatureId` (same project, cleared when that Component or Feature is deleted). Security tests are not `TestCase`s.
 
+## Disaster recovery
+
+A project is an IT service ([ADR 0033](../adr/0033-project-is-the-it-service.md)). Its plan is stored with it
+(`dr_services` shares the project's id, `dr_items` holds the items) and described in
+[10-disaster-recovery.md](10-disaster-recovery.md): the profile (owner, criticality, MTPD, RTO, RPO) and the item
+kinds element, dependency, business impact, disruption, strategy, runbook (with steps), role, communication rule,
+DR test, action item, recovery run, plan version and diagram layout. They link to the entities above only through
+the project; "scenario" and "component" are not used there (disruption, element).
+
 ## Invariants
 - A model has exactly one initial state.
 - Transitions reference states of the same model.

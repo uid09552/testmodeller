@@ -9,9 +9,11 @@ it proposes is saved until you accept it.
 
 **[Documentation](https://uid09552.github.io/testmodeller/)** ·
 [Threat modeling guide](docs/guides/threat-modeling-guide.md) ·
+[Disaster recovery guide](docs/guides/disaster-recovery-guide.md) ·
 [Specification](docs/specification/) ·
 [Decision records](docs/adr/) ·
-[Agent guidance](AGENTS.md)
+[Agent guidance](AGENTS.md) ·
+[UX agent](UX_AGENT.md)
 
 ## What it does
 
@@ -37,6 +39,19 @@ it proposes is saved until you accept it.
   it per threat model.
 
 ![The data-flow diagram of a threat model, with exposure zones and trust-boundary crossings](docs/screenshots/10-threat-diagram.png)
+
+- **Plan disaster recovery** for the same project, which is the IT service. A
+  guide leads through eight stages (IT service, business impact, elements and
+  dependencies, disruptions, strategies, runbooks, people and communication,
+  test and plan). A matrix rates the business impact and suggests the maximum
+  tolerable outage; a drag-and-drop diagram shows the deployment with restore
+  order and single points of failure; the plan is checked against NIST SP 800-34
+  and BSI 200-4, scored for readiness and approved as a version. When a disaster
+  happens, a recovery run walks the responders through a copy of a runbook, step
+  by step. An AI assistant drafts items for each stage and decides nothing: you
+  accept or reject every proposal.
+
+![The disaster recovery guide, with the plan pages below the project in the tree](docs/screenshots/26-dr-guide.png)
 
 The [documentation](https://uid09552.github.io/testmodeller/) has a screenshot
 tour.
@@ -93,22 +108,27 @@ TM_AI_PROVIDER=ollama TM_AI_MODEL=llama3.1 make dev
 ```
 .
 ├── AGENTS.md                  # Entry point for AI agents
+├── UX_AGENT.md                # Contract of the UX agents (Copilot and Claude)
+├── DESIGN.md                  # Siemens iX design rules for the UI
 ├── .github/
 │   ├── workflows/             # CI, and the GitHub Pages deployment
-│   ├── agents/                # Custom agents
+│   ├── agents/                # Custom agents for Copilot (dev, review, spec, UX, disaster recovery)
 │   ├── instructions/          # File-scoped instructions
 │   ├── prompts/               # Reusable prompts
-│   └── skills/                # Development skills
+│   └── skills/                # Development skills (incl. disaster-recovery, ux)
+├── .claude/                   # Claude Code: agents (ux), skills, commands
 ├── docs/                      # Published to GitHub Pages
 │   ├── index.md               # Documentation home
-│   ├── specification/         # What to build (openapi.yaml is the contract)
+│   ├── specification/         # What to build (openapi.yaml is the contract;
+│   │                          #   openapi-dr.yaml is the disaster recovery contract)
 │   ├── architecture/          # How it is built
-│   ├── guides/                # Coding and workflow guides
+│   ├── guides/                # Coding, workflow, threat modeling, disaster recovery
 │   ├── adr/                   # Architecture decision records
+│   ├── disaster-recovery/     # OKF knowledge base: NIST SP 800-34, BSI 200-4, guide implementation
 │   └── screenshots/           # Generated; see make screenshots
 ├── backend/                   # Rust workspace
-│   └── crates/{domain,generation,ai,storage,api}
-├── frontend/                  # Angular app
+│   └── crates/{domain,generation,ai,storage,api}   # domain/dr*.rs, ai/dr.rs: disaster recovery
+├── frontend/                  # Angular app (features/disaster-recovery)
 └── gateway/                   # APISIX config (OIDC handshake, routing)
 ```
 
@@ -130,7 +150,8 @@ does not drift.
 ## Status
 
 The backend implements the specification: the full API, test generation, AI
-proposals, threat modeling, JWT validation and tenant separation.
+proposals, threat modeling, disaster recovery planning and recovery runs, JWT
+validation and tenant separation.
 
 The frontend reads and writes everything through the API; nothing is kept in
 the browser. The coverage dashboard and the AI proposals list still show

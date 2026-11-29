@@ -120,4 +120,20 @@ describe('DrAssistantComponent', () => {
     c.pickKind(new CustomEvent('valueChange', { detail: 'tests' }));
     expect(c.kind()).toBe('communication-rules');
   });
+
+  it('says so when the assistant has no proposals, and makes only the first Accept primary', async () => {
+    const api = { assistant: vi.fn().mockResolvedValue({ model: 'm', promptVersion: 'dr-v2', proposals: [] }) };
+    const { c, f, root } = render('disruptions', api);
+    c.open.set(true);
+    await c.ask();
+    f.detectChanges();
+    expect(root.textContent).toContain('No proposals. Change the instruction and ask again.');
+
+    api.assistant.mockResolvedValue(answer);
+    await c.ask();
+    f.detectChanges();
+    const accepts = [...root.querySelectorAll('.ai__card ix-button')].filter(b => b.getAttribute('aria-label')?.startsWith('Accept'));
+    expect(accepts.map(b => (b as unknown as { variant: string }).variant)).toEqual(['primary', 'secondary']);
+    expect(root.querySelector('.ai__cards')!.getAttribute('aria-live')).toBe('polite');
+  });
 });

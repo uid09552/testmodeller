@@ -22,6 +22,7 @@ TestModeller supports model-based testing: testers describe features by scenario
 - Test case generation with coverage criteria
 - AI proposals (models, transitions, test cases) with review workflow
 - Export (JSON, CSV, Gherkin, Playwright skeleton)
+- Disaster recovery per project, which is the IT service: a guided plan (business impact, dependencies, disruptions, strategies, runbooks, roles, tests), analyses against NIST SP 800-34 and BSI 200-4, approved plan versions, recovery runs and an AI assistant (see [10-disaster-recovery.md](10-disaster-recovery.md))
 - Threat modeling per project: architecture components, data flows, exposure zones, assets, STRIDE threats, risk rating, security controls and security test cases (see [09-threat-modeling.md](09-threat-modeling.md))
 
 ## Out of scope (v1)
@@ -37,6 +38,8 @@ graph TD
   C --> F[Feature]
   F --> S[Model]
   S --> TC[Test Case]
+  P -.-> DR[Disaster recovery plan<br/>the project as IT service]
+  P -.-> TM[Threat model]
 ```
 
 Test cases belong to a feature and are assigned to states/transitions of its models.

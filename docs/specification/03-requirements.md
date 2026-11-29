@@ -88,6 +88,26 @@ See [09-threat-modeling.md](09-threat-modeling.md).
 - FR-093 Let a feature test case cover threats of its project's threat model, show the covering test cases on each threat, and raise the threat's `failing-test` flag when one of them last failed.
 - FR-094 Convert a security test into a feature test case of the same project that covers the same threats, and mark the security test obsolete.
 
+### Disaster recovery
+See [10-disaster-recovery.md](10-disaster-recovery.md) and [openapi-dr.yaml](openapi-dr.yaml).
+- FR-100 Treat a project as an IT service: its disaster recovery plan lives below it, in its tenant, and appears as a *Disaster recovery* node with pages in the project tree.
+- FR-101 Keep owner, criticality, MTPD, RTO and RPO of the IT service; reject an RTO above the MTPD, and objectives of the service below an element's.
+- FR-102 Record business impacts per process, kind of damage and outage duration; show them as a matrix and suggest the MTPD.
+- FR-103 Manage elements with their own objectives and dependencies between elements or on named outside parties; analyse restore order, single points of failure and RTO conflicts.
+- FR-104 Draw the elements and dependencies as a diagram whose nodes can be dragged, connected and added, with positions saved per IT service and full keyboard operation.
+- FR-105 Manage disruptions (category, likelihood, impact, decision) and offer a catalog of common disruptions.
+- FR-106 Manage recovery strategies and compare their estimated recovery time and data loss with the objectives.
+- FR-107 Manage runbooks of ordered steps by phase (activation, recovery, reconstitution) with owner role and expected result.
+- FR-108 Declare a recovery run from a runbook on a snapshot of its steps; move steps through the permitted states with a reason for failed and skipped; close it with lessons learned; record who and when; detect concurrent edits.
+- FR-109 Manage DR tests with measured recovery time and data loss, action items with owner and due date, roles with deputies and escalation levels, and communication rules.
+- FR-110 Compute a readiness score and its gaps per IT service, and a cockpit of all projects of the tenant.
+- FR-111 Map the plan against NIST SP 800-34 Rev. 1 and BSI 200-4 requirements and show met, partial or open.
+- FR-112 Generate the plan as Markdown and freeze it as numbered, approved versions; approval needs objectives and an approved runbook.
+- FR-113 Guide the owner through eight stages with questions, forms, completion from the data and a route per stage.
+- FR-114 Let an AI assistant draft items for each guide stage from the standards and the plan; it decides nothing, never refers to ids, stores nothing, and each proposal is accepted or rejected by the user (see [07-ai-integration.md](07-ai-integration.md#disaster-recovery-assistant)).
+- FR-115 Record an audit trail of changes and recovery actions (who, what kind, which id, when) without plan content, and never store secrets in plans.
+- FR-116 Check every id of a disaster recovery request against the caller's tenant and against the same project, and cap the items per kind.
+
 ### Authentication and tenancy
 See [08-usermanagement.md](08-usermanagement.md).
 - FR-040 Validate a JWT on every request unless `--dev-mode` is set.

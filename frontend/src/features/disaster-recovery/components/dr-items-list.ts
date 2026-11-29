@@ -17,11 +17,11 @@ const COLUMN_LABEL: Record<string, string> = {
   executedOn: 'Executed on', measuredRtoMinutes: 'Measured RTO', owner: 'Owner',
   dueDate: 'Due', priority: 'Priority', kind: 'Kind', targetElementId: 'Depends on element',
   targetName: 'Depends on', criticality: 'Criticality', dependencyRtoMinutes: 'Its RTO',
-  hasOwnDrPlan: 'Own DR plan', timeWindow: 'After', dataCriticality: 'Data', customerImpact: 'Customers',
-  strategyType: 'Type', disruptionIds: 'Disruptions', estimatedRtoMinutes: 'Est. RTO',
-  estimatedRpoMinutes: 'Est. RPO', implementation: 'Implementation', escalationLevel: 'Level',
+  hasOwnDrPlan: 'Own DR plan', timeWindow: 'After outage of', dataCriticality: 'Data criticality',
+  customerImpact: 'Customer impact', strategyType: 'Type', disruptionIds: 'Disruptions',
+  estimatedRtoMinutes: 'Estimated RTO', estimatedRpoMinutes: 'Estimated RPO', implementation: 'Implementation', escalationLevel: 'Level',
   person: 'Person', deputy: 'Deputy', contact: 'Contact', trigger: 'When', audience: 'Audience',
-  channel: 'Channel', responsibleRole: 'Sent by', intervalMinutes: 'Every',
+  channel: 'Channel', responsibleRole: 'Sent by', intervalMinutes: 'Repeats every',
 };
 
 /**
@@ -33,25 +33,33 @@ const COLUMN_LABEL: Record<string, string> = {
   selector: 'tm-dr-items-list',
   imports: [IxModule],
   template: `
-    <section class="dr" [attr.aria-label]="cfg().title">
+    <div class="dr">
       <header class="dr__head">
         @if (heading()) {
           <h3 class="typography-h5">{{ cfg().title }}</h3>
         }
         <ix-button [variant]="primary() ? 'primary' : 'secondary'" [icon]="plus"
                    [disabled]="!serviceId()" (click)="edit(null)">
-          New {{ cfg().singular }}
+          Create {{ cfg().singular }}
         </ix-button>
       </header>
 
       @if (error(); as err) {
-        <ix-message-bar type="danger" [persistent]="true">{{ err }}</ix-message-bar>
+        <ix-message-bar type="danger" [persistent]="true" role="alert">
+          {{ err }}
+          <ix-button variant="secondary" (click)="retry()">Retry</ix-button>
+        </ix-message-bar>
+      } @else if (serviceId() && !loaded()) {
+        <p class="typography-body-sm" role="status">
+          <ix-spinner size="sm" aria-hidden="true" /> Loading {{ cfg().title.toLowerCase() }}…
+        </p>
       }
       @if (serviceId() && loaded()) {
         @if (items().length === 0) {
           <ix-empty-state [header]="'No ' + cfg().title.toLowerCase() + ' yet'"
                           [description]="'Add the first ' + cfg().singular + ' of this IT service.'" />
         } @else {
+          <div class="dr__scroll" role="region" tabindex="0" [attr.aria-label]="cfg().title + ' table'">
           <table class="ix-table ix-table-striped" [attr.aria-label]="cfg().title">
             <thead>
               <tr>
@@ -67,28 +75,35 @@ const COLUMN_LABEL: Record<string, string> = {
                   @for (c of cfg().columns; track c) { <td>{{ cell(i, c) }}</td> }
                   <td class="dr__actions">
                     @if (cfg().kind === 'runbooks') {
-                      <ix-icon-button [icon]="play" variant="tertiary" size="16"
-                                      [attr.aria-label]="'Declare a recovery with ' + name(i)"
-                                      [disabled]="!hasSteps(i)" (click)="declare(i)" />
+                      @if (hasSteps(i)) {
+                        <ix-icon-button [icon]="play" variant="tertiary" size="24"
+                                        [attr.aria-label]="'Declare a recovery with ' + name(i)"
+                                        (click)="declare(i)" />
+                      } @else {
+                        <span class="typography-body-sm dr__hint">Add steps to declare a recovery</span>
+                      }
                     }
-                    <ix-icon-button [icon]="pen" variant="tertiary" size="16"
+                    <ix-icon-button [icon]="pen" variant="tertiary" size="24"
                                     [attr.aria-label]="'Edit ' + name(i)" (click)="edit(i)" />
-                    <ix-icon-button [icon]="trash" variant="danger-tertiary" size="16"
+                    <ix-icon-button [icon]="trash" variant="danger-tertiary" size="24"
                                     [attr.aria-label]="'Delete ' + name(i)" (click)="remove(i)" />
                   </td>
                 </tr>
               }
             </tbody>
           </table>
+          </div>
         }
       }
-    </section>
+    </div>
   `,
   styles: `
     .dr { display: flex; flex-direction: column; gap: var(--si-sys-sizing-spacing-y-40); }
     .dr__head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap;
       gap: var(--si-sys-sizing-spacing-x-40); }
     .dr__actions { white-space: nowrap; }
+    .dr__scroll { overflow-x: auto; }
+    .dr__hint { color: var(--si-sys-color-text-secondary); }
     .dr__sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -147,7 +162,7 @@ export class DrItemsListComponent {
   cell(i: DrItem, column: string): string {
     if (column === 'risk') return String(riskScore(i.data));
     const v = i.data[column];
-    if (v === undefined || v === null || v === '') return '–';
+    if (v === undefined || v === null || v === '') return 'Not set';
     if (column === 'steps') return Array.isArray(v) ? String(v.length) : '–';
     if (['disruptionId', 'elementId', 'targetElementId'].includes(column)) {
       return this.refs()[column]?.find(o => o.value === v)?.label ?? 'Deleted';
@@ -156,6 +171,10 @@ export class DrItemsListComponent {
     if (typeof v === 'boolean') return v ? 'Yes' : 'No';
     if (typeof v === 'number') return column.endsWith('Minutes') ? `${v} min` : String(v);
     return humanize(String(v));
+  }
+
+  retry(): void {
+    void this.reload(this.serviceId());
   }
 
   private async reload(service: string | null): Promise<void> {
@@ -191,7 +210,7 @@ export class DrItemsListComponent {
     const values = item ? toFormValues(cfg.fields, item.data) : {};
     const data: DrFormData = {
       heading: item ? `Edit ${this.name(item)}` : `New ${cfg.singular}`,
-      action: item ? 'Save' : 'Create',
+      action: item ? 'Save changes' : `Create ${cfg.singular}`,
       fields: cfg.fields,
       values,
       refs: this.refs(),
@@ -232,7 +251,7 @@ export class DrItemsListComponent {
     const yes = await this.confirm.danger(
       `Declare a recovery with ${this.name(item)}?`,
       'This starts a recovery run of this IT service and records you as the one who declared it.',
-      'Declare');
+      'Declare recovery');
     if (!yes) return;
     try {
       await this.api.declareRun(service, item.id);

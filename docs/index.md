@@ -269,14 +269,21 @@ its tokens.
 - [07 AI integration](specification/07-ai-integration.md)
 - [08 User management](specification/08-usermanagement.md)
 - [09 Threat modeling](specification/09-threat-modeling.md)
+- [10 Disaster recovery](specification/10-disaster-recovery.md) — the contract is
+  [openapi-dr.yaml](specification/openapi-dr.yaml)
 
 ### Architecture
 - [Architecture overview](architecture/overview.md)
-- [Decision records](adr/README.md)
+- [Decision records](adr/README.md), among them [0032](adr/0032-disaster-recovery-module.md) to
+  [0034](adr/0034-dr-assistant.md) for disaster recovery
+- [Disaster recovery knowledge base](disaster-recovery/README.md): an OKF bundle with the NIST SP 800-34 and
+  BSI 200-4 reference and the implementation guide, also read by the AI agents
+- [Merge plan of dra-plan](dr-merge-todo.md): what was merged, what is open, security review
 
 ### Guides
 - [Configuring authentication](guides/authentication-setup.md)
 - [Threat modeling guide](guides/threat-modeling-guide.md)
+- [Disaster recovery guide](guides/disaster-recovery-guide.md)
 - [Rust coding guide](guides/rust-coding-guide.md)
 - [Angular coding guide](guides/angular-coding-guide.md)
 - [Testing guide](guides/testing-guide.md)
@@ -285,7 +292,7 @@ its tokens.
 ## Status
 
 The backend implements the specification: the full API, test generation, AI
-proposals, threat modeling, JWT validation and tenant separation, with unit tests over the
+proposals, threat modeling, disaster recovery, JWT validation and tenant separation, with unit tests over the
 domain, generation, parsing and authorisation logic.
 
 The frontend reads and writes everything through the API; nothing is kept in
@@ -294,6 +301,7 @@ the browser. The remaining gaps:
 | Area | State |
 | --- | --- |
 | Projects tree, model editor, test cases | Stored through the API only (ADR 0008). Shapes, colours, groups and edge curves are saved with the model as an opaque layout (ADR 0010) |
+| Disaster recovery | Working end to end below each project: guide, BIA matrix, deployment diagram, dependencies, disruptions with catalog, strategies, runbooks, recovery runs, DR tests, action items, roles, communication rules, readiness, NIST/BSI compliance mapping, handbook with approved versions, audit, AI assistant per stage. Open: scenario mind map, risk matrix view, evidence files, PDF and Word export, MCP tools, notifications, import of dra-plan data |
 | Threat modeling | Working end to end: architecture and diagram, STRIDE suggestions, risk ratings, controls with evidence, security tests, baselines, report, and the opt-in AI assistant |
 | AI assistant | Working. Saves the open model first, then asks (ADR 0008) |
 | Settings | Read-only view of the provider configured in `.env` |

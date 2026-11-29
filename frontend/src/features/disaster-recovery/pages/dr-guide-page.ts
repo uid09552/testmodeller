@@ -1,6 +1,7 @@
 import {
-  ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked,
+  ChangeDetectionStrategy, Component, computed, effect, ElementRef, inject, signal, untracked, viewChild,
 } from '@angular/core';
+import { Title } from '@angular/platform-browser';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { IxModule, ModalService, ToastService } from '@siemens/ix-angular';
@@ -27,18 +28,21 @@ const STEP_STATUS = { done: 'success', warning: 'warning', open: 'open' } as con
     <section class="gd" aria-labelledby="dr-title">
       <header class="gd__head">
         <div>
-          <h1 id="dr-title" class="typography-h2">Guide</h1>
+          <h1 id="dr-title" class="typography-h2">Guide{{ ctx.selected() ? ": " + ctx.selected()!.name : "" }}</h1>
           <p class="typography-body-sm gd__sub">Plan the recovery of an IT service, one stage at a time.</p>
         </div>
       </header>
 
       @if (error(); as err) {
-        <ix-message-bar type="danger" [persistent]="true">{{ err }}</ix-message-bar>
+        <ix-message-bar type="danger" [persistent]="true" role="alert">
+          {{ err }}
+          <ix-button variant="secondary" (click)="retry()">Retry</ix-button>
+        </ix-message-bar>
       }
 
       @if (ctx.selected(); as service) {
         @if (facts(); as f) {
-          <div class="gd__ready" role="status">
+          <div class="gd__ready">
             <span class="typography-body-sbold">Readiness</span>
             @if (readiness(); as r) {
               <ix-pill [variant]="variant(r.score)">{{ r.score }} %</ix-pill>
@@ -53,7 +57,9 @@ const STEP_STATUS = { done: 'success', warning: 'warning', open: 'open' } as con
           <ix-workflow-steps clickable [selectedIndex]="index()" (stepSelected)="go($event.detail)"
                              aria-label="Stages of the plan">
             @for (s of stages; track s.key; let i = $index) {
-              <ix-workflow-step [status]="status(s)" [selected]="i === index()">{{ s.title }}</ix-workflow-step>
+              <ix-workflow-step [status]="status(s)" [selected]="i === index()">
+                {{ s.title }}<span class="gd__sr"> ({{ stateText(s) }})</span>
+              </ix-workflow-step>
             }
           </ix-workflow-steps>
           </div>
@@ -61,8 +67,8 @@ const STEP_STATUS = { done: 'success', warning: 'warning', open: 'open' } as con
           @let stage = current();
           <article class="gd__stage" [attr.aria-label]="stage.title">
             <header class="gd__stage-head">
-              <h2 class="typography-h4">{{ index() + 1 }}. {{ stage.title }}</h2>
-              <ix-pill [variant]="stage.state(f) === 'done' ? 'success' : stage.state(f) === 'warning' ? 'warning' : 'neutral'">
+              <h2 #stageHeading tabindex="-1" class="typography-h4">{{ index() + 1 }}. {{ stage.title }}</h2>
+              <ix-pill [variant]="stage.state(f) === 'done' ? 'success' : stage.state(f) === 'warning' ? 'caution' : 'neutral'">
                 {{ stage.state(f) === 'done' ? 'Done' : stage.state(f) === 'warning' ? 'Started' : 'Open' }}
               </ix-pill>
               @if (stage.required) { <span class="typography-body-sm gd__sub">Required</span> }
@@ -80,7 +86,7 @@ const STEP_STATUS = { done: 'success', warning: 'warning', open: 'open' } as con
             @if (stage.key === 'service') {
               <dl class="gd__facts typography-body">
                 <dt>IT service</dt><dd>{{ service.name }}</dd>
-                <dt>Owner</dt><dd>{{ service.owner || '–' }}</dd>
+                <dt>Owner</dt><dd>{{ service.owner || 'Not set' }}</dd>
                 <dt>Criticality</dt><dd>{{ humanize(service.criticality ?? 'tier3') }}</dd>
                 <dt>MTPD</dt><dd>{{ min(service.mtpdMinutes) }}</dd>
                 <dt>RTO</dt><dd>{{ min(service.rtoMinutes) }}</dd>
@@ -98,7 +104,7 @@ const STEP_STATUS = { done: 'success', warning: 'warning', open: 'open' } as con
                              (accepted)="ctx.load()" (pending)="aiPending.set($event)" />
           </article>
 
-          <footer class="gd__nav">
+          <nav class="gd__nav" aria-label="Stage navigation">
             <ix-button variant="secondary" [disabled]="index() === 0" (click)="go(index() - 1)">Back</ix-button>
             @if (index() < stages.length - 1) {
               <ix-button [variant]="aiPending() ? 'secondary' : 'primary'" (click)="go(index() + 1)">
@@ -107,10 +113,15 @@ const STEP_STATUS = { done: 'success', warning: 'warning', open: 'open' } as con
             } @else {
               <ix-button [variant]="aiPending() ? 'secondary' : 'primary'" (click)="plan()">Go to the plan</ix-button>
             }
-          </footer>
+          </nav>
+        } @else if (!error()) {
+          <p class="typography-body-sm" role="status"><ix-spinner size="sm" aria-hidden="true" /> Loading the guide…</p>
         }
-      } @else if (ctx.loaded()) {
-        <p class="typography-body-sm" role="status"><ix-spinner size="sm" aria-hidden="true" /> Loading…</p>
+      } @else if (!ctx.loaded()) {
+        <p class="typography-body-sm" role="status"><ix-spinner size="sm" aria-hidden="true" /> Loading the IT service…</p>
+      } @else if (!error()) {
+        <ix-empty-state header="IT service not found"
+                        description="This project does not exist or is not in your tenant. Pick a project in the tree." />
       }
     </section>
   `,
@@ -132,8 +143,9 @@ const STEP_STATUS = { done: 'success', warning: 'warning', open: 'open' } as con
       gap: var(--si-sys-sizing-spacing-y-10) var(--si-sys-sizing-spacing-x-60); margin: 0; }
     .gd__facts dt { color: var(--si-sys-color-text-secondary); }
     .gd__facts dd { margin: 0; }
-    .gd__nav { display: flex; justify-content: space-between; }
-    a { color: var(--si-sys-color-text-accent); }
+    .gd__nav { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--si-sys-sizing-spacing-x-40); }
+    .gd__sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    a { color: var(--si-sys-color-text-accent); text-decoration: underline; }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -145,6 +157,10 @@ export class DrGuidePageComponent {
   private readonly modals = inject(ModalService);
   private readonly toasts = inject(ToastService);
 
+  private readonly title = inject(Title);
+  private readonly heading = viewChild<ElementRef<HTMLElement>>('stageHeading');
+  /** The project the counts belong to, so another project never shows them. */
+  private factsFor: string | null = null;
   readonly stages = STAGES;
   /** Proposals are waiting: their *Accept* is then the primary button of the view. */
   readonly aiPending = signal(false);
@@ -166,13 +182,21 @@ export class DrGuidePageComponent {
   constructor() {
     // The counts need the IT service itself, which arrives after the project id does.
     effect(() => {
-      this.ctx.selected();
-      untracked(() => void this.reload());
+      const s = this.ctx.selected();
+      untracked(() => {
+        if (this.factsFor !== (s?.id ?? null)) {
+          this.facts.set(null);
+          this.readiness.set(null);
+          this.factsFor = s?.id ?? null;
+        }
+        this.title.setTitle(s ? `Guide: ${s.name} - TestModeller` : 'Guide - TestModeller');
+        void this.reload();
+      });
     });
   }
 
   min(v: number | null | undefined): string {
-    return v === null || v === undefined ? '–' : `${v} min`;
+    return v === null || v === undefined ? 'Not set' : `${v} min`;
   }
 
   variant(score: number): 'success' | 'warning' | 'danger' {
@@ -184,11 +208,27 @@ export class DrGuidePageComponent {
     return f ? STEP_STATUS[s.state(f)] : 'open';
   }
 
+  /** The state of a stage in words: the stepper's icon and colour are not enough on their own. */
+  stateText(s: Stage): string {
+    const f = this.facts();
+    const st = f ? s.state(f) : 'open';
+    return st === 'done' ? 'done' : st === 'warning' ? 'started' : 'open';
+  }
+
+  retry(): void {
+    this.error.set(null);
+    void this.ctx.load();
+    void this.reload();
+  }
+
   /** Each stage is a route, so it can be linked and the back button works. */
   go(i: number): void {
     const id = this.ctx.selectedId();
     if (id && i >= 0 && i < STAGES.length) {
-      void this.router.navigate(['/disaster-recovery', id, 'guide', STAGES[i].key]);
+      void this.router.navigate(['/disaster-recovery', id, 'guide', STAGES[i].key]).then(() => {
+        // Keyboard and screen reader users land on the new stage, not on the old button.
+        setTimeout(() => this.heading()?.nativeElement.focus());
+      });
     }
   }
 
@@ -224,7 +264,7 @@ export class DrGuidePageComponent {
     const s = this.ctx.selected();
     if (!s) return;
     const data: DrFormData = {
-      heading: `Edit ${s.name}`, action: 'Save', fields: SERVICE_FIELDS,
+      heading: `Edit ${s.name}`, action: 'Save changes', fields: SERVICE_FIELDS,
       values: toFormValues(SERVICE_FIELDS, { ...s }), refs: {},
       save: body => this.api.updateService(s.id, s.version, body as never),
     };
