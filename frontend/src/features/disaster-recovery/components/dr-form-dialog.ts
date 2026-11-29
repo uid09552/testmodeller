@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, inject, signal } from '@angular/core';
 import { IxActiveModal, IxModule } from '@siemens/ix-angular';
 import { iconArrowDown, iconArrowUp, iconPlus, iconTrashcan } from '@siemens/ix-icons/icons';
 import { errorMessage } from '../../threat-model/state/threat-model.store';
@@ -40,12 +40,15 @@ const choice = (e: Event): string => {
   template: `
     <ix-modal-header>{{ data.heading }}</ix-modal-header>
     <ix-modal-content>
-      <form class="drf" (submit)="$event.preventDefault()">
+      <form class="drf" (submit)="$event.preventDefault(); submit()" (keydown.enter)="enter($event)">
         @for (f of data.fields; track f.key) {
           @switch (f.type) {
             @case ('text') {
               <ix-input [label]="f.label" [required]="!!f.required" [maxLength]="f.max ?? 200"
-                        [value]="str(f.key)" (valueChange)="set(f.key, text($event))" />
+                        [invalidText]="'Enter ' + f.label.toLowerCase() + '.'"
+                        [attr.data-field]="f.key" [attr.invalid]="isInvalid(f) ? '' : null"
+                        [value]="str(f.key)" (valueChange)="set(f.key, text($event))"
+                        (focusout)="touch(f.key)" />
             }
             @case ('textarea') {
               <ix-textarea [label]="f.label" [maxLength]="f.max ?? 4000" textareaRows="3" textareaWidth="100%"
@@ -61,7 +64,9 @@ const choice = (e: Event): string => {
             }
             @case ('select') {
               <ix-select [label]="f.label" [required]="!!f.required" [value]="str(f.key)"
-                         (valueChange)="set(f.key, choice($event))">
+                         [invalidText]="'Choose ' + f.label.toLowerCase() + '.'"
+                         [attr.data-field]="f.key" [attr.invalid]="isInvalid(f) ? '' : null"
+                         (valueChange)="set(f.key, choice($event)); touch(f.key)">
                 @for (o of f.options ?? []; track o.value) {
                   <ix-select-item [value]="o.value" [label]="o.label" />
                 }
@@ -96,7 +101,9 @@ const choice = (e: Event): string => {
                 <legend class="typography-h6">{{ f.label }}</legend>
                 @for (s of steps(); track $index; let i = $index) {
                   <div class="drf__step" role="group" [attr.aria-label]="'Step ' + (i + 1)">
-                    <ix-input [label]="'Step ' + (i + 1) + ' title'" [maxLength]="200"
+                    <ix-input [label]="'Step ' + (i + 1) + ' title (required)'" [maxLength]="200"
+                              [attr.data-field]="'step-' + i" [invalidText]="'Enter a title for step ' + (i + 1) + '.'"
+                              [attr.invalid]="submitted() && !s.title.trim() ? '' : null"
                               [value]="s.title" (valueChange)="patch(i, 'title', text($event))" />
                     <ix-select label="Phase" [value]="s.phase"
                                (valueChange)="patch(i, 'phase', choice($event))">
@@ -130,7 +137,7 @@ const choice = (e: Event): string => {
           }
         }
         @if (error(); as err) {
-          <ix-message-bar type="danger" [persistent]="true">{{ err }}</ix-message-bar>
+          <ix-message-bar type="danger" [persistent]="true" role="alert">{{ err }}</ix-message-bar>
         }
       </form>
     </ix-modal-content>
@@ -167,6 +174,10 @@ export class DrFormDialogComponent {
   readonly steps = signal<StepDraft[]>(this.initialSteps());
   readonly error = signal<string | null>(null);
   readonly busy = signal(false);
+  /** Fields the user has left; they show their error. After a failed submit all of them do. */
+  private readonly touched = signal<ReadonlySet<string>>(new Set());
+  readonly submitted = signal(false);
+  private readonly host = inject(ElementRef<HTMLElement>);
 
   private initialSteps(): StepDraft[] {
     const raw = this.data.values['steps'];
@@ -202,10 +213,23 @@ export class DrFormDialogComponent {
 
   add(): void {
     this.steps.update(all => [...all, { title: '', phase: 'recovery', instructions: '', ownerRole: '' }]);
+    this.focusField(`step-${this.steps().length - 1}`);
   }
 
   remove(i: number): void {
     this.steps.update(all => all.filter((_, n) => n !== i));
+    // Focus stays in the list: the step that took its place, or the one before it.
+    const next = Math.min(i, this.steps().length - 1);
+    if (next >= 0) this.focusField(`step-${next}`);
+  }
+
+  private focusField(key: string): void {
+    setTimeout(() => {
+      const el = (this.host.nativeElement as HTMLElement).querySelector(`[data-field="${key}"]`) as
+        (HTMLElement & { getNativeInputElement?: () => Promise<HTMLElement> }) | null;
+      if (el?.getNativeInputElement) void el.getNativeInputElement().then(i => i.focus());
+      else el?.focus();
+    });
   }
 
   move(i: number, by: number): void {
@@ -216,16 +240,48 @@ export class DrFormDialogComponent {
     });
   }
 
+  touch(key: string): void {
+    this.touched.update(t => new Set(t).add(key));
+  }
+
+  /** A required field shows its error once it was left, or after a failed submit. */
+  isInvalid(f: Field): boolean {
+    const empty = !!f.required && String(this.values()[f.key] ?? '').trim() === '';
+    return empty && (this.submitted() || this.touched().has(f.key));
+  }
+
+  /** Enter in a single-line field submits; in a textarea it is a new line. */
+  enter(e: Event): void {
+    const t = e.target as HTMLElement | null;
+    if (t?.tagName === 'IX-TEXTAREA' || t?.tagName === 'TEXTAREA' || t?.tagName === 'IX-BUTTON') return;
+    e.preventDefault();
+    void this.submit();
+  }
+
+  private focusFirstInvalid(): void {
+    setTimeout(() => {
+      const el = (this.host.nativeElement as HTMLElement).querySelector('[invalid]') as
+        (HTMLElement & { getNativeInputElement?: () => Promise<HTMLElement> }) | null;
+      if (!el) return;
+      if (el.getNativeInputElement) void el.getNativeInputElement().then(i => i.focus());
+      else el.focus();
+    });
+  }
+
   async submit(): Promise<void> {
     if (this.busy()) return;
     const values = { ...this.values(), steps: this.steps() };
     const missing = missingRequired(this.data.fields, values);
+    this.submitted.set(true);
     if (missing.length) {
-      this.error.set(`Fill in: ${missing.join(', ')}.`);
+      this.error.set(`Fill in the required ${missing.length === 1 ? 'field' : 'fields'}: ${missing.join(', ')}.`);
+      this.focusFirstInvalid();
       return;
     }
-    if (this.steps().some(s => s.title.trim() === '')) {
-      this.error.set('Every step needs a title.');
+    const empty = this.steps().findIndex(s => s.title.trim() === '');
+    if (empty >= 0) {
+      this.error.set(`Step ${empty + 1} needs a title.`);
+      this.focusFirstInvalid();
       return;
     }
     this.busy.set(true);
