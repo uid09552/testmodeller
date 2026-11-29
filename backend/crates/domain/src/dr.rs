@@ -21,6 +21,8 @@ pub const MAX_ITEMS_PER_KIND: i64 = 500;
 /// Most runbooks in one service. A runbook may hold ~1 MB of steps, so the cap bounds storage
 /// and the size of a list answer.
 pub const MAX_RUNBOOKS: i64 = 100;
+/// Most approved plan versions in one service (each carries the whole handbook).
+pub const MAX_PLAN_VERSIONS: i64 = 50;
 /// Most recovery runs in one service (each carries a copy of a runbook's steps).
 pub const MAX_RUNS: i64 = 200;
 
@@ -42,7 +44,7 @@ fn invalid<T>(msg: impl Into<String>) -> Result<T> {
 }
 
 /// Checks one text: no NUL (PostgreSQL's jsonb cannot store it), length in characters.
-fn text(field: &str, value: &str, min: usize, max: usize) -> Result<()> {
+pub(crate) fn text(field: &str, value: &str, min: usize, max: usize) -> Result<()> {
     if value.contains('\0') {
         return invalid(format!("{field}: contains an invalid character"));
     }
@@ -53,7 +55,7 @@ fn text(field: &str, value: &str, min: usize, max: usize) -> Result<()> {
     Ok(())
 }
 
-fn minutes(field: &str, value: Option<u32>, min: u32) -> Result<()> {
+pub(crate) fn minutes(field: &str, value: Option<u32>, min: u32) -> Result<()> {
     match value {
         Some(v) if !(min..=MAX_MINUTES).contains(&v) => {
             invalid(format!("{field}: must be between {min} and {MAX_MINUTES}"))
@@ -177,6 +179,18 @@ pub enum ItemKind {
     ActionItem,
     /// A declared recovery; written only through the run operations.
     Run,
+    /// How an element depends on another element or an outside party.
+    Dependency,
+    /// Business impact of an outage of the service, per process, category and time window.
+    BusinessImpact,
+    /// How a disruption is met (backup, failover…), with estimated RTO/RPO.
+    Strategy,
+    /// A recovery role with its holder and deputy.
+    Role,
+    /// Who is told what, when and how, during a recovery.
+    CommunicationRule,
+    /// An approved, frozen handbook; written only by approving the plan.
+    PlanVersion,
 }
 
 impl ItemKind {
@@ -188,6 +202,11 @@ impl ItemKind {
             "runbooks" => Self::Runbook,
             "tests" => Self::Test,
             "action-items" => Self::ActionItem,
+            "dependencies" => Self::Dependency,
+            "business-impacts" => Self::BusinessImpact,
+            "strategies" => Self::Strategy,
+            "roles" => Self::Role,
+            "communication-rules" => Self::CommunicationRule,
             _ => return None,
         })
     }
@@ -201,7 +220,33 @@ impl ItemKind {
             Self::Test => "test",
             Self::ActionItem => "action_item",
             Self::Run => "run",
+            Self::Dependency => "dependency",
+            Self::BusinessImpact => "business_impact",
+            Self::Strategy => "strategy",
+            Self::Role => "role",
+            Self::CommunicationRule => "communication_rule",
+            Self::PlanVersion => "plan_version",
         }
+    }
+
+    /// Parses the stored spelling.
+    pub fn parse(s: &str) -> Option<Self> {
+        [
+            Self::Element,
+            Self::Disruption,
+            Self::Runbook,
+            Self::Test,
+            Self::ActionItem,
+            Self::Run,
+            Self::Dependency,
+            Self::BusinessImpact,
+            Self::Strategy,
+            Self::Role,
+            Self::CommunicationRule,
+            Self::PlanVersion,
+        ]
+        .into_iter()
+        .find(|k| k.as_str() == s)
     }
 
     /// Most items of this kind in one IT service.
@@ -209,6 +254,7 @@ impl ItemKind {
         match self {
             Self::Runbook => MAX_RUNBOOKS,
             Self::Run => MAX_RUNS,
+            Self::PlanVersion => MAX_PLAN_VERSIONS,
             _ => MAX_ITEMS_PER_KIND,
         }
     }
@@ -222,6 +268,12 @@ impl ItemKind {
             Self::Test => "DR test",
             Self::ActionItem => "action item",
             Self::Run => "recovery run",
+            Self::Dependency => "dependency",
+            Self::BusinessImpact => "business impact",
+            Self::Strategy => "strategy",
+            Self::Role => "role",
+            Self::CommunicationRule => "communication rule",
+            Self::PlanVersion => "plan version",
         }
     }
 }
@@ -606,6 +658,357 @@ impl ActionItemInput {
     }
 }
 
+/// What kind of thing an element depends on.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+#[allow(missing_docs)]
+pub enum DependencyKind {
+    Element,
+    Infrastructure,
+    Platform,
+    ExternalService,
+    Supplier,
+    Personnel,
+}
+
+/// How badly the element suffers without the target.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum DependencyCriticality {
+    /// Cannot run without it.
+    Critical,
+    /// Runs in a degraded way.
+    Degradable,
+    /// Hardly matters.
+    Optional,
+}
+
+/// An element depends on another element, or on a named outside party.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
+pub struct DependencyInput {
+    /// The dependent element.
+    pub element_id: Uuid,
+    /// What it depends on.
+    pub kind: DependencyKind,
+    /// The target, when it is another element of the service.
+    pub target_element_id: Option<Uuid>,
+    /// The target, when it is outside the service (a database service, a supplier…).
+    #[serde(default)]
+    pub target_name: String,
+    /// Criticality.
+    #[serde(default = "critical")]
+    pub criticality: DependencyCriticality,
+    /// The target's own recovery time, when known.
+    pub dependency_rto_minutes: Option<u32>,
+    /// Whether the target has its own recovery plan.
+    #[serde(default)]
+    pub has_own_dr_plan: bool,
+    /// Notes.
+    #[serde(default)]
+    pub notes: String,
+}
+
+fn critical() -> DependencyCriticality {
+    DependencyCriticality::Critical
+}
+
+impl DependencyInput {
+    fn validate(&mut self) -> Result<()> {
+        text("targetName", &self.target_name, 0, 200)?;
+        text("notes", &self.notes, 0, 4000)?;
+        minutes("dependencyRtoMinutes", self.dependency_rto_minutes, 1)?;
+        self.target_name = self.target_name.trim().to_owned();
+        match (self.target_element_id, self.target_name.is_empty()) {
+            (Some(_), false) | (None, true) => {
+                return invalid("give either targetElementId or targetName")
+            }
+            _ => {}
+        }
+        if self.target_element_id == Some(self.element_id) {
+            return invalid("an element cannot depend on itself");
+        }
+        Ok(())
+    }
+}
+
+/// What kind of damage.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+#[allow(missing_docs)]
+pub enum ImpactCategory {
+    Financial,
+    Operational,
+    Legal,
+    Reputation,
+    Safety,
+    Customer,
+}
+
+/// How long the outage has lasted.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum TimeWindow {
+    /// One hour.
+    #[serde(rename = "1h")]
+    Hour1,
+    /// Four hours.
+    #[serde(rename = "4h")]
+    Hours4,
+    /// One day.
+    #[serde(rename = "24h")]
+    Hours24,
+    /// Three days.
+    #[serde(rename = "3d")]
+    Days3,
+    /// One week.
+    #[serde(rename = "1w")]
+    Week1,
+}
+
+/// A four-step level.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+#[allow(missing_docs)]
+pub enum Level {
+    None,
+    Low,
+    Medium,
+    High,
+    Critical,
+}
+
+/// Business impact of an outage, one row per process, category and time window.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
+pub struct BusinessImpactInput {
+    /// The business process that needs the service.
+    pub process_name: String,
+    /// Description.
+    #[serde(default)]
+    pub description: String,
+    /// Kind of damage.
+    pub category: ImpactCategory,
+    /// Outage duration the rating is for.
+    pub time_window: TimeWindow,
+    /// 1 (minor) to 4 (severe).
+    pub rating: u8,
+    /// How critical the process's data is.
+    #[serde(default = "medium_level")]
+    pub data_criticality: Level,
+    /// Effect on customers.
+    #[serde(default = "none_level")]
+    pub customer_impact: Level,
+    /// Regulatory requirement behind it, if any.
+    #[serde(default)]
+    pub regulatory: String,
+}
+
+fn medium_level() -> Level {
+    Level::Medium
+}
+fn none_level() -> Level {
+    Level::None
+}
+
+impl BusinessImpactInput {
+    fn validate(&mut self) -> Result<()> {
+        text("processName", &self.process_name, 1, 200)?;
+        text("description", &self.description, 0, 4000)?;
+        text("regulatory", &self.regulatory, 0, 1000)?;
+        if !(1..=4).contains(&self.rating) {
+            return invalid("rating: must be between 1 and 4");
+        }
+        self.process_name = self.process_name.trim().to_owned();
+        Ok(())
+    }
+}
+
+/// How a disruption is met.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+#[allow(missing_docs)]
+pub enum StrategyType {
+    BackupRestore,
+    Replication,
+    ActivePassive,
+    ActiveActive,
+    CrossRegionFailover,
+    IacRebuild,
+    DegradedMode,
+    ManualWorkaround,
+}
+
+/// How far a strategy is put in place.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Implementation {
+    /// Not started.
+    Planned,
+    /// Being built.
+    InProgress,
+    /// In place.
+    Implemented,
+}
+
+/// A recovery strategy for one or more disruptions.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
+pub struct StrategyInput {
+    /// Name.
+    pub name: String,
+    /// Description.
+    #[serde(default)]
+    pub description: String,
+    /// Kind.
+    pub strategy_type: StrategyType,
+    /// The disruptions it covers.
+    #[serde(default)]
+    pub disruption_ids: Vec<Uuid>,
+    /// The element it protects; the service when absent.
+    pub element_id: Option<Uuid>,
+    /// What the strategy achieves for recovery time.
+    pub estimated_rto_minutes: Option<u32>,
+    /// What the strategy achieves for data loss.
+    pub estimated_rpo_minutes: Option<u32>,
+    /// Status.
+    #[serde(default = "planned_impl")]
+    pub implementation: Implementation,
+    /// Last time it was exercised.
+    pub last_tested_on: Option<NaiveDate>,
+}
+
+fn planned_impl() -> Implementation {
+    Implementation::Planned
+}
+
+impl StrategyInput {
+    fn validate(&mut self, _service: Objectives) -> Result<()> {
+        text("name", &self.name, 1, 200)?;
+        text("description", &self.description, 0, 4000)?;
+        minutes("estimatedRtoMinutes", self.estimated_rto_minutes, 0)?;
+        minutes("estimatedRpoMinutes", self.estimated_rpo_minutes, 0)?;
+        if self.disruption_ids.len() > 50 {
+            return invalid("disruptionIds: at most 50");
+        }
+        let mut seen = Vec::new();
+        self.disruption_ids.retain(|id| {
+            let fresh = !seen.contains(id);
+            seen.push(*id);
+            fresh
+        });
+        self.name = self.name.trim().to_owned();
+        Ok(())
+    }
+}
+
+/// A recovery role and who holds it.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
+pub struct RoleInput {
+    /// Role name (incident manager, DBA…).
+    pub role_name: String,
+    /// Who holds it.
+    #[serde(default)]
+    pub person: String,
+    /// Deputy.
+    #[serde(default)]
+    pub deputy: String,
+    /// Where to reach them: a reference to the contact directory, never a password or secret.
+    #[serde(default)]
+    pub contact: String,
+    /// 1 (first called) to 5.
+    #[serde(default = "one")]
+    pub escalation_level: u8,
+}
+
+fn one() -> u8 {
+    1
+}
+
+impl RoleInput {
+    fn validate(&mut self) -> Result<()> {
+        text("roleName", &self.role_name, 1, 200)?;
+        text("person", &self.person, 0, 200)?;
+        text("deputy", &self.deputy, 0, 200)?;
+        text("contact", &self.contact, 0, 500)?;
+        if !(1..=5).contains(&self.escalation_level) {
+            return invalid("escalationLevel: must be between 1 and 5");
+        }
+        self.role_name = self.role_name.trim().to_owned();
+        Ok(())
+    }
+}
+
+/// When a message is sent.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+#[allow(missing_docs)]
+pub enum CommunicationTrigger {
+    Declaration,
+    StatusUpdate,
+    Escalation,
+    RecoveryComplete,
+}
+
+/// Who receives it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+#[allow(missing_docs)]
+pub enum Audience {
+    Executives,
+    Customers,
+    Regulators,
+    Staff,
+    Suppliers,
+    Responders,
+}
+
+/// How it is sent.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+#[allow(missing_docs)]
+pub enum Channel {
+    Email,
+    Chat,
+    Phone,
+    Pager,
+    StatusPage,
+}
+
+/// A rule for communication during a recovery. Documentation only: nothing is sent.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
+pub struct CommunicationRuleInput {
+    /// Trigger.
+    pub trigger: CommunicationTrigger,
+    /// Audience.
+    pub audience: Audience,
+    /// Channel.
+    pub channel: Channel,
+    /// Role that sends it.
+    #[serde(default)]
+    pub responsible_role: String,
+    /// Repeat interval for status updates.
+    pub interval_minutes: Option<u32>,
+    /// Message text.
+    #[serde(default)]
+    pub message_template: String,
+}
+
+impl CommunicationRuleInput {
+    fn validate(&mut self) -> Result<()> {
+        text("responsibleRole", &self.responsible_role, 0, 200)?;
+        text("messageTemplate", &self.message_template, 0, 4000)?;
+        if self
+            .interval_minutes
+            .is_some_and(|m| !(1..=10_080).contains(&m))
+        {
+            return invalid("intervalMinutes: must be between 1 and 10080");
+        }
+        Ok(())
+    }
+}
+
 /// Another item that an input points at, to be checked against the same IT service.
 pub type Reference = (ItemKind, Uuid);
 
@@ -667,7 +1070,42 @@ pub fn normalize(kind: ItemKind, body: Value, service: Objectives) -> Result<Nor
             v.validate()?;
             pack(&v, vec![])
         }
-        ItemKind::Run => invalid("recovery runs are written through declare, transition and close"),
+        ItemKind::Dependency => {
+            let mut v: DependencyInput = parse(body)?;
+            v.validate()?;
+            let mut r = vec![(ItemKind::Element, v.element_id)];
+            r.extend(v.target_element_id.map(|t| (ItemKind::Element, t)));
+            pack(&v, r)
+        }
+        ItemKind::BusinessImpact => {
+            let mut v: BusinessImpactInput = parse(body)?;
+            v.validate()?;
+            pack(&v, vec![])
+        }
+        ItemKind::Strategy => {
+            let mut v: StrategyInput = parse(body)?;
+            v.validate(service)?;
+            let mut r: Vec<Reference> = v
+                .disruption_ids
+                .iter()
+                .map(|d| (ItemKind::Disruption, *d))
+                .collect();
+            r.extend(v.element_id.map(|e| (ItemKind::Element, e)));
+            pack(&v, r)
+        }
+        ItemKind::Role => {
+            let mut v: RoleInput = parse(body)?;
+            v.validate()?;
+            pack(&v, vec![])
+        }
+        ItemKind::CommunicationRule => {
+            let mut v: CommunicationRuleInput = parse(body)?;
+            v.validate()?;
+            pack(&v, vec![])
+        }
+        ItemKind::Run | ItemKind::PlanVersion => {
+            invalid("recovery runs and plan versions are written through their own operations")
+        }
     }
 }
 

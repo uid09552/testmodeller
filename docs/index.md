@@ -202,6 +202,16 @@ action items; the cockpit scores how ready each service is.
 
 ![A runbook of an IT service](screenshots/21-dr-runbooks.png)
 
+The analysis page computes the restore order, single points of failure, strategy gaps and the status
+against NIST SP 800-34 and BSI 200-4; the plan page generates the handbook and freezes approved versions:
+
+![Analysis of an IT service](screenshots/23-dr-analysis.png)
+
+![The generated plan](screenshots/24-dr-plan.png)
+
+The background documents of the original dra-plan project are in
+[disaster-recovery/](disaster-recovery/README.md).
+
 A recovery run works through a copy of a runbook, one checked step at a time:
 
 ![A recovery run](screenshots/22-dr-recovery-run.png)

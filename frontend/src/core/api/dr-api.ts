@@ -28,7 +28,9 @@ export interface DrService extends ServiceInput {
 }
 
 /** The item kinds of the generic routes; the path segment is the kind. */
-export type ItemKind = 'elements' | 'disruptions' | 'runbooks' | 'tests' | 'action-items';
+export type ItemKind =
+  | 'elements' | 'disruptions' | 'runbooks' | 'tests' | 'action-items'
+  | 'dependencies' | 'business-impacts' | 'strategies' | 'roles' | 'communication-rules';
 
 /** An item of an IT service; `data` is the kind's input as stored. */
 export interface DrItem {
@@ -102,6 +104,52 @@ export interface AuditEntry {
   at: string;
 }
 
+export interface Spof {
+  target: string;
+  targetElementId?: string;
+  reason: 'shared_critical_dependency' | 'critical_without_dr_plan';
+}
+
+export interface DependencyAnalysis {
+  restoreOrder: string[];
+  cyclic: string[];
+  singlePointsOfFailure: Spof[];
+  rtoConflicts: {
+    dependencyId: string; elementId: string; elementRtoMinutes: number; dependencyRtoMinutes: number;
+  }[];
+}
+
+export interface StrategyCheck {
+  strategyId: string;
+  status: 'meets' | 'gap' | 'no_objective';
+  rtoGapMinutes?: number;
+  rpoGapMinutes?: number;
+}
+
+export interface Requirement {
+  standard: string;
+  reference: string;
+  title: string;
+  status: 'met' | 'partial' | 'open';
+  hint: string;
+}
+
+export interface Template {
+  id: string;
+  category: string;
+  name: string;
+  description: string;
+}
+
+export interface PlanVersion {
+  id: string;
+  version: number;
+  approvedAt: string;
+  approvedBy?: string;
+  readinessScore: number;
+  markdown?: string;
+}
+
 /**
  * Disaster recovery API (openapi-dr.yaml, ADR 0032). The tenant is the caller's, decided by
  * the server; no id of a tenant is ever sent.
@@ -167,6 +215,52 @@ export class DrApi {
     return this.call(() =>
       firstValueFrom(
         this.http.delete<void>(`${BASE}/services/${enc(service)}/${kind}/${enc(id)}`)));
+  }
+
+  dependencyAnalysis(service: string): Promise<DependencyAnalysis> {
+    return this.call(() =>
+      firstValueFrom(
+        this.http.get<DependencyAnalysis>(`${BASE}/services/${enc(service)}/dependency-analysis`)));
+  }
+
+  strategyCheck(service: string): Promise<StrategyCheck[]> {
+    return this.call(() =>
+      firstValueFrom(this.http.get<StrategyCheck[]>(`${BASE}/services/${enc(service)}/strategy-check`)));
+  }
+
+  compliance(service: string): Promise<Requirement[]> {
+    return this.call(() =>
+      firstValueFrom(this.http.get<Requirement[]>(`${BASE}/services/${enc(service)}/compliance`)));
+  }
+
+  suggestions(service: string): Promise<Template[]> {
+    return this.call(() =>
+      firstValueFrom(
+        this.http.get<Template[]>(`${BASE}/services/${enc(service)}/disruption-suggestions`)));
+  }
+
+  /** The draft handbook as Markdown text. */
+  handbook(service: string): Promise<string> {
+    return this.call(() =>
+      firstValueFrom(
+        this.http.get(`${BASE}/services/${enc(service)}/handbook`, { responseType: 'text' })));
+  }
+
+  planVersions(service: string): Promise<PlanVersion[]> {
+    return this.call(() =>
+      firstValueFrom(this.http.get<PlanVersion[]>(`${BASE}/services/${enc(service)}/plan-versions`)));
+  }
+
+  planVersion(service: string, id: string): Promise<PlanVersion> {
+    return this.call(() =>
+      firstValueFrom(
+        this.http.get<PlanVersion>(`${BASE}/services/${enc(service)}/plan-versions/${enc(id)}`)));
+  }
+
+  approvePlan(service: string): Promise<PlanVersion> {
+    return this.call(() =>
+      firstValueFrom(
+        this.http.post<PlanVersion>(`${BASE}/services/${enc(service)}/plan-versions`, {})));
   }
 
   listRuns(service: string): Promise<Run[]> {

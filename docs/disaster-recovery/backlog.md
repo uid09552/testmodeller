@@ -1,0 +1,33 @@
+---
+title: dra-plan backlog at the time of the merge
+type: backlog
+status: reference
+tags: [disaster-recovery, backlog]
+---
+
+> **Imported from the dra-plan project** (now merged into TestModeller, see [ADR 0032](../adr/0032-disaster-recovery-module.md)). Kept as background and requirements. Where this text says *scenario* or *component/microservice*, TestModeller says *disruption* and *element*; where it names dra-plan's own stack (Angular Material, Keycloak organizations, `/api/v1/services/…`), the TestModeller design in [10-disaster-recovery.md](../specification/10-disaster-recovery.md) applies.
+
+
+# Open items — feature requirements (full text: docs/requirements/README.md, status: docs/requirements/feature-status.md)
+
+## MVP gaps
+- [ ] Evidence, comments and approval on run steps (openspec change add-recovery-step-records)             (§8)
+- [ ] RACI matrix and recovery teams (role assignments with deputies are editable)                            (§10)
+- [ ] Action items / findings & corrective actions UI (owner, deadline, status, retest)                         (§10, §15)
+- [ ] DR tests & exercises UI: schedule, select scenario, record results, measure RTO/RPO, report              (§12)
+- [ ] Evidence: attach files/screenshots, evidence package export                                              (§14)
+- [ ] PDF/Word DR plan generation (Markdown only today)                                                        (§18)
+
+## Further requirements
+- [ ] Guided DR execution UI: declare, activate team, step-by-step run, escalation, decision log, timeline     (§9)
+- [ ] Recovery validation chain: infrastructure → application → data → dependencies → business → acceptance  (§13)
+- [ ] Communication: stakeholder groups, status updates and communication history during a recovery (rules are editable) (§11)
+- [ ] BIA: business processes, data criticality, customer impact                                               (§3)
+- [ ] Dependency mapping: business-process layer, impact propagation                                           (§4)
+- [ ] Scenario comparison view; one "DR object" view per scenario (cause, impact, RTO/RPO, strategy, people…)  (§2, §5)
+- [ ] Templates for organization/service types; role-based task lists                                          (§1)
+- [ ] AI (LLM) scenario suggestions — needs AI provider decision (docs/overview/open-questions.md #3)          (§2)
+- [ ] Reports: scenario catalogue, BIA, exercise, incident, management summary, open findings; Excel export    (§18)
+- [ ] ISO 22301 / ISO 27001 compliance mappings                                                                 (§17)
+- [ ] Plan: recovery locations and failback as explicit sections                                               (§7)
+- [ ] Localized gate/validation messages (currently English from the backend)                                  (open question #14)

@@ -15,6 +15,7 @@ use tm_domain::dr::{
     self, ActionItemInput, DisruptionInput, DrError, ItemKind, Objectives, Readiness,
     ReadinessInput, Run, RunbookInput, ServiceInput, StepState, TestInput,
 };
+use tm_domain::dr_plan::{self, PlanData};
 use tm_storage::{DrAudit, DrItem, DrService, TenantScope};
 use uuid::Uuid;
 
@@ -643,4 +644,258 @@ pub async fn close_run(
     )
     .await;
     Ok(Json(run_dto(saved)?))
+}
+
+// ---- analyses, handbook and plan versions -------------------------------------------------------------
+
+fn typed<T: serde::de::DeserializeOwned>(items: Vec<DrItem>) -> Vec<(Uuid, T)> {
+    items
+        .into_iter()
+        .filter_map(|i| match serde_json::from_value(i.data) {
+            Ok(d) => Some((i.id, d)),
+            Err(_) => {
+                tracing::error!(item = %i.id, "a stored DR item no longer parses");
+                None
+            }
+        })
+        .collect()
+}
+
+/// An IT service with all its items, loaded once for an analysis.
+struct Loaded {
+    service: DrService,
+    elements: Vec<(Uuid, dr::ElementInput)>,
+    disruptions: Vec<(Uuid, DisruptionInput)>,
+    runbooks: Vec<(Uuid, RunbookInput)>,
+    tests: Vec<(Uuid, TestInput)>,
+    actions: Vec<(Uuid, ActionItemInput)>,
+    dependencies: Vec<(Uuid, dr::DependencyInput)>,
+    impacts: Vec<(Uuid, dr::BusinessImpactInput)>,
+    strategies: Vec<(Uuid, dr::StrategyInput)>,
+    roles: Vec<(Uuid, dr::RoleInput)>,
+    rules: Vec<(Uuid, dr::CommunicationRuleInput)>,
+}
+
+impl Loaded {
+    async fn load(state: &AppState, id: Uuid) -> ApiResult<Self> {
+        let service = state.store.get_dr_service(id).await?;
+        let list = |k| state.store.list_dr_items(id, k, false);
+        Ok(Self {
+            elements: typed(list(ItemKind::Element).await?),
+            disruptions: typed(list(ItemKind::Disruption).await?),
+            runbooks: typed(list(ItemKind::Runbook).await?),
+            tests: typed(list(ItemKind::Test).await?),
+            actions: typed(list(ItemKind::ActionItem).await?),
+            dependencies: typed(list(ItemKind::Dependency).await?),
+            impacts: typed(list(ItemKind::BusinessImpact).await?),
+            strategies: typed(list(ItemKind::Strategy).await?),
+            roles: typed(list(ItemKind::Role).await?),
+            rules: typed(list(ItemKind::CommunicationRule).await?),
+            service,
+        })
+    }
+
+    fn data(&self) -> PlanData<'_> {
+        PlanData {
+            service: &self.service.input,
+            elements: &self.elements,
+            disruptions: &self.disruptions,
+            runbooks: &self.runbooks,
+            tests: &self.tests,
+            actions: &self.actions,
+            dependencies: &self.dependencies,
+            impacts: &self.impacts,
+            strategies: &self.strategies,
+            roles: &self.roles,
+            rules: &self.rules,
+            today: Utc::now().date_naive(),
+        }
+    }
+}
+
+/// `GET /dr/services/{id}/dependency-analysis`
+pub async fn dependency_analysis(
+    State(state): State<AppState>,
+    ApiPath(id): ApiPath<Uuid>,
+) -> ApiResult<Json<dr_plan::DependencyAnalysis>> {
+    let l = Loaded::load(&state, id).await?;
+    Ok(Json(dr_plan::dependency_analysis(&l.data())))
+}
+
+/// `GET /dr/services/{id}/strategy-check`
+pub async fn strategy_check(
+    State(state): State<AppState>,
+    ApiPath(id): ApiPath<Uuid>,
+) -> ApiResult<Json<Vec<dr_plan::StrategyCheck>>> {
+    let l = Loaded::load(&state, id).await?;
+    Ok(Json(dr_plan::strategy_checks(&l.data())))
+}
+
+/// `GET /dr/services/{id}/compliance`
+pub async fn compliance(
+    State(state): State<AppState>,
+    ApiPath(id): ApiPath<Uuid>,
+) -> ApiResult<Json<Vec<dr_plan::Requirement>>> {
+    let l = Loaded::load(&state, id).await?;
+    Ok(Json(dr_plan::compliance(&l.data())))
+}
+
+/// `GET /dr/services/{id}/disruption-suggestions`: catalog entries not yet in the service.
+pub async fn disruption_suggestions(
+    State(state): State<AppState>,
+    ApiPath(id): ApiPath<Uuid>,
+) -> ApiResult<Json<Vec<dr_plan::Template>>> {
+    state.store.get_dr_service(id).await?;
+    let existing = typed(
+        state
+            .store
+            .list_dr_items(id, ItemKind::Disruption, false)
+            .await?,
+    );
+    Ok(Json(dr_plan::suggestions(&existing)))
+}
+
+/// `GET /dr/catalog`: the disruption catalog; the same for every tenant.
+pub async fn catalog() -> Json<&'static [dr_plan::Template]> {
+    Json(dr_plan::CATALOG)
+}
+
+/// `GET /dr/services/{id}/handbook`: the current draft as Markdown, for reading and printing.
+pub async fn handbook(
+    State(state): State<AppState>,
+    ApiPath(id): ApiPath<Uuid>,
+) -> ApiResult<([(axum::http::HeaderName, &'static str); 2], String)> {
+    let l = Loaded::load(&state, id).await?;
+    Ok((
+        [
+            (
+                axum::http::header::CONTENT_TYPE,
+                "text/markdown; charset=utf-8",
+            ),
+            (axum::http::header::X_CONTENT_TYPE_OPTIONS, "nosniff"),
+        ],
+        dr_plan::handbook(&l.data()),
+    ))
+}
+
+/// A frozen handbook as stored.
+#[derive(Debug, Serialize, serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct PlanVersionData {
+    version: u32,
+    approved_at: DateTime<Utc>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    approved_by: Option<String>,
+    readiness_score: u8,
+    markdown: String,
+}
+
+/// An approved plan version; the Markdown is only in the single-version answer.
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PlanVersionDto {
+    id: Uuid,
+    version: u32,
+    approved_at: DateTime<Utc>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    approved_by: Option<String>,
+    readiness_score: u8,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    markdown: Option<String>,
+}
+
+fn version_dto(i: &DrItem, with_markdown: bool) -> ApiResult<PlanVersionDto> {
+    let d: PlanVersionData = parse(i)?;
+    Ok(PlanVersionDto {
+        id: i.id,
+        version: d.version,
+        approved_at: d.approved_at,
+        approved_by: d.approved_by,
+        readiness_score: d.readiness_score,
+        markdown: with_markdown.then_some(d.markdown),
+    })
+}
+
+/// `GET /dr/services/{id}/plan-versions`, newest first
+pub async fn list_plan_versions(
+    State(state): State<AppState>,
+    ApiPath(id): ApiPath<Uuid>,
+) -> ApiResult<Json<Vec<PlanVersionDto>>> {
+    let mut all = state
+        .store
+        .list_dr_items(id, ItemKind::PlanVersion, true)
+        .await?;
+    all.sort_by_key(|i| std::cmp::Reverse(i.created_at));
+    Ok(Json(
+        all.iter()
+            .map(|i| version_dto(i, false))
+            .collect::<ApiResult<_>>()?,
+    ))
+}
+
+/// `GET /dr/services/{id}/plan-versions/{item}`
+pub async fn get_plan_version(
+    State(state): State<AppState>,
+    ApiPath((service, id)): ApiPath<(Uuid, Uuid)>,
+) -> ApiResult<Json<PlanVersionDto>> {
+    let i = state
+        .store
+        .get_dr_item(service, ItemKind::PlanVersion, id)
+        .await?;
+    Ok(Json(version_dto(&i, true)?))
+}
+
+/// `POST /dr/services/{id}/plan-versions`: approves the plan. The handbook is frozen as a new
+/// version; the gate needs the objectives and an approved runbook (409 otherwise).
+pub async fn approve_plan(
+    State(state): State<AppState>,
+    identity: Identity,
+    ApiPath(id): ApiPath<Uuid>,
+) -> ApiResult<(StatusCode, Json<PlanVersionDto>)> {
+    let l = Loaded::load(&state, id).await?;
+    let data = l.data();
+    dr_plan::approval_gate(&data).map_err(|m| ApiError::new(StatusCode::CONFLICT, m))?;
+    let previous = state
+        .store
+        .list_dr_items(id, ItemKind::PlanVersion, false)
+        .await?;
+    let next = previous
+        .iter()
+        .filter_map(|i| parse::<PlanVersionData>(i).ok())
+        .map(|d| d.version)
+        .max()
+        .unwrap_or(0)
+        + 1;
+    let score = dr::readiness(&ReadinessInput {
+        objectives: l.service.input.objectives(),
+        disruptions: &l.disruptions,
+        runbooks: &l.runbooks,
+        tests: &l.tests,
+        actions: &l.actions,
+        today: data.today,
+    })
+    .score;
+    let stored = PlanVersionData {
+        version: next,
+        approved_at: Utc::now(),
+        approved_by: identity.subject.clone(),
+        readiness_score: score,
+        markdown: dr_plan::handbook(&data),
+    };
+    let value =
+        serde_json::to_value(&stored).map_err(|e| ApiError::unprocessable(e.to_string()))?;
+    let created = state
+        .store
+        .create_dr_item(id, ItemKind::PlanVersion, &value)
+        .await?;
+    audit(
+        &state,
+        &identity,
+        id,
+        "approve",
+        "plan version",
+        Some(created.id),
+    )
+    .await;
+    Ok((StatusCode::CREATED, Json(version_dto(&created, true)?)))
 }

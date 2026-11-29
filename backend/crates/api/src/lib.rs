@@ -172,6 +172,26 @@ fn api(state: AppState, auth: AuthMode, mcp: Option<mcp_http::McpState>) -> Rout
         )
         .route("/dr/services/{id}/readiness", get(dr::readiness))
         .route("/dr/services/{id}/audit", get(dr::audit_log))
+        .route("/dr/catalog", get(dr::catalog))
+        .route(
+            "/dr/services/{id}/dependency-analysis",
+            get(dr::dependency_analysis),
+        )
+        .route("/dr/services/{id}/strategy-check", get(dr::strategy_check))
+        .route("/dr/services/{id}/compliance", get(dr::compliance))
+        .route(
+            "/dr/services/{id}/disruption-suggestions",
+            get(dr::disruption_suggestions),
+        )
+        .route("/dr/services/{id}/handbook", get(dr::handbook))
+        .route(
+            "/dr/services/{id}/plan-versions",
+            get(dr::list_plan_versions).post(dr::approve_plan),
+        )
+        .route(
+            "/dr/services/{id}/plan-versions/{item}",
+            get(dr::get_plan_version),
+        )
         .route(
             "/dr/services/{id}/runs",
             get(dr::list_runs).post(dr::declare_run),

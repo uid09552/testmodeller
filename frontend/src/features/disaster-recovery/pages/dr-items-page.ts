@@ -17,7 +17,13 @@ const COLUMN_LABEL: Record<string, string> = {
   impact: 'Impact', risk: 'Risk', decision: 'Decision', status: 'Status',
   disruptionId: 'Disruption', steps: 'Steps', testType: 'Type', result: 'Result',
   executedOn: 'Executed on', measuredRtoMinutes: 'Measured RTO', owner: 'Owner',
-  dueDate: 'Due', priority: 'Priority',
+  dueDate: 'Due', priority: 'Priority', kind: 'Kind', targetElementId: 'Depends on element',
+  targetName: 'Depends on', criticality: 'Criticality', dependencyRtoMinutes: 'Its RTO',
+  hasOwnDrPlan: 'Own DR plan', timeWindow: 'After', dataCriticality: 'Data', customerImpact: 'Customers',
+  strategyType: 'Type', disruptionIds: 'Disruptions', estimatedRtoMinutes: 'Est. RTO',
+  estimatedRpoMinutes: 'Est. RPO', implementation: 'Implementation', escalationLevel: 'Level',
+  person: 'Person', deputy: 'Deputy', contact: 'Contact', trigger: 'When', audience: 'Audience',
+  channel: 'Channel', responsibleRole: 'Sent by', intervalMinutes: 'Every',
 };
 
 /**
@@ -141,9 +147,11 @@ export class DrItemsPageComponent {
     const v = i.data[column];
     if (v === undefined || v === null || v === '') return '–';
     if (column === 'steps') return Array.isArray(v) ? String(v.length) : '–';
-    if (column === 'disruptionId') {
-      return this.refs()['disruptionId']?.find(o => o.value === v)?.label ?? 'Deleted';
+    if (['disruptionId', 'elementId', 'targetElementId'].includes(column)) {
+      return this.refs()[column]?.find(o => o.value === v)?.label ?? 'Deleted';
     }
+    if (column === 'disruptionIds') return Array.isArray(v) ? String(v.length) : '–';
+    if (typeof v === 'boolean') return v ? 'Yes' : 'No';
     if (typeof v === 'number') return column.endsWith('Minutes') ? `${v} min` : String(v);
     return humanize(String(v));
   }
@@ -155,7 +163,7 @@ export class DrItemsPageComponent {
     if (!service) return;
     const kind: ItemKind = this.cfg().kind;
     try {
-      const needsRefs = this.cfg().fields.some(f => f.type === 'ref');
+      const needsRefs = this.cfg().fields.some(f => f.type === 'ref' || f.type === 'refs');
       const [items, disruptions, elements] = await Promise.all([
         this.api.listItems(service, kind),
         needsRefs ? this.api.listItems(service, 'disruptions') : Promise.resolve([]),
@@ -163,7 +171,10 @@ export class DrItemsPageComponent {
       ]);
       if (this.ctx.selectedId() !== service) return;
       const opts = (all: DrItem[]): Option[] => all.map(d => ({ value: d.id, label: itemName(d.data) }));
-      this.refs.set({ disruptionId: opts(disruptions), elementId: opts(elements) });
+      const [d, e] = [opts(disruptions), opts(elements)];
+      this.refs.set({
+        disruptionId: d, disruptionIds: d, elementId: e, targetElementId: e,
+      });
       this.items.set(items);
       this.loaded.set(true);
     } catch (e) {
@@ -176,9 +187,14 @@ export class DrItemsPageComponent {
     if (!service) return;
     const cfg = this.cfg();
     const values: Record<string, unknown> = item ? { ...item.data } : {};
-    if (item && (cfg.kind === 'disruptions')) {
-      values['likelihood'] = String(values['likelihood'] ?? '2');
-      values['impact'] = String(values['impact'] ?? '2');
+    // Selects work on text; ratings and flags are numbers and booleans in the data.
+    for (const f of cfg.fields) {
+      if (item && f.type === 'select' && typeof values[f.key] === 'number') {
+        values[f.key] = String(values[f.key]);
+      }
+      if (item && f.type === 'bool' && typeof values[f.key] === 'boolean') {
+        values[f.key] = String(values[f.key]);
+      }
     }
     const data: DrFormData = {
       heading: item ? `Edit ${this.name(item)}` : `New ${cfg.singular}`,

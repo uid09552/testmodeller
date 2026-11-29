@@ -48,7 +48,7 @@ const choice = (e: Event): string => {
                         [value]="str(f.key)" (valueChange)="set(f.key, text($event))" />
             }
             @case ('textarea') {
-              <ix-textarea [label]="f.label" [maxLength]="f.max ?? 4000" textareaRows="3"
+              <ix-textarea [label]="f.label" [maxLength]="f.max ?? 4000" textareaRows="3" textareaWidth="100%"
                            [value]="str(f.key)" (valueChange)="set(f.key, text($event))" />
             }
             @case ('number') {
@@ -76,6 +76,21 @@ const choice = (e: Event): string => {
                 }
               </ix-select>
             }
+            @case ('refs') {
+              <ix-select mode="multiple" [label]="f.label" [value]="list(f.key)"
+                         (valueChange)="setList(f.key, $event)">
+                @for (o of data.refs[f.key]; track o.value) {
+                  <ix-select-item [value]="o.value" [label]="o.label" />
+                }
+              </ix-select>
+            }
+            @case ('bool') {
+              <ix-select [label]="f.label" [value]="str(f.key)"
+                         (valueChange)="set(f.key, choice($event))">
+                <ix-select-item value="true" label="Yes" />
+                <ix-select-item value="false" label="No" />
+              </ix-select>
+            }
             @case ('steps') {
               <fieldset class="drf__steps">
                 <legend class="typography-h6">{{ f.label }}</legend>
@@ -91,7 +106,7 @@ const choice = (e: Event): string => {
                     </ix-select>
                     <ix-input label="Role" [maxLength]="200" [value]="s.ownerRole"
                               (valueChange)="patch(i, 'ownerRole', text($event))" />
-                    <ix-textarea label="Instructions" [maxLength]="4000" textareaRows="2"
+                    <ix-textarea label="Instructions" [maxLength]="4000" textareaRows="2" textareaWidth="100%"
                                  [value]="s.instructions"
                                  (valueChange)="patch(i, 'instructions', text($event))" />
                     <div class="drf__step-actions">
@@ -165,6 +180,16 @@ export class DrFormDialogComponent {
   str(key: string): string {
     const v = this.values()[key];
     return v === undefined || v === null ? '' : String(v);
+  }
+
+  list(key: string): string[] {
+    const v = this.values()[key];
+    return Array.isArray(v) ? (v as string[]) : [];
+  }
+
+  setList(key: string, e: Event): void {
+    const v = (e as CustomEvent<string | string[]>).detail;
+    this.values.update(all => ({ ...all, [key]: Array.isArray(v) ? v : v ? [v] : [] }));
   }
 
   set(key: string, value: string): void {

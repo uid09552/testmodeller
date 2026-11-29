@@ -75,14 +75,7 @@ fn service(row: &PgRow) -> std::result::Result<DrService, sqlx::Error> {
 }
 
 fn kind_of(s: &str) -> ItemKind {
-    match s {
-        "element" => ItemKind::Element,
-        "disruption" => ItemKind::Disruption,
-        "runbook" => ItemKind::Runbook,
-        "test" => ItemKind::Test,
-        "action_item" => ItemKind::ActionItem,
-        _ => ItemKind::Run,
-    }
+    ItemKind::parse(s).unwrap_or(ItemKind::Run)
 }
 
 fn item(row: &PgRow) -> std::result::Result<DrItem, sqlx::Error> {

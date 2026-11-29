@@ -65,6 +65,18 @@ BIA, dependency map and restore order, scenario mind map, recovery strategies,
 compliance mapping (NIST SP 800-34, BSI 200-4), MCP tools, AI suggestions,
 evidence attachments, notification delivery.
 
+## Round 2: remaining dra-plan features (dra-plan is being deleted)
+
+- [x] **11. Domain:** new item kinds (business impacts, dependencies, strategies, roles,
+      communication rules), dependency analysis (restore order, single points of failure, RTO
+      conflicts), strategy gap check, disruption catalog, compliance mapping, handbook, plan version.
+- [x] **12. Storage + API:** migration 0021, analysis endpoints, handbook, plan versions with a gate,
+      tests incl. cross-tenant for every new body id.
+- [x] **13. Frontend:** pages and menu entries for the new kinds, analysis views, plan versions.
+- [x] **14. dra-plan knowledge docs** copied into `docs/disaster-recovery/` (standards mapping,
+      workflows, domain model, scenario catalog, feature notes).
+- [ ] **15. Gates, security review of round 2, push to the PR.**
+
 ## Security review (step 9)
 
 | Area | Result |
@@ -77,4 +89,5 @@ evidence attachments, notification delivery.
 | Concurrency | Services and runs use optimistic versions (`If-Match`, 412 on a stale write). Service/element objective check is not atomic with a concurrent element write (accepted, objectives are advisory). |
 | Audit and logs | Who/what/which id/when, no content; the trail outlives the service; a failed audit write is logged and does not undo the change (accepted trade-off, same as the rest of the app's best-effort side effects). |
 | Frontend | Text rendered by Angular interpolation (escaped); no `innerHTML`; no tokens handled; destructive actions confirm. |
+| Round 2 | `plan-versions` ignores the body, so frozen content cannot be forged (test); handbook is `text/markdown` + `nosniff`, table cells escape `|` and newlines, UI renders it as text; analysis endpoints are read-only and tenant-guarded (cross-tenant test for each); every new body id (dependency element ids, strategy disruption/element ids) goes through `require_tenant` with a test; contact fields are references, never secrets (documented in the form and spec); plan versions capped at 50 and the handbook is built from stored, validated data only. |
 | Not covered | No rate limiting (same as the rest of the API), no MCP tools (so nothing new on `/mcp`). |

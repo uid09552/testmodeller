@@ -1,4 +1,5 @@
 import { Routes } from '@angular/router';
+import { KINDS } from './state/dr-config';
 
 /** `/disaster-recovery/…` (ADR 0032); each entry of the menu category is one route. */
 export const drRoutes: Routes = [
@@ -13,12 +14,22 @@ export const drRoutes: Routes = [
     data: { breadcrumb: 'IT services' },
     loadComponent: () => import('./pages/dr-services-page').then(m => m.DrServicesPageComponent),
   },
-  ...(['elements', 'disruptions', 'runbooks', 'tests', 'action-items'] as const).map(kind => ({
+  ...(['business-impacts', 'elements', 'dependencies', 'disruptions', 'strategies', 'runbooks',
+    'roles', 'communication-rules', 'tests', 'action-items'] as const).map(kind => ({
     path: kind,
-    data: { kind, breadcrumb: { elements: 'Elements', disruptions: 'Disruptions', runbooks: 'Runbooks',
-      tests: 'DR tests', 'action-items': 'Action items' }[kind] },
+    data: { kind, breadcrumb: KINDS[kind].title },
     loadComponent: () => import('./pages/dr-items-page').then(m => m.DrItemsPageComponent),
   })),
+  {
+    path: 'analysis',
+    data: { breadcrumb: 'Analysis' },
+    loadComponent: () => import('./pages/dr-analysis-page').then(m => m.DrAnalysisPageComponent),
+  },
+  {
+    path: 'plan',
+    data: { breadcrumb: 'Plan' },
+    loadComponent: () => import('./pages/dr-plan-page').then(m => m.DrPlanPageComponent),
+  },
   {
     path: 'runs',
     data: { breadcrumb: 'Recovery runs' },

@@ -480,3 +480,292 @@ async fn another_tenant_sees_nothing_and_changes_nothing() {
         .await;
     assert!(mine_rb.as_array().unwrap().is_empty());
 }
+
+// ---- round 2: more kinds, analyses, handbook, plan versions --------------------------------------
+
+#[tokio::test]
+async fn new_kinds_are_validated() {
+    let app = common::app().await;
+    let a = create_service(&app, "A").await;
+    let (_, db) = create(&app, &a, "elements", json!({"name": "db"})).await;
+    let (_, web) = create(&app, &a, "elements", json!({"name": "web"})).await;
+    let (db, web) = (
+        db["id"].as_str().unwrap().to_owned(),
+        web["id"].as_str().unwrap().to_owned(),
+    );
+
+    // dependency: exactly one target, not itself, element of this service
+    for bad in [
+        json!({"elementId": web, "kind": "element"}),
+        json!({"elementId": web, "kind": "element", "targetElementId": db, "targetName": "x"}),
+        json!({"elementId": web, "kind": "element", "targetElementId": web}),
+    ] {
+        let (s, b) = create(&app, &a, "dependencies", bad).await;
+        assert_eq!(s, StatusCode::UNPROCESSABLE_ENTITY, "{b}");
+    }
+    let (s, b) = create(
+        &app,
+        &a,
+        "dependencies",
+        json!({"elementId": web, "kind": "element", "targetElementId": db}),
+    )
+    .await;
+    assert_eq!(s, StatusCode::CREATED, "{b}");
+    let (s, _) = create(
+        &app,
+        &a,
+        "dependencies",
+        json!({"elementId": web, "kind": "element", "targetElementId": uuid::Uuid::new_v4()}),
+    )
+    .await;
+    assert_eq!(s, StatusCode::NOT_FOUND);
+
+    let (s, _) = create(&app, &a, "business-impacts", json!({"processName": "Checkout", "category": "financial", "timeWindow": "4h", "rating": 5})).await;
+    assert_eq!(s, StatusCode::UNPROCESSABLE_ENTITY);
+    let (s, b) = create(&app, &a, "business-impacts", json!({"processName": "Checkout", "category": "financial", "timeWindow": "4h", "rating": 3})).await;
+    assert_eq!(s, StatusCode::CREATED, "{b}");
+    let (s, _) = create(
+        &app,
+        &a,
+        "roles",
+        json!({"roleName": "DBA", "escalationLevel": 9}),
+    )
+    .await;
+    assert_eq!(s, StatusCode::UNPROCESSABLE_ENTITY);
+    let (s, _) = create(
+        &app,
+        &a,
+        "roles",
+        json!({"roleName": "DBA", "person": "Sam", "deputy": "Alex"}),
+    )
+    .await;
+    assert_eq!(s, StatusCode::CREATED);
+    let (s, _) = create(&app, &a, "communication-rules", json!({"trigger": "declaration", "audience": "staff", "channel": "chat", "intervalMinutes": 0})).await;
+    assert_eq!(s, StatusCode::UNPROCESSABLE_ENTITY);
+    let (s, _) = create(
+        &app,
+        &a,
+        "communication-rules",
+        json!({"trigger": "declaration", "audience": "staff", "channel": "chat"}),
+    )
+    .await;
+    assert_eq!(s, StatusCode::CREATED);
+    let (s, b) = create(
+        &app,
+        &a,
+        "strategies",
+        json!({"name": "Restore", "strategyType": "backup_restore", "estimatedRtoMinutes": 90}),
+    )
+    .await;
+    assert_eq!(s, StatusCode::CREATED, "{b}");
+    // plan versions are only made by approving (the gate says no without an approved runbook),
+    // and their content cannot be supplied
+    let (s, _) = create(&app, &a, "plan-versions", json!({"markdown": "forged"})).await;
+    assert_eq!(s, StatusCode::CONFLICT);
+    let (_, list) = app
+        .send("GET", &format!("/dr/services/{a}/plan-versions"), None)
+        .await;
+    assert!(list.as_array().unwrap().is_empty());
+}
+
+#[tokio::test]
+async fn analyses_handbook_and_plan_versions() {
+    let app = common::app().await;
+    let a = create_service(&app, "ERP").await;
+    let (_, db) = create(
+        &app,
+        &a,
+        "elements",
+        json!({"name": "db", "rtoMinutes": 30}),
+    )
+    .await;
+    let (_, web) = create(
+        &app,
+        &a,
+        "elements",
+        json!({"name": "web", "rtoMinutes": 45}),
+    )
+    .await;
+    create(
+        &app,
+        &a,
+        "dependencies",
+        json!({"elementId": web["id"], "kind": "element", "targetElementId": db["id"]}),
+    )
+    .await;
+    create(&app, &a, "dependencies", json!({"elementId": web["id"], "kind": "external_service", "targetName": "Mail relay", "criticality": "critical"})).await;
+    let (_, d) = create(
+        &app,
+        &a,
+        "disruptions",
+        json!({"name": "Ransomware", "category": "cyber_attack", "decision": "dr_required"}),
+    )
+    .await;
+    create(&app, &a, "strategies", json!({"name": "Restore", "strategyType": "backup_restore", "disruptionIds": [d["id"]], "estimatedRtoMinutes": 90, "estimatedRpoMinutes": 5})).await;
+
+    let (s, an) = app
+        .send(
+            "GET",
+            &format!("/dr/services/{a}/dependency-analysis"),
+            None,
+        )
+        .await;
+    assert_eq!(s, StatusCode::OK, "{an}");
+    assert_eq!(an["restoreOrder"], json!([db["id"], web["id"]]));
+    assert_eq!(an["singlePointsOfFailure"][0]["target"], "Mail relay");
+
+    let (_, chk) = app
+        .send("GET", &format!("/dr/services/{a}/strategy-check"), None)
+        .await;
+    assert_eq!(chk[0]["status"], "gap"); // 90 > service RTO 60
+
+    let (_, comp) = app
+        .send("GET", &format!("/dr/services/{a}/compliance"), None)
+        .await;
+    assert_eq!(comp.as_array().unwrap().len(), 14);
+
+    let (_, sug) = app
+        .send(
+            "GET",
+            &format!("/dr/services/{a}/disruption-suggestions"),
+            None,
+        )
+        .await;
+    assert!(!sug
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|t| t["name"] == "Ransomware"));
+    let (s, cat) = app.send("GET", "/dr/catalog", None).await;
+    assert_eq!(s, StatusCode::OK);
+    assert!(cat.as_array().unwrap().len() > 10);
+
+    let (s, md) = app.get_text(&format!("/dr/services/{a}/handbook")).await;
+    assert_eq!(s, StatusCode::OK);
+    assert!(md.contains("# Disaster recovery plan: ERP") && md.contains("Restore order: db → web"));
+
+    // the gate: no approved runbook yet
+    let (s, b) = app
+        .send(
+            "POST",
+            &format!("/dr/services/{a}/plan-versions"),
+            Some(json!({})),
+        )
+        .await;
+    assert_eq!(s, StatusCode::CONFLICT, "{b}");
+    create(&app, &a, "runbooks", json!({"name": "R", "status": "approved", "disruptionId": d["id"], "steps": [{"title": "go"}]})).await;
+    let (s, v1) = app
+        .send(
+            "POST",
+            &format!("/dr/services/{a}/plan-versions"),
+            Some(json!({})),
+        )
+        .await;
+    assert_eq!(s, StatusCode::CREATED, "{v1}");
+    assert_eq!(v1["version"], 1);
+    let (_, v2) = app
+        .send(
+            "POST",
+            &format!("/dr/services/{a}/plan-versions"),
+            Some(json!({})),
+        )
+        .await;
+    assert_eq!(v2["version"], 2);
+    let (_, list) = app
+        .send("GET", &format!("/dr/services/{a}/plan-versions"), None)
+        .await;
+    assert_eq!(list.as_array().unwrap().len(), 2);
+    assert!(list[0].get("markdown").is_none());
+    let (_, one) = app
+        .send(
+            "GET",
+            &format!(
+                "/dr/services/{a}/plan-versions/{}",
+                v1["id"].as_str().unwrap()
+            ),
+            None,
+        )
+        .await;
+    assert!(one["markdown"].as_str().unwrap().contains("Ransomware"));
+}
+
+#[tokio::test]
+async fn new_kinds_and_analyses_respect_tenants() {
+    let app = common::app().await;
+    let mine = create_service(&app, "Mine").await;
+    let theirs = foreign_service(&app).await;
+    let theirs_id = theirs.parse().unwrap();
+    let their_el = app
+        .store
+        .create_dr_item(
+            theirs_id,
+            tm_domain::dr::ItemKind::Element,
+            &json!({"name": "e", "description": ""}),
+        )
+        .await
+        .unwrap();
+    let their_d = app.store
+        .create_dr_item(theirs_id, tm_domain::dr::ItemKind::Disruption, &json!({"name": "d", "category": "other", "likelihood": 2, "impact": 2, "decision": "undecided", "description": ""}))
+        .await.unwrap();
+    let (_, mine_el) = create(&app, &mine, "elements", json!({"name": "mine"})).await;
+
+    // their element in my dependency (both sides), their disruption and element in my strategy
+    let (s, b) = create(
+        &app,
+        &mine,
+        "dependencies",
+        json!({"elementId": their_el.id, "kind": "element", "targetName": "x"}),
+    )
+    .await;
+    assert_eq!(s, StatusCode::NOT_FOUND, "{b}");
+    let (s, b) = create(
+        &app,
+        &mine,
+        "dependencies",
+        json!({"elementId": mine_el["id"], "kind": "element", "targetElementId": their_el.id}),
+    )
+    .await;
+    assert_eq!(s, StatusCode::NOT_FOUND, "{b}");
+    let (s, b) = create(
+        &app,
+        &mine,
+        "strategies",
+        json!({"name": "s", "strategyType": "replication", "disruptionIds": [their_d.id]}),
+    )
+    .await;
+    assert_eq!(s, StatusCode::NOT_FOUND, "{b}");
+    let (s, b) = create(
+        &app,
+        &mine,
+        "strategies",
+        json!({"name": "s", "strategyType": "replication", "elementId": their_el.id}),
+    )
+    .await;
+    assert_eq!(s, StatusCode::NOT_FOUND, "{b}");
+
+    for p in [
+        "dependency-analysis",
+        "strategy-check",
+        "compliance",
+        "disruption-suggestions",
+        "handbook",
+        "plan-versions",
+    ] {
+        let (s, _) = app
+            .send("GET", &format!("/dr/services/{theirs}/{p}"), None)
+            .await;
+        assert_eq!(s, StatusCode::NOT_FOUND, "{p}");
+    }
+    let (s, _) = app
+        .send(
+            "POST",
+            &format!("/dr/services/{theirs}/plan-versions"),
+            Some(json!({})),
+        )
+        .await;
+    assert_eq!(s, StatusCode::NOT_FOUND);
+    let (_, strategies) = app
+        .send("GET", &format!("/dr/services/{mine}/strategies"), None)
+        .await;
+    assert!(strategies.as_array().unwrap().is_empty());
+}

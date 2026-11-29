@@ -5,8 +5,9 @@ import { ExplorerTreeComponent } from '../../../features/explorer/components/exp
 import { ExplorerStore } from '../../../features/explorer/state/explorer.store';
 import { SidenavComponent } from './sidenav';
 
-const DR = ['Cockpit', 'IT services', 'Elements', 'Disruptions', 'Runbooks', 'Recovery runs',
-  'DR tests', 'Action items'];
+const DR = ['Cockpit', 'IT services', 'Business impacts', 'Elements', 'Dependencies', 'Disruptions',
+  'Strategies', 'Runbooks', 'Roles', 'Communication rules', 'DR tests', 'Action items', 'Analysis', 'Plan',
+  'Recovery runs'];
 
 describe('SidenavComponent', () => {
   function render() {

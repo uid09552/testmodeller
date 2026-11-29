@@ -4,7 +4,7 @@ import { ItemKind } from '../../../core/api/dr-api';
 export interface Field {
   key: string;
   label: string;
-  type: 'text' | 'textarea' | 'number' | 'select' | 'date' | 'ref' | 'steps';
+  type: 'text' | 'textarea' | 'number' | 'select' | 'date' | 'ref' | 'refs' | 'bool' | 'steps';
   required?: boolean;
   max?: number;
   options?: Option[];
@@ -134,11 +134,122 @@ export const KINDS: Record<string, KindConfig> = {
       { key: 'status', label: 'Status', type: 'select', options: opts(['open', 'in_progress', 'done']) },
     ],
   },
+  dependencies: {
+    kind: 'dependencies',
+    title: 'Dependencies',
+    singular: 'dependency',
+    description: 'What an element cannot run without: other elements, platforms, suppliers.',
+    columns: ['kind', 'targetElementId', 'targetName', 'criticality', 'dependencyRtoMinutes', 'hasOwnDrPlan'],
+    fields: [
+      { key: 'elementId', label: 'Element', type: 'ref', ref: 'elements', required: true },
+      {
+        key: 'kind', label: 'Kind', type: 'select', required: true,
+        options: opts(['element', 'infrastructure', 'platform', 'external_service', 'supplier', 'personnel']),
+      },
+      { key: 'targetElementId', label: 'Depends on element', type: 'ref', ref: 'elements' },
+      { key: 'targetName', label: 'or depends on (name)', type: 'text', max: 200 },
+      { key: 'criticality', label: 'Criticality', type: 'select', options: opts(['critical', 'degradable', 'optional']) },
+      { key: 'dependencyRtoMinutes', label: 'Its recovery time (minutes)', type: 'number' },
+      { key: 'hasOwnDrPlan', label: 'Has its own DR plan', type: 'bool' },
+      { key: 'notes', label: 'Notes', type: 'textarea', max: 4000 },
+    ],
+  },
+  'business-impacts': {
+    kind: 'business-impacts',
+    title: 'Business impacts',
+    singular: 'business impact',
+    description: 'What an outage costs a business process, by kind of damage and duration.',
+    columns: ['category', 'timeWindow', 'rating', 'dataCriticality', 'customerImpact'],
+    fields: [
+      { key: 'processName', label: 'Business process', type: 'text', required: true, max: 200 },
+      { key: 'description', label: 'Description', type: 'textarea', max: 4000 },
+      {
+        key: 'category', label: 'Category', type: 'select', required: true,
+        options: opts(['financial', 'operational', 'legal', 'reputation', 'safety', 'customer']),
+      },
+      {
+        key: 'timeWindow', label: 'After an outage of', type: 'select', required: true,
+        options: [['1h', '1 hour'], ['4h', '4 hours'], ['24h', '24 hours'], ['3d', '3 days'], ['1w', '1 week']]
+          .map(([value, label]) => ({ value, label })),
+      },
+      {
+        key: 'rating', label: 'Impact (1 minor – 4 severe)', type: 'select', required: true,
+        options: ['1', '2', '3', '4'].map(v => ({ value: v, label: v })),
+      },
+      { key: 'dataCriticality', label: 'Data criticality', type: 'select', options: opts(['none', 'low', 'medium', 'high', 'critical']) },
+      { key: 'customerImpact', label: 'Customer impact', type: 'select', options: opts(['none', 'low', 'medium', 'high', 'critical']) },
+      { key: 'regulatory', label: 'Regulatory requirement', type: 'text', max: 1000 },
+    ],
+  },
+  strategies: {
+    kind: 'strategies',
+    title: 'Strategies',
+    singular: 'strategy',
+    description: 'How disruptions are met, with the recovery time and data loss each achieves.',
+    columns: ['strategyType', 'disruptionIds', 'estimatedRtoMinutes', 'estimatedRpoMinutes', 'implementation'],
+    fields: [
+      { key: 'name', label: 'Name', type: 'text', required: true, max: 200 },
+      { key: 'description', label: 'Description', type: 'textarea', max: 4000 },
+      {
+        key: 'strategyType', label: 'Type', type: 'select', required: true,
+        options: opts(['backup_restore', 'replication', 'active_passive', 'active_active',
+          'cross_region_failover', 'iac_rebuild', 'degraded_mode', 'manual_workaround']),
+      },
+      { key: 'disruptionIds', label: 'Covers disruptions', type: 'refs', ref: 'disruptions' },
+      { key: 'elementId', label: 'Protects element', type: 'ref', ref: 'elements' },
+      { key: 'estimatedRtoMinutes', label: 'Estimated RTO (minutes)', type: 'number' },
+      { key: 'estimatedRpoMinutes', label: 'Estimated RPO (minutes)', type: 'number' },
+      { key: 'implementation', label: 'Implementation', type: 'select', options: opts(['planned', 'in_progress', 'implemented']) },
+      { key: 'lastTestedOn', label: 'Last tested on', type: 'date' },
+    ],
+  },
+  roles: {
+    kind: 'roles',
+    title: 'Roles',
+    singular: 'role',
+    description: 'Who does what in a recovery, with a deputy. Give a contact reference, never a password.',
+    columns: ['person', 'deputy', 'contact', 'escalationLevel'],
+    fields: [
+      { key: 'roleName', label: 'Role', type: 'text', required: true, max: 200 },
+      { key: 'person', label: 'Person', type: 'text', max: 200 },
+      { key: 'deputy', label: 'Deputy', type: 'text', max: 200 },
+      { key: 'contact', label: 'Contact reference', type: 'text', max: 500 },
+      {
+        key: 'escalationLevel', label: 'Escalation level (1 first)', type: 'select',
+        options: ['1', '2', '3', '4', '5'].map(v => ({ value: v, label: v })),
+      },
+    ],
+  },
+  'communication-rules': {
+    kind: 'communication-rules',
+    title: 'Communication rules',
+    singular: 'communication rule',
+    description: 'Who is told what, when and how during a recovery. This documents the rule; nothing is sent.',
+    columns: ['trigger', 'audience', 'channel', 'responsibleRole', 'intervalMinutes'],
+    fields: [
+      {
+        key: 'trigger', label: 'When', type: 'select', required: true,
+        options: opts(['declaration', 'status_update', 'escalation', 'recovery_complete']),
+      },
+      {
+        key: 'audience', label: 'Who is told', type: 'select', required: true,
+        options: opts(['executives', 'customers', 'regulators', 'staff', 'suppliers', 'responders']),
+      },
+      {
+        key: 'channel', label: 'Channel', type: 'select', required: true,
+        options: opts(['email', 'chat', 'phone', 'pager', 'status_page']),
+      },
+      { key: 'responsibleRole', label: 'Sent by role', type: 'text', max: 200 },
+      { key: 'intervalMinutes', label: 'Repeat every (minutes)', type: 'number' },
+      { key: 'messageTemplate', label: 'Message', type: 'textarea', max: 4000 },
+    ],
+  },
 };
 
 /** The main text of an item: its `name`, or the `title` of an action item. */
 export function itemName(data: Record<string, unknown>): string {
-  return String(data['name'] ?? data['title'] ?? '');
+  return String(data['name'] ?? data['title'] ?? data['processName'] ?? data['roleName']
+    ?? data['trigger'] ?? data['kind'] ?? '').replaceAll('_', ' ');
 }
 
 /** Risk score of a disruption: likelihood × impact. */
@@ -155,8 +266,12 @@ export function toBody(fields: Field[], values: Record<string, unknown>): Record
     if (f.type === 'number') {
       const n = Number(v);
       if (Number.isFinite(n)) body[f.key] = Math.trunc(n);
-    } else if (f.key === 'likelihood' || f.key === 'impact') {
+    } else if (['likelihood', 'impact', 'rating', 'escalationLevel'].includes(f.key)) {
       body[f.key] = Number(v);
+    } else if (f.type === 'bool') {
+      body[f.key] = v === true || v === 'true';
+    } else if (f.type === 'refs') {
+      if (Array.isArray(v) && v.length) body[f.key] = v;
     } else if (f.type === 'steps') {
       body[f.key] = v;
     } else {

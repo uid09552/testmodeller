@@ -15,6 +15,18 @@ describe('dr-config', () => {
       .toEqual({ name: 'db', rtoMinutes: 45 });
   });
 
+  it('converts booleans, ratings and id lists of the new kinds', () => {
+    expect(toBody(KINDS['dependencies'].fields, {
+      elementId: 'e', kind: 'supplier', targetName: ' Mail ', hasOwnDrPlan: 'true',
+    })).toEqual({ elementId: 'e', kind: 'supplier', targetName: 'Mail', hasOwnDrPlan: true });
+    expect(toBody(KINDS['business-impacts'].fields, {
+      processName: 'P', category: 'legal', timeWindow: '4h', rating: '3',
+    })['rating']).toBe(3);
+    expect(toBody(KINDS['strategies'].fields, { name: 's', strategyType: 'replication', disruptionIds: ['a'] }))
+      .toEqual({ name: 's', strategyType: 'replication', disruptionIds: ['a'] });
+    expect(toBody(KINDS['strategies'].fields, { name: 's', disruptionIds: [] })['disruptionIds']).toBeUndefined();
+  });
+
   it('names the missing required fields', () => {
     expect(missingRequired(KINDS['tests'].fields, { name: 'T' })).toEqual(['Type']);
   });

@@ -176,6 +176,27 @@ async function seedDr(base) {
   await call('POST', at('action-items'), {
     title: 'Shorten the backup restore time', owner: 'DBA', dueDate: today(60), priority: 'high',
   });
+  const [db, api] = await Promise.all([
+    call('POST', at('elements'), { name: 'Order API', rtoMinutes: 90 }),
+    call('POST', at('elements'), { name: 'Web shop', rtoMinutes: 100 }),
+  ]);
+  for (const [element, target] of [[api.id, db.id]]) {
+    await call('POST', at('dependencies'), { elementId: element, kind: 'element', targetElementId: target });
+  }
+  for (const element of [api.id, db.id]) {
+    await call('POST', at('dependencies'), {
+      elementId: element, kind: 'external_service', targetName: 'Payment provider', criticality: 'critical',
+    });
+  }
+  await call('POST', at('strategies'), {
+    name: 'Restore from immutable backup', strategyType: 'backup_restore', disruptionIds: [ransomware.id],
+    estimatedRtoMinutes: 180, estimatedRpoMinutes: 5,
+  });
+  await call('POST', at('business-impacts'), {
+    processName: 'Checkout', category: 'financial', timeWindow: '4h', rating: 4, customerImpact: 'high',
+  });
+  await call('POST', at('roles'), { roleName: 'Incident manager', person: 'Sam', deputy: 'Alex', escalationLevel: 1 });
+  await call('POST', at('plan-versions'), {});
   let run = await call('POST', at('runs'), { runbookId: runbook.id });
   for (const [i, state] of [[0, 'in_progress'], [0, 'done'], [1, 'in_progress']]) {
     run = await call('POST', `${at('runs')}/${run.id}/steps/${run.steps[i].id}/transition`, { state }, run.version);
@@ -582,6 +603,8 @@ async function main() {
       ['services', '20-dr-services'],
       ['runbooks', '21-dr-runbooks'],
       ['runs', '22-dr-recovery-run'],
+      ['analysis', '23-dr-analysis'],
+      ['plan', '24-dr-plan'],
     ]) {
       await page.goto(`${base}/disaster-recovery/${path}`);
       await shoot(page, name);

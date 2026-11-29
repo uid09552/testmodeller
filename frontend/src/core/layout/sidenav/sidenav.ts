@@ -32,12 +32,19 @@ const NAV_ITEMS: NavItem[] = [
 const DR_ITEMS: Pick<NavItem, 'label' | 'route'>[] = [
   { label: 'Cockpit', route: '/disaster-recovery/cockpit' },
   { label: 'IT services', route: '/disaster-recovery/services' },
+  { label: 'Business impacts', route: '/disaster-recovery/business-impacts' },
   { label: 'Elements', route: '/disaster-recovery/elements' },
+  { label: 'Dependencies', route: '/disaster-recovery/dependencies' },
   { label: 'Disruptions', route: '/disaster-recovery/disruptions' },
+  { label: 'Strategies', route: '/disaster-recovery/strategies' },
   { label: 'Runbooks', route: '/disaster-recovery/runbooks' },
-  { label: 'Recovery runs', route: '/disaster-recovery/runs' },
+  { label: 'Roles', route: '/disaster-recovery/roles' },
+  { label: 'Communication rules', route: '/disaster-recovery/communication-rules' },
   { label: 'DR tests', route: '/disaster-recovery/tests' },
   { label: 'Action items', route: '/disaster-recovery/action-items' },
+  { label: 'Analysis', route: '/disaster-recovery/analysis' },
+  { label: 'Plan', route: '/disaster-recovery/plan' },
+  { label: 'Recovery runs', route: '/disaster-recovery/runs' },
 ];
 
 const BOTTOM_ITEMS: NavItem[] = [{ label: 'Settings', icon: iconCogwheel, route: '/settings' }];

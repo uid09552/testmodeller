@@ -28,6 +28,11 @@ for the test hierarchy, so this area uses its own words:
 | Recovery run | recovery run | A declared incident that works through a copy of a runbook |
 | DR test | DR test | A planned or executed exercise with measured RTO/RPO |
 | Action item | action item | A follow-up with owner and due date |
+| Business impact | BIA impact rating | Damage of an outage per business process, category and time window |
+| Dependency | dependency | An element depends on another element or an outside party |
+| Strategy | recovery strategy | How disruptions are met, with estimated RTO/RPO |
+| Role, communication rule | role assignment, communication rule | Who does what, who is told what (documentation only) |
+| Plan version | plan version | An approved, frozen handbook |
 
 ## Tenancy
 
@@ -96,7 +101,29 @@ Recovery runs, DR tests, Action items. The item pages share one layout: pick an 
 list, create/edit in a modal, delete with confirmation. The run page is a checklist of the
 steps with the transitions above.
 
+## Analyses and the plan
+
+All computed, never stored (contract: `openapi-dr.yaml`, tag `DrAnalysis`):
+
+- **Dependency analysis.** Restore order (dependencies first; optional dependencies ignored),
+  elements in a dependency circle (no order exists), single points of failure (a target that two
+  or more elements depend on critically, or a critical outside dependency without its own DR plan)
+  and RTO conflicts (a dependency's recovery time above the dependent element's).
+- **Strategy check.** Estimated RTO/RPO against the objective of the strategy's element, else of
+  the service: `meets`, `gap` (with the minutes) or `no_objective`.
+- **Compliance.** 14 requirements of NIST SP 800-34 Rev. 1 and BSI 200-4, each `met`, `partial` or
+  `open` from what the plan holds, with a pointer to where to work on it. A planning aid, not a
+  certification.
+- **Disruption catalog.** 21 common disruptions; suggestions are the ones the service has no
+  disruption of the same name for. Adding one creates an *undecided* disruption.
+- **Handbook.** The plan as Markdown (`text/markdown`, `nosniff`), built from the data only. Cell
+  text is escaped; the UI shows it as plain text, never as HTML.
+- **Plan versions.** Approving freezes the handbook as the next version. The gate needs RTO and RPO
+  on the service and at least one approved runbook (409 otherwise). The request body is ignored:
+  a version's content cannot be supplied by the client.
+
 ## Out of scope (follow-ups)
 
-BIA, dependency map and restore order, guided authoring workflow with gates, handbook
-export, compliance mapping, strategies, MCP tools, AI suggestions, evidence files.
+See [disaster-recovery/README.md](../disaster-recovery/README.md): guided 15-step workflow with
+gates, risk matrix and mind map views, validation chain, evidence files, PDF/Word export, ISO
+mappings, MCP tools, AI suggestions, notifications, importing dra-plan data.
