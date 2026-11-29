@@ -1,6 +1,6 @@
-import { Component, CUSTOM_ELEMENTS_SCHEMA, signal } from '@angular/core';
+import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { IxModule } from '@siemens/ix-angular';
+import { typeInto } from '../../../../core/ui/testing';
 import { Column, EntityTableComponent } from './entity-table';
 
 interface Row { id: string; name: string; n: number }
@@ -22,26 +22,12 @@ class HostComponent {
   checked: string[] = [];
 }
 
-// jsdom cannot run the real iX elements (no IntersectionObserver), so the table renders them inert.
-beforeAll(() => {
-  class NoIntersectionObserver {
-    observe(): void { /* jsdom has no layout */ }
-    unobserve(): void { /* nothing observed */ }
-    disconnect(): void { /* nothing observed */ }
-    takeRecords(): [] { return []; }
-  }
-  (globalThis as { IntersectionObserver?: unknown }).IntersectionObserver ??= NoIntersectionObserver;
-});
-
 describe('EntityTableComponent', () => {
   let host: HostComponent;
   let root: HTMLElement;
   let detect: () => void;
 
   beforeEach(() => {
-    TestBed.overrideComponent(EntityTableComponent, {
-      remove: { imports: [IxModule] }, add: { schemas: [CUSTOM_ELEMENTS_SCHEMA] },
-    });
     const f = TestBed.createComponent(HostComponent);
     f.detectChanges();
     host = f.componentInstance;
@@ -63,8 +49,7 @@ describe('EntityTableComponent', () => {
   });
 
   it('filters by text', () => {
-    const input = root.querySelector('ix-input[aria-label="Filter Things"]')!;
-    input.dispatchEvent(new CustomEvent('valueChange', { detail: 'an' }));
+    typeInto(root, 'Filter', 'an');
     detect();
     expect(names()).toEqual(['Banana']);
     expect(root.textContent).toContain('1 of 3');
@@ -80,7 +65,7 @@ describe('EntityTableComponent', () => {
   });
 
   it('reports checked rows for bulk actions', () => {
-    root.querySelector('thead ix-checkbox')!.dispatchEvent(new CustomEvent('checkedChange', { detail: true }));
+    root.querySelector<HTMLInputElement>('thead mat-checkbox input')!.click();
     expect(host.checked).toEqual(['a', 'b', 'c']);
   });
 });

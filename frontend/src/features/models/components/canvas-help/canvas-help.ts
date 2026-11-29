@@ -1,18 +1,18 @@
 import { ChangeDetectionStrategy, Component, output } from '@angular/core';
-import { IxModule } from '@siemens/ix-angular';
-import { iconClose } from '@siemens/ix-icons/icons';
+import { MatButtonModule } from '@angular/material/button';
+import { MatIconModule } from '@angular/material/icon';
 import { HELP_ROWS } from '../../state/shortcuts';
 
 /** The canvas shortcuts (`?`), listed from the same table the canvas dispatches on. */
 @Component({
   selector: 'tm-canvas-help',
-  imports: [IxModule],
+  imports: [MatButtonModule, MatIconModule],
   template: `
     <div class="help" role="dialog" aria-label="Keyboard shortcuts">
       <div class="help__head">
         <h2 class="tm-h6">Keyboard shortcuts</h2>
-        <ix-icon-button variant="subtle-tertiary" size="16" [icon]="iconClose" aria-label="Close shortcuts"
-                        title="Close shortcuts" (click)="closed.emit()" />
+        <button matIconButton aria-label="Close shortcuts" title="Close shortcuts"
+                (click)="closed.emit()"><mat-icon>close</mat-icon></button>
       </div>
       <table class="shortcuts tm-body-sm">
         <tbody>
@@ -47,5 +47,4 @@ import { HELP_ROWS } from '../../state/shortcuts';
 export class CanvasHelpComponent {
   readonly rows = HELP_ROWS;
   readonly closed = output<void>();
-  readonly iconClose = iconClose;
 }

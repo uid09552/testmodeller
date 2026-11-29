@@ -2,37 +2,40 @@
      Models are not shown here: the tree opens them in the editor. -->
 <main class="explorer-detail">
   @if (store.error(); as err) {
-    <ix-message-bar type="danger" [persistent]="true">{{ err }}</ix-message-bar>
+    <tm-message-bar type="danger">{{ err }}</tm-message-bar>
   }
 
   <!-- Feature selected -->
   @if (selFeature(); as feat) {
-    <ix-content-header [headerTitle]="feat.name"
-                       [headerSubtitle]="selProject()?.name + ' › ' + selComponent()?.name">
-      <ix-button variant="primary" [icon]="icons.plus"
+    <tm-page-header [title]="feat.name"
+                    [subtitle]="selProject()?.name + ' › ' + selComponent()?.name">
+      <button matButton="filled"
                  (click)="store.promptNew({
                    kind: 'model',
                    projectId: selProject()!.id,
                    componentId: selComponent()!.id,
                    featureId: feat.id,
                    featureName: feat.name })">
-        New model
-      </ix-button>
-    </ix-content-header>
+        <mat-icon>add</mat-icon>New model
+      </button>
+    </tm-page-header>
     <section class="detail-body" [attr.aria-label]="'Feature ' + feat.name">
-      <ix-pill variant="success" [icon]="icons.document">Feature</ix-pill>
+      <tm-pill variant="success" icon="description">Feature</tm-pill>
       <p class="detail-meta tm-body-sm">{{ feat.models.length }} model{{ feat.models.length !== 1 ? 's' : '' }}</p>
 
       @if (feat.models.length === 0) {
-        <ix-empty-state header="No models yet"
-                        description="Create the first model for this feature with New model." />
+        <tm-empty-state header="No models yet" description="Create the first model for this feature with New model." />
       } @else {
         <div class="detail-grid">
           @for (model of feat.models; track model.id) {
-            <ix-action-card [heading]="model.name"
-                            [subheading]="model.states + ' states · ' + model.transitions + ' transitions'"
-                            [icon]="icons.model"
-                            (click)="openModel(model, feat)" />
+            <mat-card appearance="outlined" class="detail-card" role="button" tabindex="0"
+                      (click)="openModel(model, feat)" (keydown.enter)="openModel(model, feat)">
+              <mat-card-content>
+                <mat-icon aria-hidden="true">schema</mat-icon>
+                <span class="tm-body-sbold">{{ model.name }}</span>
+                <span class="tm-body-sm detail-card__sub">{{ model.states + ' states · ' + model.transitions + ' transitions' }}</span>
+              </mat-card-content>
+            </mat-card>
           }
         </div>
       }
@@ -41,28 +44,31 @@
 
   <!-- Component selected -->
   @else if (selComponent(); as comp) {
-    <ix-content-header [headerTitle]="comp.name" [headerSubtitle]="selProject()?.name ?? ''">
-      <ix-button variant="secondary" [icon]="icons.plus"
+    <tm-page-header [title]="comp.name" [subtitle]="selProject()?.name ?? ''">
+      <button matButton="outlined"
                  (click)="store.promptNew({
                    kind: 'feature',
                    projectId: selProject()!.id,
                    componentId: comp.id })">
-        New feature
-      </ix-button>
-    </ix-content-header>
+        <mat-icon>add</mat-icon>New feature
+      </button>
+    </tm-page-header>
     <section class="detail-body" [attr.aria-label]="'Component ' + comp.name">
-      <ix-pill variant="neutral" [icon]="icons.apps">Component</ix-pill>
+      <tm-pill variant="neutral" icon="apps">Component</tm-pill>
       <p class="detail-meta tm-body-sm">{{ comp.features.length }} feature{{ comp.features.length !== 1 ? 's' : '' }}</p>
       @if (comp.features.length === 0) {
-        <ix-empty-state header="No features yet"
-                        description="Add a feature to this component with New feature." />
+        <tm-empty-state header="No features yet" description="Add a feature to this component with New feature." />
       } @else {
         <div class="detail-grid">
           @for (feat of comp.features; track feat.id) {
-            <ix-action-card [heading]="feat.name"
-                            [subheading]="feat.models.length + ' model' + (feat.models.length !== 1 ? 's' : '')"
-                            [icon]="icons.document"
-                            (click)="selectFeature(comp, feat)" />
+            <mat-card appearance="outlined" class="detail-card" role="button" tabindex="0"
+                      (click)="selectFeature(comp, feat)" (keydown.enter)="selectFeature(comp, feat)">
+              <mat-card-content>
+                <mat-icon aria-hidden="true">description</mat-icon>
+                <span class="tm-body-sbold">{{ feat.name }}</span>
+                <span class="tm-body-sm detail-card__sub">{{ feat.models.length + ' model' + (feat.models.length !== 1 ? 's' : '') }}</span>
+              </mat-card-content>
+            </mat-card>
           }
         </div>
       }
@@ -71,25 +77,28 @@
 
   <!-- Project selected -->
   @else if (selProject(); as proj) {
-    <ix-content-header [headerTitle]="proj.name">
-      <ix-button variant="secondary" [icon]="icons.plus"
+    <tm-page-header [title]="proj.name">
+      <button matButton="outlined"
                  (click)="store.promptNew({ kind: 'component', projectId: proj.id })">
-        New component
-      </ix-button>
-    </ix-content-header>
+        <mat-icon>add</mat-icon>New component
+      </button>
+    </tm-page-header>
     <section class="detail-body" [attr.aria-label]="'Project ' + proj.name">
-      <ix-pill variant="information" [icon]="icons.project">Project</ix-pill>
+      <tm-pill variant="information" icon="folder">Project</tm-pill>
       <p class="detail-meta tm-body-sm">{{ proj.components.length }} component{{ proj.components.length !== 1 ? 's' : '' }}</p>
       @if (proj.components.length === 0) {
-        <ix-empty-state header="No components yet"
-                        description="Add a component to this project with New component." />
+        <tm-empty-state header="No components yet" description="Add a component to this project with New component." />
       } @else {
         <div class="detail-list">
           @for (comp of proj.components; track comp.id) {
-            <ix-action-card [heading]="comp.name"
-                            [subheading]="comp.features.length + ' feature' + (comp.features.length !== 1 ? 's' : '')"
-                            [icon]="icons.apps"
-                            (click)="selectComponent(comp)" />
+            <mat-card appearance="outlined" class="detail-card" role="button" tabindex="0"
+                      (click)="selectComponent(comp)" (keydown.enter)="selectComponent(comp)">
+              <mat-card-content>
+                <mat-icon aria-hidden="true">apps</mat-icon>
+                <span class="tm-body-sbold">{{ comp.name }}</span>
+                <span class="tm-body-sm detail-card__sub">{{ comp.features.length + ' feature' + (comp.features.length !== 1 ? 's' : '') }}</span>
+              </mat-card-content>
+            </mat-card>
           }
         </div>
       }
@@ -97,9 +106,9 @@
   }
 
   @else {
-    <ix-empty-state class="detail-welcome" header="Select a project"
-                    description="Choose a project, component or feature in the tree on the left to see its details. Clicking a model opens it in the editor."
-                    action="Create project"
-                    (actionClick)="store.promptNew({ kind: 'project' })" />
+    <tm-empty-state class="detail-welcome" header="Select a project"
+                    description="Choose a project, component or feature in the tree on the left to see its details. Clicking a model opens it in the editor.">
+      <button matButton="filled" (click)="store.promptNew({ kind: 'project' })"><mat-icon>add</mat-icon>Create project</button>
+    </tm-empty-state>
   }
 </main>

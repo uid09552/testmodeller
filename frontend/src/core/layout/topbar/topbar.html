@@ -10,6 +10,18 @@
   <button matIconButton type="button" aria-label="Global search (⌘K)" title="Search (⌘K)">
     <mat-icon>search</mat-icon>
   </button>
+  <button matIconButton type="button" aria-label="Colour theme" [matMenuTriggerFor]="themeMenu">
+    <mat-icon>contrast</mat-icon>
+  </button>
+  <mat-menu #themeMenu="matMenu">
+    @for (s of schemes; track s.value) {
+      <button mat-menu-item type="button" role="menuitemradio" [attr.aria-checked]="theme.scheme() === s.value"
+              (click)="theme.set(s.value)">
+        <mat-icon>{{ s.icon }}</mat-icon><span>{{ s.label }}</span>
+        @if (theme.scheme() === s.value) { <mat-icon iconPositionEnd>check</mat-icon> }
+      </button>
+    }
+  </mat-menu>
   <button matIconButton type="button" aria-label="Open user menu" [matMenuTriggerFor]="userMenu">
     <mat-icon>account_circle</mat-icon>
   </button>

@@ -1,60 +1,80 @@
-<ix-modal-header>Generate test cases — {{ data.modelName }}</ix-modal-header>
-<ix-modal-content>
+<h2 mat-dialog-title>Generate test cases — {{ data.modelName }}</h2>
+<mat-dialog-content>
   <div class="gen">
-    <ix-select label="Coverage criterion" [value]="criterion()" [helperText]="hint()"
-               (valueChange)="setCriterion($event)">
-      @for (c of criteria; track c.value) { <ix-select-item [value]="c.value" [label]="c.label" /> }
-    </ix-select>
+    <mat-form-field>
+      <mat-label>Coverage criterion</mat-label>
+      <mat-select [value]="criterion()" (selectionChange)="setCriterion($event)">
+        @for (c of criteria; track c.value) { <mat-option [value]="c.value">{{ c.label }}</mat-option> }
+      </mat-select>
+      <mat-hint>{{ hint() }}</mat-hint>
+    </mat-form-field>
 
     @if (criterion() === 'bounded-paths') {
-      <ix-number-input label="Maximum path length" [min]="1" [max]="50" [value]="maxPathLength()"
-                       [invalidText]="lengthInvalid() ? 'Between 1 and 50 transitions.' : ''"
-                       [class.ix-invalid]="lengthInvalid()"
-                       (valueChange)="setMaxPathLength($event)" />
+      <mat-form-field>
+        <mat-label>Maximum path length</mat-label>
+        <input matInput type="number" min="1" max="50" [value]="maxPathLength()"
+               [errorStateMatcher]="lengthMatcher" (input)="setMaxPathLength($event)">
+        <mat-error>Between 1 and 50 transitions.</mat-error>
+      </mat-form-field>
     }
 
     @if (criterion() === 'reach-element') {
-      <ix-select label="Element to reach" [value]="targetId() ?? ''"
-                 [invalidText]="targetMissing() ? 'Choose a state or transition.' : ''"
-                 [class.ix-invalid]="targetMissing()" (valueChange)="setTarget($event)">
-        @for (x of elements(); track x.id) { <ix-select-item [value]="x.id" [label]="x.label" /> }
-      </ix-select>
+      <mat-form-field>
+        <mat-label>Element to reach</mat-label>
+        <mat-select [value]="targetId() ?? ''" [errorStateMatcher]="targetMatcher"
+                    (selectionChange)="setTarget($event)">
+          @for (x of elements(); track x.id) { <mat-option [value]="x.id">{{ x.label }}</mat-option> }
+        </mat-select>
+        <mat-error>Choose a state or transition.</mat-error>
+      </mat-form-field>
     }
 
     @if (criterion() === 'random') {
-      <ix-number-input label="Stop after test cases" [min]="1" [max]="1000" [value]="stopAfterTests()"
-                       (valueChange)="setStopAfter($event)" />
-      <ix-number-input label="Or stop at transition coverage (%)" [min]="1" [max]="100"
-                       helperText="Optional. Whichever condition is met first ends the run."
-                       (valueChange)="setStopCoverage($event)" />
+      <mat-form-field>
+        <mat-label>Stop after test cases</mat-label>
+        <input matInput type="number" min="1" max="1000" [value]="stopAfterTests()" (input)="setStopAfter($event)">
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label>Or stop at transition coverage (%)</mat-label>
+        <input matInput type="number" min="1" max="100" (input)="setStopCoverage($event)">
+        <mat-hint>Optional. Whichever condition is met first ends the run.</mat-hint>
+      </mat-form-field>
     }
 
-    <ix-select label="Test data" [value]="testData()"
-               helperText="From the partitions of the model's variables: each test case is repeated per data row."
-               (valueChange)="setData($event)">
-      @for (o of dataOptions; track o.value) { <ix-select-item [value]="o.value" [label]="o.label" /> }
-    </ix-select>
+    <mat-form-field>
+      <mat-label>Test data</mat-label>
+      <mat-select [value]="testData()" (selectionChange)="setData($event)">
+        @for (o of dataOptions; track o.value) { <mat-option [value]="o.value">{{ o.label }}</mat-option> }
+      </mat-select>
+      <mat-hint>From the partitions of the model's variables: each test case is repeated per data row.</mat-hint>
+    </mat-form-field>
     @if (testData() !== 'none') {
-      <ix-number-input label="Most data rows per path" [min]="1" [max]="1000" [value]="maxDataRows()"
-                       [invalidText]="dataRowsInvalid() ? 'Between 1 and 1000.' : ''"
-                       [class.ix-invalid]="dataRowsInvalid()" (valueChange)="setMaxDataRows($event)" />
+      <mat-form-field>
+        <mat-label>Most data rows per path</mat-label>
+        <input matInput type="number" min="1" max="1000" [value]="maxDataRows()"
+               [errorStateMatcher]="dataRowsMatcher" (input)="setMaxDataRows($event)">
+        <mat-error>Between 1 and 1000.</mat-error>
+      </mat-form-field>
     }
 
-    <ix-checkbox label="Include linked models" [checked]="compose()" (checkedChange)="setCompose($event)" />
+    <mat-checkbox [checked]="compose()" (change)="setCompose($event)">Include linked models</mat-checkbox>
     <p class="tm-body-sm gen__muted">
       Also walks the other models of this feature that share a state key with this one (Properties of a state).
     </p>
 
-    <ix-input label="Seed" helperText="Optional. The same model, criterion and seed always give the same test cases."
-              [value]="seed()" [invalidText]="seedInvalid() ? 'A whole number, or leave it empty.' : ''"
-              [class.ix-invalid]="seedInvalid()" (valueChange)="setSeed($event)" />
+    <mat-form-field>
+      <mat-label>Seed</mat-label>
+      <input matInput [value]="seed()" [errorStateMatcher]="seedMatcher" (input)="setSeed($event)">
+      <mat-hint>Optional. The same model, criterion and seed always give the same test cases.</mat-hint>
+      <mat-error>A whole number, or leave it empty.</mat-error>
+    </mat-form-field>
 
     @if (error(); as err) {
-      <ix-message-bar type="danger" [persistent]="true">{{ err }}</ix-message-bar>
+      <tm-message-bar type="danger">{{ err }}</tm-message-bar>
     }
 
     @if (busy() === 'preview') {
-      <p class="tm-body-sm gen__muted" role="status"><ix-spinner size="sm" aria-hidden="true" /> Generating…</p>
+      <p class="tm-body-sm gen__muted" role="status"><mat-spinner diameter="16" aria-label="Generating" /> Generating…</p>
     }
 
     @if (result(); as r) {
@@ -80,10 +100,10 @@
               {{ d.dropped.length }} no longer generated.
             </p>
             @if (d.unchanged.length || d.changed.length) {
-              <ix-message-bar type="warning" [persistent]="true">
+              <tm-message-bar type="warning">
                 Saving adds all {{ r.testCases.length }} again, next to the existing ones. Delete the old generated test
                 cases on the Test Cases page first if you want to replace them.
-              </ix-message-bar>
+              </tm-message-bar>
             }
           }
           <ul class="tm-body gen__list">
@@ -104,11 +124,15 @@
       </section>
     }
   </div>
-</ix-modal-content>
-<ix-modal-footer>
-  <ix-button variant="secondary" (click)="cancel()">Cancel</ix-button>
-  <ix-button variant="secondary" [loading]="busy() === 'preview'" [disabled]="!canRun()" (click)="preview()">Preview</ix-button>
-  <ix-button variant="primary" [loading]="busy() === 'save'" [disabled]="!canRun()" (click)="save()">
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+  <button matButton="outlined" (click)="cancel()">Cancel</button>
+  <button matButton="outlined" [disabled]="!canRun()" (click)="preview()">
+    @if (busy() === 'preview') { <mat-spinner diameter="16" aria-label="Generating preview" /> }
+    Preview
+  </button>
+  <button matButton="filled" [disabled]="!canRun()" (click)="save()">
+    @if (busy() === 'save') { <mat-spinner diameter="16" aria-label="Saving" /> }
     Save test cases
-  </ix-button>
-</ix-modal-footer>
+  </button>
+</mat-dialog-actions>

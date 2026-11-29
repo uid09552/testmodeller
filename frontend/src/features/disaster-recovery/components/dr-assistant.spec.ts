@@ -57,7 +57,10 @@ describe('DrAssistantComponent', () => {
     const pending = vi.fn();
     c.pending.subscribe(pending);
     c.open.set(true);
-    c.setPrompt({ target: { value: ' focus on the database ' } } as unknown as Event);
+    const box = document.createElement('textarea');
+    box.value = ' focus on the database ';
+    box.addEventListener('input', e => c.setPrompt(e));
+    box.dispatchEvent(new Event('input'));
     await c.ask();
     f.detectChanges();
     expect(api.assistant).toHaveBeenCalledWith('p1', { stage: 'disruptions', kind: 'disruptions', prompt: 'focus on the database' });

@@ -7,11 +7,11 @@
 .tm-filters {
   display: flex;
   flex-wrap: wrap;
-  align-items: flex-end;
+  align-items: center;
   gap: var(--tm-space-30);
   margin-bottom: var(--tm-space-30);
 
-  ix-select { min-width: var(--tm-size-150); }
+  mat-form-field { min-width: var(--tm-size-150); }
 }
 
 .tm-stack {

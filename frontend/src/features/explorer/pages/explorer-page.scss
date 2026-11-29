@@ -38,3 +38,12 @@
 }
 
 .detail-welcome { flex: 1; }
+
+.detail-card {
+  cursor: pointer;
+  &:hover { background: var(--tm-hover); }
+  &:focus-visible { outline: var(--tm-border-selected) solid var(--mat-sys-primary); outline-offset: var(--tm-border-selected); }
+
+  mat-card-content { display: flex; align-items: center; gap: var(--tm-space-40); }
+  &__sub { margin-left: auto; color: var(--mat-sys-on-surface-variant); }
+}

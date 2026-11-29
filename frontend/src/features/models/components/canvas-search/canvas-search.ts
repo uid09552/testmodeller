@@ -1,8 +1,10 @@
-import {
-  afterNextRender, ChangeDetectionStrategy, Component, computed, ElementRef, inject, output, signal,
-} from '@angular/core';
-import { IxModule } from '@siemens/ix-angular';
-import { iconChevronLeftSmall, iconChevronRightSmall, iconClose, iconSearch } from '@siemens/ix-icons/icons';
+import { ChangeDetectionStrategy, Component, computed, inject, output, signal } from '@angular/core';
+import { MatButtonModule } from '@angular/material/button';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatIconModule } from '@angular/material/icon';
+import { MatInputModule } from '@angular/material/input';
+import { fv } from '../../../../core/ui/form-events';
+import { AutofocusDirective } from '../../../../shared/components/autofocus';
 import { ModelEditorStore, SearchHit } from '../../state/model-editor.store';
 
 /**
@@ -12,7 +14,7 @@ import { ModelEditorStore, SearchHit } from '../../state/model-editor.store';
  */
 @Component({
   selector: 'tm-canvas-search',
-  imports: [IxModule],
+  imports: [MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule, AutofocusDirective],
   templateUrl: './canvas-search.html',
   styleUrl: './canvas-search.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -22,19 +24,7 @@ export class CanvasSearchComponent {
   readonly show = output<SearchHit>();
   readonly closed = output<void>();
 
-  readonly icons = { search: iconSearch, previous: iconChevronLeftSmall, next: iconChevronRightSmall, close: iconClose };
-
-  constructor() {
-    // The field is an iX web component: focus its inner input once it has rendered.
-    const host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
-    afterNextRender(() => {
-      const field = host.querySelector<HTMLElement & { getNativeInputElement?: () => Promise<HTMLInputElement> }>('ix-input');
-      void field?.getNativeInputElement?.().then(input => input.focus());
-    });
-  }
-
-  /** The text of an iX `valueChange` event. */
-  valueOf(e: Event): string { return String((e as CustomEvent<string | null>).detail ?? ''); }
+  readonly fv = fv;
 
   readonly query = signal('');
   readonly index = signal(0);

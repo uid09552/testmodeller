@@ -2,11 +2,16 @@ import {
   ChangeDetectionStrategy, Component, computed, inject, input, output, signal,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { IxModule, ToastService } from '@siemens/ix-angular';
+import { MatButtonModule } from '@angular/material/button';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
+import { MatSelectModule } from '@angular/material/select';
 import { ApiError } from '../../../../core/api/api-error';
 import { TestCase } from '../../../../core/api/api.types';
 import { SecurityTest, ThreatModelApi } from '../../../../core/api/threat-model-api';
 import { ConfirmService } from '../../../../core/ui/confirm';
+import { fv } from '../../../../core/ui/form-events';
+import { ToastService } from '../../../../core/ui/toast';
 import { ExplorerStore } from '../../../explorer/state/explorer.store';
 
 /** A model the security test can become a test case of. */
@@ -24,7 +29,7 @@ export interface ModelTarget {
  */
 @Component({
   selector: 'tm-convert-test',
-  imports: [RouterLink, IxModule],
+  imports: [RouterLink, MatButtonModule, MatFormFieldModule, MatProgressSpinnerModule, MatSelectModule],
   template: `
     <section class="conv" aria-labelledby="conv-title">
       <h3 id="conv-title" class="tm-h6">Feature test case</h3>
@@ -44,14 +49,19 @@ export interface ModelTarget {
           same threats. This security test then becomes obsolete.
         </p>
         <div class="conv__row">
-          <ix-select class="conv__select" label="Model" [value]="modelId() ?? ''"
-                     (valueChange)="choose($event)">
-            @for (t of targets(); track t.modelId) {
-              <ix-select-item [value]="t.modelId" [label]="t.label" />
-            }
-          </ix-select>
-          <ix-button variant="secondary" [loading]="busy()" [disabled]="!modelId()"
-                     (click)="convert()">Convert to feature test case</ix-button>
+          <mat-form-field class="conv__select">
+            <mat-label>Model</mat-label>
+            <mat-select [value]="modelId() ?? ''" (selectionChange)="choose($event)">
+              @for (t of targets(); track t.modelId) {
+                <mat-option [value]="t.modelId">{{ t.label }}</mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+          <button matButton="outlined" type="button" [disabled]="busy() || !modelId()" [attr.aria-busy]="busy()"
+                  (click)="convert()">
+            @if (busy()) { <mat-spinner diameter="18" aria-label="Converting" /> }
+            Convert to feature test case
+          </button>
         </div>
       }
     </section>
@@ -59,7 +69,7 @@ export interface ModelTarget {
   styles: `
     .conv { display: flex; flex-direction: column; gap: var(--tm-space-20); }
     .conv__hint { color: var(--mat-sys-on-surface-variant); }
-    .conv__row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--tm-space-40); }
+    .conv__row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--tm-space-40); }
     .conv__select { flex: 1; min-width: var(--tm-size-160); }
     a { color: var(--mat-sys-primary); }
   `,
@@ -89,9 +99,8 @@ export class ConvertTestComponent {
         label: `${p.componentName} › ${p.featureName} › ${p.model.name}`,
       })));
 
-  choose(e: Event): void {
-    const v = (e as CustomEvent<string | string[]>).detail;
-    const id = Array.isArray(v) ? v[0] : v;
+  choose(e: unknown): void {
+    const id = fv.str(e);
     this.modelId.set(this.targets().some(t => t.modelId === id) ? id : null);
   }
 
@@ -102,13 +111,13 @@ export class ConvertTestComponent {
     try {
       const tc = await this.api.convertTest(
         this.threatModelId(), this.test().id, target.featureId, target.modelId);
-      void this.toasts.show({
+      this.toasts.show({
         type: 'success',
         message: `${this.test().displayId} is now the test case "${tc.name}".`,
       });
       this.converted.emit(tc);
     } catch (e) {
-      void this.toasts.show({
+      this.toasts.show({
         type: 'error',
         message: e instanceof ApiError ? e.message : 'The security test could not be converted.',
       });

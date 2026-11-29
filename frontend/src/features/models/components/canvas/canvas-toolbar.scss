@@ -20,6 +20,9 @@
 .toolbar__spacer { flex: 1; }
 .toolbar__group { display: flex; align-items: center; gap: var(--tm-space-10); }
 
+.tb-toggle--on { background: var(--mat-sys-secondary-container); color: var(--mat-sys-on-secondary-container); }
+.badge--error { color: var(--mat-sys-error); }
+
 .tb-coverage { gap: var(--tm-space-30); }
 .tb-select { min-width: var(--tm-size-200); }
 .tb-coverage__counts { color: var(--mat-sys-on-surface-variant); white-space: nowrap; }

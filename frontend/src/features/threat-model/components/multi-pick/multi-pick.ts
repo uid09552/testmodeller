@@ -1,18 +1,17 @@
 import { ChangeDetectionStrategy, Component, input, model } from '@angular/core';
-import { IxModule } from '@siemens/ix-angular';
+import { MatCheckboxModule } from '@angular/material/checkbox';
 
 export interface PickOption { id: string; label: string }
 
 /** A labelled list of checkboxes choosing ids, e.g. the assets of a component. */
 @Component({
   selector: 'tm-multi-pick',
-  imports: [IxModule],
+  imports: [MatCheckboxModule],
   template: `
     <fieldset class="mp">
       <legend class="tm-body-sbold">{{ legend() }}</legend>
       @for (o of options(); track o.id) {
-        <ix-checkbox class="mp__row" [label]="o.label" [checked]="value().includes(o.id)"
-                     (checkedChange)="toggle(o.id)" />
+        <mat-checkbox class="mp__row" [checked]="value().includes(o.id)" (change)="toggle(o.id)">{{ o.label }}</mat-checkbox>
       } @empty {
         <p class="mp__empty tm-body-sm">{{ emptyText() }}</p>
       }

@@ -1,7 +1,12 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { Router } from '@angular/router';
-import { IxModule } from '@siemens/ix-angular';
-import { iconApps, iconDiagramModule, iconDocument, iconPlus, iconProject } from '@siemens/ix-icons/icons';
+import { MatButtonModule } from '@angular/material/button';
+import { MatCardModule } from '@angular/material/card';
+import { MatIconModule } from '@angular/material/icon';
+import { EmptyStateComponent } from '../../../shared/components/empty-state/empty-state';
+import { MessageBarComponent } from '../../../shared/components/message-bar/message-bar';
+import { PageHeaderComponent } from '../../../shared/components/page-header/page-header';
+import { StatusPillComponent } from '../../../shared/components/status-pill/status-pill';
 import {
   ExplorerStore, ExplorerComponent, ExplorerFeature, ExplorerModel,
 } from '../state/explorer.store';
@@ -14,13 +19,15 @@ import {
  */
 @Component({
   selector: 'tm-explorer-page',
-  imports: [IxModule],
+  imports: [
+    MatButtonModule, MatCardModule, MatIconModule,
+    EmptyStateComponent, MessageBarComponent, PageHeaderComponent, StatusPillComponent,
+  ],
   templateUrl: './explorer-page.html',
   styleUrl:    './explorer-page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ExplorerPageComponent {
-  readonly icons = { plus: iconPlus, document: iconDocument, apps: iconApps, project: iconProject, model: iconDiagramModule };
   readonly store  = inject(ExplorerStore);
   private readonly router = inject(Router);
 

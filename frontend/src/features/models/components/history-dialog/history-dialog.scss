@@ -3,7 +3,16 @@
   flex-direction: column;
   gap: var(--tm-space-40);
 
-  &__table { width: 100%; }
+  &__table {
+    width: 100%;
+    border-collapse: collapse;
+
+    th, td {
+      padding: var(--tm-space-20) var(--tm-space-40);
+      text-align: start;
+      border-bottom: var(--tm-border-default) solid var(--mat-sys-outline-variant);
+    }
+  }
   &__actions { display: flex; gap: var(--tm-space-20); justify-content: flex-end; }
   &__list { margin: 0; padding-inline-start: 0; list-style: none; display: flex; flex-direction: column; gap: var(--tm-space-20); }
   &__sr {

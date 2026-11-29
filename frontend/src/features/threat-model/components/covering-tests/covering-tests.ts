@@ -2,7 +2,7 @@ import {
   ChangeDetectionStrategy, Component, effect, inject, input, signal, untracked,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { IxModule } from '@siemens/ix-angular';
+import { StatusPillComponent } from '../../../../shared/components/status-pill/status-pill';
 import { TestCase } from '../../../../core/api/api.types';
 import { OrgApi } from '../../../../core/api/org-api';
 
@@ -23,7 +23,7 @@ export function resultBadge(tc: TestCase): { text: string; variant: 'success' | 
  */
 @Component({
   selector: 'tm-covering-tests',
-  imports: [RouterLink, IxModule],
+  imports: [RouterLink, StatusPillComponent],
   template: `
     <section class="cov" aria-labelledby="cov-title">
       <h3 id="cov-title" class="tm-h6">Covered by test cases</h3>
@@ -39,7 +39,7 @@ export function resultBadge(tc: TestCase): { text: string; variant: 'success' | 
             <li class="cov__item">
               <a class="tm-body" [routerLink]="['/test-cases']" [queryParams]="{ open: tc.id }">{{ tc.name }}</a>
               @let badge = badgeOf(tc);
-              <ix-pill [variant]="badge.variant" [outline]="badge.variant === 'neutral'">{{ badge.text }}</ix-pill>
+              <tm-pill [variant]="badge.variant" [outline]="badge.variant === 'neutral'">{{ badge.text }}</tm-pill>
             </li>
           }
         </ul>

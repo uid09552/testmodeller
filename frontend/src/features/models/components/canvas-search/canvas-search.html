@@ -1,15 +1,12 @@
 <div class="search-box" role="search">
-  <ix-input class="search-box__input" type="search" placeholder="Find state or transition…"
-            aria-label="Find a state or transition"
-            [value]="query()" (valueChange)="setQuery(valueOf($event))"
-            (keydown)="onKeydown($event)">
-    <ix-icon slot="start" [name]="icons.search" size="16" aria-hidden="true" />
-  </ix-input>
+  <mat-form-field class="search-box__input" subscriptSizing="dynamic">
+    <mat-label>Find a state or transition</mat-label>
+    <mat-icon matPrefix aria-hidden="true">search</mat-icon>
+    <input matInput tmAutofocus type="search" placeholder="Find state or transition…"
+           [value]="query()" (input)="setQuery(fv.str($event))" (keydown)="onKeydown($event)" />
+  </mat-form-field>
   <span class="tm-body-sm search-box__status" role="status">{{ status() }}</span>
-  <ix-icon-button variant="subtle-tertiary" size="16" [icon]="icons.previous" aria-label="Previous match"
-                  [disabled]="!hits().length" (click)="step(-1)" />
-  <ix-icon-button variant="subtle-tertiary" size="16" [icon]="icons.next" aria-label="Next match"
-                  [disabled]="!hits().length" (click)="step(1)" />
-  <ix-icon-button variant="subtle-tertiary" size="16" [icon]="icons.close" aria-label="Close search"
-                  (click)="closed.emit()" />
+  <button matIconButton aria-label="Previous match" [disabled]="!hits().length" (click)="step(-1)"><mat-icon>chevron_left</mat-icon></button>
+  <button matIconButton aria-label="Next match" [disabled]="!hits().length" (click)="step(1)"><mat-icon>chevron_right</mat-icon></button>
+  <button matIconButton aria-label="Close search" (click)="closed.emit()"><mat-icon>close</mat-icon></button>
 </div>

@@ -1,22 +1,10 @@
-import { CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { IxActiveModal, IxModule } from '@siemens/ix-angular';
+import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
+import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { ApiError } from '../../../../core/api/api-error';
 import { ModelComparison, OrgApi } from '../../../../core/api/org-api';
 import { ConfirmService } from '../../../../core/ui/confirm';
 import { diffLines, HistoryDialogComponent } from './history-dialog';
-
-// Importing iX registers its custom elements, which upgrade in jsdom and observe
-// visibility, an API jsdom does not have.
-beforeAll(() => {
-  class NoIntersectionObserver {
-    observe(): void { /* jsdom has no layout */ }
-    unobserve(): void { /* nothing observed */ }
-    disconnect(): void { /* nothing observed */ }
-    takeRecords(): [] { return []; }
-  }
-  (globalThis as { IntersectionObserver?: unknown }).IntersectionObserver ??= NoIntersectionObserver;
-});
 
 const EMPTY = { added: [], removed: [], changed: [] };
 const COMPARISON: ModelComparison = {
@@ -49,19 +37,17 @@ describe('HistoryDialogComponent', () => {
       restoreVersion: vi.fn(async () => ({})),
       ...overrides,
     };
-    const modal = { data: { modelId: 'm1', modelName: 'Login' }, close: vi.fn(), dismiss: vi.fn() };
+    const modal = { close: vi.fn() };
     const confirm = { danger: vi.fn(async () => answer) };
     TestBed.configureTestingModule({
       imports: [HistoryDialogComponent],
       providers: [
         { provide: OrgApi, useValue: api },
-        { provide: IxActiveModal, useValue: modal },
+        provideNoopAnimations(),
+        { provide: MatDialogRef, useValue: modal },
+        { provide: MAT_DIALOG_DATA, useValue: { modelId: 'm1', modelName: 'Login' } },
         { provide: ConfirmService, useValue: confirm },
       ],
-    });
-    TestBed.overrideComponent(HistoryDialogComponent, {
-      remove: { imports: [IxModule] },
-      add: { schemas: [CUSTOM_ELEMENTS_SCHEMA] },
     });
     const f = TestBed.createComponent(HistoryDialogComponent);
     f.detectChanges();
@@ -100,8 +86,8 @@ describe('HistoryDialogComponent', () => {
     await c.restore(2);
     f.detectChanges();
     expect(modal.close).not.toHaveBeenCalled();
-    expect(root.querySelector('ix-message-bar')!.textContent).toContain('Version is gone.');
+    expect(root.querySelector('tm-message-bar')!.textContent).toContain('Version is gone.');
     c.close();
-    expect(modal.dismiss).toHaveBeenCalledWith(null);
+    expect(modal.close).toHaveBeenCalledWith();
   });
 });

@@ -14,7 +14,7 @@ import { CanvasEdgesComponent } from '../canvas-edges/canvas-edges';
 import { CanvasSearchComponent } from '../canvas-search/canvas-search';
 import { CanvasMinimapComponent } from '../canvas-minimap/canvas-minimap';
 import { CanvasHelpComponent } from '../canvas-help/canvas-help';
-import { IxModule } from '@siemens/ix-angular';
+import { MatButtonModule } from '@angular/material/button';
 import { CanvasContextMenuComponent } from './canvas-context-menu';
 import { CanvasGroupsComponent } from './canvas-groups-layer';
 import { CanvasNodesComponent } from './canvas-nodes';
@@ -44,7 +44,7 @@ const EDIT_SHORTCUTS = new Set<ShortcutId>([
   imports: [
     CanvasEdgesComponent, CanvasAnnotationsComponent, CanvasSearchComponent, CanvasMinimapComponent,
     CanvasHelpComponent, CanvasContextMenuComponent, CanvasGroupsComponent, CanvasNodesComponent,
-    CanvasQuickbarComponent, CanvasSelectionBarComponent, CanvasToolbarComponent, IxModule,
+    CanvasQuickbarComponent, CanvasSelectionBarComponent, CanvasToolbarComponent, MatButtonModule,
   ],
   templateUrl: './canvas.html',
   styleUrls: ['./canvas.scss', './canvas-chrome.scss'],
@@ -359,7 +359,7 @@ export class CanvasComponent {
   }
 
   /**
-   * The iX dropdown closes itself on Escape or an outside click and reports it;
+   * The menu closes itself on Escape or an outside click and reports it;
    * focus then goes back to where it was before the menu opened.
    */
   onMenuShow(show: boolean): void {

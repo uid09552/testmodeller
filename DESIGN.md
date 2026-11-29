@@ -20,8 +20,9 @@ same change.
    with a reason).
 3. **Never restyle Material internals.** No `::ng-deep`, no `.mat-mdc-*` selectors. Change a component only through
    its inputs, variants and documented override mixins/tokens (`--mat-button-*`, `--mat-form-field-*`, …).
-4. **Both colour schemes work.** The theme follows the system (`color-scheme: light dark`); `data-color-scheme="light|dark"`
-   on `<html>` forces one. Never assume a background colour; use `--mat-sys-surface*` and the matching `on-*` role.
+4. **Both colour schemes work.** The theme follows the system by default (`color-scheme: light dark`); the top bar's
+   theme menu (`ThemeService`, `core/ui/theme.ts`) switches System, Light or Dark and remembers it, by setting
+   `data-color-scheme` on `<html>`. Never toggle it by hand. Never assume a background colour; use `--mat-sys-surface*` and the matching `on-*` role.
 5. **Icons are Material Symbols** via `<mat-icon>name</mat-icon>` (ligature names such as `search`, `delete`). No other
    icon sets, no inline SVG icons (the model canvas's diagram shapes are not icons and are exempt).
 6. **Accessibility is not optional:** every field has a `<mat-label>` (or `aria-label`), icon-only buttons have

@@ -1,5 +1,8 @@
 import { ChangeDetectionStrategy, Component, effect, inject, signal, untracked } from '@angular/core';
-import { IxModule, ToastService } from '@siemens/ix-angular';
+import { MatButtonModule } from '@angular/material/button';
+import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
+import { ToastService } from '../../../core/ui/toast';
+import { MessageBarComponent } from '../../../shared/components';
 import { DrApi, PlanVersion } from '../../../core/api/dr-api';
 import { errorMessage } from '../../threat-model/state/threat-model.store';
 import { DrContext } from '../state/dr-context';
@@ -11,7 +14,7 @@ import { DrContext } from '../state/dr-context';
  */
 @Component({
   selector: 'tm-dr-plan-page',
-  imports: [IxModule],
+  imports: [MatButtonModule, MatProgressSpinnerModule, MessageBarComponent],
   template: `
     <section class="dr" aria-labelledby="dr-title">
       <header class="dr__head">
@@ -21,13 +24,15 @@ import { DrContext } from '../state/dr-context';
             The handbook is generated from the data. Approving freezes it as a new version.
           </p>
         </div>
-        <ix-button variant="primary" [disabled]="!ctx.selectedId()" [loading]="busy()" (click)="approve()">
+        <button matButton="filled" type="button" [disabled]="!ctx.selectedId() || busy()"
+                [attr.aria-busy]="busy()" (click)="approve()">
+          @if (busy()) { <mat-spinner diameter="18" aria-label="Approving" /> }
           Approve plan
-        </ix-button>
+        </button>
       </header>
 
       @if (error(); as err) {
-        <ix-message-bar type="danger" [persistent]="true">{{ err }}</ix-message-bar>
+        <tm-message-bar type="danger">{{ err }}</tm-message-bar>
       }
       @if (ctx.selectedId() && loaded()) {
         <section aria-labelledby="dr-versions">
@@ -39,8 +44,8 @@ import { DrContext } from '../state/dr-context';
                 readiness {{ v.readinessScore }} %
               </span>
               <span>
-                <ix-button variant="secondary" (click)="open(v)"
-                           [attr.aria-label]="'Show version ' + v.version">Show</ix-button>
+                <button matButton="outlined" type="button" (click)="open(v)"
+                        [attr.aria-label]="'Show version ' + v.version">Show</button>
               </span>
             </div>
           } @empty {
@@ -53,9 +58,9 @@ import { DrContext } from '../state/dr-context';
             <h2 id="dr-text" class="tm-h4">{{ shownTitle() }}</h2>
             <span>
               @if (shown() !== draft()) {
-                <ix-button variant="tertiary" (click)="showDraft()">Back to the draft</ix-button>
+                <button matButton type="button" (click)="showDraft()">Back to the draft</button>
               }
-              <ix-button variant="secondary" (click)="download()">Download Markdown</ix-button>
+              <button matButton="outlined" type="button" (click)="download()">Download Markdown</button>
             </span>
           </div>
           <pre class="dr__text tm-code" tabindex="0" aria-label="Handbook text">{{ shown() }}</pre>

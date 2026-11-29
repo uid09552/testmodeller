@@ -27,7 +27,7 @@
   @if (store.highlight(); as hl) {
     <div class="path-banner" role="status">
       Path of “{{ hl.name }}”{{ hl.count ? ' — ' + hl.count + (hl.count === 1 ? ' step' : ' steps') : '' }}
-      <ix-button variant="tertiary" (click)="store.clearHighlight()">Clear (Esc)</ix-button>
+      <button matButton (click)="store.clearHighlight()">Clear (Esc)</button>
     </div>
   }
 
