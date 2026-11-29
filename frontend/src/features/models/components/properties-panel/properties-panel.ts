@@ -95,7 +95,7 @@ export class PropertiesPanelComponent {
   /** Requirement tags are typed as a comma-separated list. */
   requirementsText(tags: string[] | undefined): string { return (tags ?? []).join(', '); }
   private parseRequirements(ev: unknown): string[] | undefined {
-    const raw = fv.str(ev);
+    const raw: string = fv.str(ev);
     const tags = [...new Set(raw.split(',').map(t => t.trim()).filter(Boolean))].slice(0, 50);
     return tags.length ? tags : undefined;
   }
