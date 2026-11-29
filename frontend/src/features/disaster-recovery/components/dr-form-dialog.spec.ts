@@ -70,4 +70,43 @@ describe('DrFormDialogComponent', () => {
     expect(body.steps.map(s => s.title)).toEqual(['two', 'one']);
     expect(body.steps[0].id).toBe('b');
   });
+
+  it('marks a required field invalid once it was left, and all of them after a failed submit', async () => {
+    const { cmp } = open({ fields: KINDS['elements'].fields });
+    const name = KINDS['elements'].fields[0];
+    expect(cmp.isInvalid(name)).toBe(false);
+    cmp.touch('name');
+    expect(cmp.isInvalid(name)).toBe(true);
+    cmp.set('name', 'db');
+    expect(cmp.isInvalid(name)).toBe(false);
+    cmp.set('name', '');
+    await cmp.submit();
+    expect(cmp.submitted()).toBe(true);
+    expect(cmp.isInvalid(name)).toBe(true);
+    expect(cmp.error()).toBe('Fill in the required field: Name.');
+  });
+
+  it('names the step that has no title', async () => {
+    const { cmp, modal } = open({
+      fields: KINDS['runbooks'].fields,
+      values: { name: 'R', steps: [{ id: 'a', title: 'one' }, { id: 'b', title: '' }] },
+    });
+    await cmp.submit();
+    expect(cmp.error()).toBe('Step 2 needs a title.');
+    expect(modal.data.save).not.toHaveBeenCalled();
+  });
+
+  it('submits on Enter in a single-line field, but not in a textarea', async () => {
+    const { cmp, modal } = open({ fields: KINDS['elements'].fields });
+    cmp.set('name', 'db');
+    const input = document.createElement('ix-input');
+    const area = document.createElement('ix-textarea');
+    const keep = vi.fn();
+    cmp.enter({ target: area, preventDefault: keep } as unknown as Event);
+    expect(modal.data.save).not.toHaveBeenCalled();
+    cmp.enter({ target: input, preventDefault: keep } as unknown as Event);
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(modal.data.save).toHaveBeenCalledWith({ name: 'db' });
+  });
 });
