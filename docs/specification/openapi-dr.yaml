@@ -1,0 +1,490 @@
+openapi: 3.1.0
+info:
+  title: TestModeller disaster recovery API
+  version: 0.1.0
+  description: >
+    Disaster recovery area (docs/specification/10-disaster-recovery.md, ADR 0032). Kept apart from openapi.yaml,
+    which changes only with explicit approval. An IT service is a project (ADR 0033), so everything is under `/projects/{id}/dr`. Same base path, authentication, roles (User reads, Editor writes),
+    problem+json errors and tenant rules as the main API. Another tenant's id answers 404.
+servers:
+  - url: /api/v1
+tags:
+  - name: DrServices
+  - name: DrItems
+  - name: DrRuns
+  - name: DrReadiness
+  - name: DrAnalysis
+paths:
+  /dr/cockpit:
+    get:
+      tags: [DrReadiness]
+      summary: Readiness of every IT service of the caller's tenant
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Cockpit' } } } }
+  /projects/{serviceId}/dr:
+    parameters: [{ $ref: '#/components/parameters/ServiceId' }]
+    get:
+      tags: [DrServices]
+      summary: The project as an IT service; a project without a profile reads as the defaults (version 1)
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Service' } } } }
+        '404': { $ref: '#/components/responses/Problem' }
+    patch:
+      tags: [DrServices]
+      summary: Change the disaster recovery fields (If-Match carries the version; 422 if it breaks an element's objectives). Name and description are the project's
+      parameters: [{ name: If-Match, in: header, required: true, schema: { type: integer, minimum: 1 } }]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/ServiceInput' } } } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Service' } } } }
+        '412': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+  /projects/{serviceId}/dr/readiness:
+    get:
+      tags: [DrReadiness]
+      summary: Readiness score and gaps of one IT service
+      parameters: [{ $ref: '#/components/parameters/ServiceId' }]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Readiness' } } } }
+  /projects/{serviceId}/dr/audit:
+    get:
+      tags: [DrServices]
+      summary: The latest 200 audit entries of the service, newest first
+      parameters: [{ $ref: '#/components/parameters/ServiceId' }]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/AuditEntry' } } } } }
+  /dr/catalog:
+    get:
+      tags: [DrAnalysis]
+      summary: The disruption catalog (the same for every tenant)
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Template' } } } } }
+  /projects/{serviceId}/dr/dependency-analysis:
+    get:
+      tags: [DrAnalysis]
+      summary: Restore order (dependencies first), elements in a dependency circle, single points of failure and RTO conflicts
+      parameters: [{ $ref: '#/components/parameters/ServiceId' }]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/DependencyAnalysis' } } } }
+  /projects/{serviceId}/dr/strategy-check:
+    get:
+      tags: [DrAnalysis]
+      summary: Each strategy's estimated RTO/RPO against the objective of its element, else of the service
+      parameters: [{ $ref: '#/components/parameters/ServiceId' }]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/StrategyCheck' } } } } }
+  /projects/{serviceId}/dr/compliance:
+    get:
+      tags: [DrAnalysis]
+      summary: NIST SP 800-34 and BSI 200-4 requirements and how far the plan meets them
+      parameters: [{ $ref: '#/components/parameters/ServiceId' }]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Requirement' } } } } }
+  /projects/{serviceId}/dr/disruption-suggestions:
+    get:
+      tags: [DrAnalysis]
+      summary: Catalog entries the service has no disruption of the same name for
+      parameters: [{ $ref: '#/components/parameters/ServiceId' }]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Template' } } } } }
+  /projects/{serviceId}/dr/handbook:
+    get:
+      tags: [DrAnalysis]
+      summary: The current draft of the DR plan as Markdown (text/markdown, nosniff)
+      parameters: [{ $ref: '#/components/parameters/ServiceId' }]
+      responses:
+        '200': { description: OK, content: { text/markdown: { schema: { type: string } } } }
+  /projects/{serviceId}/dr/plan-versions:
+    parameters: [{ $ref: '#/components/parameters/ServiceId' }]
+    get:
+      tags: [DrAnalysis]
+      summary: Approved plan versions, newest first (without the Markdown)
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/PlanVersion' } } } } }
+    post:
+      tags: [DrAnalysis]
+      summary: Approve the plan; freezes the handbook as the next version. 409 unless the objectives are set and a runbook is approved. The body is ignored.
+      responses:
+        '201': { description: Created, content: { application/json: { schema: { $ref: '#/components/schemas/PlanVersion' } } } }
+        '409': { $ref: '#/components/responses/Problem' }
+  /projects/{serviceId}/dr/plan-versions/{itemId}:
+    get:
+      tags: [DrAnalysis]
+      summary: One plan version with its Markdown
+      parameters: [{ $ref: '#/components/parameters/ServiceId' }, { $ref: '#/components/parameters/ItemId' }]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/PlanVersion' } } } }
+  /projects/{serviceId}/dr/{kind}:
+    parameters:
+      - { $ref: '#/components/parameters/ServiceId' }
+      - { $ref: '#/components/parameters/Kind' }
+    get:
+      tags: [DrItems]
+      summary: List items of a kind (at most 500)
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Item' } } } } }
+        '404': { $ref: '#/components/responses/Problem' }
+    post:
+      tags: [DrItems]
+      summary: Create an item; the body is the kind's input schema; unknown fields are rejected
+      requestBody: { required: true, content: { application/json: { schema: { type: object } } } }
+      responses:
+        '201': { description: Created, content: { application/json: { schema: { $ref: '#/components/schemas/Item' } } } }
+        '422': { $ref: '#/components/responses/Problem' }
+  /projects/{serviceId}/dr/{kind}/{itemId}:
+    parameters:
+      - { $ref: '#/components/parameters/ServiceId' }
+      - { $ref: '#/components/parameters/Kind' }
+      - { $ref: '#/components/parameters/ItemId' }
+    get:
+      tags: [DrItems]
+      summary: Get an item
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Item' } } } }
+    put:
+      tags: [DrItems]
+      summary: Replace an item
+      requestBody: { required: true, content: { application/json: { schema: { type: object } } } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Item' } } } }
+    delete:
+      tags: [DrItems]
+      summary: Delete an item
+      responses:
+        '204': { description: Deleted }
+  /projects/{serviceId}/dr/runs:
+    parameters: [{ $ref: '#/components/parameters/ServiceId' }]
+    get:
+      tags: [DrRuns]
+      summary: List recovery runs, newest first
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Run' } } } } }
+    post:
+      tags: [DrRuns]
+      summary: Declare a recovery run from a runbook (copies its steps)
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [runbookId], additionalProperties: false, properties: { runbookId: { type: string, format: uuid } } } } } }
+      responses:
+        '201': { description: Created, content: { application/json: { schema: { $ref: '#/components/schemas/Run' } } } }
+        '404': { $ref: '#/components/responses/Problem' }
+  /projects/{serviceId}/dr/runs/{runId}:
+    parameters: [{ $ref: '#/components/parameters/ServiceId' }, { name: runId, in: path, required: true, schema: { type: string, format: uuid } }]
+    get:
+      tags: [DrRuns]
+      summary: Get a recovery run
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Run' } } } }
+  /projects/{serviceId}/dr/runs/{runId}/steps/{stepId}/transition:
+    post:
+      tags: [DrRuns]
+      summary: Move a step of an active run (If-Match carries the run version; 409 if the transition is not allowed)
+      parameters:
+        - { $ref: '#/components/parameters/ServiceId' }
+        - { name: runId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: stepId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: If-Match, in: header, required: true, schema: { type: integer, minimum: 1 } }
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [state], additionalProperties: false, properties: { state: { $ref: '#/components/schemas/StepState' }, note: { type: string, maxLength: 2000 } } } } } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Run' } } } }
+        '409': { $ref: '#/components/responses/Problem' }
+        '412': { $ref: '#/components/responses/Problem' }
+  /projects/{serviceId}/dr/runs/{runId}/close:
+    post:
+      tags: [DrRuns]
+      summary: Close an active run; outcome is completed when every step is done or skipped, otherwise aborted
+      parameters:
+        - { $ref: '#/components/parameters/ServiceId' }
+        - { name: runId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: If-Match, in: header, required: true, schema: { type: integer, minimum: 1 } }
+      requestBody: { required: true, content: { application/json: { schema: { type: object, additionalProperties: false, properties: { lessonsLearned: { type: string, maxLength: 8000 } } } } } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Run' } } } }
+        '409': { $ref: '#/components/responses/Problem' }
+components:
+  parameters:
+    ServiceId: { name: serviceId, in: path, required: true, schema: { type: string, format: uuid } }
+    ItemId: { name: itemId, in: path, required: true, schema: { type: string, format: uuid } }
+    Kind: { name: kind, in: path, required: true, schema: { type: string, enum: [elements, disruptions, runbooks, tests, action-items, dependencies, business-impacts, strategies, roles, communication-rules, diagram] } }
+  responses:
+    Problem: { description: Problem, content: { application/problem+json: { schema: { type: object } } } }
+  schemas:
+    Criticality: { type: string, enum: [tier1, tier2, tier3, tier4] }
+    StepState: { type: string, enum: [pending, in_progress, done, failed, skipped] }
+    ServiceInput:
+      type: object
+      additionalProperties: false
+      description: The disaster recovery fields. Name and description are the project's and are read-only here.
+      properties:
+        name: { type: string, readOnly: true }
+        description: { type: string, readOnly: true }
+        owner: { type: string, maxLength: 200 }
+        criticality: { $ref: '#/components/schemas/Criticality' }
+        mtpdMinutes: { type: integer, minimum: 1, maximum: 5256000 }
+        rtoMinutes: { type: integer, minimum: 1, maximum: 5256000 }
+        rpoMinutes: { type: integer, minimum: 0, maximum: 5256000 }
+    Service:
+      description: A project as an IT service (ADR 0033).
+      allOf:
+        - { $ref: '#/components/schemas/ServiceInput' }
+        - type: object
+          required: [id, version, createdAt, updatedAt]
+          properties:
+            id: { type: string, format: uuid }
+            version: { type: integer }
+            createdAt: { type: string, format: date-time }
+            updatedAt: { type: string, format: date-time }
+    Item:
+      type: object
+      required: [id, kind, data, createdAt, updatedAt]
+      properties:
+        id: { type: string, format: uuid }
+        kind: { type: string }
+        version: { type: integer }
+        data: { type: object, description: 'ElementInput, DisruptionInput, RunbookInput, TestInput or ActionItemInput' }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+    ElementInput:
+      type: object
+      required: [name]
+      additionalProperties: false
+      properties:
+        name: { type: string, minLength: 1, maxLength: 200 }
+        description: { type: string, maxLength: 4000 }
+        rtoMinutes: { type: integer, minimum: 1, maximum: 5256000 }
+        rpoMinutes: { type: integer, minimum: 0, maximum: 5256000 }
+    DisruptionInput:
+      type: object
+      required: [name, category]
+      additionalProperties: false
+      properties:
+        name: { type: string, minLength: 1, maxLength: 200 }
+        description: { type: string, maxLength: 4000 }
+        category: { type: string, enum: [cyber_attack, hardware_failure, software_failure, data_loss, power_outage, network_outage, natural_disaster, human_error, supplier_failure, pandemic, other] }
+        likelihood: { type: integer, minimum: 1, maximum: 4 }
+        impact: { type: integer, minimum: 1, maximum: 4 }
+        decision: { type: string, enum: [undecided, dr_required, high_availability, accepted, degraded] }
+    RunbookInput:
+      type: object
+      required: [name]
+      additionalProperties: false
+      properties:
+        name: { type: string, minLength: 1, maxLength: 200 }
+        disruptionId: { type: string, format: uuid }
+        elementId: { type: string, format: uuid }
+        status: { type: string, enum: [draft, approved] }
+        steps:
+          type: array
+          maxItems: 200
+          items:
+            type: object
+            required: [title]
+            additionalProperties: false
+            properties:
+              id: { type: string, format: uuid }
+              title: { type: string, minLength: 1, maxLength: 200 }
+              phase: { type: string, enum: [activation, recovery, reconstitution] }
+              instructions: { type: string, maxLength: 4000 }
+              ownerRole: { type: string, maxLength: 200 }
+              expectedResult: { type: string, maxLength: 2000 }
+              durationMinutes: { type: integer, minimum: 0, maximum: 100000 }
+    TestInput:
+      type: object
+      required: [name, testType]
+      additionalProperties: false
+      properties:
+        name: { type: string, minLength: 1, maxLength: 200 }
+        disruptionId: { type: string, format: uuid }
+        testType: { type: string, enum: [tabletop, walkthrough, simulation, failover, full_interruption] }
+        status: { type: string, enum: [planned, completed, cancelled] }
+        plannedFor: { type: string, format: date }
+        executedOn: { type: string, format: date }
+        result: { type: string, enum: [passed, partial, failed] }
+        measuredRtoMinutes: { type: integer, minimum: 0, maximum: 5256000 }
+        measuredRpoMinutes: { type: integer, minimum: 0, maximum: 5256000 }
+        notes: { type: string, maxLength: 4000 }
+    ActionItemInput:
+      type: object
+      required: [title]
+      additionalProperties: false
+      properties:
+        title: { type: string, minLength: 1, maxLength: 200 }
+        description: { type: string, maxLength: 4000 }
+        owner: { type: string, maxLength: 200 }
+        dueDate: { type: string, format: date }
+        status: { type: string, enum: [open, in_progress, done] }
+        priority: { type: string, enum: [low, medium, high] }
+    DependencyInput:
+      type: object
+      required: [elementId, kind]
+      additionalProperties: false
+      description: Give exactly one of targetElementId (another element of the service) and targetName.
+      properties:
+        elementId: { type: string, format: uuid }
+        kind: { type: string, enum: [element, infrastructure, platform, external_service, supplier, personnel] }
+        targetElementId: { type: string, format: uuid }
+        targetName: { type: string, maxLength: 200 }
+        criticality: { type: string, enum: [critical, degradable, optional] }
+        dependencyRtoMinutes: { type: integer, minimum: 1, maximum: 5256000 }
+        hasOwnDrPlan: { type: boolean }
+        notes: { type: string, maxLength: 4000 }
+    BusinessImpactInput:
+      type: object
+      required: [processName, category, timeWindow, rating]
+      additionalProperties: false
+      properties:
+        processName: { type: string, minLength: 1, maxLength: 200 }
+        description: { type: string, maxLength: 4000 }
+        category: { type: string, enum: [financial, operational, legal, reputation, safety, customer] }
+        timeWindow: { type: string, enum: [1h, 4h, 24h, 3d, 1w] }
+        rating: { type: integer, minimum: 1, maximum: 4 }
+        dataCriticality: { type: string, enum: [none, low, medium, high, critical] }
+        customerImpact: { type: string, enum: [none, low, medium, high, critical] }
+        regulatory: { type: string, maxLength: 1000 }
+    StrategyInput:
+      type: object
+      required: [name, strategyType]
+      additionalProperties: false
+      properties:
+        name: { type: string, minLength: 1, maxLength: 200 }
+        description: { type: string, maxLength: 4000 }
+        strategyType: { type: string, enum: [backup_restore, replication, active_passive, active_active, cross_region_failover, iac_rebuild, degraded_mode, manual_workaround] }
+        disruptionIds: { type: array, maxItems: 50, items: { type: string, format: uuid } }
+        elementId: { type: string, format: uuid }
+        estimatedRtoMinutes: { type: integer, minimum: 0, maximum: 5256000 }
+        estimatedRpoMinutes: { type: integer, minimum: 0, maximum: 5256000 }
+        implementation: { type: string, enum: [planned, in_progress, implemented] }
+        lastTestedOn: { type: string, format: date }
+    RoleInput:
+      type: object
+      required: [roleName]
+      additionalProperties: false
+      properties:
+        roleName: { type: string, minLength: 1, maxLength: 200 }
+        person: { type: string, maxLength: 200 }
+        deputy: { type: string, maxLength: 200 }
+        contact: { type: string, maxLength: 500, description: A reference to the contact directory; never a password or secret }
+        escalationLevel: { type: integer, minimum: 1, maximum: 5 }
+    CommunicationRuleInput:
+      type: object
+      required: [trigger, audience, channel]
+      additionalProperties: false
+      description: Documentation only; nothing is sent.
+      properties:
+        trigger: { type: string, enum: [declaration, status_update, escalation, recovery_complete] }
+        audience: { type: string, enum: [executives, customers, regulators, staff, suppliers, responders] }
+        channel: { type: string, enum: [email, chat, phone, pager, status_page] }
+        responsibleRole: { type: string, maxLength: 200 }
+        intervalMinutes: { type: integer, minimum: 1, maximum: 10080 }
+        messageTemplate: { type: string, maxLength: 4000 }
+    DiagramInput:
+      type: object
+      required: [positions]
+      additionalProperties: false
+      description: >
+        Where the nodes of the deployment diagram sit; one document per service (a second is 422). Keys are an
+        element id or `ext:<lower-case name>` for an outside dependency. Coordinates 0..20000, at most 1000 nodes.
+      properties:
+        positions:
+          type: object
+          additionalProperties:
+            type: object
+            required: [x, y]
+            additionalProperties: false
+            properties: { x: { type: integer, minimum: 0, maximum: 20000 }, y: { type: integer, minimum: 0, maximum: 20000 } }
+    Template:
+      type: object
+      properties:
+        id: { type: string }
+        category: { type: string }
+        name: { type: string }
+        description: { type: string }
+    DependencyAnalysis:
+      type: object
+      properties:
+        restoreOrder: { type: array, items: { type: string, format: uuid } }
+        cyclic: { type: array, items: { type: string, format: uuid } }
+        singlePointsOfFailure:
+          type: array
+          items: { type: object, properties: { target: { type: string }, targetElementId: { type: string, format: uuid }, reason: { type: string, enum: [shared_critical_dependency, critical_without_dr_plan] } } }
+        rtoConflicts:
+          type: array
+          items: { type: object, properties: { dependencyId: { type: string, format: uuid }, elementId: { type: string, format: uuid }, elementRtoMinutes: { type: integer }, dependencyRtoMinutes: { type: integer } } }
+    StrategyCheck:
+      type: object
+      properties:
+        strategyId: { type: string, format: uuid }
+        status: { type: string, enum: [meets, gap, no_objective] }
+        rtoGapMinutes: { type: integer }
+        rpoGapMinutes: { type: integer }
+    Requirement:
+      type: object
+      properties:
+        standard: { type: string }
+        reference: { type: string }
+        title: { type: string }
+        status: { type: string, enum: [met, partial, open] }
+        hint: { type: string }
+    PlanVersion:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        version: { type: integer }
+        approvedAt: { type: string, format: date-time }
+        approvedBy: { type: string }
+        readinessScore: { type: integer }
+        markdown: { type: string, description: Only in the single-version answer }
+    Run:
+      type: object
+      required: [id, status, runbookId, runbookName, steps, version, declaredAt]
+      properties:
+        id: { type: string, format: uuid }
+        version: { type: integer }
+        status: { type: string, enum: [active, closed] }
+        outcome: { type: string, enum: [completed, aborted] }
+        runbookId: { type: string, format: uuid }
+        runbookName: { type: string }
+        declaredBy: { type: string }
+        declaredAt: { type: string, format: date-time }
+        closedAt: { type: string, format: date-time }
+        lessonsLearned: { type: string }
+        steps:
+          type: array
+          items:
+            type: object
+            required: [id, title, phase, state]
+            properties:
+              id: { type: string, format: uuid }
+              title: { type: string }
+              phase: { type: string }
+              instructions: { type: string }
+              ownerRole: { type: string }
+              expectedResult: { type: string }
+              state: { $ref: '#/components/schemas/StepState' }
+              note: { type: string }
+              updatedAt: { type: string, format: date-time }
+              updatedBy: { type: string }
+    Readiness:
+      type: object
+      required: [serviceId, score, gaps]
+      properties:
+        serviceId: { type: string, format: uuid }
+        score: { type: integer, minimum: 0, maximum: 100 }
+        gaps:
+          type: array
+          items: { type: object, required: [code, message], properties: { code: { type: string }, message: { type: string } } }
+    Cockpit:
+      type: object
+      required: [services, averageScore]
+      properties:
+        averageScore: { type: integer }
+        services:
+          type: array
+          items: { type: object, required: [serviceId, name, criticality, score, gapCount], properties: { serviceId: { type: string, format: uuid }, name: { type: string }, criticality: { $ref: '#/components/schemas/Criticality' }, score: { type: integer }, gapCount: { type: integer } } }
+    AuditEntry:
+      type: object
+      required: [id, action, entity, at]
+      properties:
+        id: { type: integer }
+        actor: { type: string }
+        action: { type: string }
+        entity: { type: string }
+        entityId: { type: string, format: uuid }
+        at: { type: string, format: date-time }

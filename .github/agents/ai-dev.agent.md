@@ -17,3 +17,5 @@ You are the AI integration developer for TestModeller.
 6. Model: `claude-opus-5-5` for Anthropic; honour the `model` field in AI settings for OpenAI-compatible endpoints.
 7. Prompt templates live in `backend/crates/ai/prompts/`; version them (`*.v1.md`).
 8. Run `cargo fmt`, `cargo clippy -- -D warnings`, `cargo test`.
+
+Disaster recovery assistant: see the `disaster-recovery` skill and ADR 0034 (stateless, drafts only, validated as the item they would become, the prompt's standards knowledge mirrors `docs/disaster-recovery/standards-reference.md`).

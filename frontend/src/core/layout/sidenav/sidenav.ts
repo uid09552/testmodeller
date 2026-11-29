@@ -3,10 +3,9 @@ import { RouterLink, RouterLinkActive } from '@angular/router';
 import { IxModule } from '@siemens/ix-angular';
 import {
   iconAi,
-  iconBarchart,
   iconCogwheel,
+  iconHealth,
   iconDocumentSuccess,
-  iconLink,
 } from '@siemens/ix-icons/icons';
 import { ExplorerTreeComponent } from '../../../features/explorer/components/explorer-tree/explorer-tree';
 
@@ -18,13 +17,32 @@ export interface NavItem {
   exact?: boolean;
 }
 
-// Projects and models are reached through the tree above these items, not
-// through a nav entry of their own (ADR 0004).
-const NAV_ITEMS: NavItem[] = [
-  { label: 'Test Cases', icon: iconDocumentSuccess, route: '/test-cases' },
-  { label: 'Coverage', icon: iconBarchart, route: '/coverage' },
-  { label: 'Traceability', icon: iconLink, route: '/traceability' },
-  { label: 'AI Proposals', icon: iconAi, route: '/proposals' },
+export interface NavGroup {
+  label: string;
+  icon: string;
+  items: Pick<NavItem, 'label' | 'route'>[];
+}
+
+// The nav bar has three parts, top to bottom: the project tree (every project is an IT service,
+// with its models, threat model and disaster recovery plan below it, ADR 0004 and 0033), the views
+// that cut across projects, grouped by what they are for, and Settings at the bottom.
+const NAV_GROUPS: NavGroup[] = [
+  {
+    label: 'Testing', icon: iconDocumentSuccess,
+    items: [
+      { label: 'Test Cases', route: '/test-cases' },
+      { label: 'Coverage', route: '/coverage' },
+      { label: 'Traceability', route: '/traceability' },
+    ],
+  },
+  {
+    label: 'Resilience', icon: iconHealth,
+    items: [{ label: 'DR Cockpit', route: '/disaster-recovery/cockpit' }],
+  },
+  {
+    label: 'AI', icon: iconAi,
+    items: [{ label: 'AI Proposals', route: '/proposals' }],
+  },
 ];
 
 const BOTTOM_ITEMS: NavItem[] = [{ label: 'Settings', icon: iconCogwheel, route: '/settings' }];
@@ -40,7 +58,7 @@ const BOTTOM_ITEMS: NavItem[] = [{ label: 'Settings', icon: iconCogwheel, route:
   host: { slot: 'menu' },
 })
 export class SidenavComponent {
-  readonly navItems = NAV_ITEMS;
+  readonly groups = NAV_GROUPS;
   readonly bottomItems = BOTTOM_ITEMS;
 
   /** Mirrors the menu's own expanded state. */

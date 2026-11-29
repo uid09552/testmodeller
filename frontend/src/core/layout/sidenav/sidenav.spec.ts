@@ -22,12 +22,24 @@ describe('SidenavComponent', () => {
 
   const items = (root: HTMLElement) => [...root.querySelectorAll('ix-menu-item')] as HTMLElement[];
 
-  it('lists the cross-cutting views, with no Threat Modeling item (it lives in the project tree)', () => {
+  const categories = (root: HTMLElement) =>
+    [...root.querySelectorAll('ix-menu-category')].map(c => ({
+      label: (c as unknown as { label: string }).label,
+      items: [...c.querySelectorAll('ix-menu-item')].map(e => e.getAttribute('aria-label')),
+    }));
+
+  it('groups the cross-cutting views by purpose, with Settings at the bottom', () => {
     const root: HTMLElement = render().nativeElement;
-    expect(items(root).map(e => e.getAttribute('aria-label'))).toEqual(
-      ['Test Cases', 'Coverage', 'Traceability', 'AI Proposals', 'Settings']);
-    expect(items(root).at(-1)?.getAttribute('slot')).toBe('bottom');
+    expect(categories(root)).toEqual([
+      { label: 'Testing', items: ['Test Cases', 'Coverage', 'Traceability'] },
+      { label: 'Resilience', items: ['DR Cockpit'] },
+      { label: 'AI', items: ['AI Proposals'] },
+    ]);
+    const bottom = items(root).filter(e => e.getAttribute('slot') === 'bottom');
+    expect(bottom.map(e => e.getAttribute('aria-label'))).toEqual(['Settings']);
+    // projects, their models, threat models and disaster recovery pages live in the tree
     expect(root.querySelector('[aria-label="Threat Modeling"]')).toBeNull();
+    expect(root.querySelector('[aria-label="Guide"]')).toBeNull();
   });
 
   it('sits in the application menu slot', () => {

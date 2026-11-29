@@ -134,6 +134,40 @@ pending proposals in `tm_proposals`.
 - **Budgets:** the token budget of the provider settings and the per-project rate limit of the editor assistant apply. Logs carry kind, prompt version, model id, sizes and outcome, never content.
 - **Provenance:** `origin = ai` and `source` = model id on created entities; pending proposals are not counted anywhere.
 
+## Disaster recovery assistant
+
+Each stage of the disaster recovery guide ([10-disaster-recovery.md](10-disaster-recovery.md)) can ask the
+provider for drafts: `POST /projects/{id}/dr/assistant` with the stage, optionally a kind and an instruction
+([openapi-dr.yaml](openapi-dr.yaml), [ADR 0034](../adr/0034-dr-assistant.md)). It knows the standards: the
+system prompt (`dr-system.v1.md`) summarises NIST SP 800-34 Rev. 1 and BSI-Standard 200-4 (DER.4, CON.3) by
+guide stage; the same knowledge is in the OKF bundle [docs/disaster-recovery](../disaster-recovery/README.md).
+
+| Stage | Can propose |
+| --- | --- |
+| Business impact | business impacts |
+| Elements and dependencies | elements |
+| Disruptions | disruptions |
+| Strategies | strategies |
+| Runbooks | runbooks with steps |
+| People and communication | roles, communication rules |
+| Test and plan | action items |
+| IT service | the objectives (`profile`: criticality, MTPD, RTO, RPO), derived from the business impacts; accepting applies them with the profile `PATCH`, keeping the owner, which is never proposed |
+
+- **Nothing is stored by the request.** The answer is a list of drafts; the UI shows them as proposal cards.
+  *Accept* creates the item through the normal item route (same validation, tenant checks, audit), *Reject*
+  drops it. There is no proposal table and no job (AGENTS.md rule 8).
+- **It decides nothing.** A draft that sets a disruption's `decision`, a runbook's `status` to approved, a
+  strategy's `implementation`, a role's person, deputy or contact, an action item's owner, due date or status, or the owner of the IT service
+  is rejected (one retry with the reason, then 502). Drafts never refer to ids.
+- **Validated as the item it would become:** `tm_domain::dr::normalize`, so unknown fields, lengths, ranges and
+  the RTO ≤ MTPD rules apply.
+- **Context:** the service (name, owner, criticality, objectives) and short lines of what it holds, each entry cut to
+  160 characters, 60 per list, 24k characters in all. No ids, tenant or user data; the delimiters cannot be closed
+  by the plan text. Prompts forbid secrets in any field.
+- **Limits:** the per-project rate limit and the per-tenant concurrency cap of the other assistants; Editor role
+  (it is a `POST`); 503 when no provider is configured. Logs carry kind, stage, prompt version and outcome, never
+  content. The audit trail records that the assistant was used, not what it said.
+
 ## Jobs and retention
 
 Both kinds of job (feature proposals and threat model proposals) run through

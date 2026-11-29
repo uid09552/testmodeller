@@ -54,12 +54,16 @@ fn scoped_ids(path: &str) -> Result<Vec<(TenantScope, Uuid)>, &str> {
         return Ok(found);
     }
     let mut collection: Option<&str> = None;
+    let mut in_dr = false;
     for segment in path.trim_start_matches('/').split('/') {
         if segment.is_empty() {
             continue;
         }
         match segment.parse::<Uuid>() {
             Ok(_) if found.iter().any(|(s, _)| *s == TenantScope::ThreatModel) => {}
+            // `/projects/{p}/dr/…`: everything after `dr` is an item of the project (its IT
+            // service); storage looks items up together with the project id (ADR 0032, 0033).
+            Ok(_) if in_dr => {}
             // `/projects/{p}/webhooks/{w}`: a webhook is an item of the project, which decides
             // the tenant; storage answers "not found" for one of another project (ADR 0028).
             Ok(_)
@@ -73,7 +77,10 @@ fn scoped_ids(path: &str) -> Result<Vec<(TenantScope, Uuid)>, &str> {
                 found.push((scope, id));
             }
             // `versions`, `restore`, a version number, and so on.
-            Err(_) => collection = Some(segment),
+            Err(_) => {
+                in_dr |= segment == "dr" && found.iter().any(|(s, _)| *s == TenantScope::Project);
+                collection = Some(segment);
+            }
         }
     }
     Ok(found)
@@ -164,6 +171,23 @@ mod tests {
             .into_iter()
             .map(|(s, _)| s)
             .collect()
+    }
+
+    #[test]
+    fn dr_items_belong_to_their_project() {
+        let (svc, run, step) = (Uuid::new_v4(), Uuid::new_v4(), Uuid::new_v4());
+        assert_eq!(kinds("/dr/cockpit"), []);
+        assert_eq!(
+            kinds(&format!("/projects/{svc}/dr")),
+            [TenantScope::Project]
+        );
+        // Only the project is checked; later ids are items of its IT service.
+        assert_eq!(
+            kinds(&format!(
+                "/projects/{svc}/dr/runs/{run}/steps/{step}/transition"
+            )),
+            [TenantScope::Project]
+        );
     }
 
     #[test]

@@ -1,0 +1,3 @@
+DROP TABLE IF EXISTS dr_audit;
+DROP TABLE IF EXISTS dr_items;
+DROP TABLE IF EXISTS dr_services;

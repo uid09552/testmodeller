@@ -27,7 +27,7 @@ use tm_storage::Store;
 use crate::ai_service::AiService;
 use crate::auth::{AuthMode, Authenticator};
 use crate::handlers::{
-    ai, api_keys as keys, export, models, organization as org, test_cases as tc,
+    ai, api_keys as keys, dr, export, models, organization as org, test_cases as tc,
     test_results as results, threat_ai, threat_model as tmh, webhooks as wh,
 };
 
@@ -158,6 +158,54 @@ fn api(state: AppState, auth: AuthMode, mcp: Option<mcp_http::McpState>) -> Rout
         .route(
             "/projects/{id}/webhooks/{item}/deliveries",
             get(wh::deliveries),
+        )
+        .route("/dr/cockpit", get(dr::cockpit))
+        .route(
+            "/projects/{id}/dr",
+            get(dr::get_service).patch(dr::update_service),
+        )
+        .route("/projects/{id}/dr/readiness", get(dr::readiness))
+        .route("/projects/{id}/dr/audit", get(dr::audit_log))
+        .route("/projects/{id}/dr/assistant", post(dr::assistant))
+        .route("/dr/catalog", get(dr::catalog))
+        .route(
+            "/projects/{id}/dr/dependency-analysis",
+            get(dr::dependency_analysis),
+        )
+        .route("/projects/{id}/dr/strategy-check", get(dr::strategy_check))
+        .route("/projects/{id}/dr/compliance", get(dr::compliance))
+        .route(
+            "/projects/{id}/dr/disruption-suggestions",
+            get(dr::disruption_suggestions),
+        )
+        .route("/projects/{id}/dr/handbook", get(dr::handbook))
+        .route(
+            "/projects/{id}/dr/plan-versions",
+            get(dr::list_plan_versions).post(dr::approve_plan),
+        )
+        .route(
+            "/projects/{id}/dr/plan-versions/{item}",
+            get(dr::get_plan_version),
+        )
+        .route(
+            "/projects/{id}/dr/runs",
+            get(dr::list_runs).post(dr::declare_run),
+        )
+        .route("/projects/{id}/dr/runs/{run}", get(dr::get_run))
+        .route(
+            "/projects/{id}/dr/runs/{run}/steps/{step}/transition",
+            post(dr::transition_step),
+        )
+        .route("/projects/{id}/dr/runs/{run}/close", post(dr::close_run))
+        .route(
+            "/projects/{id}/dr/{kind}",
+            get(dr::list_items).post(dr::create_item),
+        )
+        .route(
+            "/projects/{id}/dr/{kind}/{item}",
+            get(dr::get_item)
+                .put(dr::replace_item)
+                .delete(dr::delete_item),
         )
         .route("/projects/{id}/tree", get(org::project_tree))
         .route("/projects/{id}/search", get(org::search))

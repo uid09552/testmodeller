@@ -42,3 +42,6 @@ Use [0000-template.md](0000-template.md). Number sequentially.
 | [0028](0028-signed-webhooks.md) | Signed outbound webhooks with an SSRF guard | Accepted |
 | [0029](0029-mcp-approval-and-tokens.md) | Enforced approval of MCP accepts, and OAuth tokens on /mcp | Accepted |
 | [0030](0030-shared-state-composition.md) | Models are composed through shared states | Accepted |
+| [0032](0032-disaster-recovery-module.md) | Disaster recovery module merged from dra-plan | Accepted |
+| [0033](0033-project-is-the-it-service.md) | A project is an IT service | Accepted |
+| [0034](0034-dr-assistant.md) | A stateless AI assistant for the disaster recovery guide | Accepted |

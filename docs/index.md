@@ -189,6 +189,52 @@ context* shows what would be sent to the provider before it is.
 See [AI integration](specification/07-ai-integration.md#threat-model-assistant)
 for the kinds of proposal and the safeguards.
 
+## Disaster recovery
+
+A **project is an IT service** ([ADR 0033](adr/0033-project-is-the-it-service.md)): below it in the tree sit its
+models, its threat model and its *Disaster recovery* node with the pages. The **guide** leads through the stages
+of a plan (IT service, business impact, elements and dependencies, disruptions, strategies, runbooks, people and
+communication, test and plan), each stage with its questions and forms and its own address.
+
+![The guide](screenshots/26-dr-guide.png)
+
+The *business impact* page is a matrix of business processes against outage duration and suggests the MTPD;
+the *diagram* shows the elements and their dependencies on a canvas you can rearrange:
+
+Every stage can ask the AI assistant for drafts. It knows NIST SP 800-34 and BSI 200-4, proposes only what the
+owner has not entered, decides nothing, and saves nothing until a proposal is accepted:
+
+![The AI assistant in the guide](screenshots/28-dr-ai-assistant.png)
+
+![BIA matrix](screenshots/27-dr-bia.png)
+
+![Deployment diagram](screenshots/25-dr-diagram.png)
+
+The *Disaster recovery* menu (merged from the dra-plan project, [ADR 0032](adr/0032-disaster-recovery-module.md),
+[specification](specification/10-disaster-recovery.md)) plans how an IT service is recovered and runs a
+recovery. IT services belong to the caller's tenant. Each has elements, disruptions, runbooks, DR tests and
+action items; the cockpit scores how ready each service is.
+
+![The cockpit](screenshots/19-dr-cockpit.png)
+
+![The Disaster recovery node below a project, with its pages](screenshots/20-dr-project-tree.png)
+
+![A runbook of an IT service](screenshots/21-dr-runbooks.png)
+
+The analysis page computes the restore order, single points of failure, strategy gaps and the status
+against NIST SP 800-34 and BSI 200-4; the plan page generates the handbook and freezes approved versions:
+
+![Analysis of an IT service](screenshots/23-dr-analysis.png)
+
+![The generated plan](screenshots/24-dr-plan.png)
+
+The background documents of the original dra-plan project are in
+[disaster-recovery/](disaster-recovery/README.md).
+
+A recovery run works through a copy of a runbook, one checked step at a time:
+
+![A recovery run](screenshots/22-dr-recovery-run.png)
+
 ## Running it
 
 ```bash
