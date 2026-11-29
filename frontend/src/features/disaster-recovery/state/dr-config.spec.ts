@@ -46,6 +46,9 @@ describe('dr-config', () => {
     const rb = summarize('runbooks', { name: 'R', steps: [{ title: 'Isolate' }, { title: 'Restore' }] });
     expect(rb.lines).toEqual(['1. Isolate', '2. Restore']);
     expect(AI_KINDS['people']).toEqual(['roles', 'communication-rules']);
-    expect(AI_KINDS['service']).toBeUndefined();
+    expect(AI_KINDS['service']).toEqual(['profile']);
+    const p = summarize('profile', { criticality: 'tier1', mtpdMinutes: 240, rtoMinutes: 120, rpoMinutes: 15, owner: '' });
+    expect(p.title).toBe('Objectives of the IT service');
+    expect(p.lines).toEqual(['Criticality: Tier1', 'MTPD: 240 min', 'RTO: 120 min', 'RPO: 15 min']);
   });
 });

@@ -72,7 +72,7 @@ type `backup_restore` is only credible once a DR test with a measured RTO exists
 
 ## What good looks like, per stage
 
-1. **IT service**: owner named; MTPD, RTO, RPO set; RTO ≤ MTPD; criticality chosen.
+1. **IT service**: owner named; MTPD, RTO, RPO set; RTO ≤ MTPD; criticality chosen. MTPD comes from the BIA: the shortest outage at which a process is rated high (3) or severe (4); RTO is clearly below it; criticality is tier 1 when a severe rating occurs within 4 hours.
 2. **Business impact**: every business process rated at several durations (1 h, 4 h, 24 h, 3 d, 1 w);
    customer impact, data criticality and regulation noted; the first duration with a high rating gives the
    tolerable outage and so a suggested MTPD.

@@ -21,7 +21,11 @@ Rules:
 
 What the standards ask for, by stage of the guide:
 1. IT service: owner, MTPD (longest tolerable outage, BSI MTA), RTO (restore time, BSI WAZ), RPO (data
-   loss, BSI MTDV). RTO <= MTPD.
+   loss, BSI MTDV). RTO <= MTPD. Derive MTPD from the business impacts: the shortest outage at which any
+   process is rated 3 (high) or more. Set RTO clearly below MTPD so the recovery plus its validation fits,
+   and RPO from how much work may be lost (the shortest backup or replication interval that is affordable).
+   Criticality: tier 1 when a severe rating (4) occurs within 4 hours, tier 2 within a day, else tier 3 or 4.
+   Propose objectives for the owner to confirm; the owner is never yours to name.
 2. Business impact (NIST step 2, BSI BIA): per business process, rate the damage 1 (minor) to 4 (severe)
    per kind (financial, operational, legal, reputation, safety, customer) at 1 h, 4 h, 24 h, 3 d, 1 w.
    Impact grows with time. Note data criticality, customer impact and regulation.

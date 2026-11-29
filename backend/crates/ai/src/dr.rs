@@ -6,7 +6,7 @@
 
 use serde::Deserialize;
 use serde_json::{json, Value};
-use tm_domain::dr::{normalize, ItemKind, Objectives, ServiceInput};
+use tm_domain::dr::{normalize, ItemKind, Objectives, ProfileInput, ServiceInput};
 
 use crate::parse::strip_fence;
 use crate::providers::{LlmProvider, LlmRequest};
@@ -15,7 +15,7 @@ use crate::AiError;
 const SYSTEM: &str = include_str!("../prompts/dr-system.v1.md");
 
 /// Version of the disaster recovery prompts.
-pub const DR_PROMPT_VERSION: &str = "dr-v1";
+pub const DR_PROMPT_VERSION: &str = "dr-v2";
 /// Most proposals per request.
 pub const MAX_COUNT: u32 = 10;
 /// Largest context, in characters.
@@ -23,8 +23,10 @@ pub const MAX_CONTEXT_CHARS: usize = 24_000;
 const MAX_LIST: usize = 60;
 const MAX_ENTRY_CHARS: usize = 160;
 
-/// What can be proposed: the generic item routes whose input needs no ids.
-pub const KINDS: [&str; 8] = [
+/// What can be proposed: the generic item routes whose input needs no ids, and the objectives of
+/// the IT service (`profile`, applied with the profile `PATCH`).
+pub const KINDS: [&str; 9] = [
+    "profile",
     "disruptions",
     "business-impacts",
     "elements",
@@ -38,6 +40,7 @@ pub const KINDS: [&str; 8] = [
 /// The kinds each stage of the guide can propose.
 pub fn kinds_of_stage(stage: &str) -> &'static [&'static str] {
     match stage {
+        "service" => &["profile"],
         "bia" => &["business-impacts"],
         "elements" => &["elements"],
         "disruptions" => &["disruptions"],
@@ -204,15 +207,41 @@ fn reject_decisions(kind: &str, payload: &Value) -> Result<(), String> {
     Ok(())
 }
 
+/// The objectives of the IT service: validated as the profile `PATCH` would. The owner is the
+/// owner's to name, so it must be absent.
+fn profile_draft(raw: Raw, n: usize) -> Result<DrDraft, AiError> {
+    let bad = |e: String| AiError::InvalidOutput(format!("proposal {n}: {e}"));
+    let mut profile: ProfileInput =
+        serde_json::from_value(raw.payload).map_err(|e| bad(e.to_string()))?;
+    if !profile.owner.trim().is_empty() {
+        return Err(bad("owner: the owner decides this; leave it out".into()));
+    }
+    profile.validate().map_err(|e| bad(e.to_string()))?;
+    if profile.rto_minutes.is_none() || profile.rpo_minutes.is_none() {
+        return Err(bad("propose at least rtoMinutes and rpoMinutes".into()));
+    }
+    let mut data = serde_json::to_value(&profile).map_err(|e| bad(e.to_string()))?;
+    // The owner is not the assistant's to set: leave it out so accepting keeps the current one.
+    if let Some(o) = data.as_object_mut() {
+        o.remove("owner");
+    }
+    Ok(DrDraft {
+        kind: "profile".to_owned(),
+        data,
+        rationale: raw.rationale,
+    })
+}
+
 /// Parses and validates an answer. One invalid proposal rejects the answer.
 pub fn parse_dr_proposals(
     kind: &str,
     answer: &str,
     objectives: Objectives,
 ) -> Result<Vec<DrDraft>, AiError> {
-    let item_kind = ItemKind::from_path(kind)
-        .filter(|_| KINDS.contains(&kind))
-        .ok_or_else(|| AiError::InvalidOutput(format!("cannot propose {kind}")))?;
+    if !KINDS.contains(&kind) {
+        return Err(AiError::InvalidOutput(format!("cannot propose {kind}")));
+    }
+    let item_kind = ItemKind::from_path(kind);
     let env: Envelope = serde_json::from_str(strip_fence(answer))
         .map_err(|e| AiError::InvalidOutput(format!("not the requested JSON shape: {e}")))?;
     if env.proposals.is_empty() {
@@ -230,6 +259,9 @@ pub fn parse_dr_proposals(
             let n = i + 1;
             reject_decisions(kind, &raw.payload)
                 .map_err(|e| AiError::InvalidOutput(format!("proposal {n}: {e}")))?;
+            let Some(item_kind) = item_kind else {
+                return profile_draft(raw, n);
+            };
             let norm = normalize(item_kind, raw.payload, objectives)
                 .map_err(|e| AiError::InvalidOutput(format!("proposal {n}: {e}")))?;
             if !norm.references.is_empty() {
@@ -315,7 +347,7 @@ mod tests {
                 assert!(KINDS.contains(k), "{k}");
             }
         }
-        assert!(kinds_of_stage("service").is_empty());
+        assert_eq!(kinds_of_stage("service"), ["profile"]);
         assert!(kinds_of_stage("nonsense").is_empty());
     }
 
@@ -356,6 +388,19 @@ mod tests {
     }
 
     #[test]
+    fn objectives_become_a_profile_draft() {
+        let answer = r#"{"proposals":[{"rationale":"4 h is where Checkout is hit hard","payload":{"criticality":"tier1","mtpdMinutes":240,"rtoMinutes":120,"rpoMinutes":15}}]}"#;
+        let d = parse_dr_proposals("profile", answer, Objectives::default()).unwrap();
+        assert_eq!(d[0].kind, "profile");
+        assert_eq!(d[0].data["rtoMinutes"], 120);
+        assert_eq!(d[0].data["criticality"], "tier1");
+        assert!(
+            d[0].data.get("owner").is_none(),
+            "the owner stays the owner's"
+        );
+    }
+
+    #[test]
     fn answers_that_decide_refer_to_ids_or_break_rules_are_rejected() {
         let bad = [
             (
@@ -385,6 +430,22 @@ mod tests {
             ("disruptions", r#"{"proposals":[]}"#),
             ("disruptions", "not json"),
             ("tests", r#"{"proposals":[{"payload":{}}]}"#),
+            (
+                "profile",
+                r#"{"proposals":[{"payload":{"rtoMinutes":600,"mtpdMinutes":60,"rpoMinutes":5}}]}"#,
+            ),
+            (
+                "profile",
+                r#"{"proposals":[{"payload":{"owner":"Sam","rtoMinutes":60,"rpoMinutes":5}}]}"#,
+            ),
+            (
+                "profile",
+                r#"{"proposals":[{"payload":{"rtoMinutes":60}}]}"#,
+            ),
+            (
+                "profile",
+                r#"{"proposals":[{"payload":{"name":"x","rtoMinutes":60,"rpoMinutes":5}}]}"#,
+            ),
         ];
         for (kind, answer) in bad {
             assert!(

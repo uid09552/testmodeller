@@ -4,7 +4,7 @@ import {
 import { RouterLink } from '@angular/router';
 import { IxModule, ToastService } from '@siemens/ix-angular';
 import { ApiError } from '../../../core/api/api-error';
-import { Draft, DrApi, ItemKind } from '../../../core/api/dr-api';
+import { Draft, DrApi, ItemKind, ServiceInput } from '../../../core/api/dr-api';
 import { errorMessage } from '../../threat-model/state/threat-model.store';
 import { AI_KINDS, KINDS, summarize } from '../state/dr-config';
 
@@ -40,6 +40,7 @@ interface Card {
           <p class="typography-body-sm ai__sub">
             Proposals follow NIST SP 800-34 and BSI 200-4 and what this IT service holds. Nothing is saved
             until you accept it. Never put secrets into a plan.
+            @if (stage() === 'service') { Objectives are derived from the business impact analysis. }
           </p>
           @if (kinds().length > 1) {
             <ix-select label="Propose" [value]="kind()" (valueChange)="pickKind($event)">
@@ -112,10 +113,10 @@ export class DrAssistantComponent {
   /** Whether proposals are waiting for a decision. */
   readonly pending = output<boolean>();
 
-  readonly kinds = computed<ItemKind[]>(() => AI_KINDS[this.stage()] ?? []);
+  readonly kinds = computed<string[]>(() => AI_KINDS[this.stage()] ?? []);
   readonly open = signal(false);
-  private readonly chosen = signal<ItemKind | null>(null);
-  readonly kind = computed<ItemKind>(() => this.chosen() ?? this.kinds()[0]);
+  private readonly chosen = signal<string | null>(null);
+  readonly kind = computed<string>(() => this.chosen() ?? this.kinds()[0]);
   readonly prompt = signal('');
   readonly busy = signal(false);
   readonly error = signal<string | null>(null);
@@ -124,12 +125,12 @@ export class DrAssistantComponent {
   private nextId = 1;
 
   title(k: string): string {
-    return KINDS[k]?.title ?? k;
+    return k === 'profile' ? 'Objectives' : (KINDS[k]?.title ?? k);
   }
 
   pickKind(e: Event): void {
     const v = (e as CustomEvent<string | string[]>).detail;
-    const k = String(Array.isArray(v) ? v[0] : v) as ItemKind;
+    const k = String(Array.isArray(v) ? v[0] : v);
     if (this.kinds().includes(k)) this.chosen.set(k);
   }
 
@@ -178,7 +179,16 @@ export class DrAssistantComponent {
     if (!service || c.busy) return;
     this.patch(c, { busy: true, error: null });
     try {
-      await this.api.createItem(service, c.draft.kind, c.draft.data);
+      if (c.draft.kind === 'profile') {
+        // The profile is replaced as a whole: keep what the proposal leaves alone (the owner).
+        const current = await this.api.getService(service);
+        const { owner, criticality, mtpdMinutes, rtoMinutes, rpoMinutes } = current;
+        await this.api.updateService(service, current.version, {
+          criticality, mtpdMinutes, rtoMinutes, rpoMinutes, ...(c.draft.data as ServiceInput), owner,
+        });
+      } else {
+        await this.api.createItem(service, c.draft.kind as ItemKind, c.draft.data);
+      }
       this.toasts.show({ message: `${c.title} added`, type: 'success' });
       this.drop(c);
       this.accepted.emit();

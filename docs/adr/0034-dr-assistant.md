@@ -28,6 +28,10 @@ owner could have filled in anyway.
 - **Same budgets and limits** as the other assistants: provider settings, per-project rate limit, per-tenant
   concurrency, Editor role.
 
+- **The IT service stage proposes the objectives** (`profile`), derived from the business impacts. The draft is a
+  `ProfileInput` without an owner; accepting reads the current profile and sends the whole profile through the
+  normal `PATCH` with its version, so a concurrent edit is a 412 and the owner is kept.
+
 ## Consequences
 - No history of what the assistant proposed; the audit trail only says it was used.
 - A timeout of the request (120 s) bounds a slow provider; a long job would need the job mechanism.

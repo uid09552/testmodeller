@@ -151,13 +151,13 @@ guide stage; the same knowledge is in the OKF bundle [docs/disaster-recovery](..
 | Runbooks | runbooks with steps |
 | People and communication | roles, communication rules |
 | Test and plan | action items |
-| IT service | nothing: owner and objectives are the owner's to set |
+| IT service | the objectives (`profile`: criticality, MTPD, RTO, RPO), derived from the business impacts; accepting applies them with the profile `PATCH`, keeping the owner, which is never proposed |
 
 - **Nothing is stored by the request.** The answer is a list of drafts; the UI shows them as proposal cards.
   *Accept* creates the item through the normal item route (same validation, tenant checks, audit), *Reject*
   drops it. There is no proposal table and no job (AGENTS.md rule 8).
 - **It decides nothing.** A draft that sets a disruption's `decision`, a runbook's `status` to approved, a
-  strategy's `implementation`, a role's person, deputy or contact, or an action item's owner, due date or status
+  strategy's `implementation`, a role's person, deputy or contact, an action item's owner, due date or status, or the owner of the IT service
   is rejected (one retry with the reason, then 502). Drafts never refer to ids.
 - **Validated as the item it would become:** `tm_domain::dr::normalize`, so unknown fields, lengths, ranges and
   the RTO ≤ MTPD rules apply.

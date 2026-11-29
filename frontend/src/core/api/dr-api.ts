@@ -154,7 +154,8 @@ export interface PlanVersion {
 
 /** A draft from the assistant. It is not stored: accepting it creates the item. */
 export interface Draft {
-  kind: ItemKind;
+  /** An item kind, or `profile` for the objectives of the IT service. */
+  kind: ItemKind | 'profile';
   data: Record<string, unknown>;
   rationale?: string;
 }

@@ -41,7 +41,7 @@ Plan, Recovery runs. The guide walks through the stages; each stage is a route:
 
 ## The AI assistant
 
-Each stage can ask the provider for drafts ([ADR 0034](../adr/0034-dr-assistant.md),
+Each stage can ask the provider for drafts (the IT service stage proposes the objectives as a `profile`) ([ADR 0034](../adr/0034-dr-assistant.md),
 [07-ai-integration.md](../specification/07-ai-integration.md#disaster-recovery-assistant)). The knowledge
 the model gets is `backend/crates/ai/prompts/dr-system.v1.md`, a condensed copy of
 [standards-reference.md](standards-reference.md) ("what good looks like, per stage"). **When you change one,

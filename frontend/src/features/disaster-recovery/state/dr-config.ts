@@ -320,7 +320,8 @@ export const SERVICE_FIELDS: Field[] = [
 ];
 
 /** What the assistant may propose in each stage of the guide (mirrors `tm_ai::dr::kinds_of_stage`). */
-export const AI_KINDS: Record<string, ItemKind[]> = {
+export const AI_KINDS: Record<string, string[]> = {
+  service: ['profile'],
   bia: ['business-impacts'],
   elements: ['elements'],
   disruptions: ['disruptions'],
@@ -334,6 +335,15 @@ export const AI_KINDS: Record<string, ItemKind[]> = {
 export function summarize(kind: string, data: Record<string, unknown>): { title: string; lines: string[] } {
   const cfg = KINDS[kind];
   const lines: string[] = [];
+  if (kind === 'profile') {
+    for (const f of SERVICE_FIELDS) {
+      const v = data[f.key];
+      if (v === undefined || v === null || v === '' || f.key === 'owner') continue;
+      const text = f.type === 'select' ? (f.options?.find(o => o.value === String(v))?.label ?? String(v)) : `${v} min`;
+      lines.push(`${f.label.split(':')[0].split(' (')[0]}: ${text}`);
+    }
+    return { title: 'Objectives of the IT service', lines };
+  }
   for (const f of cfg?.fields ?? []) {
     const v = data[f.key];
     if (v === undefined || v === null || v === '' || ['name', 'title', 'steps', 'processName', 'roleName'].includes(f.key)) continue;

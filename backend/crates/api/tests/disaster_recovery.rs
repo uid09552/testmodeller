@@ -878,7 +878,7 @@ async fn the_assistant_drafts_without_storing_and_follows_the_rules() {
 
     // bad requests
     for bad in [
-        json!({"stage": "service"}),
+        json!({"stage": "service", "kind": "disruptions"}),
         json!({"stage": "nonsense"}),
         json!({"stage": "disruptions", "kind": "runbooks"}),
         json!({"stage": "disruptions", "count": 99}),
@@ -912,6 +912,23 @@ async fn the_assistant_drafts_without_storing_and_follows_the_rules() {
     assert_eq!(v["proposals"][0]["data"]["name"], "Ransomware");
     assert_eq!(v["proposals"][0]["data"]["decision"], "undecided");
     assert_eq!(v["model"], "fake-model");
+
+    // the IT service stage proposes objectives, which the profile PATCH would apply
+    stub.answer(
+        json!({"proposals": [{"rationale": "4 h is the first high rating", "payload": {
+        "criticality": "tier1", "mtpdMinutes": 240, "rtoMinutes": 120, "rpoMinutes": 15}}]}),
+    );
+    let (s, v) = app
+        .send("POST", &path, Some(json!({"stage": "service"})))
+        .await;
+    assert_eq!(s, StatusCode::OK, "{v}");
+    assert_eq!(v["proposals"][0]["kind"], "profile");
+    assert_eq!(v["proposals"][0]["data"]["rtoMinutes"], 120);
+    let (_, svc) = app.send("GET", &format!("/projects/{a}/dr"), None).await;
+    assert_eq!(
+        svc["rtoMinutes"], 60,
+        "the profile is unchanged until the owner accepts"
+    );
 
     // the prompt carried the standards and the plan, and no secrets
     let sent = stub.requests().join(" ");

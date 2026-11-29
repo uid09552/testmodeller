@@ -39,9 +39,29 @@ describe('DrAssistantComponent', () => {
     return { f, c: f.componentInstance, root: f.nativeElement as HTMLElement };
   }
 
-  it('offers nothing in a stage that has no proposals (the IT service stage)', () => {
-    const { root } = render('service', {});
+  it('offers nothing in a stage that has no proposals', () => {
+    const { root } = render('plan', {});
     expect(root.querySelector('.ai')).toBeNull();
+  });
+
+  it('proposes objectives for the IT service and applies them to the profile, keeping the owner', async () => {
+    const api = {
+      assistant: vi.fn().mockResolvedValue({ model: 'm', promptVersion: 'dr-v2', proposals: [
+        { kind: 'profile', data: { owner: '', criticality: 'tier1', mtpdMinutes: 240, rtoMinutes: 120, rpoMinutes: 15 }, rationale: 'first high rating at 4 h' },
+      ] }),
+      getService: vi.fn().mockResolvedValue({ id: 'p1', version: 3, owner: 'Platform team', criticality: 'tier3', rtoMinutes: null }),
+      updateService: vi.fn().mockResolvedValue({}),
+      createItem: vi.fn(),
+    };
+    const { c } = render('service', api);
+    await c.ask();
+    expect(api.assistant).toHaveBeenCalledWith('p1', { stage: 'service', kind: 'profile', prompt: undefined });
+    expect(c.cards()[0].title).toBe('Objectives of the IT service');
+    await c.accept(c.cards()[0]);
+    expect(api.updateService).toHaveBeenCalledWith('p1', 3, {
+      owner: 'Platform team', criticality: 'tier1', mtpdMinutes: 240, rtoMinutes: 120, rpoMinutes: 15,
+    });
+    expect(api.createItem).not.toHaveBeenCalled();
   });
 
   it('asks for the stage and shows the proposals as cards, without storing anything', async () => {

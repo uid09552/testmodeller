@@ -95,7 +95,7 @@ const STEP_STATUS = { done: 'success', warning: 'warning', open: 'open' } as con
               <tm-dr-items-list [kind]="k" [serviceId]="service.id" (changed)="reload()" />
             }
             <tm-dr-assistant [stage]="stage.key" [serviceId]="service.id"
-                             (accepted)="reload()" (pending)="aiPending.set($event)" />
+                             (accepted)="ctx.load()" (pending)="aiPending.set($event)" />
           </article>
 
           <footer class="gd__nav">
