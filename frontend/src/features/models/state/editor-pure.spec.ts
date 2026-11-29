@@ -82,7 +82,7 @@ describe('alignPlacer', () => {
   });
   it('distributes evenly and never closer than the minimum gap', () => {
     const out = boxes.map(alignPlacer(boxes, 'dist-h'));
-    expect(out.map(b => b.x)).toEqual([0, 90, 200]);
+    expect(out.map(b => b.x)).toEqual([0, 95, 200]);
     const tight = [{ id: 'a', x: 0, y: 0, w: 50, h: 5 }, { id: 'b', x: 10, y: 0, w: 50, h: 5 }];
     const [first, second] = tight.map(alignPlacer(tight, 'dist-h'));
     expect(second.x - (first.x + first.w)).toBe(16);

@@ -1,33 +1,19 @@
 import { inject, Injectable } from '@angular/core';
 import { ApiClient } from './api-client';
-import { TestResult } from './api.types';
+import type { components } from './generated/openapi';
+
+type Schemas = components['schemas'];
 
 /** Gap types of the `gap` query parameter. */
 export type TraceGap = 'untraced' | 'unimplemented' | 'no-elements';
 
 /** A state or transition a test case is assigned to; exactly one id is set. */
-export interface TraceElement {
-  modelId: string;
-  stateId?: string;
-  transitionId?: string;
-}
+export type TraceElement = Schemas['TraceElement'];
 
-export interface TraceTestCase {
-  id: string;
-  name: string;
-  featureId: string;
-  componentId: string;
-  implementationUrl?: string;
-  /** Latest imported result. */
-  lastResult?: TestResult;
-  elements: TraceElement[];
-}
+export type TraceTestCase = Schemas['TraceabilityTestCase'];
 
 /** A backlog item (a requirement), keyed by its normalised URL. */
-export interface TraceItem {
-  backlogUrl: string;
-  testCases: TraceTestCase[];
-}
+export type TraceItem = Schemas['TraceabilityItem'];
 
 export interface TraceSummary {
   backlogItems: number;

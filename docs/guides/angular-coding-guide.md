@@ -14,7 +14,13 @@ related: [testing-guide.md, workflow.md]
 - `inject()` over constructor injection.
 - Folders: `core/`, `shared/`, `features/<name>/{pages,components,services,state}`.
 - Feature routes lazy-loaded.
-- Typed API services in `core/api`; no `any`.
+- Typed API services in `core/api`; no `any`. Services use the shared `ApiClient` (`core/api/api-client.ts`) for
+  base URL, JSON, `If-Match`, paging and `ApiError` mapping; never inject `HttpClient` or repeat `/api/v1` in a
+  service ([ADR 0035](../adr/0035-shared-api-client-and-generated-types.md)).
+- Wire types come from the contract: `npm run gen:api` regenerates `core/api/generated/*.ts` from
+  `docs/specification/openapi*.yaml` (commit the result; `npm run gen:api:check` fails when it is stale). Alias
+  generated schemas (`Schemas['Project']`) instead of re-typing them; keep a hand-written type only for a
+  deliberate view-model and list it in `core/api/contract-guard.ts`. Never edit generated files.
 - Templates: new control flow (`@if`, `@for`), no logic-heavy expressions.
 - Styling: Siemens iX per [DESIGN.md](../../DESIGN.md) — iX components, `--si-sys-*` tokens, iX typography classes; no hex/px literals, no inline styles. The legacy `--clr-*` tokens and `_ui.scss` primitives below are being phased out.
 - Accessibility: semantic HTML, labels, focus management, keyboard support.

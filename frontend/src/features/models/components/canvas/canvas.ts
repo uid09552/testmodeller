@@ -3,20 +3,12 @@ import {
   Component, ElementRef, HostListener,
   effect, inject, input, output, signal, untracked, viewChild,
 } from '@angular/core';
-import { FormsModule } from '@angular/forms';
 import {
   CanvasEdge, CanvasNode, ModelEditorStore, NODE_H, NODE_W, StateKind,
-  NodeShape, SIZE_FOR_SHAPE, SHAPE_FOR_KIND, NODE_COLORS,
-  Anchor, ANCHORS, anchorPoint, nearestAnchor,
-  AlignMode, CanvasGroup, GROUP_COLORS, ResizeHandle, CoverageView, coverageLabel, collapsedNode,
-  COLLAPSED_W, COLLAPSED_H, SearchHit, AnnotationKind, ANNOTATION_SIZE,
+  NodeShape, SIZE_FOR_SHAPE, SHAPE_FOR_KIND,
+  Anchor, anchorPoint, nearestAnchor,
+  AlignMode, CanvasGroup, GROUP_COLORS, ResizeHandle, collapsedNode, SearchHit, AnnotationKind, ANNOTATION_SIZE,
 } from '../../state/model-editor.store';
-import { innerWidthFrac, LABEL_FONT_PX, labelLineH, labelLines } from '../../state/node-fit';
-import { fontPx, InlineStyle, labelIsLight, shapePaint, textPaint } from '../../state/style-render';
-import { ALL_SHAPES, shapePath } from '../../state/node-shapes';
-
-/** Shapes with no SVG primitive of their own. */
-const PATH_SHAPES = new Set<NodeShape>(['hexagon', 'parallelogram', 'cylinder', 'document']);
 import {
   curveThrough, EdgeGeometry, edgeGeometry, insertIndex, loopIndices,
 } from '../../state/edge-geometry';
@@ -26,19 +18,24 @@ import { CanvasSearchComponent } from '../canvas-search/canvas-search';
 import { CanvasMinimapComponent } from '../canvas-minimap/canvas-minimap';
 import { CanvasHelpComponent } from '../canvas-help/canvas-help';
 import { IxModule } from '@siemens/ix-angular';
+import { CanvasContextMenuComponent } from './canvas-context-menu';
+import { CanvasGroupsComponent } from './canvas-groups-layer';
+import { CanvasNodesComponent } from './canvas-nodes';
+import { CanvasQuickbarComponent } from './canvas-quickbar';
+import { CanvasSelectionBarComponent } from './canvas-selection-bar';
+import { CanvasToolbarComponent } from './canvas-toolbar';
 import {
-  iconAddSelection, iconAddTask, iconAlignCenterHorizontally, iconAlignCenterVertically, iconAlignObjects,
-  iconAlignObjectsBottom, iconAlignObjectsLeft, iconAlignObjectsRight, iconAlignObjectsTop, iconArrowRight,
-  iconCircle, iconCircleDot, iconCollapseAll, iconDiamond, iconDistributeObjectsHorizontally,
-  iconDistributeObjectsVertically, iconDocument, iconDuplicate, iconEditorGridMagnet, iconError, iconExpandAll,
-  iconFitToScreen, iconGroupObjects, iconHand, iconHexagon, iconLineDiagonal, iconMap, iconMove, iconNote,
-  iconPalette, iconPlay, iconPlus, iconQuestion, iconRectangle, iconRedo, iconRename, iconReset, iconRoute,
-  iconSearch, iconSelectAlt, iconShapes, iconStop, iconSuccess, iconSwapLeftRight, iconText, iconTrashcan,
-  iconUndo, iconUngroupObjects, iconWarning, iconZoomIn, iconZoomOut, iconZoomSelection,
-} from '@siemens/ix-icons/icons';
+  ACTION_ANNOUNCEMENT, CanvasTool, ContextMenu, DragState, DrawEdge, GroupDrag, GroupResize, Marquee,
+  NoteResize, Reconnect, toCanvas,
+} from './canvas-types';
 import { readJson, writeJson } from '../../../../core/persistence/local-store';
 import { boundsOf, Box, centreOn, fitTo, isVisible, View } from '../../state/viewport';
 import { GRID, HELP_ROWS, readingOrder, ShortcutId, SHORTCUTS } from '../../state/shortcuts';
+import { Guide, snapPosition } from '../../state/snapping';
+
+// Re-exported: the palette, the tool type and the menu type used to live here.
+export { ANNOTATION_TOOLS, PALETTE } from './canvas-types';
+export type { CanvasTool, ContextMenu } from './canvas-types';
 
 /** Shortcuts that change the model, off in present mode. */
 const EDIT_SHORTCUTS = new Set<ShortcutId>([
@@ -46,147 +43,21 @@ const EDIT_SHORTCUTS = new Set<ShortcutId>([
   'context-menu',
 ]);
 
-/** What a screen reader hears after a menu action (the canvas has no other text for it). */
-const ACTION_ANNOUNCEMENT: Record<string, string> = {
-  'add-state': 'State added', 'add-initial': 'Initial state added', 'add-final': 'Final state added',
-  'add-transition': 'Drawing a transition: choose the target state', 'add-test': 'Test case added',
-  'delete-node': 'State deleted', 'delete-edge': 'Transition deleted', 'duplicate-node': 'State duplicated',
-  'rename-node': 'Renaming the state', 'rename-edge': 'Renaming the transition',
-  'set-initial': 'Set as initial state', 'set-regular': 'Set as normal state', 'set-final': 'Set as final state',
-  'reverse-edge': 'Transition reversed', 'straighten': 'Transition straightened',
-  'routing-curved': 'Curved routing', 'routing-orthogonal': 'Right-angle routing',
-  'add-bend-point': 'Bend point added', 'reset-label': 'Label position reset', 'reset-view': 'View reset',
-  'ungroup': 'Group removed', 'group-delete-all': 'Group and its states deleted',
-  'group-collapse': 'Group collapsed', 'group-expand': 'Group expanded', 'group-fit': 'Group fitted',
-  'group-select-members': 'Group members selected', 'group-recolor': 'Group colour changed',
-};
-import { Guide, snapPosition } from '../../state/snapping';
-
-/** Shapes offered in the quick bar as drag sources. */
-export const PALETTE: { kind: StateKind; label: string }[] = [
-  { kind: 'initial',  label: 'Start state (circle)' },
-  { kind: 'regular',  label: 'State (rectangle)' },
-  { kind: 'decision', label: 'Decision (diamond)' },
-  { kind: 'final',    label: 'End state' },
-];
-
-/** Palette tools for elements that are not part of the model. */
-export const ANNOTATION_TOOLS: { kind: AnnotationKind; label: string }[] = [
-  { kind: 'note', label: 'Note' },
-  { kind: 'text', label: 'Text' },
-];
-
-/**
- * What a left-drag on the canvas does.
- *
- * `select` is the editing default: drag the background to marquee-select, drag
- * a state to move it. `pan` is the hand tool: a left-drag moves the view
- * wherever it starts, which is what you want while reading a diagram you do
- * not mean to change.
- */
-export type CanvasTool = 'select' | 'pan';
-
-/** Test-chip geometry; the template and `testsTransform` must agree on it. */
-const TEST_CHIP_W = 31;
-const TEST_CHIP_STEP = 34;
-
-interface DragState {
-  /** The grabbed state or annotation (`isNote`). */
-  nodeId: string; isNote?: boolean; startX: number; startY: number; origX: number; origY: number;
-  /** Starting positions of every co-selected state, for moving them together. */
-  others: { id: string; x: number; y: number }[];
-  /** Starting positions of every co-selected annotation. */
-  notes: { id: string; x: number; y: number }[];
-  /** Set on the first move, which records the drag's one undo step. */
-  moved?: boolean;
-}
-
-/** Dragging one of an annotation's resize handles. */
-interface NoteResize {
-  id: string; handle: ResizeHandle; startX: number; startY: number;
-  orig: { x: number; y: number; w: number; h: number };
-}
-
-/** Rubber-band selection rectangle, in canvas coordinates. */
-interface Marquee { x0: number; y0: number; x1: number; y1: number; additive: boolean }
-
-/** Dragging a whole group by its panel. */
-interface GroupDrag { groupId: string; startX: number; startY: number }
-
-/** Dragging one of a group's eight resize handles. */
-interface GroupResize {
-  groupId: string;
-  handle: ResizeHandle;
-  startX: number;
-  startY: number;
-  orig: { x: number; y: number; w: number; h: number };
-}
-interface DrawEdge  { fromId: string; fromAnchor: Anchor; x1: number; y1: number; x2: number; y2: number }
-
-/** Dragging one end of an existing transition onto a different dot. */
-interface Reconnect { edgeId: string; end: 'from' | 'to'; x: number; y: number }
-
-export interface ContextMenu {
-  /** Viewport coordinates the menu opens at (the dropdown's `anchorPosition`). */
-  pos: { x: number; y: number };
-  /** World coordinates, for "add state here". */
-  canvasX: number;
-  canvasY: number;
-  type:    'node' | 'edge' | 'canvas' | 'group';
-  targetId: string | null;
-}
-
-/** Convert mouse event to canvas (SVG user-space) coordinates. */
-function toCanvas(e: MouseEvent, svg: SVGSVGElement, zoom: number, panX: number, panY: number) {
-  const r = svg.getBoundingClientRect();
-  return { x: (e.clientX - r.left - panX) / zoom, y: (e.clientY - r.top - panY) / zoom };
-}
-
-
 @Component({
   selector: 'tm-canvas',
   imports: [
-    FormsModule, IxModule, CanvasEdgesComponent, CanvasAnnotationsComponent, CanvasSearchComponent,
-    CanvasMinimapComponent, CanvasHelpComponent,
+    CanvasEdgesComponent, CanvasAnnotationsComponent, CanvasSearchComponent, CanvasMinimapComponent,
+    CanvasHelpComponent, CanvasContextMenuComponent, CanvasGroupsComponent, CanvasNodesComponent,
+    CanvasQuickbarComponent, CanvasSelectionBarComponent, CanvasToolbarComponent, IxModule,
   ],
   templateUrl: './canvas.html',
-  styleUrls: ['./canvas.scss', './canvas-chrome.scss', './canvas-groups.scss'],
+  styleUrls: ['./canvas.scss', './canvas-chrome.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '[class.readonly]': 'readonly()' },
 })
 export class CanvasComponent {
   readonly store = inject(ModelEditorStore);
 
-  /** Icons of the toolbar (the drawing's own shapes are not icons). */
-  readonly icons = {
-    undo: iconUndo, redo: iconRedo, zoomIn: iconZoomIn, zoomOut: iconZoomOut, centre: iconCircleDot,
-    reset: iconReset, fit: iconFitToScreen, zoomSelection: iconZoomSelection, search: iconSearch,
-    snap: iconEditorGridMagnet, map: iconMap, help: iconQuestion, select: iconMove, pan: iconHand,
-    tidy: iconAlignObjects, error: iconError, warning: iconWarning, success: iconSuccess,
-    // States: the same glyph in the toolbar, the shape bar and the context menu.
-    initial: iconPlay, regular: iconRectangle, decision: iconDiamond, final: iconStop,
-    note: iconNote, text: iconText, group: iconGroupObjects, delete: iconTrashcan,
-    // Context menu.
-    rename: iconRename, arrow: iconArrowRight, addTest: iconAddTask, duplicate: iconDuplicate,
-    reverse: iconSwapLeftRight, bend: iconRoute, curved: iconRoute, orthogonal: iconLineDiagonal,
-    straighten: iconLineDiagonal, resetLabel: iconReset, selectMembers: iconSelectAlt, expand: iconExpandAll,
-    collapse: iconCollapseAll, fitGroup: iconFitToScreen, recolour: iconPalette, ungroup: iconUngroupObjects,
-    selectAll: iconAddSelection, add: iconPlus,
-  };
-
-  /** One icon per node shape, for the "Make …" items of the context menu. */
-  readonly shapeIcons: Record<NodeShape, string> = {
-    circle: iconCircle, rect: iconRectangle, diamond: iconDiamond, hexagon: iconHexagon,
-    parallelogram: iconShapes, cylinder: iconShapes, document: iconDocument,
-  };
-
-  /** The text of an iX field after `ixChange` (committed on leaving it). */
-  fieldValue(e: Event): string { return String((e.target as { value?: string | null }).value ?? ''); }
-  /** The value of an iX `valueChange` event. */
-  fieldPick(e: Event): string {
-    const v = (e as CustomEvent<string | string[] | null>).detail;
-    return String((Array.isArray(v) ? v[0] : v) ?? '');
-  }
   private readonly cdr = inject(ChangeDetectorRef);
 
   constructor() {
@@ -229,38 +100,10 @@ export class CanvasComponent {
   private  groupDrag    = signal<GroupDrag | null>(null);
   private  groupResize  = signal<GroupResize | null>(null);
 
-  /** Handle positions as fractions of the group rect, plus their cursor. */
-  readonly groupHandles: { h: ResizeHandle; fx: number; fy: number; cursor: string }[] = [
-    { h: 'nw', fx: 0,   fy: 0,   cursor: 'nwse-resize' },
-    { h: 'n',  fx: 0.5, fy: 0,   cursor: 'ns-resize'   },
-    { h: 'ne', fx: 1,   fy: 0,   cursor: 'nesw-resize' },
-    { h: 'e',  fx: 1,   fy: 0.5, cursor: 'ew-resize'   },
-    { h: 'se', fx: 1,   fy: 1,   cursor: 'nwse-resize' },
-    { h: 's',  fx: 0.5, fy: 1,   cursor: 'ns-resize'   },
-    { h: 'sw', fx: 0,   fy: 1,   cursor: 'nesw-resize' },
-    { h: 'w',  fx: 0,   fy: 0.5, cursor: 'ew-resize'   },
-  ];
-
-  readonly groupColors = GROUP_COLORS;
-
-  readonly alignActions: { mode: AlignMode; label: string; icon: string }[] = [
-    { mode: 'left',     label: 'Align left',           icon: iconAlignObjectsLeft },
-    { mode: 'center-h', label: 'Align centre',         icon: iconAlignCenterHorizontally },
-    { mode: 'right',    label: 'Align right',          icon: iconAlignObjectsRight },
-    { mode: 'top',      label: 'Align top',            icon: iconAlignObjectsTop },
-    { mode: 'middle',   label: 'Align middle',         icon: iconAlignCenterVertically },
-    { mode: 'bottom',   label: 'Align bottom',         icon: iconAlignObjectsBottom },
-    { mode: 'dist-h',   label: 'Distribute across',    icon: iconDistributeObjectsHorizontally },
-    { mode: 'dist-v',   label: 'Distribute down',      icon: iconDistributeObjectsVertically },
-  ];
   private panning    = signal<{ sx: number; sy: number; px: number; py: number } | null>(null);
   readonly hoveredNodeId = signal<string | null>(null);
 
   // ── Quick bar (drag sources) ──────────────────────────────────────────
-  readonly palette = PALETTE;
-  readonly annotationTools = ANNOTATION_TOOLS;
-  readonly colors  = NODE_COLORS;
-  readonly shapes  = ALL_SHAPES;
   /** Kind currently being dragged out of the palette: a state or an annotation. */
   readonly dragKind = signal<StateKind | AnnotationKind | null>(null);
   readonly dragOver = signal(false);
@@ -330,51 +173,8 @@ export class CanvasComponent {
     this.store.updateNode(id, { shape });
   }
 
-  /** SVG polygon for a diamond (UML decision) of this size. */
-  /** Shapes drawn from `node-shapes.ts` paths rather than SVG primitives. */
-  isPathShape(n: CanvasNode): boolean { return PATH_SHAPES.has(n.shape); }
-
-  shapePathOf(n: CanvasNode): string { return shapePath(n.shape, n.w, n.h); }
-
-  diamondPoints(n: CanvasNode): string {
-    const hw = n.w / 2, hh = n.h / 2;
-    return `${hw},0 ${n.w},${hh} ${hw},${n.h} 0,${hh}`;
-  }
-
-
-  // ── Coverage overlay ──────────────────────────────────────────────────
-  /** e.g. "3/5 states, 4/7 transitions (as of last save)". */
-  readonly coverageSummary = computed(() => {
-    const parts: string[] = [];
-    // "passing" only once the model has results; before that it would always be 0.
-    const passing = (c: { passing?: number }) =>
-      this.store.hasResults() && c.passing !== undefined ? ` (${c.passing} passing)` : '';
-    if (this.store.showStateGaps()) {
-      const sc = this.store.stateCoverage();
-      parts.push(`${coverageLabel(sc)} states${passing(sc)}`);
-    }
-    if (this.store.showTransitionGaps()) {
-      const tc = this.store.transitionCoverage();
-      parts.push(!tc ? 'transitions unavailable until saved'
-        : `${coverageLabel(tc)} transitions${passing(tc)}${this.store.transitionCoverageStale() ? ' (as of last save)' : ''}`);
-    }
-    return parts.join(', ');
-  });
-  /** The dimension the toggle turns back on. */
-  private lastCoverageView: Exclude<CoverageView, 'off'> = 'both';
   /** Where the last press on a state began, so a drag is not taken for a click. */
   private nodeDownAt: { x: number; y: number } | null = null;
-
-  toggleCoverage(): void {
-    const cur = this.store.coverageView();
-    this.store.coverageView.set(cur === 'off' ? this.lastCoverageView : 'off');
-  }
-
-  setCoverageView(view: string): void {
-    if (view !== 'states' && view !== 'transitions' && view !== 'both') return;
-    this.lastCoverageView = view;
-    this.store.coverageView.set(view);
-  }
 
   /** Clicking a highlighted state opens its test cases, ready to add one. */
   onNodeClick(e: MouseEvent, node: CanvasNode): void {
@@ -384,17 +184,6 @@ export class CanvasComponent {
     if (this.store.isUncoveredState(node.id)) this.revealTestsFor(node);
   }
 
-  nodeAriaLabel(node: CanvasNode): string {
-    let label = node.kind + ' state: ' + node.label;
-    if (this.store.isUncoveredState(node.id)) label += ', not covered by any test case';
-    const steps = this.store.pathSteps(node.id);
-    if (steps?.length) label += ', path step ' + steps.join(', ');
-    return label;
-  }
-
-  /** "1, 3" for an element on the highlighted path. */
-  stepText(id: string): string { return (this.store.pathSteps(id) ?? []).join(', '); }
-
   edgeAriaLabel(edge: CanvasEdge): string {
     let label = 'Transition: ' + edge.label;
     if (this.store.isUncoveredTransition(edge.id)) label += ', not covered by any test case';
@@ -402,35 +191,6 @@ export class CanvasComponent {
     if (steps?.length) label += ', path step ' + steps.join(', ');
     return label;
   }
-
-  /** The label wrapped as the sizing logic did, so it fits the state. */
-  labelLines(n: CanvasNode): string[] { return labelLines(n.label, n.shape, n.style); }
-
-  lineHeightOf(n: CanvasNode): number { return labelLineH(n.style); }
-
-  /** Baseline of the first line, so the block is centred vertically. */
-  labelY(n: CanvasNode, lineCount: number): number {
-    const lh = labelLineH(n.style);
-    return n.h / 2 + lh * 0.3 - ((lineCount - 1) * lh) / 2;
-  }
-
-  /** Light text on a dark fill: the initial state's blue, or a dark user fill. */
-  labelIsLight(n: CanvasNode): boolean {
-    return labelIsLight(n.style, n.kind === 'initial');
-  }
-
-  /** The user's outline and fill for a state's body. */
-  nodePaint(n: CanvasNode): InlineStyle {
-    return shapePaint(n.style, n.style?.stroke ? 2.5 : 1.5);
-  }
-
-  /** The user's text style for a state's label. */
-  labelPaint(n: CanvasNode): InlineStyle {
-    // The size is geometry (node-fit measures with it), so it comes from the same constant.
-    return { ...textPaint(n.style, LABEL_FONT_PX), 'font-size': `${fontPx(n.style?.size, LABEL_FONT_PX)}px` };
-  }
-  /** Font size of the inline label editor: the label's normal size. */
-  readonly editFontPx = LABEL_FONT_PX;
 
   // ── Context menu ──────────────────────────────────────────────────────
   readonly contextMenu = signal<ContextMenu | null>(null);
@@ -440,6 +200,7 @@ export class CanvasComponent {
   readonly editValue  = signal('');
   /** The name before editing began, restored if the edit is cancelled. */
   private editOriginal = '';
+  private readonly nodeLayer = viewChild(CanvasNodesComponent);
   private svgEl = viewChild.required<ElementRef<SVGSVGElement>>('svgCanvas');
 
   // ── Toolbar actions ───────────────────────────────────────────────────
@@ -728,8 +489,6 @@ export class CanvasComponent {
     this.revealElement(hit.id);
   }
   readonly helpRows = HELP_ROWS;
-  readonly collapsedW = COLLAPSED_W;
-  readonly collapsedH = COLLAPSED_H;
   /** End of the current burst of arrow-key moves: one undo step per burst. */
   private moveBurstUntil = 0;
 
@@ -1080,39 +839,6 @@ export class CanvasComponent {
   }
 
   // ── Test case indicators ──────────────────────────────────────────────────
-  /** Horizontal distance between two category chips. */
-  readonly TEST_CHIP_STEP = TEST_CHIP_STEP;
-
-  /**
-   * Where a state's test chips sit: centred under the state, just below its
-   * bottom edge.
-   *
-   * Outside rather than inside, because at a readable size they covered the
-   * state's own name — and a shape's interior is not reliably wide where the
-   * chips would be anyway, a diamond's lower half least of all.
-   */
-  testsTransform(node: CanvasNode): string {
-    const width = this.testsRowWidth(node);
-    const x = Math.round((node.w - width) / 2);
-    return `translate(${x},${node.h + 13})`;
-  }
-
-  /** Width of a state's whole chip row. */
-  testsRowWidth(node: CanvasNode): number {
-    const count = this.store.testCounts(node).length;
-    return count > 0 ? (count - 1) * TEST_CHIP_STEP + TEST_CHIP_W : 0;
-  }
-
-  /**
-   * Double-clicking the chips reveals the state's test cases instead of
-   * renaming the state, which is what a double-click elsewhere on it does.
-   */
-  onTestsDblClick(e: MouseEvent, node: CanvasNode): void {
-    e.stopPropagation();
-    e.preventDefault();
-    this.revealTestsFor(node);
-  }
-
   revealTestsFor(node: CanvasNode): void {
     this.store.select(node.id, 'node');
     this.revealTests.emit();
@@ -1120,9 +846,6 @@ export class CanvasComponent {
 
   /** Asks the page to open the properties panel on this state's test cases. */
   readonly revealTests = output<void>();
-
-  /** The inline label editor, while one is open. */
-  private readonly editInput = viewChild<ElementRef<HTMLTextAreaElement>>('editInput');
 
   // ── Connector (start drawing edge) ────────────────────────────────────
   onConnectorMouseDown(e: MouseEvent, node: CanvasNode, anchor: Anchor): void {
@@ -1457,12 +1180,7 @@ export class CanvasComponent {
     // Focus the input once it exists. Without this nothing has focus, so no
     // blur ever fires, editing never ends, and every shortcut that is
     // suppressed during editing — Delete above all — stays dead.
-    setTimeout(() => {
-      const el = this.editInput()?.nativeElement;
-      if (!el) return;
-      el.focus();
-      el.select();
-    });
+    setTimeout(() => this.nodeLayer()?.focusEditor());
   }
 
   finishEdit(): void {
@@ -1502,46 +1220,5 @@ export class CanvasComponent {
     return `M ${d.x1} ${d.y1} L ${d.x2} ${d.y2}`;
   }
 
-  readonly anchors = ANCHORS;
-
-  /**
-   * Geometry for the inline rename box, centred on the label.
-   *
-   * It cannot be a fixed rectangle: the shapes differ in size and a circle or
-   * diamond tapers, so a box sized for the 144x48 rectangle sat above the
-   * label and overlapped the outline.
-   */
-  editBox(n: CanvasNode): { x: number; y: number; w: number; h: number } {
-    // One line is 28px; each further line adds a line height, within the state.
-    const lines = labelLines(n.label, n.shape, n.style).length;
-    const h = Math.min(Math.max(28, lines * labelLineH(n.style) + 12), n.h - 4);
-    // Fraction of the width that stays inside the outline at mid-height.
-    const frac = innerWidthFrac(n.shape);
-    const w = frac === 1 ? n.w - 12 : Math.round(n.w * frac);
-    return { x: (n.w - w) / 2, y: n.h / 2 - h / 2, w, h };
-  }
-
-  /** Dot position in node-local coordinates (the group is already translated). */
-  anchorLocal(n: CanvasNode, a: Anchor): { x: number; y: number } {
-    const p = anchorPoint(n, a);
-    return { x: p.x - n.x, y: p.y - n.y };
-  }
-
-  /**
-   * While drawing, the dot that would be used if the pointer were released
-   * now — highlighted so the target is obvious before the drop.
-   */
-  dropAnchor(n: CanvasNode): Anchor | null {
-    if (this.hoveredNodeId() !== n.id) return null;
-    const d = this.drawing();
-    if (d) return d.fromId === n.id ? null : nearestAnchor(n, d.x2, d.y2);
-    const r = this.reconnecting();
-    if (r) return nearestAnchor(n, r.x, r.y);
-    return null;
-  }
-
   isSelected(id: string): boolean { return this.store.isSelectedId(id); }
-  isIssue(id: string): boolean { return this.store.issues().some(i => i.elementId === id); }
-
-  nodeFromLabel(id: string): string { return this.store.nodeById(id)?.label ?? id; }
 }

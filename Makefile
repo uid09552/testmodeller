@@ -1,4 +1,4 @@
-.PHONY: dev dev-fe build build-fe test test-fe fmt clippy check clean \
+.PHONY: dev dev-fe build build-fe test test-fe gen-api gen-api-check fmt clippy check clean \
         screenshots up down down-volumes logs ps docker-build
 
 BACKEND_DIR  := backend
@@ -62,6 +62,14 @@ test-integration:
 ## test-fe: run the frontend unit tests
 test-fe:
 	cd $(FRONTEND_DIR) && npx ng test
+
+## gen-api: regenerate the frontend API types from docs/specification
+gen-api:
+	cd $(FRONTEND_DIR) && npm run gen:api
+
+## gen-api-check: fail when the generated frontend API types are out of date
+gen-api-check:
+	cd $(FRONTEND_DIR) && npm run gen:api:check
 
 # ── Documentation ──────────────────────────────────────────────────────────────
 

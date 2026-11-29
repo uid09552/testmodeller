@@ -1,6 +1,9 @@
 import { inject, Injectable } from '@angular/core';
 import { ApiClient } from './api-client';
+import type { components } from './generated/openapi';
 import { TestCase } from './api.types';
+
+type Schemas = components['schemas'];
 
 /**
  * Threat model resources (tag `ThreatModel` in openapi.yaml). See
@@ -53,14 +56,9 @@ export type SecurityTestType =
 export type SecurityTestStatus = 'draft' | 'ready' | 'obsolete';
 export type SecurityTestOutcome = 'passed' | 'failed' | 'not-run';
 
-export interface Audit {
-  id: string;
-  version: number;
-  createdAt: string;
-  updatedAt: string;
-}
+export type Audit = Schemas['Audit'];
 
-export interface Warning { code: string; message: string }
+export type Warning = Schemas['Warning'];
 
 export interface RiskThreshold { level: RiskLevel; min: number; max: number }
 
@@ -166,16 +164,9 @@ export interface Flow extends Audit, FlowInput, Provenance {
   warnings: Warning[];
 }
 
-export interface Rating { likelihood: number; impact: number }
-export interface ThreatTarget { kind: 'component' | 'flow'; id: string }
-export interface RuleExplanation {
-  ruleId: string;
-  ruleVersion: number;
-  ruleName: string;
-  facts: string[];
-  missing: string[];
-  recommendations: string[];
-}
+export type Rating = Schemas['Rating'];
+export type ThreatTarget = Schemas['ThreatTarget'];
+export type RuleExplanation = Schemas['RuleExplanation'];
 export interface ThreatInput {
   title: string;
   category: StrideCategory;
@@ -243,20 +234,10 @@ export interface Control extends Audit, ControlInput, Provenance {
   flags: ControlFlag[];
 }
 
-export interface EvidenceInput {
-  kind: EvidenceKind;
-  title: string;
-  link?: string | null;
-  note?: string | null;
-  evidenceDate: string;
-  reviewer?: string | null;
-}
-export interface Evidence extends Audit, EvidenceInput {
-  ownerKind: 'control' | 'test-result';
-  ownerId: string;
-}
+export type EvidenceInput = Schemas['EvidenceInput'];
+export type Evidence = Schemas['Evidence'];
 
-export interface BaselineInput { name: string; note?: string | null }
+export type BaselineInput = Schemas['BaselineInput'];
 export interface Baseline {
   id: string;
   name: string;
@@ -294,7 +275,7 @@ export interface BaselineComparison {
   levelsLive: Record<string, number>;
 }
 
-export interface SecurityTestStep { action: string; expected: string }
+export type SecurityTestStep = Schemas['SecurityTestStep'];
 export interface SecurityTestInput {
   title: string;
   objective?: string | null;
@@ -324,7 +305,7 @@ export interface SecurityTest extends Audit, SecurityTestInput {
   convertedToTestCaseId?: string | null;
 }
 
-export interface MatrixCell { likelihood: number; impact: number; count: number }
+export type MatrixCell = Schemas['MatrixCell'];
 export interface RefLabel { id: string; label: string }
 export interface ThreatModelSummary {
   components: number;

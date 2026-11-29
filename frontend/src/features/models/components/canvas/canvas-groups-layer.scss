@@ -92,3 +92,6 @@
 .node-group:focus-visible { outline: none; }
 .node-group:focus-visible .node-bg { stroke: var(--si-sys-color-border-accent) !important; stroke-width: 3 !important; }
 
+
+// Present mode (read-only): editing controls are removed, not just disabled.
+:host-context(.readonly) .edit-only { display: none !important; }

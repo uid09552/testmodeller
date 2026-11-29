@@ -1,19 +1,14 @@
 import { inject, Injectable } from '@angular/core';
 import { ApiClient } from './api-client';
+import type { components } from './generated/openapi';
 import { TestResult } from './api.types';
+
+type Schemas = components['schemas'];
 
 export type ResultFormat = 'junit' | 'cucumber';
 
 /** `ImportReport` in openapi.yaml. */
-export interface ImportReport {
-  dryRun: boolean;
-  total: number;
-  matched: number;
-  recorded: number;
-  duplicates: number;
-  unmatched: string[];
-  ambiguous: string[];
-}
+export type ImportReport = Schemas['ImportReport'];
 
 /** Largest file the backend accepts. */
 export const MAX_RESULT_FILE_BYTES = 10 * 1024 * 1024;

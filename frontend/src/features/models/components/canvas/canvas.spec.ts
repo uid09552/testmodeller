@@ -1,5 +1,7 @@
 import { TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 import { CanvasComponent } from './canvas';
+import { CanvasNodesComponent } from './canvas-nodes';
 import { anchorPoint, ModelEditorStore } from '../../state/model-editor.store';
 
 // Importing iX registers its custom elements, which observe visibility, an API jsdom lacks.
@@ -381,7 +383,8 @@ describe('CanvasComponent multi-line state names', () => {
     c.onEditInput('A\nB\nC\nD');
     const grown = store.nodeById(node.id)!;
     expect(grown.h).toBeGreaterThan(node.h);
-    expect(c.editBox(grown).h).toBeLessThanOrEqual(grown.h);
+    const layer = fixture.debugElement.query(By.directive(CanvasNodesComponent)).componentInstance as CanvasNodesComponent;
+    expect(layer.editBox(grown).h).toBeLessThanOrEqual(grown.h);
     c.onEditInput('A');
     expect(store.nodeById(node.id)!.h).toBe(node.h);
   });

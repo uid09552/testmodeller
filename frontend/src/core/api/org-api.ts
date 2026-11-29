@@ -15,14 +15,9 @@ export interface Audit {
   updatedAt: string;
 }
 
-export interface Project extends Audit { name: string; description?: string }
-export interface Component extends Audit { projectId: string; name: string }
-export interface Feature extends Audit {
-  componentId: string;
-  name: string;
-  description?: string;
-  scenarioDescription?: string;
-}
+export type Project = Schemas['Project'];
+export type Component = Schemas['Component'];
+export type Feature = Schemas['Feature'];
 export interface ModelSummary extends Audit {
   featureId: string;
   name: string;
@@ -31,12 +26,8 @@ export interface ModelSummary extends Audit {
   transitionCount: number;
 }
 /** Why a generated test case no longer fits its model (`StaleReason` in openapi.yaml). */
-export interface StaleReason {
-  code: 'STEP_UNASSIGNED' | 'STEPS_DISCONNECTED' | 'NOT_FROM_INITIAL' | 'GUARD_UNSATISFIABLE';
-  stepOrder?: number;
-  message: string;
-}
-export interface StaleTest { testCaseId: string; reasons: StaleReason[] }
+export type StaleReason = Schemas['StaleReason'];
+export type StaleTest = Schemas['StaleTest'];
 
 /** `SimulationRequest` / `SimulationStep` in openapi.yaml. */
 export interface SimulationRequest {
@@ -45,38 +36,13 @@ export interface SimulationRequest {
   env?: Record<string, unknown>;
   take?: string;
 }
-export interface SimulationStep {
-  stateId: string;
-  env: Record<string, unknown>;
-  final: boolean;
-  transitions: { transitionId: string; enabled: boolean; reason?: string }[];
-}
+export type SimulationStep = Schemas['SimulationStep'];
 
 /** `Coverage` in openapi.yaml. */
 /** `CoverageCriterion` in openapi.yaml. */
-export type CoverageCriterion =
-  | 'state' | 'transition' | 'transition-pair' | 'bounded-paths'
-  | 'prime-paths' | 'reach-element' | 'random' | 'requirement' | 'sneak-path';
+export type CoverageCriterion = Schemas['CoverageCriterion'];
 /** `GenerationRequest`. */
-export interface GenerationRequest {
-  criterion: CoverageCriterion;
-  seed?: number;
-  /** Required for `bounded-paths`. */
-  maxPathLength?: number;
-  /** Required for `reach-element`: a state or transition of the model. */
-  targetId?: string;
-  /** `random`: stop after this many test cases. */
-  stopAfterTests?: number;
-  /** `random`: stop once this percentage of transitions is covered. */
-  stopAtCoverage?: number;
-  /** Test data per path from the variables' partitions (ADR 0026). */
-  data?: 'none' | 'boundary' | 'pairwise';
-  /** Most data rows per path (1..1000, default 100). */
-  maxDataRows?: number;
-  /** Also walk the models of the feature linked through shared states (ADR 0030). */
-  compose?: boolean;
-  save?: boolean;
-}
+export type GenerationRequest = Schemas['GenerationRequest'];
 /** `GenerationResult`. */
 export interface GenerationResult {
   seed?: number;
@@ -85,17 +51,9 @@ export interface GenerationResult {
   skippedPaths?: { transitionIds?: string[]; reason?: string }[];
 }
 
-export interface Coverage {
-  states: { covered: number; total: number };
-  transitions: { covered: number; total: number };
-  uncoveredStateIds?: string[];
-  uncoveredTransitionIds?: string[];
-  /** Requirement tags on the model's elements; absent when none is tagged. */
-  requirements?: { covered: number; total: number };
-  uncoveredRequirements?: string[];
-}
+export type Coverage = Schemas['Coverage'];
 /** One entry of a model's version history (`GET /models/{id}/versions`). */
-export interface ModelVersion { version: number; createdAt: string; summary?: string }
+export type ModelVersion = Schemas['ModelVersion'];
 
 /** Added, removed and changed elements of one kind (`ModelComparison`). */
 export interface ElementDiff<T> {

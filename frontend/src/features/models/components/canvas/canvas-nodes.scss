@@ -1,0 +1,208 @@
+// The states: bodies, labels, badges, test chips, connector dots and the inline label editor.
+
+// ── Node styles ───────────────────────────────────────────────────────────────
+.node-group {
+  cursor: grab;
+  &:active { cursor: grabbing; }
+  &:focus { outline: none; }
+
+  &--selected .node-bg { filter: drop-shadow(0 0 0 var(--si-sys-sizing-border-width-selected) var(--si-sys-color-text-accent)); }
+  &--issue    .node-bg { filter: drop-shadow(0 0 var(--si-sys-sizing-size-30) var(--si-sys-color-border-danger)); }
+}
+
+.node-bg {
+  fill: var(--si-sys-color-background-1);
+  stroke: var(--si-sys-color-border-3);
+  stroke-width: 1.5;
+  transition: stroke var(--theme-default-time) ease, fill var(--theme-default-time) ease;
+
+  .node-group:hover & { stroke: var(--si-sys-color-border-accent-hover); }
+
+  &--initial {
+    fill: var(--si-sys-color-background-accent);
+    stroke: var(--si-sys-color-border-accent-active);
+    .node-group:hover & { fill: var(--si-sys-color-background-accent-hover); }
+  }
+
+  &--final {
+    fill: var(--si-sys-color-background-1);
+    stroke: var(--si-sys-color-border-success);
+    stroke-width: 2.5;
+    .node-group:hover & { fill: var(--si-sys-color-background-success-subtle); }
+  }
+
+  // Decision (diamond)
+  &--decision {
+    fill: var(--si-sys-color-background-warning-subtle);
+    stroke: var(--si-sys-color-border-warning);
+    stroke-width: 1.75;
+    .node-group:hover & { fill: var(--si-sys-color-background-warning-subtle); }
+  }
+
+  // A custom border colour: the fill stays the kind default and only the
+  // outline changes. The colour itself is set inline (style beats CSS here).
+  &--outlined {
+    stroke-width: 2.5;
+  }
+}
+
+.node-ring {
+  fill: none;
+  stroke: var(--si-sys-color-border-accent);
+  stroke-width: 1.5;
+  opacity: 0.5;
+}
+
+.node-final-inner {
+  fill: none;
+  stroke: var(--si-sys-color-border-success);
+  stroke-width: 1.5;
+  opacity: 0.6;
+}
+
+.node-label {
+  font: var(--si-sys-typography-body-sm);
+  // The size is set inline from LABEL_FONT_PX: node-fit measures labels with the same number.
+  font-weight: 500;
+  fill: var(--si-sys-color-background-inverse);
+  text-anchor: middle;
+  dominant-baseline: auto;
+  pointer-events: none;
+
+  &--light { fill: var(--si-sys-color-background-1); }
+}
+
+.node-kind-badge {
+  font: var(--si-sys-typography-body-sm);
+  text-anchor: end;
+  pointer-events: none;
+  fill: var(--si-sys-color-text-on-accent);          // on the filled initial state
+
+  &--final { fill: var(--si-sys-color-background-success); }           // on the white final state
+}
+
+.node-sel-ring {
+  fill: none;
+  stroke: var(--si-sys-color-border-accent);
+  stroke-width: 2;
+  stroke-dasharray: none;
+  pointer-events: none;
+  opacity: 0.8;
+}
+
+.connector-dot {
+  fill: var(--si-sys-color-background-accent);
+  stroke: var(--si-sys-color-border-4);
+  stroke-width: 2;
+  cursor: crosshair;
+  animation: connector-appear .1s ease forwards;
+  transition: r var(--theme-default-time) ease;
+
+  // The dot a drop would snap to.
+  &--target {
+    fill: var(--si-sys-color-background-success);
+    r: 7;
+    stroke-width: 2.5;
+    filter: drop-shadow(0 0 var(--si-sys-sizing-size-20) var(--si-sys-color-border-success));
+  }
+}
+
+@keyframes connector-appear {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+.node-edit-input {
+  width: 100%;
+  height: 100%;
+  border: none;
+  outline: none;
+  background: var(--si-sys-color-background-1);
+  font: var(--si-sys-typography-body-sm);
+  // font-size is set inline (LABEL_FONT_PX), like the label it replaces.
+  font-weight: 500;
+  text-align: center;
+  line-height: 1.25;
+  resize: none;
+  overflow: hidden;
+  box-sizing: border-box;
+  color: var(--si-sys-color-text-primary);
+  border-radius: var(--si-sys-sizing-border-radius-sm);
+  padding: var(--si-sys-sizing-spacing-y-10) var(--si-sys-sizing-spacing-x-20);
+  box-shadow: 0 0 0 var(--si-sys-sizing-border-width-selected) var(--si-sys-color-background-accent);
+}
+
+// ── Per-category test indicators on a state ───────────────────────────────────
+// ── Per-state test indicators ────────────────────────────────────────────────
+// These are the main signal that a state is covered, so they are filled rather
+// than outlined: an outlined chip on a coloured state washed out (06-ui.md).
+.node-tests {
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: var(--si-sys-sizing-border-width-selected) solid var(--si-sys-color-border-accent);
+    outline-offset: var(--si-sys-sizing-spacing-x-10);
+    border-radius: var(--si-sys-sizing-border-radius-sm);
+  }
+
+  // Transparent, but a hit target: `fill: none` would not be.
+  &__hit { fill: transparent; }
+
+  &__chip {
+    stroke-width: 1.5;
+    stroke: var(--si-sys-color-border-4);
+    filter: drop-shadow(0 var(--si-sys-sizing-size-10) var(--si-sys-sizing-size-10) var(--si-sys-color-effects-backdrop));
+    transition: filter var(--theme-default-time) ease;
+
+    &--unit        { fill: var(--si-sys-color-data-categorical-7); }
+    &--integration { fill: var(--si-sys-color-background-warning); }
+    &--feature     { fill: var(--si-sys-color-background-accent); }
+  }
+
+  &:hover &__chip { filter: drop-shadow(0 var(--si-sys-sizing-size-10) var(--si-sys-sizing-size-20) var(--si-sys-color-effects-backdrop)); }
+
+  &__txt {
+    font: var(--si-sys-typography-body-sm-sbold);
+    fill: var(--si-sys-color-text-on-accent);
+    pointer-events: none;
+  }
+
+  // Marks that the category contains at least one negative case.
+  &__neg {
+    fill: var(--si-sys-color-background-danger);
+    stroke: var(--si-sys-color-border-4);
+    stroke-width: 1.5;
+  }
+
+  &__neg-txt {
+    font: var(--si-sys-typography-body-sm-sbold);
+    fill: var(--si-sys-color-text-on-accent);
+    text-anchor: middle;
+    pointer-events: none;
+  }
+}
+
+// Highlighted test path (see canvas-edges for transitions). Cues beat the
+// user's inline style with !important, as in canvas-edges.
+.node-group--on-path .node-bg { stroke: var(--si-sys-color-border-accent-active) !important; stroke-width: 3 !important; stroke-dasharray: none !important; }
+.node-group--dimmed { opacity: .3; .node-bg { stroke-dasharray: 3 4 !important; } }
+.path-badge { rect { fill: var(--si-sys-color-background-accent-active); } text { fill: var(--si-sys-color-text-on-accent); font: var(--si-sys-typography-body-sm-sbold); } }
+
+.node-group--sim-current .node-bg { stroke: var(--si-sys-color-border-success) !important; stroke-width: 3 !important; stroke-dasharray: none !important; }
+.sim-badge { rect { fill: var(--si-sys-color-background-success); } text { fill: var(--si-sys-color-text-on-accent); font: var(--si-sys-typography-body-sm-sbold); text-anchor: middle; } }
+
+// Coverage overlay: dashed amber outline plus a "0" marker (not colour alone).
+.node-gap-outline { fill: none; stroke: var(--si-sys-color-border-warning); stroke-width: 2; stroke-dasharray: 6 4; pointer-events: none; }
+.node-gap-marker {
+  pointer-events: none;
+  circle { fill: var(--si-sys-color-background-warning); }
+  text { fill: var(--si-sys-color-text-on-accent); font: var(--si-sys-typography-body-sm-sbold); text-anchor: middle; }
+}
+.node-tests__stale {
+  rect { fill: var(--si-sys-color-background-warning-subtle); stroke: var(--si-sys-color-border-warning); }
+  text { fill: var(--si-sys-color-background-warning); font: var(--si-sys-typography-body-sm-sbold); text-anchor: middle; }
+}
+.node-tests__failing {
+  rect { fill: var(--si-sys-color-background-danger-subtle); stroke: var(--si-sys-color-border-danger); }
+  text { fill: var(--si-sys-color-background-danger); font: var(--si-sys-typography-body-sm-sbold); text-anchor: middle; }
+}

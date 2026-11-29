@@ -1,0 +1,83 @@
+<!-- ── Groups ────────────────────────────────────────────────── -->
+<!-- Painted first, so they sit behind the states and transitions.
+     Fill is the group colour at its own opacity (10% by default).
+     Membership is spatial: whatever sits inside the rect belongs. -->
+@for (group of store.groups(); track group.id) {
+  @if (group.collapsed) {
+    <!-- Collapsed: one box; double-click or the + tool expands it. -->
+    <svg:g class="group-box" [class.group-panel--selected]="store.isSelectedId(group.id)"
+       role="button" tabindex="0"
+       [attr.aria-label]="'Collapsed group ' + group.label + ', ' + (group.members?.length ?? 0) + ' states. Press Enter to expand.'"
+       (keydown.enter)="store.expandGroup(group.id)"
+       (dblclick)="$event.stopPropagation(); store.expandGroup(group.id)">
+      <svg:rect class="group-box__bg" [attr.x]="group.x" [attr.y]="group.y"
+            [attr.width]="collapsedW" [attr.height]="collapsedH" rx="10" ry="10"
+            [style.stroke]="group.color"
+            (mousedown)="grab.emit({ event: $event, group })"
+            (contextmenu)="menu.emit({ event: $event, group })" />
+      <svg:text class="group-box__label" [attr.x]="group.x + 14" [attr.y]="group.y + 24"
+            [style.fill]="group.color">{{ group.label }}</svg:text>
+      <svg:text class="group-box__count" [attr.x]="group.x + 14" [attr.y]="group.y + 42">
+        {{ group.members?.length ?? 0 }} states
+      </svg:text>
+      <svg:g class="group-tool" [attr.transform]="'translate(' + (group.x + collapsedW - 30) + ',' + (group.y + 6) + ')'"
+         (mousedown)="$event.stopPropagation(); store.expandGroup(group.id)">
+        <svg:rect class="group-tool__bg" width="24" height="22" rx="5" />
+        <svg:path class="group-tool__icon" d="M12 7v8M8 11h8" />
+        <svg:title>Expand group</svg:title>
+      </svg:g>
+    </svg:g>
+  } @else {
+  <svg:g class="group-panel" [class.group-panel--selected]="store.isSelectedId(group.id)">
+    <svg:rect class="group-panel__bg"
+          [attr.x]="group.x" [attr.y]="group.y"
+          [attr.width]="group.w" [attr.height]="group.h"
+          rx="12" ry="12"
+          [style.fill]="group.color"
+          [style.fill-opacity]="group.opacity"
+          [style.stroke]="group.color"
+          (mousedown)="grab.emit({ event: $event, group })"
+          (contextmenu)="menu.emit({ event: $event, group })" />
+
+    <svg:text class="group-panel__label"
+          [attr.x]="group.x + 14" [attr.y]="group.y + 18"
+          [style.fill]="group.color"
+          (mousedown)="grab.emit({ event: $event, group })"
+          (dblclick)="$event.stopPropagation()">
+      {{ group.label }}
+      <svg:tspan class="group-panel__count">· {{ store.groupMemberCount(group) }}</svg:tspan>
+    </svg:text>
+
+    @if (store.isSelectedId(group.id)) {
+      <!-- Eight resize handles -->
+      @for (hd of groupHandles; track hd.h) {
+        <svg:rect class="group-handle edit-only"
+              [attr.x]="group.x + group.w * hd.fx - 5"
+              [attr.y]="group.y + group.h * hd.fy - 5"
+              width="10" height="10" rx="2"
+              [style.cursor]="hd.cursor"
+              [style.stroke]="group.color"
+              (mousedown)="resizeStart.emit({ event: $event, group, handle: hd.h })" />
+      }
+
+      <!-- Fit / delete, at the panel's top-right -->
+      <svg:g class="group-tools edit-only" [attr.transform]="'translate(' + (group.x + group.w - 58) + ',' + (group.y + 6) + ')'">
+        <svg:g class="group-tool" (mousedown)="$event.stopPropagation(); fit.emit(group.id)">
+          <svg:rect class="group-tool__bg" width="24" height="22" rx="5" />
+          <svg:path class="group-tool__icon"
+                d="M7 7h3M7 7v3M17 7h-3M17 7v3M7 15h3M7 15v-3M17 15h-3M17 15v-3"
+                transform="translate(0,0) scale(1)" />
+          <svg:title>Shrink-wrap around contents</svg:title>
+        </svg:g>
+        <svg:g class="group-tool group-tool--danger"
+           [attr.transform]="'translate(28,0)'"
+           (mousedown)="$event.stopPropagation(); remove.emit(group.id)">
+          <svg:rect class="group-tool__bg" width="24" height="22" rx="5" />
+          <svg:path class="group-tool__icon" d="M7 8h10M9 8v7M15 8v7M11 8V6.5h2V8" />
+          <svg:title>Delete group (states are kept)</svg:title>
+        </svg:g>
+      </svg:g>
+    }
+  </svg:g>
+  }
+}

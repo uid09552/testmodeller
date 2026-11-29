@@ -1,11 +1,14 @@
 import { inject, Injectable } from '@angular/core';
 import { ApiClient } from './api-client';
+import type { components } from './generated/openapi-dr';
+
+type Schemas = components['schemas'];
 
 /** Path of one IT service's plan below the API base: `/projects/{id}/dr`. */
 const plan = (service: string) => `/projects/${encodeURIComponent(service)}/dr`;
 
 /** Criticality of an IT service; tier1 is the most critical. */
-export type Criticality = 'tier1' | 'tier2' | 'tier3' | 'tier4';
+export type Criticality = Schemas['Criticality'];
 
 /** The disaster recovery fields of an IT service, which is a project (openapi-dr.yaml → ServiceInput). */
 export interface ServiceInput {
@@ -41,7 +44,7 @@ export interface DrItem {
   updatedAt: string;
 }
 
-export type StepState = 'pending' | 'in_progress' | 'done' | 'failed' | 'skipped';
+export type StepState = Schemas['StepState'];
 
 export interface RunStep {
   id: string;
@@ -75,11 +78,7 @@ export interface Gap {
   message: string;
 }
 
-export interface Readiness {
-  serviceId: string;
-  score: number;
-  gaps: Gap[];
-}
+export type Readiness = Schemas['Readiness'];
 
 export interface CockpitRow {
   serviceId: string;
@@ -89,19 +88,9 @@ export interface CockpitRow {
   gapCount: number;
 }
 
-export interface Cockpit {
-  averageScore: number;
-  services: CockpitRow[];
-}
+export type Cockpit = Schemas['Cockpit'];
 
-export interface AuditEntry {
-  id: number;
-  actor?: string;
-  action: string;
-  entity: string;
-  entityId?: string;
-  at: string;
-}
+export type AuditEntry = Schemas['AuditEntry'];
 
 export interface Spof {
   target: string;
