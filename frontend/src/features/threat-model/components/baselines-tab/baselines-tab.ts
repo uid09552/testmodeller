@@ -1,8 +1,14 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
-import { IxModule } from '@siemens/ix-angular';
+import { MatButtonModule } from '@angular/material/button';
+import { MatCardModule } from '@angular/material/card';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatIconModule } from '@angular/material/icon';
+import { MatInputModule } from '@angular/material/input';
+import { fv } from '../../../../core/ui/form-events';
+import { MessageBarComponent } from '../../../../shared/components/message-bar/message-bar';
+import { invalidWhen } from '../invalid-when';
 import { Baseline, BaselineComparison } from '../../../../core/api/threat-model-api';
 import { errorMessage, ThreatModelStore } from '../../state/threat-model.store';
-import { ixValue } from '../../state/ix-form';
 import { label, levelText } from '../../state/threat-model-view';
 import { WorkspaceNav } from '../../state/workspace-nav';
 import { ConfirmService } from '../../../../core/ui/confirm';
@@ -10,13 +16,13 @@ import { ConfirmService } from '../../../../core/ui/confirm';
 /** Immutable snapshots of the threat model and their comparison with it (FR-081). */
 @Component({
   selector: 'tm-baselines-tab',
-  imports: [IxModule],
+  imports: [MatButtonModule, MatCardModule, MatFormFieldModule, MatIconModule, MatInputModule, MessageBarComponent],
   templateUrl: './baselines-tab.html',
   styleUrls: ['../tm-shared.scss', './baselines-tab.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class BaselinesTabComponent {
-  readonly v = ixValue;
+  readonly v = fv;
   readonly store = inject(ThreatModelStore);
   private readonly confirmer = inject(ConfirmService);
   readonly nav = inject(WorkspaceNav);
@@ -29,6 +35,7 @@ export class BaselinesTabComponent {
 
   readonly attempted = signal(false);
   readonly name = signal('');
+  readonly nameInvalid = invalidWhen(() => this.attempted() && !this.name().trim());
   readonly note = signal('');
   readonly message = signal<string | null>(null);
   readonly comparing = signal<{ baseline: Baseline; result: BaselineComparison } | null>(null);

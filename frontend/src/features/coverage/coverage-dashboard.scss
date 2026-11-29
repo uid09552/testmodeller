@@ -68,6 +68,26 @@
   }
 
   &__bar {
+    display: flex;
+    flex-direction: column;
+    gap: var(--tm-space-10);
     min-width: var(--tm-space-120);
+
+    // Complete is success, partial is warning; the count beside the bar says the same in text.
+    &--success { --mat-progress-bar-active-indicator-color: var(--tm-success); }
+    &--warning { --mat-progress-bar-active-indicator-color: var(--tm-warning); }
+  }
+
+  &__table {
+    border-collapse: collapse;
+
+    th, td {
+      padding: var(--tm-space-30) var(--tm-space-40);
+      text-align: start;
+      vertical-align: middle;
+      border-bottom: var(--tm-border-default) solid var(--mat-sys-outline-variant);
+    }
+
+    thead th { font: var(--mat-sys-label-large); color: var(--mat-sys-on-surface-variant); }
   }
 }

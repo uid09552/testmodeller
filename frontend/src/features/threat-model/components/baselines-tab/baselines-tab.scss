@@ -1,6 +1,20 @@
 .bl__create { max-width: var(--tm-size-180); margin-bottom: var(--tm-space-60); }
 
-.bl__table { width: 100%; margin-bottom: var(--tm-space-60); }
+.bl__table {
+  width: 100%;
+  margin-bottom: var(--tm-space-60);
+  border-collapse: collapse;
+
+  th, td {
+    text-align: start;
+    padding: var(--tm-space-10) var(--tm-space-30);
+    border-bottom: var(--tm-border-default) solid var(--mat-sys-outline-variant);
+  }
+
+  th { font: var(--mat-sys-label-large); color: var(--mat-sys-on-surface-variant); }
+}
+
+.bl__table--inner { margin-bottom: 0; }
 
 .bl__actions { white-space: nowrap; }
 

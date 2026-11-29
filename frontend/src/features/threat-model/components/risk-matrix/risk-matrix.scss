@@ -17,7 +17,7 @@
 }
 
 // The matrix is a heat map, not a button bar: its cells keep their own fills
-// (iX status tokens). Level name and score are written in every cell.
+// (status tokens). Level name and score are written in every cell.
 .rm__cell {
   all: unset;
   box-sizing: border-box;

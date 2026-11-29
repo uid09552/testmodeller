@@ -1,102 +1,120 @@
 <section class="page" aria-label="Traceability">
-  <ix-content-header headerTitle="Traceability"
-                     headerSubtitle="Which test cases, model elements and implementations back each backlog item">
-    <ix-button variant="primary" [icon]="icons.export" [disabled]="rows().length === 0"
-               (click)="exportCsv()">Export CSV</ix-button>
-  </ix-content-header>
+  <tm-page-header title="Traceability"
+                  subtitle="Which test cases, model elements and implementations back each backlog item">
+    <button matButton="filled" type="button" [disabled]="rows().length === 0"
+            (click)="exportCsv()"><mat-icon>download</mat-icon>Export CSV</button>
+  </tm-page-header>
 
   @if (error(); as err) {
     <div class="trace-error" role="alert">
-      <ix-message-bar type="danger" [persistent]="true">{{ err }}</ix-message-bar>
-      <ix-button variant="secondary" [icon]="icons.retry" (click)="retry()">Retry</ix-button>
+      <tm-message-bar type="danger">{{ err }}</tm-message-bar>
+      <button matButton="outlined" type="button" (click)="retry()"><mat-icon>refresh</mat-icon>Retry</button>
     </div>
   }
 
   @if (projects().length === 0) {
-    <ix-empty-state header="No projects yet"
+    <tm-empty-state header="No projects yet" icon="account_tree"
                     description="Create a project and add test cases to trace them to backlog items." />
   } @else {
     <!-- ── Filters ───────────────────────────────────────────────────────── -->
     <div class="filters" role="group" aria-label="Filters">
-      <ix-select label="Project" [value]="projectId() ?? ''" (valueChange)="setProject(pick($event))">
-        @for (p of projects(); track p.id) {
-          <ix-select-item [value]="p.id" [label]="p.name" />
-        }
-      </ix-select>
+      <mat-form-field>
+        <mat-label>Project</mat-label>
+        <mat-select [value]="projectId() ?? ''" (selectionChange)="setProject(fv.str($event))">
+          @for (p of projects(); track p.id) {
+            <mat-option [value]="p.id">{{ p.name }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
 
-      <ix-select label="Component" [value]="componentId()" (valueChange)="setComponent(pick($event))">
-        <ix-select-item value="" label="All components" />
-        @for (c of components(); track c.id) {
-          <ix-select-item [value]="c.id" [label]="c.name" />
-        }
-      </ix-select>
+      <mat-form-field>
+        <mat-label>Component</mat-label>
+        <mat-select [value]="componentId()" (selectionChange)="setComponent(fv.str($event))">
+          <mat-option value="">All components</mat-option>
+          @for (c of components(); track c.id) {
+            <mat-option [value]="c.id">{{ c.name }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
 
-      <ix-select label="Feature" [value]="featureId()" (valueChange)="featureId.set(pick($event))">
-        <ix-select-item value="" label="All features" />
-        @for (f of features(); track f.id) {
-          <ix-select-item [value]="f.id" [label]="f.name" />
-        }
-      </ix-select>
+      <mat-form-field>
+        <mat-label>Feature</mat-label>
+        <mat-select [value]="featureId()" (selectionChange)="featureId.set(fv.str($event))">
+          <mat-option value="">All features</mat-option>
+          @for (f of features(); track f.id) {
+            <mat-option [value]="f.id">{{ f.name }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
 
       @if (view() === 'matrix') {
-        <ix-select label="Gap" [value]="gap() ?? ''" (valueChange)="setGap(pick($event))">
-          <ix-select-item value="" label="Any trace" />
-          @for (g of gaps; track g.value) {
-            <ix-select-item [value]="g.value" [label]="g.label" />
-          }
-        </ix-select>
+        <mat-form-field>
+          <mat-label>Gap</mat-label>
+          <mat-select [value]="gap() ?? ''" (selectionChange)="setGap(fv.str($event))">
+            <mat-option value="">Any trace</mat-option>
+            @for (g of gaps; track g.value) {
+              <mat-option [value]="g.value">{{ g.label }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
       }
 
-      <ix-input class="filters__search" label="Search" placeholder="Backlog URL, test case or implementation"
-                [value]="search()" (valueChange)="search.set(pick($event))">
-        <ix-icon slot="start" [name]="icons.search" size="16" aria-hidden="true" />
-      </ix-input>
+      <mat-form-field class="filters__search">
+        <mat-label>Search</mat-label>
+        <mat-icon matPrefix aria-hidden="true">search</mat-icon>
+        <input matInput placeholder="Backlog URL, test case or implementation"
+               [value]="search()" (input)="search.set(fv.str($event))">
+      </mat-form-field>
     </div>
 
-    <ix-tabs class="trace-tabs" aria-label="View" [activeTabKey]="view()"
-             (tabChange)="setView($any($event).detail)">
-      <ix-tab-item tabKey="matrix" label="Matrix" />
-      <ix-tab-item tabKey="gaps" label="Gaps" [counter]="gapTotal()" />
-    </ix-tabs>
+    <nav mat-tab-nav-bar class="trace-tabs" aria-label="View" [tabPanel]="panel">
+      <button mat-tab-link type="button" [active]="view() === 'matrix'" (click)="setView('matrix')">Matrix</button>
+      <button mat-tab-link type="button" [active]="view() === 'gaps'" (click)="setView('gaps')">
+        Gaps <span class="trace-count tm-body-sm-sbold">{{ gapTotal() }}</span>
+      </button>
+    </nav>
+
+    <mat-tab-nav-panel #panel>
 
     <!-- ── Summary ───────────────────────────────────────────────────────── -->
     @if (view() === 'matrix') {
       <div class="stat-row" role="group" aria-label="Summary">
-        <ix-kpi label="Backlog items" [value]="summary().backlogItems" />
-        <ix-kpi label="Test cases" [value]="summary().testCases" />
+        <tm-kpi label="Backlog items" [value]="summary().backlogItems" />
+        <tm-kpi label="Test cases" [value]="summary().testCases" />
         @if (trace().requirements?.length) {
-          <ix-kpi label="Requirements without a test" [value]="summary().untestedRequirements ?? 0" />
+          <tm-kpi label="Requirements without a test" [value]="summary().untestedRequirements ?? 0" />
         }
       </div>
     } @else {
-      <ix-radio-group class="gap-choice" label="Gap type" direction="row" [value]="gap() ?? ''"
-                      (valueChange)="setGap(pick($event))">
+      <span class="tm-body-sm" id="gap-type-label">Gap type</span>
+      <mat-radio-group class="gap-choice" aria-labelledby="gap-type-label" [value]="gap() ?? ''"
+                       (change)="setGap(fv.str($event))">
         @for (g of gaps; track g.value) {
-          <ix-radio [value]="g.value" [label]="g.label + ' (' + gapCount(g.value) + ')'" />
+          <mat-radio-button [value]="g.value">{{ g.label }} ({{ gapCount(g.value) }})</mat-radio-button>
         }
-      </ix-radio-group>
+      </mat-radio-group>
       <p class="tm-body-sm trace-hint">{{ gapHint(gap()) }}</p>
     }
 
     <!-- ── Result ────────────────────────────────────────────────────────── -->
     @if (loading()) {
       <p class="trace-loading tm-body" role="status">
-        <ix-spinner size="sm" aria-hidden="true" /> Loading the trace…
+        <mat-spinner diameter="20" aria-hidden="true" /> Loading the trace…
       </p>
     } @else if (rows().length === 0) {
       @if (error()) {
         <!-- The error above says why; nothing else to show. -->
       } @else if (summary().testCases === 0) {
-        <ix-empty-state header="No test cases in this project yet"
+        <tm-empty-state header="No test cases in this project yet" icon="fact_check"
                         description="Add test cases to a model and link them to backlog items to see the trace." />
       } @else if (gap()) {
-        <ix-empty-state [header]="'No gap of type ' + gapLabel(gap()).toLowerCase()"
+        <tm-empty-state [header]="'No gap of type ' + gapLabel(gap()).toLowerCase()" icon="task_alt"
                         description="Every test case passes this check." />
       } @else {
-        <ix-empty-state header="Nothing matches" description="Change the search or the filters." />
+        <tm-empty-state header="Nothing matches" icon="search_off" description="Change the search or the filters." />
       }
     } @else {
-      <table class="ix-table" aria-label="Traceability matrix">
+      <table class="trace-table" aria-label="Traceability matrix">
         <thead>
           <tr>
             <th scope="col">Backlog item</th>
@@ -119,7 +137,7 @@
                       {{ item.backlogUrl }}
                     }
                     @if (noElement(item)) {
-                      <ix-pill class="pill" variant="warning" [icon]="icons.warn">No model element</ix-pill>
+                      <tm-pill class="pill" variant="warning" icon="warning">No model element</tm-pill>
                     }
                   </td>
                 }
@@ -134,7 +152,7 @@
               <tr>
                 @if (first) {
                   <td class="item" [attr.rowspan]="shown().untraced.length">
-                    <ix-pill variant="warning" [icon]="icons.warn">No backlog item</ix-pill>
+                    <tm-pill variant="warning" icon="warning">No backlog item</tm-pill>
                   </td>
                 }
                 <ng-container *ngTemplateOutlet="cells; context: { tc: tc }" />
@@ -150,7 +168,7 @@
       <h2 class="tm-h5 req-title" id="req-title">
         {{ view() === 'matrix' ? 'Requirements on model elements' : 'Requirements without a test case' }}
       </h2>
-      <table class="ix-table" aria-labelledby="req-title">
+      <table class="trace-table" aria-labelledby="req-title">
         <thead>
           <tr><th scope="col">Requirement</th><th scope="col">Tagged elements</th><th scope="col">Test cases</th></tr>
         </thead>
@@ -169,7 +187,7 @@
                 @for (t of r.tests; track t.id; let last = $last) {
                   <a [routerLink]="['/test-cases']" [queryParams]="{ open: t.id }">{{ t.name }}</a>@if (!last) {, }
                 } @empty {
-                  <ix-pill variant="warning" [icon]="icons.warn">No test case</ix-pill>
+                  <tm-pill variant="warning" icon="warning">No test case</tm-pill>
                 }
               </td>
             </tr>
@@ -177,6 +195,7 @@
         </tbody>
       </table>
     }
+    </mat-tab-nav-panel>
   }
 </section>
 
@@ -185,7 +204,7 @@
     <a [routerLink]="['/test-cases']" [queryParams]="{ open: tc.id }">{{ tc.name }}</a>
     @if (tc.elements[0]; as el) {
       <a class="path-link" title="Show path on the model" aria-label="Show path"
-         [routerLink]="['/models', el.modelId]" [queryParams]="{ highlight: tc.id }"><ix-icon [name]="icons.route" size="12" aria-hidden="true" /></a>
+         [routerLink]="['/models', el.modelId]" [queryParams]="{ highlight: tc.id }"><mat-icon aria-hidden="true">route</mat-icon></a>
     }
   </td>
   <td class="muted">{{ names().component(tc.componentId) }} › {{ names().feature(tc.featureId) }}</td>
@@ -202,12 +221,12 @@
     } @else if (tc.implementationUrl) {
       {{ tc.implementationUrl }}
     } @else {
-      <ix-pill variant="warning" [icon]="icons.warn">Not implemented</ix-pill>
+      <tm-pill variant="warning" icon="warning">Not implemented</tm-pill>
     }
   </td>
   <td>
     @if (tc.lastResult; as r) {
-      <ix-pill [variant]="resultVariant(r.status)" [title]="r.message ?? ''">{{ resultLabel(r.status) }}</ix-pill>
+      <tm-pill [variant]="resultVariant(r.status)" [icon]="resultIcon(r.status)" [attr.title]="r.message || null">{{ resultLabel(r.status) }}</tm-pill>
     } @else {
       <span class="muted">none</span>
     }

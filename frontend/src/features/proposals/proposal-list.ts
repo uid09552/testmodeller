@@ -1,10 +1,19 @@
 import {
   ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked,
 } from '@angular/core';
-import { IxModule, ToastService } from '@siemens/ix-angular';
+import { MatButtonModule } from '@angular/material/button';
+import { MatCardModule } from '@angular/material/card';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatSelectModule } from '@angular/material/select';
+import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { AiApi } from '../../core/api/ai-api';
 import { ApiError } from '../../core/api/api-error';
 import { Proposal, ProposalStatus } from '../../core/api/api.types';
+import { fv } from '../../core/ui/form-events';
+import { ToastService } from '../../core/ui/toast';
+import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state';
+import { MessageBarComponent } from '../../shared/components/message-bar/message-bar';
+import { StatusPillComponent } from '../../shared/components/status-pill/status-pill';
 import { ExplorerStore } from '../explorer/state/explorer.store';
 import { details, KIND_LABEL, summary } from './proposal-view';
 
@@ -23,7 +32,10 @@ const FILTERS: { value: Filter; label: string }[] = [
  */
 @Component({
   selector: 'tm-proposal-list',
-  imports: [IxModule],
+  imports: [
+    MatButtonModule, MatCardModule, MatFormFieldModule, MatSelectModule, MatProgressSpinnerModule,
+    EmptyStateComponent, MessageBarComponent, StatusPillComponent,
+  ],
   templateUrl: './proposal-list.html',
   styleUrl: './proposal-list.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -78,15 +90,13 @@ export class ProposalListComponent {
     });
   }
 
-  setProject(e: Event | string): void {
-    const raw = typeof e === 'string' ? e : (e as CustomEvent<string | string[]>).detail;
-    const id = Array.isArray(raw) ? raw[0] : raw;
+  setProject(e: unknown): void {
+    const id = fv.str(e);
     if (id && this.projects().some(p => p.id === id)) this.projectId.set(id);
   }
 
-  setFilter(e: Event | Filter): void {
-    const raw = typeof e === 'string' ? e : (e as CustomEvent<string | string[]>).detail;
-    const v = (Array.isArray(raw) ? raw[0] : raw) as Filter;
+  setFilter(e: unknown): void {
+    const v = fv.str(e) as Filter;
     if (FILTERS.some(f => f.value === v)) this.filter.set(v);
   }
 
@@ -124,9 +134,9 @@ export class ProposalListComponent {
     try {
       const updated = await call();
       this.proposals.update(ps => ps.map(x => x.id === updated.id ? updated : x));
-      void this.toasts.show({ type: 'success', message: done });
+      this.toasts.show({ type: 'success', message: done });
     } catch (e) {
-      void this.toasts.show({
+      this.toasts.show({
         type: 'error',
         message: e instanceof ApiError ? e.message : 'The decision could not be saved; the proposal is still pending.',
       });
@@ -140,6 +150,11 @@ export class ProposalListComponent {
   }
 
   statusLabel(s: ProposalStatus): string {
-    return s === 'pending' ? 'Proposal' : s === 'accepted' ? '✓ Accepted' : '✗ Rejected';
+    return s === 'pending' ? 'Proposal' : s === 'accepted' ? 'Accepted' : 'Rejected';
+  }
+
+  /** An icon beside the label, so the status is never colour alone. */
+  statusIcon(s: ProposalStatus): string {
+    return s === 'pending' ? 'auto_awesome' : s === 'accepted' ? 'check_circle' : 'cancel';
   }
 }

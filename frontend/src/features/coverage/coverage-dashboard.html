@@ -7,45 +7,47 @@
       </p>
     </div>
     @if (projects().length > 1) {
-      <ix-select class="cov__project" label="Project" [value]="projectId() ?? ''"
-                 (valueChange)="setProject($event)">
-        @for (p of projects(); track p.id) {
-          <ix-select-item [value]="p.id" [label]="p.name" />
-        }
-      </ix-select>
+      <mat-form-field class="cov__project">
+        <mat-label>Project</mat-label>
+        <mat-select [value]="projectId() ?? ''" (selectionChange)="setProject($event)">
+          @for (p of projects(); track p.id) {
+            <mat-option [value]="p.id">{{ p.name }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
     }
   </header>
 
   @if (projects().length === 0) {
-    <ix-empty-state header="No projects yet"
+    <tm-empty-state header="No projects yet" icon="folder_off"
                     description="Create a project and model its features to see their coverage." />
   } @else if (rows().length === 0) {
-    <ix-empty-state header="No models in this project"
+    <tm-empty-state header="No models in this project" icon="schema"
                     description="Add a model to a feature; its coverage by test cases shows here." />
   } @else {
     <div class="cov__kpis" role="group" aria-label="Project coverage">
-      <ix-kpi label="State coverage" [value]="statePct()" unit="%"
+      <tm-kpi label="State coverage" [value]="statePct()" unit="%"
               [state]="kpiState(statePct(), totals().states.total)"
               [attr.aria-label]="'State coverage ' + statePct() + ' percent, '
                 + totals().states.covered + ' of ' + totals().states.total" />
-      <ix-kpi label="Transition coverage" [value]="transitionPct()" unit="%"
+      <tm-kpi label="Transition coverage" [value]="transitionPct()" unit="%"
               [state]="kpiState(transitionPct(), totals().transitions.total)"
               [attr.aria-label]="'Transition coverage ' + transitionPct() + ' percent, '
                 + totals().transitions.covered + ' of ' + totals().transitions.total" />
-      <ix-kpi label="Models fully covered" [value]="totals().covered + ' / ' + totals().models" />
-      <ix-kpi label="Models not covered" [value]="totals().untested" />
+      <tm-kpi label="Models fully covered" [value]="totals().covered + ' / ' + totals().models" />
+      <tm-kpi label="Models not covered" [value]="totals().untested" />
     </div>
 
     @if (loading()) {
       <p class="cov__loading tm-body-sm" role="status">
-        <ix-spinner size="sm" aria-hidden="true" /> Loading coverage…
+        <mat-spinner diameter="16" aria-label="Loading" /> Loading coverage…
       </p>
     }
     @if (totals().failed) {
-      <ix-message-bar type="warning" [persistent]="true" class="cov__notice">
+      <tm-message-bar type="warning" class="cov__notice">
         Coverage of {{ totals().failed }} {{ totals().failed === 1 ? 'model' : 'models' }} could not be
         loaded. Reload the page to try again; the rest is shown below.
-      </ix-message-bar>
+      </tm-message-bar>
     }
 
     @for (g of groups(); track g.featureId) {
@@ -56,7 +58,7 @@
             states {{ pct(g.totals.states) }}%, transitions {{ pct(g.totals.transitions) }}%</span>
         </h2>
         <div class="cov__table-wrap">
-          <table class="ix-table cov__table">
+          <table class="tm-table cov__table">
             <thead>
               <tr>
                 <th scope="col">Model</th>
@@ -77,17 +79,21 @@
                   } @else if (r.states && r.transitions) {
                     <td>
                       @let l = levelOf(r)!;
-                      <ix-pill [variant]="variant[l]" [outline]="l !== 'covered'">{{ label[l] }}</ix-pill>
+                      <tm-pill [variant]="variant[l]" [icon]="icon[l]" [outline]="l !== 'covered'">{{ label[l] }}</tm-pill>
                     </td>
                     <td>
-                      <ix-progress-indicator class="cov__bar" [value]="pct(r.states)" [status]="status(r.states)"
-                                             [label]="r.states.covered + ' / ' + r.states.total"
-                                             [attr.aria-label]="'States covered: ' + r.states.covered + ' of ' + r.states.total" />
+                      <div [class]="'cov__bar cov__bar--' + status(r.states)">
+                        <mat-progress-bar mode="determinate" [value]="pct(r.states)"
+                                          [attr.aria-label]="'States covered: ' + r.states.covered + ' of ' + r.states.total" />
+                        <span class="tm-body-sm">{{ r.states.covered }} / {{ r.states.total }}</span>
+                      </div>
                     </td>
                     <td>
-                      <ix-progress-indicator class="cov__bar" [value]="pct(r.transitions)" [status]="status(r.transitions)"
-                                             [label]="r.transitions.covered + ' / ' + r.transitions.total"
-                                             [attr.aria-label]="'Transitions covered: ' + r.transitions.covered + ' of ' + r.transitions.total" />
+                      <div [class]="'cov__bar cov__bar--' + status(r.transitions)">
+                        <mat-progress-bar mode="determinate" [value]="pct(r.transitions)"
+                                          [attr.aria-label]="'Transitions covered: ' + r.transitions.covered + ' of ' + r.transitions.total" />
+                        <span class="tm-body-sm">{{ r.transitions.covered }} / {{ r.transitions.total }}</span>
+                      </div>
                     </td>
                     <td class="tm-body-sm">{{ uncovered(r) }}</td>
                   } @else {

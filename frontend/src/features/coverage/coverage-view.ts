@@ -67,7 +67,7 @@ export const LEVEL_LABEL: Record<CoverageLevel, string> = {
   empty: 'Empty model',
 };
 
-/** iX status family per level (DESIGN.md: covered = success, partial = warning, unknown = neutral). */
+/** Status family per level (DESIGN.md: covered = success, partial = warning, unknown = neutral). */
 export const LEVEL_VARIANT: Record<CoverageLevel, 'success' | 'warning' | 'neutral'> = {
   covered: 'success',
   partial: 'warning',
@@ -115,3 +115,11 @@ export function byFeature(rows: ModelRow[]): FeatureGroup[] {
   for (const g of groups.values()) g.totals = totals(g.rows);
   return [...groups.values()];
 }
+
+/** Material Symbols icon per level, so the level is never carried by colour alone. */
+export const LEVEL_ICON: Record<CoverageLevel, string> = {
+  covered: 'check_circle',
+  partial: 'timelapse',
+  none: 'radio_button_unchecked',
+  empty: 'remove_circle_outline',
+};

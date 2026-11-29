@@ -5,20 +5,22 @@
       <p class="tm-body sim__state" role="status">
         <span class="tm-body-sm sim__state-label">Current state</span>
         <strong class="tm-body-sbold">{{ stateName(c.stateId) }}</strong>
-        @if (c.final) { <ix-pill variant="success" [icon]="icons.success">Final state, done</ix-pill> }
-        @if (stuck()) { <ix-pill variant="warning" [icon]="icons.warning">Stuck: no transition is enabled</ix-pill> }
+        @if (c.final) { <tm-pill variant="success" [icon]="icons.success">Final state, done</tm-pill> }
+        @if (stuck()) { <tm-pill variant="warning" [icon]="icons.warning">Stuck: no transition is enabled</tm-pill> }
       </p>
       <span class="sim__spacer"></span>
       @if (savedName(); as n) {
         <span class="tm-body-sm sim__saved" role="status">Saved “{{ n }}”.</span>
       }
       @if (trail().length) {
-        <ix-button variant="secondary" (click)="back()">Step back</ix-button>
-        <ix-button variant="primary" [disabled]="busy() || !featureId()" [loading]="busy()"
-                   (click)="saveAsTestCase()">Save as test case</ix-button>
+        <button matButton="outlined" (click)="back()">Step back</button>
+        <button matButton="filled" [disabled]="busy() || !featureId()" (click)="saveAsTestCase()">
+          @if (busy()) { <mat-spinner diameter="18" aria-label="Saving" /> }
+          Save as test case
+        </button>
       }
-      <ix-button variant="secondary" (click)="start()" [disabled]="busy()">Restart</ix-button>
-      <ix-button variant="secondary" (click)="stop()">Stop</ix-button>
+      <button matButton="outlined" (click)="start()" [disabled]="busy()">Restart</button>
+      <button matButton="outlined" (click)="stop()">Stop</button>
     }
   </header>
 
@@ -37,8 +39,10 @@
         Walk through the model one transition at a time. Guards and actions are
         evaluated as test generation evaluates them, on the model as it is now.
       </p>
-      <ix-button variant="primary" [icon]="icons.play" [loading]="busy()" [disabled]="busy() || !modelId()"
-                 (click)="start()">Start simulation</ix-button>
+      <button matButton="filled" [disabled]="busy() || !modelId()" (click)="start()">
+        @if (busy()) { <mat-spinner diameter="18" aria-label="Starting" /> } @else { <mat-icon>{{ icons.play }}</mat-icon> }
+        Start simulation
+      </button>
     </div>
   } @else {
     @let c = current()!;
@@ -65,14 +69,14 @@
             @for (t of c.transitions; track t.transitionId) {
               <li>
                 @if (t.enabled) {
-                  <ix-button class="sim__take" variant="secondary" [icon]="icons.play" [disabled]="busy()"
-                             (click)="take(t.transitionId)">
+                  <button matButton="outlined" class="sim__take" [disabled]="busy()" (click)="take(t.transitionId)">
+                    <mat-icon>{{ icons.play }}</mat-icon>
                     {{ edgeLabel(t.transitionId) }}
                     @if (guard(t.transitionId); as g) { <code class="tm-code-sm">[{{ g }}]</code> }
-                  </ix-button>
+                  </button>
                 } @else {
                   <div class="tm-body-sm sim__blocked">
-                    <ix-icon [name]="icons.blocked" size="16" aria-hidden="true" />
+                    <mat-icon aria-hidden="true">{{ icons.blocked }}</mat-icon>
                     {{ edgeLabel(t.transitionId) }}
                     <span class="tm-code-sm sim__reason" [title]="t.reason">blocked: {{ t.reason }}</span>
                   </div>

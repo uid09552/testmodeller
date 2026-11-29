@@ -1,7 +1,16 @@
 import {
   ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked,
 } from '@angular/core';
-import { IxModule, ModalService, ToastService } from '@siemens/ix-angular';
+import { MatButtonModule } from '@angular/material/button';
+import { MatDialog } from '@angular/material/dialog';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
+import { MatSelectModule } from '@angular/material/select';
+import { MatTableModule } from '@angular/material/table';
+import { firstValueFrom } from 'rxjs';
+import { fv } from '../../../core/ui/form-events';
+import { ToastService } from '../../../core/ui/toast';
+import { EmptyStateComponent, MessageBarComponent, StatusPillComponent } from '../../../shared/components';
 import { DrApi, Run, RunStep, StepState } from '../../../core/api/dr-api';
 import { ApiError } from '../../../core/api/api-error';
 import { errorMessage } from '../../threat-model/state/threat-model.store';
@@ -14,21 +23,20 @@ interface Move {
   to: StepState;
   label: string;
   note?: boolean;
-  variant: 'secondary' | 'danger-secondary';
 }
 
 const MOVES: Record<StepState, Move[]> = {
   pending: [
-    { to: 'in_progress', label: 'Start', variant: 'secondary' },
-    { to: 'skipped', label: 'Skip', note: true, variant: 'secondary' },
+    { to: 'in_progress', label: 'Start' },
+    { to: 'skipped', label: 'Skip', note: true },
   ],
   in_progress: [
-    { to: 'done', label: 'Done', variant: 'secondary' },
-    { to: 'failed', label: 'Failed', note: true, variant: 'danger-secondary' },
+    { to: 'done', label: 'Done' },
+    { to: 'failed', label: 'Failed', note: true },
   ],
   failed: [
-    { to: 'in_progress', label: 'Retry', variant: 'secondary' },
-    { to: 'skipped', label: 'Skip', note: true, variant: 'secondary' },
+    { to: 'in_progress', label: 'Retry' },
+    { to: 'skipped', label: 'Skip', note: true },
   ],
   done: [],
   skipped: [],
@@ -45,7 +53,8 @@ const PILL: Record<StepState, 'neutral' | 'information' | 'success' | 'danger' |
  */
 @Component({
   selector: 'tm-dr-runs-page',
-  imports: [IxModule],
+  imports: [EmptyStateComponent, MatButtonModule, MatFormFieldModule, MatProgressSpinnerModule, MatSelectModule,
+    MatTableModule, MessageBarComponent, StatusPillComponent],
   template: `
     <section class="dr" aria-labelledby="dr-title">
       <header class="dr__head">
@@ -58,59 +67,72 @@ const PILL: Record<StepState, 'neutral' | 'information' | 'success' | 'danger' |
       </header>
 
       @if (error(); as err) {
-        <ix-message-bar type="danger" [persistent]="true">{{ err }}</ix-message-bar>
+        <tm-message-bar type="danger">{{ err }}</tm-message-bar>
       }
       @if (ctx.selectedId() && loaded()) {
         @if (runs().length === 0) {
-          <ix-empty-state header="No recoveries yet"
+          <tm-empty-state header="No recoveries yet" icon="history"
                           description="Declare a recovery from a runbook of this IT service." />
         } @else {
-          <ix-select label="Recovery run" [value]="runId() ?? ''" (valueChange)="pick($event)">
-            @for (r of runs(); track r.id) {
-              <ix-select-item [value]="r.id" [label]="runLabel(r)" />
-            }
-          </ix-select>
+          <mat-form-field class="dr__pick">
+            <mat-label>Recovery run</mat-label>
+            <mat-select [value]="runId() ?? ''" (selectionChange)="pick($event)">
+              @for (r of runs(); track r.id) {
+                <mat-option [value]="r.id">{{ runLabel(r) }}</mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
         }
         @if (run(); as r) {
           <section class="dr__run" [attr.aria-label]="'Recovery run ' + r.runbookName">
             <div class="dr__run-head">
               <h2 class="tm-h4">{{ r.runbookName }}</h2>
-              <ix-pill [variant]="r.status === 'active' ? 'information' : r.outcome === 'completed' ? 'success' : 'warning'">
+              <tm-pill [variant]="r.status === 'active' ? 'information' : r.outcome === 'completed' ? 'success' : 'warning'">
                 {{ r.status === 'active' ? 'Active' : r.outcome === 'completed' ? 'Closed, completed' : 'Closed, aborted' }}
-              </ix-pill>
+              </tm-pill>
               <span class="tm-body-sm">{{ progress(r) }}</span>
               @if (r.status === 'active') {
-                <ix-button variant="secondary" (click)="close(r)">Close recovery</ix-button>
+                <button matButton="outlined" type="button" (click)="close(r)">Close recovery</button>
               }
             </div>
-            <table class="ix-table" aria-label="Steps">
-              <thead>
-                <tr><th scope="col">Phase</th><th scope="col">Step</th><th scope="col">Role</th>
-                  <th scope="col">State</th><th scope="col"><span class="dr__sr">Actions</span></th></tr>
-              </thead>
-              <tbody>
-                @for (s of r.steps; track s.id) {
-                  <tr>
-                    <td>{{ humanize(s.phase) }}</td>
-                    <td>
-                      <span class="tm-body-sbold">{{ s.title }}</span>
-                      @if (s.instructions) { <p class="tm-body-sm">{{ s.instructions }}</p> }
-                      @if (s.note) { <p class="tm-body-sm">Note: {{ s.note }}</p> }
-                    </td>
-                    <td>{{ s.ownerRole || '–' }}</td>
-                    <td><ix-pill [variant]="pill[s.state]">{{ humanize(s.state) }}</ix-pill></td>
-                    <td class="dr__actions">
-                      @if (r.status === 'active') {
-                        @for (m of moves[s.state]; track m.to) {
-                          <ix-button [variant]="m.variant" [loading]="busy() === s.id"
-                                     [disabled]="busy() !== null" (click)="move(r, s, m)"
-                                     [attr.aria-label]="m.label + ': ' + s.title">{{ m.label }}</ix-button>
-                        }
-                      }
-                    </td>
-                  </tr>
-                }
-              </tbody>
+            <table mat-table [dataSource]="r.steps" aria-label="Steps">
+              <ng-container matColumnDef="phase">
+                <th mat-header-cell *matHeaderCellDef scope="col">Phase</th>
+                <td mat-cell *matCellDef="let s">{{ humanize(s.phase) }}</td>
+              </ng-container>
+              <ng-container matColumnDef="step">
+                <th mat-header-cell *matHeaderCellDef scope="col">Step</th>
+                <td mat-cell *matCellDef="let s">
+                  <span class="tm-body-sbold">{{ s.title }}</span>
+                  @if (s.instructions) { <p class="tm-body-sm">{{ s.instructions }}</p> }
+                  @if (s.note) { <p class="tm-body-sm">Note: {{ s.note }}</p> }
+                </td>
+              </ng-container>
+              <ng-container matColumnDef="role">
+                <th mat-header-cell *matHeaderCellDef scope="col">Role</th>
+                <td mat-cell *matCellDef="let s">{{ s.ownerRole || '–' }}</td>
+              </ng-container>
+              <ng-container matColumnDef="state">
+                <th mat-header-cell *matHeaderCellDef scope="col">State</th>
+                <td mat-cell *matCellDef="let s"><tm-pill [variant]="pill[s.state]">{{ humanize(s.state) }}</tm-pill></td>
+              </ng-container>
+              <ng-container matColumnDef="actions">
+                <th mat-header-cell *matHeaderCellDef scope="col"><span class="dr__sr">Actions</span></th>
+                <td mat-cell *matCellDef="let s" class="dr__actions">
+                  @if (r.status === 'active') {
+                    @for (m of moves[s.state]; track m.to) {
+                      <button matButton="outlined" type="button" [disabled]="busy() !== null"
+                              [attr.aria-busy]="busy() === s.id" (click)="move(r, s, m)"
+                              [attr.aria-label]="m.label + ': ' + s.title">
+                        @if (busy() === s.id) { <mat-spinner diameter="18" aria-hidden="true" /> }
+                        {{ m.label }}
+                      </button>
+                    }
+                  }
+                </td>
+              </ng-container>
+              <tr mat-header-row *matHeaderRowDef="columns"></tr>
+              <tr mat-row *matRowDef="let row; columns: columns"></tr>
             </table>
             @if (r.lessonsLearned) {
               <h3 class="tm-h5">Lessons learned</h3>
@@ -132,16 +154,18 @@ const PILL: Record<StepState, 'neutral' | 'information' | 'success' | 'danger' |
     .dr__run-head { display: flex; align-items: center; flex-wrap: wrap;
       gap: var(--tm-space-40); }
     .dr__actions { display: flex; gap: var(--tm-space-20); }
-    .dr__sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    .dr__pick { max-width: var(--tm-size-200); }
+    .dr__sr { position: absolute; width: var(--tm-space-10); height: var(--tm-space-10); overflow: hidden; clip-path: inset(50%); }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class DrRunsPageComponent {
   readonly ctx = inject(DrContext);
   private readonly api = inject(DrApi);
-  private readonly modals = inject(ModalService);
+  private readonly dialog = inject(MatDialog);
   private readonly toasts = inject(ToastService);
 
+  readonly columns = ['phase', 'step', 'role', 'state', 'actions'];
   readonly moves = MOVES;
   readonly pill = PILL;
   readonly humanize = humanize;
@@ -170,9 +194,8 @@ export class DrRunsPageComponent {
     return `${done} of ${r.steps.length} steps done or skipped`;
   }
 
-  pick(e: Event): void {
-    const v = (e as CustomEvent<string | string[]>).detail;
-    this.runId.set(String(Array.isArray(v) ? (v[0] ?? '') : (v ?? '')) || null);
+  pick(e: unknown): void {
+    this.runId.set(fv.str(e) || null);
   }
 
   private async reload(service: string | null): Promise<void> {
@@ -249,12 +272,10 @@ export class DrRunsPageComponent {
       heading, action, fields, values: {}, refs: {},
       save: async body => { answer = String(body[key] ?? ''); },
     };
-    const modal = await this.modals.open<DrFormData, boolean>({
-      content: DrFormDialogComponent, data, size: '480',
+    const ref = this.dialog.open<DrFormDialogComponent, DrFormData, boolean>(DrFormDialogComponent, {
+      data, width: '30rem', maxWidth: '95vw',
     });
-    return new Promise(resolve => {
-      modal.onClose.once(() => resolve(answer));
-      modal.onDismiss.once(() => resolve(undefined));
-    });
+    await firstValueFrom(ref.afterClosed());
+    return answer;
   }
 }

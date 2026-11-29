@@ -12,6 +12,18 @@
   color: var(--mat-sys-on-surface-variant);
 }
 
+.tcd__group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--tm-space-10);
+}
+
+.tcd__radios {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--tm-space-40);
+}
+
 .tcd__sub,
 .tcd__hint {
   margin: 0;
@@ -30,7 +42,7 @@ fieldset {
 
 .tcd__link {
   display: flex;
-  align-items: flex-end;
+  align-items: flex-start;
   gap: var(--tm-space-40);
 }
 
@@ -45,6 +57,7 @@ fieldset {
   justify-content: center;
   min-width: var(--tm-space-80);
   min-height: var(--tm-space-80);
+  margin-top: var(--tm-space-20);
   border-radius: var(--mat-sys-corner-extra-small);
   color: var(--mat-sys-primary);
 

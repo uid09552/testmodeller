@@ -2,8 +2,8 @@ import { ChangeDetectionStrategy, Component, computed, input, output } from '@an
 import {
   ArrowKind, ElementStyle, LineDash, LineWidth, STYLE_KEYS, STYLE_KEYS_FOR, StyleKey, StyleValue, TextSize,
 } from '../../state/model-editor.store';
-import { IxModule } from '@siemens/ix-angular';
-import { iconLineDash, iconLineDot, iconLineSolid, iconTextBold, iconTextItalic } from '@siemens/ix-icons/icons';
+import { MatButtonToggleModule } from '@angular/material/button-toggle';
+import { MatIconModule } from '@angular/material/icon';
 import { ColorControlComponent, MIXED, Mixed } from './color-control';
 
 /** One element being styled: what kind it is and its current style. */
@@ -20,7 +20,7 @@ export interface StyleChange { key: StyleKey; value: StyleValue }
  */
 @Component({
   selector: 'tm-style-section',
-  imports: [IxModule, ColorControlComponent],
+  imports: [MatButtonToggleModule, MatIconModule, ColorControlComponent],
   templateUrl: './style-section.html',
   styleUrl: './style-section.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -30,9 +30,9 @@ export class StyleSectionComponent {
   readonly changed = output<StyleChange>();
 
   readonly dashes: { value: LineDash | undefined; label: string; icon: string }[] = [
-    { value: undefined, label: 'Solid', icon: iconLineSolid },
-    { value: 'dashed',  label: 'Dashed', icon: iconLineDash },
-    { value: 'dotted',  label: 'Dotted', icon: iconLineDot },
+    { value: undefined, label: 'Solid', icon: 'remove' },
+    { value: 'dashed',  label: 'Dashed', icon: 'line_style' },
+    { value: 'dotted',  label: 'Dotted', icon: 'more_horiz' },
   ];
   readonly widths: { value: LineWidth | undefined; label: string }[] = [
     { value: undefined, label: 'Auto' }, { value: 1, label: '1' }, { value: 2, label: '2' },
@@ -57,7 +57,7 @@ export class StyleSectionComponent {
   hasLine(): boolean { return this.has('stroke') || this.has('dash') || this.has('width'); }
   hasText(): boolean { return this.has('text') || this.has('size') || this.has('bold') || this.has('italic'); }
 
-  readonly icons = { bold: iconTextBold, italic: iconTextItalic };
+  readonly icons = { bold: 'format_bold', italic: 'format_italic' };
 
   /** The targets' common value of a key (undefined is the default), or "mixed". */
   value<K extends StyleKey>(key: K): ElementStyle[K] | Mixed {

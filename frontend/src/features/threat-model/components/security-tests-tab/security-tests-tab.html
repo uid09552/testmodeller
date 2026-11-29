@@ -1,35 +1,47 @@
 <div class="tm-filters" role="group" aria-label="Filter security tests">
-  <ix-select label="Status" [value]="status() || v.none" (valueChange)="status.set(v.nul($event) ?? '')">
-    <ix-select-item [value]="v.none" label="All statuses" />
-    @for (s of statuses; track s) { <ix-select-item [value]="s" [label]="label(s)" /> }
-  </ix-select>
-  <ix-select label="Type" [value]="type() || v.none" (valueChange)="type.set(v.nul($event) ?? '')">
-    <ix-select-item [value]="v.none" label="All types" />
-    @for (t of types; track t) { <ix-select-item [value]="t" [label]="label(t)" /> }
-  </ix-select>
-  <ix-select label="Latest result" [value]="result() || v.none" (valueChange)="result.set(v.nul($event) ?? '')">
-    <ix-select-item [value]="v.none" label="Any result" />
-    @for (o of outcomes; track o) { <ix-select-item [value]="o" [label]="label(o)" /> }
-    <ix-select-item value="none" label="No result" />
-  </ix-select>
+  <mat-form-field>
+    <mat-label>Status</mat-label>
+    <mat-select [value]="status() || v.none" (selectionChange)="status.set(v.nul($event) ?? '')">
+      <mat-option [value]="v.none">All statuses</mat-option>
+      @for (s of statuses; track s) { <mat-option [value]="s">{{ label(s) }}</mat-option> }
+    </mat-select>
+  </mat-form-field>
+  <mat-form-field>
+    <mat-label>Type</mat-label>
+    <mat-select [value]="type() || v.none" (selectionChange)="type.set(v.nul($event) ?? '')">
+      <mat-option [value]="v.none">All types</mat-option>
+      @for (t of types; track t) { <mat-option [value]="t">{{ label(t) }}</mat-option> }
+    </mat-select>
+  </mat-form-field>
+  <mat-form-field>
+    <mat-label>Latest result</mat-label>
+    <mat-select [value]="result() || v.none" (selectionChange)="result.set(v.nul($event) ?? '')">
+      <mat-option [value]="v.none">Any result</mat-option>
+      @for (o of outcomes; track o) { <mat-option [value]="o">{{ label(o) }}</mat-option> }
+      <mat-option value="none">No result</mat-option>
+    </mat-select>
+  </mat-form-field>
 </div>
 
-<ix-blind class="st__generate" label="Generate tests from threats" collapsed>
+<mat-expansion-panel class="st__generate">
+  <mat-expansion-panel-header>
+    <mat-panel-title>Generate tests from threats</mat-panel-title>
+  </mat-expansion-panel-header>
   <div class="tm-stack">
     <p class="tm-hint tm-body-paragraph">Drafts are generated from versioned STRIDE templates for open and accepted threats, one per linked control.
       Choose threats, or none for all of them. Existing tests are never changed.</p>
     <div class="st__pick">
       @for (o of threatOptions(); track o.id) {
-        <ix-checkbox [label]="o.label" [checked]="selectedThreats().includes(o.id)" (checkedChange)="toggleThreat(o.id)" />
+        <mat-checkbox [checked]="selectedThreats().includes(o.id)" (change)="toggleThreat(o.id)">{{ o.label }}</mat-checkbox>
       } @empty { <p class="tm-hint tm-body-sm">No open or accepted threats.</p> }
     </div>
     <div>
-      <ix-button variant="secondary" (click)="generate()">
+      <button matButton="outlined" (click)="generate()">
         Generate tests{{ selectedThreats().length ? ' for ' + selectedThreats().length + ' threat(s)' : '' }}
-      </ix-button>
+      </button>
     </div>
   </div>
-</ix-blind>
+</mat-expansion-panel>
 
 @if (message(); as m) { <p class="tm-hint tm-body" role="status">{{ m }}</p> }
 
@@ -37,10 +49,10 @@
                  [selectedId]="editor.editing()?.item?.id ?? null"
                  emptyText="No security tests yet. Generate them from threats, or add one."
                  (open)="edit($event)" (checkedChange)="checked.set($event)">
-  <ix-button toolbar variant="secondary" [disabled]="!checked().length" (click)="markReady()">Mark ready</ix-button>
-  <ix-button toolbar variant="secondary" [disabled]="!rows().length" (click)="exportCsv()">Export CSV</ix-button>
-  <ix-button toolbar variant="secondary" [disabled]="!rows().length" (click)="exportGherkin()">Export Gherkin</ix-button>
-  <ix-button toolbar variant="primary" (click)="add()">Add test</ix-button>
+  <button matButton="outlined" toolbar [disabled]="!checked().length" (click)="markReady()">Mark ready</button>
+  <button matButton="outlined" toolbar [disabled]="!rows().length" (click)="exportCsv()">Export CSV</button>
+  <button matButton="outlined" toolbar [disabled]="!rows().length" (click)="exportGherkin()">Export Gherkin</button>
+  <button matButton="filled" toolbar (click)="add()">Add test</button>
 </tm-entity-table>
 
 @if (editor.editing(); as e) {
@@ -49,42 +61,60 @@
                     (save)="editor.save()" (closed)="editor.close()"
                     (remove)="editor.remove('Delete security test ' + e.item?.displayId + ' and its results?')">
     @if (e.item?.stale) {
-      <p class="tm-body"><ix-pill variant="warning" [icon]="iconWarning">Stale</ix-pill> {{ e.item!.stale }}</p>
+      <p class="tm-body"><tm-pill variant="warning" icon="warning">Stale</tm-pill> {{ e.item!.stale }}</p>
     }
     @if (e.item) {
       <p class="tm-hint tm-body-sm">Latest result: {{ resultText(e.item) }}{{ e.item.lastResult?.note ? ' — ' + e.item.lastResult!.note : '' }}
         {{ e.item.lastResult ? '(' + e.item.lastResult.executedAt.slice(0, 10) + ')' : '' }}</p>
       @if (e.item.status === 'ready') {
-        <div><ix-button variant="secondary" (click)="startRecording(e.item)">Record result</ix-button></div>
+        <div><button matButton="outlined" (click)="startRecording(e.item)">Record result</button></div>
       }
     }
     @if (e.item?.origin === 'ai') { <p class="tm-body"><tm-ai-badge origin="ai" [source]="e.item!.source" /> Created from an AI proposal.</p> }
-    <ix-input label="Title" required invalidText="Enter a title for the test."
-              [class.ix-invalid]="editor.attempted() && !e.draft.title.trim()"
-              [value]="e.draft.title" (valueChange)="e.draft.title = v.str($event)" />
-    <ix-select label="Type" [value]="e.draft.type" (valueChange)="e.draft.type = v.str($event)">
-      @for (t of types; track t) { <ix-select-item [value]="t" [label]="label(t)" /> }
-    </ix-select>
-    <ix-select label="Status" [value]="e.draft.status" (valueChange)="e.draft.status = v.str($event)">
-      @for (s of statuses; track s) { <ix-select-item [value]="s" [label]="label(s)" /> }
-    </ix-select>
-    <ix-input label="Objective" helperText="Optional" [value]="e.draft.objective ?? ''" (valueChange)="e.draft.objective = v.str($event)" />
-    <ix-textarea label="Preconditions" helperText="Optional, one per line" textareaRows="2"
-                 [value]="e.draft.preconditionsText" (valueChange)="e.draft.preconditionsText = v.str($event)" />
+    <mat-form-field>
+      <mat-label>Title</mat-label>
+      <input matInput required [value]="e.draft.title" [tmInvalid]="editor.attempted() && !e.draft.title.trim()" (input)="e.draft.title = v.str($event)">
+      <mat-error>Enter a title for the test.</mat-error>
+    </mat-form-field>
+    <mat-form-field>
+      <mat-label>Type</mat-label>
+      <mat-select [value]="e.draft.type" (selectionChange)="e.draft.type = v.str($event)">
+        @for (t of types; track t) { <mat-option [value]="t">{{ label(t) }}</mat-option> }
+      </mat-select>
+    </mat-form-field>
+    <mat-form-field>
+      <mat-label>Status</mat-label>
+      <mat-select [value]="e.draft.status" (selectionChange)="e.draft.status = v.str($event)">
+        @for (s of statuses; track s) { <mat-option [value]="s">{{ label(s) }}</mat-option> }
+      </mat-select>
+    </mat-form-field>
+    <mat-form-field>
+      <mat-label>Objective</mat-label>
+      <input matInput [value]="e.draft.objective ?? ''" (input)="e.draft.objective = v.str($event)">
+      <mat-hint>Optional</mat-hint>
+    </mat-form-field>
+    <mat-form-field>
+      <mat-label>Preconditions</mat-label>
+      <textarea matInput [value]="e.draft.preconditionsText" (input)="e.draft.preconditionsText = v.str($event)" rows="2"></textarea>
+      <mat-hint>Optional, one per line</mat-hint>
+    </mat-form-field>
     <fieldset class="tm-fieldset st__steps">
       <legend class="tm-body-sbold">Steps</legend>
       @for (s of e.draft.steps; track $index; let i = $index) {
         <div class="st__step">
           <span class="st__no tm-body-sm" aria-hidden="true">{{ i + 1 }}</span>
-          <ix-input [label]="'Step ' + (i + 1) + ' action'" placeholder="Action"
-                    [value]="s.action" (valueChange)="s.action = v.str($event)" />
-          <ix-input [label]="'Step ' + (i + 1) + ' expected result'" placeholder="Expected result"
-                    [value]="s.expected" (valueChange)="s.expected = v.str($event)" />
-          <ix-icon-button variant="subtle-tertiary" [icon]="iconClose" [attr.aria-label]="'Remove step ' + (i + 1)"
-                          title="Remove step" (click)="removeStep(e.draft, i)" />
+          <mat-form-field>
+            <mat-label>{{ 'Step ' + (i + 1) + ' action' }}</mat-label>
+            <input matInput placeholder="Action" [value]="s.action" (input)="s.action = v.str($event)">
+          </mat-form-field>
+          <mat-form-field>
+            <mat-label>{{ 'Step ' + (i + 1) + ' expected result' }}</mat-label>
+            <input matInput placeholder="Expected result" [value]="s.expected" (input)="s.expected = v.str($event)">
+          </mat-form-field>
+          <button matIconButton [attr.aria-label]="'Remove step ' + (i + 1)" title="Remove step" (click)="removeStep(e.draft, i)"><mat-icon>close</mat-icon></button>
         </div>
       }
-      <ix-button variant="secondary" (click)="addStep(e.draft)">Add step</ix-button>
+      <button matButton="outlined" (click)="addStep(e.draft)">Add step</button>
     </fieldset>
     <tm-multi-pick legend="Verifies threats" [options]="threatOptions()" [(value)]="e.draft.threatIds" />
     <tm-multi-pick legend="Verifies controls" [options]="controlOptions()" [(value)]="e.draft.controlIds"

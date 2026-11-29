@@ -1,26 +1,27 @@
 @if (s(); as s) {
   @if (s.components === 0) {
-    <ix-empty-state class="ov__start" header="Nothing modelled yet"
-                    description="Start by registering what you are building: the components of the system, the zones they run in, and the data they handle."
-                    action="Register the first component" (actionClick)="nav.go('components')" />
+    <tm-empty-state class="ov__start" icon="account_tree" header="Nothing modelled yet"
+                    description="Start by registering what you are building: the components of the system, the zones they run in, and the data they handle.">
+      <button matButton="filled" (click)="nav.go('components')">Register the first component</button>
+    </tm-empty-state>
   }
 
   <div class="ov__stats" role="group" aria-label="Summary">
-    <ix-kpi label="Components" [value]="s.components" />
-    <ix-kpi label="Assets" [value]="s.assets" />
-    <ix-kpi label="Data flows" [value]="s.flows" />
-    <ix-kpi label="Trust-boundary crossings" [value]="s.crossings" />
-    <ix-kpi label="Open threats" [value]="openThreats()" />
-    <ix-kpi label="Controls verified" [value]="verified()" />
-    <ix-kpi label="Missing information" [value]="s.warningCount" [state]="s.warningCount ? 'warning' : 'neutral'" />
-    <ix-kpi label="Overdue" [value]="s.overdueCount" [state]="s.overdueCount ? 'warning' : 'neutral'" />
-    <ix-kpi label="Expired acceptances" [value]="s.expiredAcceptances" [state]="s.expiredAcceptances ? 'warning' : 'neutral'" />
-    <ix-kpi label="Verification overdue" [value]="s.verificationOverdue" [state]="s.verificationOverdue ? 'warning' : 'neutral'" />
+    <tm-kpi label="Components" [value]="s.components" />
+    <tm-kpi label="Assets" [value]="s.assets" />
+    <tm-kpi label="Data flows" [value]="s.flows" />
+    <tm-kpi label="Trust-boundary crossings" [value]="s.crossings" />
+    <tm-kpi label="Open threats" [value]="openThreats()" />
+    <tm-kpi label="Controls verified" [value]="verified()" />
+    <tm-kpi label="Missing information" [value]="s.warningCount" [state]="s.warningCount ? 'warning' : 'neutral'" />
+    <tm-kpi label="Overdue" [value]="s.overdueCount" [state]="s.overdueCount ? 'warning' : 'neutral'" />
+    <tm-kpi label="Expired acceptances" [value]="s.expiredAcceptances" [state]="s.expiredAcceptances ? 'warning' : 'neutral'" />
+    <tm-kpi label="Verification overdue" [value]="s.verificationOverdue" [state]="s.verificationOverdue ? 'warning' : 'neutral'" />
   </div>
 
   <div class="ov__grid">
-    <ix-card class="ov__card">
-      <ix-card-content>
+    <mat-card appearance="outlined" class="ov__card">
+      <mat-card-content>
         <section aria-label="Threats">
           <h2 class="tm-h6">Threats by status</h2>
           <ul class="ov__list tm-body">
@@ -34,79 +35,96 @@
             <li><span>Not assessed</span><strong>{{ s.openByLevel['not-assessed'] || 0 }}</strong></li>
           </ul>
         </section>
-      </ix-card-content>
-    </ix-card>
+      </mat-card-content>
+    </mat-card>
 
-    <ix-card class="ov__card ov__card--matrix">
-      <ix-card-content>
+    <mat-card appearance="outlined" class="ov__card ov__card--matrix">
+      <mat-card-content>
         <tm-risk-matrix [cells]="s.currentMatrix" [thresholds]="store.model()!.thresholds"
                         caption="Open threats by current risk" (pick)="nav.go('risks')" />
-      </ix-card-content>
-    </ix-card>
+      </mat-card-content>
+    </mat-card>
 
-    <ix-card class="ov__card">
-      <ix-card-content>
+    <mat-card appearance="outlined" class="ov__card">
+      <mat-card-content>
         <section aria-label="Gaps">
           <h2 class="tm-h6">Open threats without a control</h2>
           <ul class="tm-body">
             @for (r of s.threatsWithoutControl; track r.id) {
-              <li><ix-button variant="subtle-primary" (click)="nav.go('threats', { select: r.id })">{{ r.label }}</ix-button></li>
+              <li><button matButton (click)="nav.go('threats', { select: r.id })">{{ r.label }}</button></li>
             } @empty { <li class="tm-hint">None.</li> }
           </ul>
           <h2 class="tm-h6">Acceptances expiring within 30 days</h2>
           <ul class="tm-body">
             @for (r of s.expiringAcceptances; track r.id) {
-              <li><ix-button variant="subtle-primary" (click)="nav.go('threats', { select: r.id })">{{ r.label }}</ix-button></li>
+              <li><button matButton (click)="nav.go('threats', { select: r.id })">{{ r.label }}</button></li>
             } @empty { <li class="tm-hint">None.</li> }
           </ul>
           <h2 class="tm-h6">Controls without a security test</h2>
           <ul class="tm-body">
             @for (r of s.controlsWithoutTest; track r.id) {
-              <li><ix-button variant="subtle-primary" (click)="nav.go('controls', { select: r.id })">{{ r.label }}</ix-button></li>
+              <li><button matButton (click)="nav.go('controls', { select: r.id })">{{ r.label }}</button></li>
             } @empty { <li class="tm-hint">None.</li> }
           </ul>
         </section>
-      </ix-card-content>
-    </ix-card>
+      </mat-card-content>
+    </mat-card>
 
-    <ix-card class="ov__card">
-      <ix-card-content>
+    <mat-card appearance="outlined" class="ov__card">
+      <mat-card-content>
         <section aria-label="Completeness findings">
           <h2 class="tm-h6">Completeness findings</h2>
           @if (s.completeness.length) {
             <p class="tm-hint tm-body-sm">{{ s.completeness.length }} open finding(s).</p>
             <ul class="tm-body">
               @for (f of s.completeness; track $index) {
-                <li><ix-button variant="subtle-primary" (click)="openFinding(f)">{{ f.message }}</ix-button></li>
+                <li><button matButton (click)="openFinding(f)">{{ f.message }}</button></li>
               }
             </ul>
           } @else {
             <p class="tm-body">No open findings.</p>
           }
         </section>
-      </ix-card-content>
-    </ix-card>
+      </mat-card-content>
+    </mat-card>
   </div>
 } @else {
   <p class="tm-body" role="status">Loading the summary…</p>
 }
 
-<ix-card class="ov__scope">
-  <ix-card-content>
+<mat-card appearance="outlined" class="ov__scope">
+  <mat-card-content>
     <form class="tm-stack" aria-labelledby="ov-scope-title" (submit)="$event.preventDefault(); save()">
       <h2 id="ov-scope-title" class="tm-h5">Scope</h2>
-      <ix-input label="Name" required invalidText="Enter a name for the threat model."
-                [class.ix-invalid]="attempted() && !draft().name.trim()"
-                [value]="draft().name" (valueChange)="draft().name = v.str($event)" />
-      <ix-textarea label="Scope" textareaRows="3" [value]="draft().scope ?? ''" (valueChange)="draft().scope = v.str($event)" />
-      <ix-textarea label="Objectives" textareaRows="3" [value]="draft().objectives ?? ''" (valueChange)="draft().objectives = v.str($event)" />
-      <ix-textarea label="Assumptions" textareaRows="3" [value]="draft().assumptions ?? ''" (valueChange)="draft().assumptions = v.str($event)" />
-      <ix-textarea label="Exclusions" textareaRows="3" [value]="draft().exclusions ?? ''" (valueChange)="draft().exclusions = v.str($event)" />
-      @if (error(); as err) { <ix-message-bar type="danger" [persistent]="true" role="alert">{{ err }}</ix-message-bar> }
+      <mat-form-field>
+        <mat-label>Name</mat-label>
+        <input matInput required [value]="draft().name" [tmInvalid]="attempted() && !draft().name.trim()" (input)="draft().name = v.str($event)">
+        <mat-error>Enter a name for the threat model.</mat-error>
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label>Scope</mat-label>
+        <textarea matInput [value]="draft().scope ?? ''" (input)="draft().scope = v.str($event)" rows="3"></textarea>
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label>Objectives</mat-label>
+        <textarea matInput [value]="draft().objectives ?? ''" (input)="draft().objectives = v.str($event)" rows="3"></textarea>
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label>Assumptions</mat-label>
+        <textarea matInput [value]="draft().assumptions ?? ''" (input)="draft().assumptions = v.str($event)" rows="3"></textarea>
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label>Exclusions</mat-label>
+        <textarea matInput [value]="draft().exclusions ?? ''" (input)="draft().exclusions = v.str($event)" rows="3"></textarea>
+      </mat-form-field>
+      @if (error(); as err) { <tm-message-bar type="danger" role="alert">{{ err }}</tm-message-bar> }
       @if (saved()) { <p class="tm-hint tm-body" role="status">Saved.</p> }
       <div>
-        <ix-button [variant]="s()?.components === 0 ? 'secondary' : 'primary'" [loading]="saving()" (click)="save()">Save scope</ix-button>
+        <button [matButton]="s()?.components === 0 ? 'outlined' : 'filled'" [disabled]="saving()" [attr.aria-busy]="saving()" (click)="save()">
+          @if (saving()) { <mat-spinner diameter="18" aria-label="Saving" /> }
+          Save scope
+        </button>
       </div>
     </form>
-  </ix-card-content>
-</ix-card>
+  </mat-card-content>
+</mat-card>

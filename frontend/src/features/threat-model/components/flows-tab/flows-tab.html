@@ -3,11 +3,10 @@
                  [selectedId]="editor.editing()?.item?.id ?? null"
                  emptyText="No data flows yet. A flow says how two components talk: protocol, authentication, encryption and the data exchanged."
                  (open)="edit($event)">
-  <ix-checkbox toolbar label="Crosses trust boundary" [checked]="crossingOnly()"
-               (checkedChange)="crossingOnly.set(v.bool($event))" />
-  <ix-button toolbar variant="primary" [disabled]="store.components().length === 0" (click)="add()">
+  <mat-checkbox toolbar [checked]="crossingOnly()" (change)="crossingOnly.set(v.bool($event))">Crosses trust boundary</mat-checkbox>
+  <button toolbar matButton="filled" type="button" [disabled]="store.components().length === 0" (click)="add()">
     Add data flow
-  </ix-button>
+  </button>
 </tm-entity-table>
 }
 
@@ -15,40 +14,70 @@
   <tm-editor-drawer [properties]="propertiesTpl()" [(tab)]="drawerTab" [heading]="heading(e.item)" [busy]="editor.busy()" [canDelete]="!!e.item" [error]="editor.error()"
                     (save)="editor.save()" (closed)="editor.close()" (remove)="editor.remove('Delete this data flow?')">
     @if (e.item?.origin === 'ai') { <p class="tm-body"><tm-ai-badge origin="ai" [source]="e.item!.source" /> Created from an AI proposal.</p> }
-    <ix-select label="From" [value]="e.draft.sourceId" (valueChange)="e.draft.sourceId = v.str($event)">
-      @for (c of store.components(); track c.id) { <ix-select-item [value]="c.id" [label]="c.name" /> }
-    </ix-select>
-    <ix-select label="To" [value]="e.draft.targetId" (valueChange)="e.draft.targetId = v.str($event)">
-      @for (c of store.components(); track c.id) { <ix-select-item [value]="c.id" [label]="c.name" /> }
-    </ix-select>
-    <ix-select label="Relationship" [value]="e.draft.relationship" (valueChange)="e.draft.relationship = v.str($event)">
-      @for (r of relationships; track r) { <ix-select-item [value]="r" [label]="label(r)" /> }
-    </ix-select>
-    <ix-input label="Label" helperText="Optional" [value]="e.draft.label ?? ''" (valueChange)="e.draft.label = v.str($event)" />
-    <ix-input label="Protocol" helperText="Optional, for example HTTPS, gRPC, SQL or AMQP" [value]="e.draft.protocol ?? ''"
-              (valueChange)="e.draft.protocol = v.str($event)" />
-    <ix-checkbox label="Data goes both ways" [checked]="e.draft.bidirectional" (checkedChange)="e.draft.bidirectional = v.bool($event)" />
-    <ix-select label="Authentication" [value]="e.draft.authMode" (valueChange)="e.draft.authMode = v.str($event)">
-      <ix-select-item value="unknown" label="Not documented" />
-      <ix-select-item value="none" label="None" />
-      <ix-select-item value="method" label="Method…" />
-    </ix-select>
+    <mat-form-field>
+      <mat-label>From</mat-label>
+      <mat-select [value]="e.draft.sourceId" (selectionChange)="e.draft.sourceId = v.str($event)">
+        @for (c of store.components(); track c.id) { <mat-option [value]="c.id">{{ c.name }}</mat-option> }
+      </mat-select>
+    </mat-form-field>
+    <mat-form-field>
+      <mat-label>To</mat-label>
+      <mat-select [value]="e.draft.targetId" (selectionChange)="e.draft.targetId = v.str($event)">
+        @for (c of store.components(); track c.id) { <mat-option [value]="c.id">{{ c.name }}</mat-option> }
+      </mat-select>
+    </mat-form-field>
+    <mat-form-field>
+      <mat-label>Relationship</mat-label>
+      <mat-select [value]="e.draft.relationship" (selectionChange)="e.draft.relationship = v.str($event)">
+        @for (r of relationships; track r) { <mat-option [value]="r">{{ label(r) }}</mat-option> }
+      </mat-select>
+    </mat-form-field>
+    <mat-form-field>
+      <mat-label>Label</mat-label>
+      <input matInput [value]="e.draft.label ?? ''" (input)="e.draft.label = v.str($event)">
+      <mat-hint>Optional</mat-hint>
+    </mat-form-field>
+    <mat-form-field>
+      <mat-label>Protocol</mat-label>
+      <input matInput [value]="e.draft.protocol ?? ''" (input)="e.draft.protocol = v.str($event)">
+      <mat-hint>Optional, for example HTTPS, gRPC, SQL or AMQP</mat-hint>
+    </mat-form-field>
+    <mat-checkbox [checked]="e.draft.bidirectional" (change)="e.draft.bidirectional = v.bool($event)">Data goes both ways</mat-checkbox>
+    <mat-form-field>
+      <mat-label>Authentication</mat-label>
+      <mat-select [value]="e.draft.authMode" (selectionChange)="e.draft.authMode = v.str($event)">
+        <mat-option value="unknown">Not documented</mat-option>
+        <mat-option value="none">None</mat-option>
+        <mat-option value="method">Method…</mat-option>
+      </mat-select>
+    </mat-form-field>
     @if (e.draft.authMode === 'method') {
-      <ix-input label="Method" helperText="For example mTLS or OAuth2 bearer token" [value]="e.draft.method"
-                (valueChange)="e.draft.method = v.str($event)" />
+      <mat-form-field>
+        <mat-label>Method</mat-label>
+        <input matInput [value]="e.draft.method" (input)="e.draft.method = v.str($event)">
+        <mat-hint>For example mTLS or OAuth2 bearer token</mat-hint>
+      </mat-form-field>
     }
-    <ix-input label="Authorization model" helperText="Optional, for example RBAC, ABAC or scopes"
-              [value]="e.draft.authorizationModel" (valueChange)="e.draft.authorizationModel = v.str($event)" />
-    <ix-select label="Data classification" helperText="Optional" [value]="v.sel(e.draft.dataClassification)"
-               (valueChange)="e.draft.dataClassification = v.nul($event)">
-      <ix-select-item [value]="v.none" label="Not set" />
-      @for (c of classifications; track c) { <ix-select-item [value]="c" [label]="label(c)" /> }
-    </ix-select>
-    <ix-checkbox label="Entry point (enters the system from outside)" [checked]="!!e.draft.entryPoint"
-                 (checkedChange)="e.draft.entryPoint = v.bool($event)" />
-    <ix-select label="Encrypted in transit" [value]="e.draft.encrypted" (valueChange)="e.draft.encrypted = v.str($event)">
-      @for (t of tri; track t) { <ix-select-item [value]="t" [label]="t === 'unknown' ? 'Not documented' : label(t)" /> }
-    </ix-select>
+    <mat-form-field>
+      <mat-label>Authorization model</mat-label>
+      <input matInput [value]="e.draft.authorizationModel" (input)="e.draft.authorizationModel = v.str($event)">
+      <mat-hint>Optional, for example RBAC, ABAC or scopes</mat-hint>
+    </mat-form-field>
+    <mat-form-field>
+      <mat-label>Data classification</mat-label>
+      <mat-select [value]="v.sel(e.draft.dataClassification)" (selectionChange)="e.draft.dataClassification = v.nul($event)">
+        <mat-option [value]="v.none">Not set</mat-option>
+        @for (c of classifications; track c) { <mat-option [value]="c">{{ label(c) }}</mat-option> }
+      </mat-select>
+      <mat-hint>Optional</mat-hint>
+    </mat-form-field>
+    <mat-checkbox [checked]="!!e.draft.entryPoint" (change)="e.draft.entryPoint = v.bool($event)">Entry point (enters the system from outside)</mat-checkbox>
+    <mat-form-field>
+      <mat-label>Encrypted in transit</mat-label>
+      <mat-select [value]="e.draft.encrypted" (selectionChange)="e.draft.encrypted = v.str($event)">
+        @for (t of tri; track t) { <mat-option [value]="t">{{ t === 'unknown' ? 'Not documented' : label(t) }}</mat-option> }
+      </mat-select>
+    </mat-form-field>
     <tm-multi-pick legend="Data exchanged (assets)" [options]="assetOptions()" [(value)]="e.draft.assetIds"
                    emptyText="No assets registered yet." />
     @if (e.item) {

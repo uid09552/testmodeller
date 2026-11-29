@@ -1,8 +1,9 @@
 import {
   ChangeDetectionStrategy, Component, computed, DestroyRef, effect, inject, input, signal, untracked,
 } from '@angular/core';
-import { IxModule } from '@siemens/ix-angular';
-import { iconCancelled, iconPlay, iconSuccess, iconWarning } from '@siemens/ix-icons/icons';
+import { MatButtonModule } from '@angular/material/button';
+import { MatIconModule } from '@angular/material/icon';
+import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { ApiError } from '../../../../core/api/api-error';
 import { ModelInput, TestCaseInput } from '../../../../core/api/api.types';
 import { OrgApi, SimulationStep } from '../../../../core/api/org-api';
@@ -10,6 +11,7 @@ import { ModelEditorStore } from '../../state/model-editor.store';
 import { testFromApi, toModelInput } from '../../state/model-mapping';
 import { ModelPersistenceService } from '../../state/model-persistence';
 import { singleLine } from '../../state/node-fit';
+import { StatusPillComponent } from '../../../../shared/components/status-pill/status-pill';
 
 /** One step of the trail: where the simulation is, and the transition that led there. */
 interface Frame { step: SimulationStep; taken?: string }
@@ -21,7 +23,7 @@ interface Frame { step: SimulationStep; taken?: string }
  */
 @Component({
   selector: 'tm-simulation-panel',
-  imports: [IxModule],
+  imports: [MatButtonModule, MatIconModule, MatProgressSpinnerModule, StatusPillComponent],
   templateUrl: './simulation-panel.html',
   styleUrl: './simulation-panel.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -29,7 +31,7 @@ interface Frame { step: SimulationStep; taken?: string }
 export class SimulationPanelComponent {
   private readonly api = inject(OrgApi);
   readonly store = inject(ModelEditorStore);
-  readonly icons = { play: iconPlay, success: iconSuccess, warning: iconWarning, blocked: iconCancelled };
+  readonly icons = { play: 'play_arrow', success: 'check_circle', warning: 'warning', blocked: 'block' };
   private readonly remote = inject(ModelPersistenceService);
 
   /** The open model and its feature, once loaded. */

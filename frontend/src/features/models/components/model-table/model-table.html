@@ -3,11 +3,11 @@
     <section class="mt__section" [attr.aria-labelledby]="'mt-title-' + grid.key">
       <header class="mt__head">
         <h2 class="tm-h5 mt__title" [id]="'mt-title-' + grid.key">{{ grid.title }} ({{ rows(grid.key).length }})</h2>
-        <ix-button variant="secondary" [icon]="icons.plus"
-                   (click)="grid.key === 'states' ? addState() : addTransition()"
-                   [disabled]="grid.key === 'transitions' && !states().length">
+        <button matButton="outlined" (click)="grid.key === 'states' ? addState() : addTransition()"
+                [disabled]="grid.key === 'transitions' && !states().length">
+          <mat-icon>{{ icons.plus }}</mat-icon>
           Add {{ grid.key === 'states' ? 'state' : 'transition' }}
-        </ix-button>
+        </button>
       </header>
 
       @if (!rows(grid.key).length) {

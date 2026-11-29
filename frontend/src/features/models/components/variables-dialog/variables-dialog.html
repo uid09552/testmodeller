@@ -1,5 +1,5 @@
-<ix-modal-header>Variables and test data</ix-modal-header>
-<ix-modal-content>
+<h2 mat-dialog-title>Variables and test data</h2>
+<mat-dialog-content>
   <div class="vars">
     <p class="tm-body-sm vars__muted">
       A variable with partitions is a test parameter: <em>Test data</em> in the generate dialog repeats
@@ -13,46 +13,71 @@
     @for (v of drafts(); track $index; let i = $index) {
       <section class="vars__card" [attr.aria-label]="'Variable ' + (v.name || i + 1)">
         <div class="vars__row">
-          <ix-input label="Name" [value]="v.name" (valueChange)="setName(i, $event)" />
-          <ix-select label="Type" [value]="v.type" (valueChange)="setType(i, $event)">
-            @for (t of types; track t) { <ix-select-item [value]="t" [label]="t" /> }
-          </ix-select>
-          <ix-input label="Initial value" helperText="Optional" [value]="v.initial" (valueChange)="setInitial(i, $event)" />
-          <ix-icon-button [icon]="icons.trash" variant="tertiary" [attr.aria-label]="'Remove variable ' + (v.name || i + 1)"
-                          (click)="remove(i)" />
+          <mat-form-field>
+            <mat-label>Name</mat-label>
+            <input matInput [value]="v.name" (input)="setName(i, $event)">
+          </mat-form-field>
+          <mat-form-field>
+            <mat-label>Type</mat-label>
+            <mat-select [value]="v.type" (selectionChange)="setType(i, $event)">
+              @for (t of types; track t) { <mat-option [value]="t">{{ t }}</mat-option> }
+            </mat-select>
+          </mat-form-field>
+          <mat-form-field>
+            <mat-label>Initial value</mat-label>
+            <input matInput [value]="v.initial" (input)="setInitial(i, $event)">
+            <mat-hint>Optional</mat-hint>
+          </mat-form-field>
+          <button matIconButton [attr.aria-label]="'Remove variable ' + (v.name || i + 1)" (click)="remove(i)">
+            <mat-icon>delete</mat-icon>
+          </button>
         </div>
 
         @for (p of v.partitions; track $index; let j = $index) {
           <div class="vars__row vars__row--partition">
-            <ix-input label="Partition" [value]="p.name" (valueChange)="setPartitionText(i, j, 'name', $event)" />
+            <mat-form-field>
+              <mat-label>Partition</mat-label>
+              <input matInput [value]="p.name" (input)="setPartitionText(i, j, 'name', $event)">
+            </mat-form-field>
             @if (v.type === 'integer') {
-              <ix-number-input label="Smallest" [value]="p.min ?? ''" (valueChange)="setPartitionNumber(i, j, 'min', $event)" />
-              <ix-number-input label="Largest" [value]="p.max ?? ''" (valueChange)="setPartitionNumber(i, j, 'max', $event)" />
+              <mat-form-field>
+                <mat-label>Smallest</mat-label>
+                <input matInput type="number" [value]="p.min ?? ''" (input)="setPartitionNumber(i, j, 'min', $event)">
+              </mat-form-field>
+              <mat-form-field>
+                <mat-label>Largest</mat-label>
+                <input matInput type="number" [value]="p.max ?? ''" (input)="setPartitionNumber(i, j, 'max', $event)">
+              </mat-form-field>
             } @else {
-              <ix-input label="Values" [helperText]="v.type === 'boolean' ? 'true or false, separated by commas' : 'Separated by commas'"
-                        [value]="p.values" (valueChange)="setPartitionText(i, j, 'values', $event)" />
+              <mat-form-field>
+                <mat-label>Values</mat-label>
+                <input matInput [value]="p.values" (input)="setPartitionText(i, j, 'values', $event)">
+                <mat-hint>{{ v.type === 'boolean' ? 'true or false, separated by commas' : 'Separated by commas' }}</mat-hint>
+              </mat-form-field>
             }
-            <ix-checkbox label="Valid input" [checked]="p.valid" (checkedChange)="setPartitionValid(i, j, $event)" />
-            <ix-icon-button [icon]="icons.trash" variant="tertiary"
-                            [attr.aria-label]="'Remove partition ' + (p.name || j + 1)" (click)="removePartition(i, j)" />
+            <mat-checkbox [checked]="p.valid" (change)="setPartitionValid(i, j, $event)">Valid input</mat-checkbox>
+            <button matIconButton [attr.aria-label]="'Remove partition ' + (p.name || j + 1)"
+                    (click)="removePartition(i, j)">
+              <mat-icon>delete</mat-icon>
+            </button>
           </div>
         }
-        <ix-button variant="secondary" (click)="addPartition(i)">Add partition</ix-button>
+        <div><button matButton="outlined" (click)="addPartition(i)">Add partition</button></div>
       </section>
     }
 
-    <ix-button variant="secondary" (click)="add()">Add variable</ix-button>
+    <div><button matButton="outlined" (click)="add()">Add variable</button></div>
 
     @if (problems().length) {
-      <ix-message-bar type="warning" [persistent]="true">
+      <tm-message-bar type="warning">
         <ul class="vars__problems">
           @for (p of problems(); track $index) { <li>{{ p }}</li> }
         </ul>
-      </ix-message-bar>
+      </tm-message-bar>
     }
   </div>
-</ix-modal-content>
-<ix-modal-footer>
-  <ix-button variant="secondary" (click)="cancel()">Cancel</ix-button>
-  <ix-button variant="primary" [disabled]="problems().length > 0" (click)="save()">Save variables</ix-button>
-</ix-modal-footer>
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+  <button matButton="outlined" (click)="cancel()">Cancel</button>
+  <button matButton="filled" [disabled]="problems().length > 0" (click)="save()">Save variables</button>
+</mat-dialog-actions>

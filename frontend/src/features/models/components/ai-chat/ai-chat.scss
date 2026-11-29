@@ -168,3 +168,5 @@
   color: var(--mat-sys-primary);
   &--muted { color: var(--mat-sys-on-surface-variant); }
 }
+
+.chat__intents { display: flex; flex-wrap: wrap; column-gap: var(--tm-space-20); }

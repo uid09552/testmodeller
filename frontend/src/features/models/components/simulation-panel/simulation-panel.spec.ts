@@ -6,17 +6,6 @@ import { ModelEditorStore } from '../../state/model-editor.store';
 import { ModelPersistenceService } from '../../state/model-persistence';
 import { SimulationPanelComponent } from './simulation-panel';
 
-// Importing iX registers its custom elements, which observe visibility, an API jsdom lacks.
-beforeAll(() => {
-  class NoIntersectionObserver {
-    observe(): void { /* jsdom has no layout */ }
-    unobserve(): void { /* nothing observed */ }
-    disconnect(): void { /* nothing observed */ }
-    takeRecords(): [] { return []; }
-  }
-  (globalThis as { IntersectionObserver?: unknown }).IntersectionObserver ??= NoIntersectionObserver;
-});
-
 describe('SimulationPanelComponent', () => {
   let store: ModelEditorStore;
   let fixture: ReturnType<typeof TestBed.createComponent<SimulationPanelComponent>>;
@@ -73,7 +62,7 @@ describe('SimulationPanelComponent', () => {
   });
 
   const click = async (text: string) => {
-    const btn = [...root.querySelectorAll<HTMLElement>('ix-button')].find(b => b.textContent?.includes(text))!;
+    const btn = [...root.querySelectorAll<HTMLElement>('button')].find(b => b.textContent?.includes(text))!;
     btn.click();
     await fixture.whenStable();
     fixture.detectChanges();

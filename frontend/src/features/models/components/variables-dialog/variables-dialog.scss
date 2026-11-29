@@ -2,6 +2,7 @@
   display: flex;
   flex-direction: column;
   gap: var(--tm-space-40);
+  padding-top: var(--tm-space-20);
 
   &__muted { color: var(--mat-sys-on-surface-variant); margin: 0; }
 

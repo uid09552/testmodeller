@@ -1,7 +1,15 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
-import { IxModule } from '@siemens/ix-angular';
+import { MatButtonModule } from '@angular/material/button';
+import { MatCardModule } from '@angular/material/card';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
+import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
+import { fv } from '../../../../core/ui/form-events';
+import { EmptyStateComponent } from '../../../../shared/components/empty-state/empty-state';
+import { KpiComponent } from '../../../../shared/components/kpi/kpi';
+import { MessageBarComponent } from '../../../../shared/components/message-bar/message-bar';
+import { InvalidFieldDirective } from '../invalid-field';
 import { CompletenessFinding, ThreatModelInput } from '../../../../core/api/threat-model-api';
-import { ixValue } from '../../state/ix-form';
 import { errorMessage, ThreatModelStore } from '../../state/threat-model.store';
 import { label, LEVEL_ORDER, levelText } from '../../state/threat-model-view';
 import { WorkspaceNav } from '../../state/workspace-nav';
@@ -10,13 +18,16 @@ import { RiskMatrixComponent } from '../risk-matrix/risk-matrix';
 /** Scope of the threat model and a summary of what is in it (FR-076). */
 @Component({
   selector: 'tm-overview-tab',
-  imports: [IxModule, RiskMatrixComponent],
+  imports: [
+    MatButtonModule, MatCardModule, MatFormFieldModule, MatInputModule, MatProgressSpinnerModule, EmptyStateComponent,
+    KpiComponent, MessageBarComponent, InvalidFieldDirective, RiskMatrixComponent,
+  ],
   templateUrl: './overview-tab.html',
   styleUrls: ['../tm-shared.scss', './overview-tab.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class OverviewTabComponent {
-  readonly v = ixValue;
+  readonly v = fv;
   readonly store = inject(ThreatModelStore);
   readonly nav = inject(WorkspaceNav);
   readonly levels = LEVEL_ORDER;

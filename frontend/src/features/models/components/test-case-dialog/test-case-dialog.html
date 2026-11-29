@@ -1,82 +1,95 @@
-<ix-modal #modal size="600" [closeOnBackdropClick]="false" [beforeDismiss]="keepOpen">
-  <ix-modal-header [hideClose]="true">
+<ng-template #content>
+  <h2 mat-dialog-title>
     Edit test case
     @if (ref()) { <code class="tcd__ref tm-code-sm">{{ ref() }}</code> }
-  </ix-modal-header>
+  </h2>
 
-  <ix-modal-content>
+  <mat-dialog-content>
     <form class="tcd" (submit)="$event.preventDefault(); onSave()">
       @if (stateName()) {
         <p class="tm-body-sm tcd__sub">Attached to state &ldquo;{{ stateName() }}&rdquo;</p>
       }
 
-      <ix-input class="tcd__name" label="Scenario name" placeholder="e.g. User submits valid credentials"
-                [value]="name()" [required]="true"
-                [invalidText]="nameInvalid() ? 'Enter a name for this test case.' : ''"
-                [class.ix-invalid]="nameInvalid()"
-                (valueChange)="setName(pick($event))" (focusout)="nameTouched.set(true)" />
+      <mat-form-field class="tcd__name">
+        <mat-label>Scenario name</mat-label>
+        <input matInput required placeholder="e.g. User submits valid credentials" [value]="name()"
+               [errorStateMatcher]="nameMatcher" (input)="setName(fv.str($event))" (blur)="nameTouched.set(true)">
+        <mat-error>Enter a name for this test case.</mat-error>
+      </mat-form-field>
 
-      <ix-radio-group label="Category" direction="row" [value]="category()"
-                      (valueChange)="setCategory(pick($event) || category())">
-        @for (c of categories; track c) {
-          <ix-radio [value]="c" [label]="categoryLabel(c)" [checked]="category() === c" />
-        }
-      </ix-radio-group>
+      <div class="tcd__group">
+        <span id="tcd-category" class="tm-body-sm-sbold">Category</span>
+        <mat-radio-group aria-labelledby="tcd-category" class="tcd__radios" [value]="category()"
+                         (change)="setCategory(fv.str($event) || category())">
+          @for (c of categories; track c) {
+            <mat-radio-button [value]="c">{{ categoryLabel(c) }}</mat-radio-button>
+          }
+        </mat-radio-group>
+      </div>
 
-      <ix-radio-group label="Case type" direction="row" [value]="polarity()"
-                      (valueChange)="setPolarity(pick($event) || polarity())">
-        @for (p of polarities; track p) {
-          <ix-radio [value]="p" [label]="p === 'positive' ? 'Positive' : 'Negative'"
-                    [checked]="polarity() === p" />
-        }
-      </ix-radio-group>
+      <div class="tcd__group">
+        <span id="tcd-polarity" class="tm-body-sm-sbold">Case type</span>
+        <mat-radio-group aria-labelledby="tcd-polarity" class="tcd__radios" [value]="polarity()"
+                         (change)="setPolarity(fv.str($event) || polarity())">
+          @for (p of polarities; track p) {
+            <mat-radio-button [value]="p">{{ p === 'positive' ? 'Positive' : 'Negative' }}</mat-radio-button>
+          }
+        </mat-radio-group>
+      </div>
 
       <fieldset class="tcd__steps">
         <legend class="tm-body-sm-sbold">Gherkin steps</legend>
         <p class="tm-body-sm tcd__hint">One step per line. Extra lines become <code class="tm-code-sm">And</code>.</p>
-        <ix-textarea label="Given" textareaRows="2" placeholder="the precondition"
-                     [value]="given()" (valueChange)="setGiven(pick($event))" />
-        <ix-textarea label="When" textareaRows="2" placeholder="the action taken"
-                     [value]="when()" (valueChange)="setWhen(pick($event))" />
-        <ix-textarea label="Then" textareaRows="2" placeholder="the expected outcome"
-                     [value]="then()" (valueChange)="setThen(pick($event))" />
+        <mat-form-field>
+          <mat-label>Given</mat-label>
+          <textarea matInput rows="2" placeholder="the precondition" [value]="given()"
+                    (input)="setGiven(fv.str($event))"></textarea>
+        </mat-form-field>
+        <mat-form-field>
+          <mat-label>When</mat-label>
+          <textarea matInput rows="2" placeholder="the action taken" [value]="when()"
+                    (input)="setWhen(fv.str($event))"></textarea>
+        </mat-form-field>
+        <mat-form-field>
+          <mat-label>Then</mat-label>
+          <textarea matInput rows="2" placeholder="the expected outcome" [value]="then()"
+                    (input)="setThen(fv.str($event))"></textarea>
+        </mat-form-field>
       </fieldset>
 
       <fieldset class="tcd__links">
         <legend class="tm-body-sm-sbold">Links (optional)</legend>
 
         <div class="tcd__link">
-          <ix-input class="tcd__link-input" type="url" label="Implementation"
-                    placeholder="https://github.com/org/repo/…/login.spec.ts"
-                    [value]="implementationUrl()"
-                    [invalidText]="implementationShown() ? 'Enter a full http(s) URL, for example https://example.com/test.' : ''"
-                    [class.ix-invalid]="implementationShown()"
-                    (valueChange)="setImplementationUrl(pick($event))"
-                    (focusout)="implementationTouched.set(true)">
-            <ix-icon slot="start" [name]="icons.code" size="16" aria-hidden="true" />
-          </ix-input>
+          <mat-form-field class="tcd__link-input">
+            <mat-label>Implementation</mat-label>
+            <mat-icon matPrefix aria-hidden="true">code</mat-icon>
+            <input matInput type="url" placeholder="https://github.com/org/repo/…/login.spec.ts"
+                   [value]="implementationUrl()" [errorStateMatcher]="implementationMatcher"
+                   (input)="setImplementationUrl(fv.str($event))" (blur)="implementationTouched.set(true)">
+            <mat-error>Enter a full http(s) URL, for example https://example.com/test.</mat-error>
+          </mat-form-field>
           @if (implementationHref(); as href) {
             <a class="tcd__open" [href]="href" target="_blank" rel="noopener noreferrer"
                aria-label="Open implementation in a new tab">
-              <ix-icon [name]="icons.open" size="16" aria-hidden="true" />
+              <mat-icon aria-hidden="true">open_in_new</mat-icon>
             </a>
           }
         </div>
 
         <div class="tcd__link">
-          <ix-input class="tcd__link-input" type="url" label="Backlog item"
-                    placeholder="https://…/browse/TM-123"
-                    [value]="backlogUrl()"
-                    [invalidText]="backlogShown() ? 'Enter a full http(s) URL, for example https://example.com/TM-123.' : ''"
-                    [class.ix-invalid]="backlogShown()"
-                    (valueChange)="setBacklogUrl(pick($event))"
-                    (focusout)="backlogTouched.set(true)">
-            <ix-icon slot="start" [name]="icons.ticket" size="16" aria-hidden="true" />
-          </ix-input>
+          <mat-form-field class="tcd__link-input">
+            <mat-label>Backlog item</mat-label>
+            <mat-icon matPrefix aria-hidden="true">confirmation_number</mat-icon>
+            <input matInput type="url" placeholder="https://…/browse/TM-123"
+                   [value]="backlogUrl()" [errorStateMatcher]="backlogMatcher"
+                   (input)="setBacklogUrl(fv.str($event))" (blur)="backlogTouched.set(true)">
+            <mat-error>Enter a full http(s) URL, for example https://example.com/TM-123.</mat-error>
+          </mat-form-field>
           @if (backlogHref(); as href) {
             <a class="tcd__open" [href]="href" target="_blank" rel="noopener noreferrer"
                aria-label="Open backlog item in a new tab">
-              <ix-icon [name]="icons.open" size="16" aria-hidden="true" />
+              <mat-icon aria-hidden="true">open_in_new</mat-icon>
             </a>
           }
         </div>
@@ -84,17 +97,19 @@
 
       <!-- Threats covered (ADR 0016) -->
       @if (threatOptions().length) {
-        <ix-select class="tcd__threats" mode="multiple" label="Threats"
-                   helperText="Threats of this project's threat model that this test case checks"
-                   [value]="threatIds()" (valueChange)="setThreats($event)">
-          @for (t of threatOptions(); track t.id) {
-            <ix-select-item [value]="t.id" [label]="t.label" />
-          }
-        </ix-select>
+        <mat-form-field class="tcd__threats">
+          <mat-label>Threats</mat-label>
+          <mat-select multiple [value]="threatIds()" (selectionChange)="setThreats($event)">
+            @for (t of threatOptions(); track t.id) {
+              <mat-option [value]="t.id">{{ t.label }}</mat-option>
+            }
+          </mat-select>
+          <mat-hint>Threats of this project's threat model that this test case checks</mat-hint>
+        </mat-form-field>
       }
       @if (threatsError(); as err) {
         <p class="tm-body-sm tcd__error" role="alert">
-          <ix-icon [name]="icons.error" size="16" aria-hidden="true" />{{ err }}
+          <mat-icon aria-hidden="true">error</mat-icon>{{ err }}
         </p>
       }
 
@@ -103,10 +118,10 @@
         <pre class="tm-code-sm tcd__preview">{{ preview() }}</pre>
       </div>
     </form>
-  </ix-modal-content>
+  </mat-dialog-content>
 
-  <ix-modal-footer>
-    <ix-button variant="secondary" (click)="cancelled.emit()">Cancel</ix-button>
-    <ix-button variant="primary" (click)="onSave()">Save test case</ix-button>
-  </ix-modal-footer>
-</ix-modal>
+  <mat-dialog-actions align="end">
+    <button matButton="outlined" (click)="cancelled.emit()">Cancel</button>
+    <button matButton="filled" (click)="onSave()">Save test case</button>
+  </mat-dialog-actions>
+</ng-template>

@@ -1,18 +1,25 @@
 <form class="bl__create tm-stack" aria-labelledby="bl-create-title" (submit)="$event.preventDefault(); create()">
   <h2 id="bl-create-title" class="tm-h5">Create a baseline</h2>
   <p class="tm-hint tm-body-paragraph">A baseline freezes the threat model as it is now, so you can refer to what was assessed at a release. It cannot be edited afterwards.</p>
-  <ix-input label="Name" required placeholder="Release 2.3 review" invalidText="Enter a name for the baseline."
-            [class.ix-invalid]="attempted() && !name().trim()"
-            [value]="name()" (valueChange)="name.set(v.str($event))" />
-  <ix-input label="Note" helperText="Optional" [value]="note()" (valueChange)="note.set(v.str($event))" />
+  <mat-form-field>
+    <mat-label>Name</mat-label>
+    <input matInput required placeholder="Release 2.3 review" [errorStateMatcher]="nameInvalid"
+           [value]="name()" (input)="name.set(v.str($event))">
+    <mat-error>Enter a name for the baseline.</mat-error>
+  </mat-form-field>
+  <mat-form-field>
+    <mat-label>Note</mat-label>
+    <input matInput [value]="note()" (input)="note.set(v.str($event))">
+    <mat-hint>Optional</mat-hint>
+  </mat-form-field>
   <div>
-    <ix-button variant="primary" (click)="create()">Create baseline</ix-button>
+    <button matButton="filled" type="submit">Create baseline</button>
   </div>
 </form>
 
-@if (message(); as m) { <ix-message-bar type="danger" [persistent]="true" role="alert">{{ m }}</ix-message-bar> }
+@if (message(); as m) { <tm-message-bar type="danger">{{ m }}</tm-message-bar> }
 
-<table class="ix-table bl__table tm-body" aria-label="Baselines">
+<table class="bl__table tm-body" aria-label="Baselines">
   <thead><tr><th>Name</th><th>Created</th><th>By</th><th>Threats</th><th>Controls</th><th><span class="bl__sr">Actions</span></th></tr></thead>
   <tbody>
     @for (b of store.baselines(); track b.id) {
@@ -21,9 +28,11 @@
         <td>{{ b.createdAt.slice(0, 10) }}</td><td>{{ b.createdBy || '—' }}</td>
         <td>{{ b.threatCount }}</td><td>{{ b.controlCount }}</td>
         <td class="bl__actions">
-          <ix-button variant="secondary" [attr.aria-label]="'Open baseline ' + b.name" (click)="open(b)">Open</ix-button>
-          <ix-button variant="secondary" [attr.aria-label]="'Compare baseline ' + b.name" (click)="compare(b)">Compare</ix-button>
-          <ix-button variant="danger-secondary" [attr.aria-label]="'Delete baseline ' + b.name" (click)="remove(b)">Delete</ix-button>
+          <button matButton="outlined" type="button" [attr.aria-label]="'Open baseline ' + b.name" (click)="open(b)">Open</button>
+          <button matButton="outlined" type="button" [attr.aria-label]="'Compare baseline ' + b.name" (click)="compare(b)">Compare</button>
+          <button matButton="outlined" type="button" [attr.aria-label]="'Delete baseline ' + b.name" (click)="remove(b)">
+            <mat-icon>delete</mat-icon>Delete
+          </button>
         </td>
       </tr>
     } @empty {
@@ -33,11 +42,11 @@
 </table>
 
 @if (comparing(); as c) {
-  <ix-card class="bl__compare">
-    <ix-card-content>
+  <mat-card class="bl__compare" appearance="outlined">
+    <mat-card-content>
       <section class="tm-stack" aria-label="Comparison">
         <h2 class="tm-h5">Baseline "{{ c.baseline.name }}" compared with the live model</h2>
-        <table class="ix-table tm-body" aria-label="Threats per current level">
+        <table class="bl__table bl__table--inner tm-body" aria-label="Threats per current level">
           <thead><tr><th>Current level</th><th>Baseline</th><th>Live</th></tr></thead>
           <tbody>
             @for (l of levels; track l) {
@@ -62,8 +71,8 @@
           @for (x of c.result.controlsChanged; track x.id) { <li>{{ x.displayId }}: {{ label(x.before) }} → {{ label(x.after) }}</li> }
           @empty { <li class="tm-hint">None.</li> }
         </ul>
-        <div><ix-button variant="secondary" (click)="comparing.set(null)">Close comparison</ix-button></div>
+        <div><button matButton="outlined" type="button" (click)="comparing.set(null)">Close comparison</button></div>
       </section>
-    </ix-card-content>
-  </ix-card>
+    </mat-card-content>
+  </mat-card>
 }

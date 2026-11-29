@@ -19,7 +19,7 @@
   &__empty,
   &__help { color: var(--mat-sys-on-surface-variant); }
 
-  // The grid is a keyboard-operated table with editors inside its cells. iX has no
+  // The grid is a keyboard-operated table with editors inside its cells. Material has no
   // grid with in-cell editing, so the cell editors stay native elements.
   &__grid {
     width: 100%;
