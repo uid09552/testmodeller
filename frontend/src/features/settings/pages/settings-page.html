@@ -4,9 +4,9 @@
   <!-- ── AI provider ───────────────────────────────────────────────────────── -->
   <!-- Read-only: the provider is configured in .env and passed to the backend
        by compose.yaml (07-ai-integration.md). -->
-  <div class="form-section">
-    <h2 class="form-section__title typography-h5">AI integration</h2>
-    <p class="form-section__desc typography-body-sm">
+  <ix-card class="settings__card"><ix-card-content>
+    <h2 class="settings__title typography-h5">AI integration</h2>
+    <p class="settings__desc typography-body-sm">
       Used for generating model and test-case proposals. All proposals require your
       approval before anything is saved.
     </p>
@@ -63,7 +63,7 @@
         for every option.
       </p>
     </div>
-  </div>
+  </ix-card-content></ix-card>
 
   <tm-mcp-access />
 </section>

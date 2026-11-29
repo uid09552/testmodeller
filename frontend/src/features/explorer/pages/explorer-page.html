@@ -1,157 +1,105 @@
 <!-- The tree lives in the nav bar (ADR 0004); this page is its detail view.
-     Models are not shown here — the tree opens them in the editor. -->
+     Models are not shown here: the tree opens them in the editor. -->
 <main class="explorer-detail">
-  @if (store.error(); as err) { <p role="alert">{{ err }}</p> }
+  @if (store.error(); as err) {
+    <ix-message-bar type="danger" [persistent]="true">{{ err }}</ix-message-bar>
+  }
 
-  <!-- ── Feature selected ── -->
+  <!-- Feature selected -->
   @if (selFeature(); as feat) {
-    <div class="detail-header">
-      <div class="detail-header__breadcrumb">
-        <span>{{ selProject()?.name }}</span>
-        <span class="sep">›</span>
-        <span>{{ selComponent()?.name }}</span>
-        <span class="sep">›</span>
-        <strong>{{ feat.name }}</strong>
-      </div>
-      <button class="detail-btn detail-btn--primary"
-              (click)="store.promptNew({
-                kind: 'model',
-                projectId: selProject()!.id,
-                componentId: selComponent()!.id,
-                featureId: feat.id,
-                featureName: feat.name })">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-             stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
-        </svg>
-        New Model
-      </button>
-    </div>
-    <section class="detail-body">
-      <div class="detail-chip detail-chip--feature">Feature</div>
-      <h1 class="detail-title">{{ feat.name }}</h1>
-      <p class="detail-meta">{{ feat.models.length }} model{{ feat.models.length !== 1 ? 's' : '' }}</p>
+    <ix-content-header [headerTitle]="feat.name"
+                       [headerSubtitle]="selProject()?.name + ' › ' + selComponent()?.name">
+      <ix-button variant="primary" [icon]="icons.plus"
+                 (click)="store.promptNew({
+                   kind: 'model',
+                   projectId: selProject()!.id,
+                   componentId: selComponent()!.id,
+                   featureId: feat.id,
+                   featureName: feat.name })">
+        New model
+      </ix-button>
+    </ix-content-header>
+    <section class="detail-body" [attr.aria-label]="'Feature ' + feat.name">
+      <ix-pill variant="success" [icon]="icons.document">Feature</ix-pill>
+      <p class="detail-meta typography-body-sm">{{ feat.models.length }} model{{ feat.models.length !== 1 ? 's' : '' }}</p>
 
       @if (feat.models.length === 0) {
-        <div class="detail-empty-models">
-          <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-               stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"
-               class="detail-empty-models__icon" aria-hidden="true">
-            <path d="M4 6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6zm4 4h8M8 14h5"/>
-          </svg>
-          <p>No models yet. Click <strong>New Model</strong> to create one.</p>
-        </div>
+        <ix-empty-state header="No models yet"
+                        description="Create the first model for this feature with New model." />
       } @else {
-        <div class="detail-feature-grid">
+        <div class="detail-grid">
           @for (model of feat.models; track model.id) {
-            <button class="feature-card" (click)="openModel(model, feat)">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                   stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"
-                   class="feature-card__icon" aria-hidden="true">
-                <path d="M4 6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6z"/>
-                <path d="M8 10h8M8 14h5"/>
-              </svg>
-              <span class="feature-card__name">{{ model.name }}</span>
-              <span class="feature-card__count">
-                {{ model.states }} states · {{ model.transitions }} transitions
-              </span>
-            </button>
+            <ix-action-card [heading]="model.name"
+                            [subheading]="model.states + ' states · ' + model.transitions + ' transitions'"
+                            [icon]="icons.model"
+                            (click)="openModel(model, feat)" />
           }
         </div>
       }
     </section>
   }
 
-  <!-- ── Component selected ── -->
+  <!-- Component selected -->
   @else if (selComponent(); as comp) {
-    <div class="detail-header">
-      <div class="detail-header__breadcrumb">
-        <span>{{ selProject()?.name }}</span>
-        <span class="sep">›</span>
-        <strong>{{ comp.name }}</strong>
-      </div>
-      <button class="detail-btn detail-btn--secondary"
-              (click)="store.promptNew({
-                kind: 'feature',
-                projectId: selProject()!.id,
-                componentId: comp.id })">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-             stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
-        </svg>
-        New Feature
-      </button>
-    </div>
-    <section class="detail-body">
-      <div class="detail-chip detail-chip--component">Component</div>
-      <h1 class="detail-title">{{ comp.name }}</h1>
-      <p class="detail-meta">{{ comp.features.length }} feature{{ comp.features.length !== 1 ? 's' : '' }}</p>
-      <div class="detail-feature-grid">
-        @for (feat of comp.features; track feat.id) {
-          <button class="feature-card" (click)="selectFeature(comp, feat)">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                 stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"
-                 class="feature-card__icon" aria-hidden="true">
-              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
-              <polyline points="14 2 14 8 20 8"/>
-            </svg>
-            <span class="feature-card__name">{{ feat.name }}</span>
-            <span class="feature-card__count">{{ feat.models.length }} models</span>
-          </button>
-        }
-      </div>
+    <ix-content-header [headerTitle]="comp.name" [headerSubtitle]="selProject()?.name ?? ''">
+      <ix-button variant="secondary" [icon]="icons.plus"
+                 (click)="store.promptNew({
+                   kind: 'feature',
+                   projectId: selProject()!.id,
+                   componentId: comp.id })">
+        New feature
+      </ix-button>
+    </ix-content-header>
+    <section class="detail-body" [attr.aria-label]="'Component ' + comp.name">
+      <ix-pill variant="neutral" [icon]="icons.apps">Component</ix-pill>
+      <p class="detail-meta typography-body-sm">{{ comp.features.length }} feature{{ comp.features.length !== 1 ? 's' : '' }}</p>
+      @if (comp.features.length === 0) {
+        <ix-empty-state header="No features yet"
+                        description="Add a feature to this component with New feature." />
+      } @else {
+        <div class="detail-grid">
+          @for (feat of comp.features; track feat.id) {
+            <ix-action-card [heading]="feat.name"
+                            [subheading]="feat.models.length + ' model' + (feat.models.length !== 1 ? 's' : '')"
+                            [icon]="icons.document"
+                            (click)="selectFeature(comp, feat)" />
+          }
+        </div>
+      }
     </section>
   }
 
-  <!-- ── Project selected ── -->
+  <!-- Project selected -->
   @else if (selProject(); as proj) {
-    <div class="detail-header">
-      <div class="detail-header__breadcrumb"><strong>{{ proj.name }}</strong></div>
-      <button class="detail-btn detail-btn--secondary"
-              (click)="store.promptNew({ kind: 'component', projectId: proj.id })">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-             stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
-        </svg>
-        New Component
-      </button>
-    </div>
-    <section class="detail-body">
-      <div class="detail-chip detail-chip--project">Project</div>
-      <h1 class="detail-title">{{ proj.name }}</h1>
-      <p class="detail-meta">{{ proj.components.length }} component{{ proj.components.length !== 1 ? 's' : '' }}</p>
-      <div class="detail-comp-list">
-        @for (comp of proj.components; track comp.id) {
-          <button class="comp-row" (click)="selectComponent(comp)">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                 stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"
-                 class="comp-row__icon" aria-hidden="true">
-              <rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/>
-              <rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/>
-            </svg>
-            <span class="comp-row__name">{{ comp.name }}</span>
-            <span class="comp-row__badge">{{ comp.features.length }} features</span>
-          </button>
-        }
-      </div>
+    <ix-content-header [headerTitle]="proj.name">
+      <ix-button variant="secondary" [icon]="icons.plus"
+                 (click)="store.promptNew({ kind: 'component', projectId: proj.id })">
+        New component
+      </ix-button>
+    </ix-content-header>
+    <section class="detail-body" [attr.aria-label]="'Project ' + proj.name">
+      <ix-pill variant="information" [icon]="icons.project">Project</ix-pill>
+      <p class="detail-meta typography-body-sm">{{ proj.components.length }} component{{ proj.components.length !== 1 ? 's' : '' }}</p>
+      @if (proj.components.length === 0) {
+        <ix-empty-state header="No components yet"
+                        description="Add a component to this project with New component." />
+      } @else {
+        <div class="detail-list">
+          @for (comp of proj.components; track comp.id) {
+            <ix-action-card [heading]="comp.name"
+                            [subheading]="comp.features.length + ' feature' + (comp.features.length !== 1 ? 's' : '')"
+                            [icon]="icons.apps"
+                            (click)="selectComponent(comp)" />
+          }
+        </div>
+      }
     </section>
   }
 
   @else {
-    <div class="detail-welcome">
-      <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-           stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/>
-      </svg>
-      <h2>Select a project</h2>
-      <p>
-        Choose a project, component or feature in the tree on the left to see its
-        details. Clicking a model opens it in the editor.
-      </p>
-      <button class="detail-btn detail-btn--primary"
-              (click)="store.promptNew({ kind: 'project' })">
-        Create your first project
-      </button>
-    </div>
+    <ix-empty-state class="detail-welcome" header="Select a project"
+                    description="Choose a project, component or feature in the tree on the left to see its details. Clicking a model opens it in the editor."
+                    action="Create project"
+                    (actionClick)="store.promptNew({ kind: 'project' })" />
   }
 </main>

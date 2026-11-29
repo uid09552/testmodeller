@@ -1,5 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { Router } from '@angular/router';
+import { IxModule } from '@siemens/ix-angular';
+import { iconApps, iconDiagramModule, iconDocument, iconPlus, iconProject } from '@siemens/ix-icons/icons';
 import {
   ExplorerStore, ExplorerComponent, ExplorerFeature, ExplorerModel,
 } from '../state/explorer.store';
@@ -12,11 +14,13 @@ import {
  */
 @Component({
   selector: 'tm-explorer-page',
+  imports: [IxModule],
   templateUrl: './explorer-page.html',
   styleUrl:    './explorer-page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ExplorerPageComponent {
+  readonly icons = { plus: iconPlus, document: iconDocument, apps: iconApps, project: iconProject, model: iconDiagramModule };
   readonly store  = inject(ExplorerStore);
   private readonly router = inject(Router);
 

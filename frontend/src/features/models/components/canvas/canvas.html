@@ -8,18 +8,10 @@
   <div class="toolbar__sep edit-only" aria-hidden="true"></div>
 
   <div class="toolbar__group edit-only" role="group" aria-label="Add a state">
-    <ix-button variant="tertiary" title="Add initial state" (click)="addNode('initial')">
-      <span class="ctx-dot ctx-dot--initial" aria-hidden="true"></span> Initial
-    </ix-button>
-    <ix-button variant="tertiary" title="Add regular state" (click)="addNode('regular')">
-      <span class="ctx-dot ctx-dot--regular" aria-hidden="true"></span> State
-    </ix-button>
-    <ix-button variant="tertiary" title="Add decision" (click)="addNode('decision')">
-      <span class="ctx-dot ctx-dot--decision" aria-hidden="true"></span> Decision
-    </ix-button>
-    <ix-button variant="tertiary" title="Add final state" (click)="addNode('final')">
-      <span class="ctx-dot ctx-dot--final" aria-hidden="true"></span> Final
-    </ix-button>
+    <ix-button variant="tertiary" [icon]="icons.initial" title="Add initial state" (click)="addNode('initial')">Initial</ix-button>
+    <ix-button variant="tertiary" [icon]="icons.regular" title="Add regular state" (click)="addNode('regular')">State</ix-button>
+    <ix-button variant="tertiary" [icon]="icons.decision" title="Add decision" (click)="addNode('decision')">Decision</ix-button>
+    <ix-button variant="tertiary" [icon]="icons.final" title="Add final state" (click)="addNode('final')">Final</ix-button>
   </div>
 
   <div class="toolbar__sep edit-only" aria-hidden="true"></div>
@@ -372,7 +364,7 @@
           } @else {
             <foreignObject [attr.x]="editBox(node).x" [attr.y]="editBox(node).y"
                            [attr.width]="editBox(node).w" [attr.height]="editBox(node).h">
-              <textarea #editInput class="node-edit-input" rows="1"
+              <textarea #editInput class="node-edit-input" rows="1" [style.font-size.px]="editFontPx"
                         [value]="editValue()"
                         (input)="onEditInput($any($event.target).value)"
                         (blur)="finishEdit()"
@@ -530,117 +522,64 @@
 
   <!-- ── Quick bar: drag a shape onto the canvas to add it ── -->
   <div class="quickbar edit-only" role="toolbar" aria-label="Shape palette">
-    <span class="quickbar__hint" aria-hidden="true">Drag</span>
+    <span class="quickbar__hint typography-body-sm" aria-hidden="true">Drag</span>
 
     @for (item of palette; track item.kind) {
-      <button class="qb-tool" draggable="true"
-              [class.qb-tool--dragging]="dragKind() === item.kind"
-              (dragstart)="onPaletteDragStart($event, item.kind)"
-              (dragend)="onPaletteDragEnd()"
-              [title]="item.label + ' — drag onto the canvas'"
-              [attr.aria-label]="item.label">
-        @switch (item.kind) {
-          @case ('initial') {
-            <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
-              <circle cx="12" cy="12" r="8" fill="var(--si-sys-color-background-accent)" stroke="var(--si-sys-color-border-accent-active)"/>
-            </svg>
-          }
-          @case ('regular') {
-            <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
-              <rect x="3" y="7" width="18" height="10" rx="2" fill="var(--si-sys-color-background-1)"/>
-            </svg>
-          }
-          @case ('decision') {
-            <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
-              <polygon points="12,4 20,12 12,20 4,12" fill="var(--si-sys-color-background-warning-subtle)" stroke="var(--si-sys-color-border-warning)"/>
-            </svg>
-          }
-          @default {
-            <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
-              <rect x="3" y="7" width="18" height="10" rx="2" fill="var(--si-sys-color-background-1)" stroke="var(--si-sys-color-border-success)"/>
-              <rect x="5.5" y="9.5" width="13" height="5" rx="1" fill="none" stroke="var(--si-sys-color-border-success)" stroke-width="1.2"/>
-            </svg>
-          }
-        }
-      </button>
+      <ix-icon-button variant="subtle-tertiary" size="16" draggable="true" [icon]="icons[item.kind]"
+                      [class.qb-tool--dragging]="dragKind() === item.kind"
+                      (dragstart)="onPaletteDragStart($event, item.kind)"
+                      (dragend)="onPaletteDragEnd()"
+                      [title]="item.label + ' — drag onto the canvas'"
+                      [attr.aria-label]="item.label" />
     }
 
-    <div class="qb-sep"></div>
+    <ix-divider />
 
     <!-- Notes and text boxes: not part of the model. -->
     @for (item of annotationTools; track item.kind) {
-      <button class="qb-tool" draggable="true"
-              [class.qb-tool--dragging]="dragKind() === item.kind"
-              (dragstart)="onPaletteDragStart($event, item.kind)"
-              (dragend)="onPaletteDragEnd()"
-              [title]="item.label + ' — drag onto the canvas'"
-              [attr.aria-label]="item.label">
-        @if (item.kind === 'note') {
-          <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="var(--si-sys-color-border-caution)" stroke-width="1.6" stroke-linejoin="round">
-            <path d="M4 4h12l4 4v12H4z" fill="var(--si-sys-color-background-caution-subtle)"/><path d="M16 4v4h4"/>
-          </svg>
-        } @else {
-          <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
-            <path d="M5 6h14M12 6v13M9 19h6"/>
-          </svg>
-        }
-      </button>
+      <ix-icon-button variant="subtle-tertiary" size="16" draggable="true" [icon]="icons[item.kind]"
+                      [class.qb-tool--dragging]="dragKind() === item.kind"
+                      (dragstart)="onPaletteDragStart($event, item.kind)"
+                      (dragend)="onPaletteDragEnd()"
+                      [title]="item.label + ' — drag onto the canvas'"
+                      [attr.aria-label]="item.label" />
     }
   </div>
 
   <!-- ── Selection bar: mass operations on a multi-selection ── -->
   @if (store.hasMultiSelection()) {
     <div class="selbar edit-only" role="toolbar" aria-label="Selection actions">
-      <span class="selbar__count">{{ store.selectionCount() }} selected</span>
+      <span class="selbar__count typography-body-sm-sbold">{{ store.selectionCount() }} selected</span>
 
-      <div class="selbar__sep"></div>
+      <div class="toolbar__sep" aria-hidden="true"></div>
 
       @for (a of alignActions; track a.mode) {
-        <button class="selbar__btn" [title]="a.label" (click)="alignSelection(a.mode)">
-          <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-               stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-            <path [attr.d]="a.path" />
-          </svg>
-        </button>
+        <ix-icon-button variant="subtle-tertiary" size="16" [icon]="a.icon" [title]="a.label"
+                        [attr.aria-label]="a.label" (click)="alignSelection(a.mode)" />
       }
 
-      <div class="selbar__sep"></div>
+      <div class="toolbar__sep" aria-hidden="true"></div>
 
-      <div class="selbar__colors">
+      <!-- The swatches show the colour that will be applied, so they stay native buttons:
+           the name is the label, and the "default" swatch carries a diagonal line. -->
+      <div class="selbar__colors" role="group" aria-label="Border colour">
         @for (c of colors; track c.name) {
-          <button class="swatch swatch--sm swatch--ring"
+          <button type="button" class="swatch swatch--ring"
                   [class.swatch--default]="c.value === null"
                   [style.border-color]="c.value"
                   [title]="c.value ? 'Border: ' + c.name : 'Default border'"
-                  (click)="applySelectionColor(c.value)">
-            @if (c.value === null) {
-              <svg aria-hidden="true" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                   stroke-width="2.5" stroke-linecap="round"><line x1="5" y1="19" x2="19" y2="5"/></svg>
-            }
-          </button>
+                  [attr.aria-label]="c.value ? 'Border: ' + c.name : 'Default border'"
+                  (click)="applySelectionColor(c.value)"></button>
         }
       </div>
 
-      <div class="selbar__sep"></div>
+      <div class="toolbar__sep" aria-hidden="true"></div>
 
-      <button class="selbar__btn selbar__btn--wide" title="Group selection (Ctrl+G)"
-              (click)="groupSelection()">
-        <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-             stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-          <rect x="2" y="2" width="20" height="20" rx="3" stroke-dasharray="3 3"/>
-          <rect x="6" y="6" width="5" height="5" rx="1"/><rect x="13" y="13" width="5" height="5" rx="1"/>
-        </svg>
-        Group
-      </button>
+      <ix-button variant="tertiary" [icon]="icons.group" title="Group selection (Ctrl+G)"
+                 (click)="groupSelection()">Group</ix-button>
 
-      <button class="selbar__btn selbar__btn--danger" title="Delete selection (Del)"
-              (click)="deleteSelected()">
-        <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-             stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-          <polyline points="3 6 5 6 21 6"/>
-          <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>
-        </svg>
-      </button>
+      <ix-icon-button variant="danger-tertiary" size="16" [icon]="icons.delete" title="Delete selection (Del)"
+                      aria-label="Delete selection" (click)="deleteSelected()" />
     </div>
   }
 
@@ -652,191 +591,91 @@
   }
 </div><!-- /canvas-wrap -->
 
-<!-- ── Context menu — sibling of canvas-wrap so overflow:hidden doesn't clip it -->
+<!-- ── Context menu ─────────────────────────────────────────────────────────
+     ix-dropdown opens at the pointer (anchorPosition), moves focus into the menu and handles arrow
+     keys, Home/End and Escape. Shortcuts sit in the label, as in the threat model diagram. -->
 @if (contextMenu(); as menu) {
-  <div class="ctx-menu"
-         role="menu"
-         aria-label="Actions"
-         tabindex="-1"
-         (keydown)="onMenuKeyDown($event)"
-         [style.left.px]="menu.screenX"
-         [style.top.px]="menu.screenY">
-
-      @if (menu.type === 'node') {
-        <!-- Header -->
-        <div class="ctx-header">
-          {{ store.nodeById(menu.targetId!)?.label ?? 'State' }}
-          <span class="ctx-kind-chip ctx-kind-chip--{{ store.nodeById(menu.targetId!)?.kind }}">
-            {{ store.nodeById(menu.targetId!)?.kind }}
-          </span>
-        </div>
-        <div class="ctx-sep"></div>
-        <button class="ctx-item" role="menuitem" (click)="runMenuAction('rename-node')">
-          <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
-          Rename
-          <span class="ctx-shortcut">F2</span>
-        </button>
-        <div class="ctx-sep"></div>
-        <button class="ctx-item" role="menuitem" (click)="runMenuAction('set-initial')"
-                [class.ctx-item--checked]="store.nodeById(menu.targetId!)?.kind === 'initial'">
-          <span class="ctx-dot ctx-dot--initial"></span> Set as Initial
-        </button>
-        <button class="ctx-item" role="menuitem" (click)="runMenuAction('set-regular')"
-                [class.ctx-item--checked]="store.nodeById(menu.targetId!)?.kind === 'regular'">
-          <span class="ctx-dot ctx-dot--regular"></span> Set as Regular
-        </button>
-        <button class="ctx-item" role="menuitem" (click)="runMenuAction('set-final')"
-                [class.ctx-item--checked]="store.nodeById(menu.targetId!)?.kind === 'final'">
-          <span class="ctx-dot ctx-dot--final"></span> Set as Final
-        </button>
-        <div class="ctx-sep"></div>
-        <button class="ctx-item" role="menuitem" (click)="runMenuAction('add-transition')">
-          <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
-          Add Transition
-        </button>
+  <ix-dropdown class="ctx-menu" [show]="true" [anchorPosition]="menu.pos" aria-label="Actions"
+               (showChange)="onMenuShow($any($event).detail)">
+    @switch (menu.type) {
+      @case ('node') {
+        @let node = store.nodeById(menu.targetId!);
+        <ix-dropdown-header [label]="(node?.label ?? 'State') + ' (' + (node?.kind ?? 'state') + ')'" />
+        <ix-dropdown-item label="Rename (F2)" [icon]="icons.rename" (click)="runMenuAction('rename-node')" />
+        <ix-divider />
+        <ix-dropdown-item label="Set as initial" [icon]="icons.initial" [checked]="node?.kind === 'initial'"
+                          (click)="runMenuAction('set-initial')" />
+        <ix-dropdown-item label="Set as regular" [icon]="icons.regular" [checked]="node?.kind === 'regular'"
+                          (click)="runMenuAction('set-regular')" />
+        <ix-dropdown-item label="Set as final" [icon]="icons.final" [checked]="node?.kind === 'final'"
+                          (click)="runMenuAction('set-final')" />
+        <ix-divider />
+        <ix-dropdown-item label="Add transition" [icon]="icons.arrow" (click)="runMenuAction('add-transition')" />
         @for (sh of shapes; track sh.value) {
-          <button class="ctx-item" role="menuitem" (click)="runMenuAction('shape-' + sh.value)"
-                  [class.ctx-item--checked]="store.nodeById(menu.targetId!)?.shape === sh.value">
-            <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <path [attr.d]="shapeIcon(sh.value).d" [attr.transform]="shapeIcon(sh.value).transform" />
-            </svg>
-            Make {{ sh.label }}
-          </button>
+          <ix-dropdown-item [label]="'Make ' + sh.label.toLowerCase()" [icon]="shapeIcons[sh.value]"
+                            [checked]="node?.shape === sh.value" (click)="runMenuAction('shape-' + sh.value)" />
         }
-        <div class="ctx-sep"></div>
-        <button class="ctx-item" role="menuitem" (click)="runMenuAction('add-test')">
-          <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2M9 5a2 2 0 0 0 2 2h2a2 2 0 0 0 2-2M9 5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2m-6 9 2 2 4-4"/></svg>
-          Add Test Case
-        </button>
-        <button class="ctx-item" role="menuitem" (click)="runMenuAction('duplicate-node')">
-          <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
-          Duplicate
-          <span class="ctx-shortcut">Ctrl+D</span>
-        </button>
-        <div class="ctx-sep"></div>
-        <button class="ctx-item ctx-item--danger" role="menuitem" (click)="runMenuAction('delete-node')">
-          <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4h6v2"/></svg>
-          Delete State
-          <span class="ctx-shortcut">Del</span>
-        </button>
+        <ix-divider />
+        <ix-dropdown-item label="Add test case" [icon]="icons.addTest" (click)="runMenuAction('add-test')" />
+        <ix-dropdown-item label="Duplicate (Ctrl+D)" [icon]="icons.duplicate" (click)="runMenuAction('duplicate-node')" />
+        <ix-divider />
+        <ix-dropdown-item label="Delete state (Del)" [icon]="icons.delete" (click)="runMenuAction('delete-node')" />
       }
 
-      @if (menu.type === 'edge') {
-        <div class="ctx-header">
-          {{ nodeFromLabel(store.edgeById(menu.targetId!)?.fromId ?? '') }}
-          <svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
-          {{ nodeFromLabel(store.edgeById(menu.targetId!)?.toId ?? '') }}
-        </div>
-        <div class="ctx-sep"></div>
-        <button class="ctx-item" role="menuitem" (click)="runMenuAction('rename-edge')">
-          <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
-          Edit Label / Guard
-        </button>
-        <button class="ctx-item" role="menuitem" (click)="runMenuAction('reverse-edge')">
-          <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 1l4 4-4 4"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><path d="M7 23l-4-4 4-4"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
-          Reverse Direction
-        </button>
-        <div class="ctx-sep"></div>
-        @if (store.edgeById(menu.targetId!); as me) {
+      @case ('edge') {
+        @let me = store.edgeById(menu.targetId!);
+        <ix-dropdown-header [label]="nodeFromLabel(me?.fromId ?? '') + ' to ' + nodeFromLabel(me?.toId ?? '')" />
+        <ix-dropdown-item label="Edit label and guard" [icon]="icons.rename" (click)="runMenuAction('rename-edge')" />
+        <ix-dropdown-item label="Reverse direction" [icon]="icons.reverse" (click)="runMenuAction('reverse-edge')" />
+        <ix-divider />
+        @if (me) {
           @if (me.fromId !== me.toId) {
-            <button class="ctx-item" role="menuitem" (click)="runMenuAction('add-bend-point')">
-              <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20 12 6l9 14"/><circle cx="12" cy="6" r="2"/></svg>
-              Add Bend Point
-              <span class="ctx-shortcut">Alt+Click</span>
-            </button>
+            <ix-dropdown-item label="Add bend point (Alt+click)" [icon]="icons.bend" (click)="runMenuAction('add-bend-point')" />
           }
           @if (me.routing === 'orthogonal') {
-            <button class="ctx-item" role="menuitem" (click)="runMenuAction('routing-curved')">
-              <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20C3 9 21 15 21 4"/></svg>
-              Curved Routing
-            </button>
+            <ix-dropdown-item label="Curved routing" [icon]="icons.curved" (click)="runMenuAction('routing-curved')" />
           } @else if (me.fromId !== me.toId) {
-            <button class="ctx-item" role="menuitem" (click)="runMenuAction('routing-orthogonal')">
-              <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20h9V4h9"/></svg>
-              Right-Angle Routing
-            </button>
+            <ix-dropdown-item label="Right-angle routing" [icon]="icons.orthogonal" (click)="runMenuAction('routing-orthogonal')" />
           }
           @if (me.curve || me.waypoints?.length) {
-            <button class="ctx-item" role="menuitem" (click)="runMenuAction('straighten')">
-              <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="20" x2="21" y2="4"/></svg>
-              Straighten
-            </button>
+            <ix-dropdown-item label="Straighten" [icon]="icons.straighten" (click)="runMenuAction('straighten')" />
           }
           @if (me.labelOffset) {
-            <button class="ctx-item" role="menuitem" (click)="runMenuAction('reset-label')">
-              <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
-              Reset Label Position
-            </button>
+            <ix-dropdown-item label="Reset label position" [icon]="icons.resetLabel" (click)="runMenuAction('reset-label')" />
           }
         }
-        <div class="ctx-sep"></div>
-        <button class="ctx-item ctx-item--danger" role="menuitem" (click)="runMenuAction('delete-edge')">
-          <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4h6v2"/></svg>
-          Delete Transition
-          <span class="ctx-shortcut">Del</span>
-        </button>
+        <ix-divider />
+        <ix-dropdown-item label="Delete transition (Del)" [icon]="icons.delete" (click)="runMenuAction('delete-edge')" />
       }
 
-      @if (menu.type === 'group') {
-        <button class="ctx-item" role="menuitem" (click)="runMenuAction('group-select-members')">
-          <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="20" rx="3" stroke-dasharray="3 3"/><rect x="6" y="6" width="5" height="5" rx="1"/><rect x="13" y="13" width="5" height="5" rx="1"/></svg>
-          Select Members
-        </button>
+      @case ('group') {
+        <ix-dropdown-header [label]="store.groupById(menu.targetId!)?.label ?? 'Group'" />
+        <ix-dropdown-item label="Select members" [icon]="icons.selectMembers" (click)="runMenuAction('group-select-members')" />
         @if (store.groupById(menu.targetId!)?.collapsed) {
-          <button class="ctx-item" role="menuitem" (click)="runMenuAction('group-expand')">
-            <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M12 8v8M8 12h8"/></svg>
-            Expand Group
-          </button>
+          <ix-dropdown-item label="Expand group" [icon]="icons.expand" (click)="runMenuAction('group-expand')" />
         } @else {
-          <button class="ctx-item" role="menuitem" (click)="runMenuAction('group-collapse')">
-            <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M8 12h8"/></svg>
-            Collapse Group
-          </button>
+          <ix-dropdown-item label="Collapse group" [icon]="icons.collapse" (click)="runMenuAction('group-collapse')" />
         }
-        <button class="ctx-item" role="menuitem" (click)="runMenuAction('group-fit')">
-          <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8V4h4M20 8V4h-4M4 16v4h4M20 16v4h-4"/></svg>
-          Fit to Contents
-        </button>
-        <button class="ctx-item" role="menuitem" (click)="runMenuAction('group-recolor')">
-          <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18"/></svg>
-          Next Colour
-        </button>
-        <div class="ctx-sep"></div>
-        <button class="ctx-item" role="menuitem" (click)="runMenuAction('ungroup')">
-          <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h6v6H4zM14 14h6v6h-6"/></svg>
-          Ungroup <span class="ctx-shortcut">keeps states</span>
-        </button>
-        <div class="ctx-sep"></div>
-        <button class="ctx-item ctx-item--danger" role="menuitem" (click)="runMenuAction('group-delete-all')">
-          <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>
-          Delete Group &amp; States
-        </button>
+        <ix-dropdown-item label="Fit to contents" [icon]="icons.fitGroup" (click)="runMenuAction('group-fit')" />
+        <ix-dropdown-item label="Next colour" [icon]="icons.recolour" (click)="runMenuAction('group-recolor')" />
+        <ix-divider />
+        <ix-dropdown-item label="Ungroup (keeps states)" [icon]="icons.ungroup" (click)="runMenuAction('ungroup')" />
+        <ix-divider />
+        <ix-dropdown-item label="Delete group and states" [icon]="icons.delete" (click)="runMenuAction('group-delete-all')" />
       }
 
-      @if (menu.type === 'canvas') {
-        <div class="ctx-header">Canvas</div>
+      @default {
+        <ix-dropdown-header label="Canvas" />
         @if (store.nodes().length > 1) {
-          <div class="ctx-sep"></div>
-          <button class="ctx-item" role="menuitem" (click)="store.selectAll(); closeContextMenu()">
-            <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" stroke-dasharray="3 3"/></svg>
-            Select All <span class="ctx-shortcut">Ctrl+A</span>
-          </button>
+          <ix-dropdown-item label="Select all (Ctrl+A)" [icon]="icons.selectAll" (click)="store.selectAll(); closeContextMenu()" />
+          <ix-divider />
         }
-        <div class="ctx-sep"></div>
-        <button class="ctx-item" role="menuitem" (click)="runMenuAction('add-state')">
-          <span class="ctx-dot ctx-dot--regular"></span> Add State here
-        </button>
-        <button class="ctx-item" role="menuitem" (click)="runMenuAction('add-initial')">
-          <span class="ctx-dot ctx-dot--initial"></span> Add Initial State here
-        </button>
-        <button class="ctx-item" role="menuitem" (click)="runMenuAction('add-final')">
-          <span class="ctx-dot ctx-dot--final"></span> Add Final State here
-        </button>
-        <div class="ctx-sep"></div>
-        <button class="ctx-item" role="menuitem" (click)="runMenuAction('reset-view')">
-          <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
-          Reset View
-        </button>
+        <ix-dropdown-item label="Add state here" [icon]="icons.regular" (click)="runMenuAction('add-state')" />
+        <ix-dropdown-item label="Add initial state here" [icon]="icons.initial" (click)="runMenuAction('add-initial')" />
+        <ix-dropdown-item label="Add final state here" [icon]="icons.final" (click)="runMenuAction('add-final')" />
+        <ix-divider />
+        <ix-dropdown-item label="Reset view" [icon]="icons.resetLabel" (click)="runMenuAction('reset-view')" />
       }
-    </div>
-  }
+    }
+  </ix-dropdown>
+}

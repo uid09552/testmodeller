@@ -1,7 +1,7 @@
 <section class="page">
   <ix-content-header headerTitle="Profile" headerSubtitle="Your account details" />
 
-  <div class="form-section">
+  <ix-card class="profile__card"><ix-card-content>
     <div class="profile-head">
       <ix-avatar [initials]="initials()" [username]="name()" [extra]="email()" />
     </div>
@@ -17,5 +17,5 @@
         </ix-button>
       </div>
     </div>
-  </div>
+  </ix-card-content></ix-card>
 </section>

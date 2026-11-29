@@ -12,8 +12,8 @@ import {
   COLLAPSED_W, COLLAPSED_H, SearchHit, AnnotationKind, ANNOTATION_SIZE,
 } from '../../state/model-editor.store';
 import { innerWidthFrac, LABEL_FONT_PX, labelLineH, labelLines } from '../../state/node-fit';
-import { InlineStyle, labelIsLight, shapePaint, textPaint } from '../../state/style-render';
-import { ALL_SHAPES, shapeIcon, shapePath } from '../../state/node-shapes';
+import { fontPx, InlineStyle, labelIsLight, shapePaint, textPaint } from '../../state/style-render';
+import { ALL_SHAPES, shapePath } from '../../state/node-shapes';
 
 /** Shapes with no SVG primitive of their own. */
 const PATH_SHAPES = new Set<NodeShape>(['hexagon', 'parallelogram', 'cylinder', 'document']);
@@ -27,9 +27,14 @@ import { CanvasMinimapComponent } from '../canvas-minimap/canvas-minimap';
 import { CanvasHelpComponent } from '../canvas-help/canvas-help';
 import { IxModule } from '@siemens/ix-angular';
 import {
-  iconAlignObjects, iconCircleDot, iconEditorGridMagnet, iconError, iconFitToScreen, iconHand, iconMap,
-  iconMove, iconQuestion, iconRedo, iconReset, iconSearch, iconSuccess, iconUndo, iconWarning,
-  iconZoomIn, iconZoomOut, iconZoomSelection,
+  iconAddSelection, iconAddTask, iconAlignCenterHorizontally, iconAlignCenterVertically, iconAlignObjects,
+  iconAlignObjectsBottom, iconAlignObjectsLeft, iconAlignObjectsRight, iconAlignObjectsTop, iconArrowRight,
+  iconCircle, iconCircleDot, iconCollapseAll, iconDiamond, iconDistributeObjectsHorizontally,
+  iconDistributeObjectsVertically, iconDocument, iconDuplicate, iconEditorGridMagnet, iconError, iconExpandAll,
+  iconFitToScreen, iconGroupObjects, iconHand, iconHexagon, iconLineDiagonal, iconMap, iconMove, iconNote,
+  iconPalette, iconPlay, iconPlus, iconQuestion, iconRectangle, iconRedo, iconRename, iconReset, iconRoute,
+  iconSearch, iconSelectAlt, iconShapes, iconStop, iconSuccess, iconSwapLeftRight, iconText, iconTrashcan,
+  iconUndo, iconUngroupObjects, iconWarning, iconZoomIn, iconZoomOut, iconZoomSelection,
 } from '@siemens/ix-icons/icons';
 import { readJson, writeJson } from '../../../../core/persistence/local-store';
 import { boundsOf, Box, centreOn, fitTo, isVisible, View } from '../../state/viewport';
@@ -122,9 +127,8 @@ interface DrawEdge  { fromId: string; fromAnchor: Anchor; x1: number; y1: number
 interface Reconnect { edgeId: string; end: 'from' | 'to'; x: number; y: number }
 
 export interface ContextMenu {
-  /** Viewport coordinates — the menu is position:fixed. */
-  screenX: number;
-  screenY: number;
+  /** Viewport coordinates the menu opens at (the dropdown's `anchorPosition`). */
+  pos: { x: number; y: number };
   /** World coordinates, for "add state here". */
   canvasX: number;
   canvasY: number;
@@ -159,6 +163,21 @@ export class CanvasComponent {
     reset: iconReset, fit: iconFitToScreen, zoomSelection: iconZoomSelection, search: iconSearch,
     snap: iconEditorGridMagnet, map: iconMap, help: iconQuestion, select: iconMove, pan: iconHand,
     tidy: iconAlignObjects, error: iconError, warning: iconWarning, success: iconSuccess,
+    // States: the same glyph in the toolbar, the shape bar and the context menu.
+    initial: iconPlay, regular: iconRectangle, decision: iconDiamond, final: iconStop,
+    note: iconNote, text: iconText, group: iconGroupObjects, delete: iconTrashcan,
+    // Context menu.
+    rename: iconRename, arrow: iconArrowRight, addTest: iconAddTask, duplicate: iconDuplicate,
+    reverse: iconSwapLeftRight, bend: iconRoute, curved: iconRoute, orthogonal: iconLineDiagonal,
+    straighten: iconLineDiagonal, resetLabel: iconReset, selectMembers: iconSelectAlt, expand: iconExpandAll,
+    collapse: iconCollapseAll, fitGroup: iconFitToScreen, recolour: iconPalette, ungroup: iconUngroupObjects,
+    selectAll: iconAddSelection, add: iconPlus,
+  };
+
+  /** One icon per node shape, for the "Make …" items of the context menu. */
+  readonly shapeIcons: Record<NodeShape, string> = {
+    circle: iconCircle, rect: iconRectangle, diamond: iconDiamond, hexagon: iconHexagon,
+    parallelogram: iconShapes, cylinder: iconShapes, document: iconDocument,
   };
 
   /** The text of an iX field after `ixChange` (committed on leaving it). */
@@ -224,15 +243,15 @@ export class CanvasComponent {
 
   readonly groupColors = GROUP_COLORS;
 
-  readonly alignActions: { mode: AlignMode; label: string; path: string }[] = [
-    { mode: 'left',     label: 'Align left',           path: 'M4 3v18M8 7h12M8 17h8' },
-    { mode: 'center-h', label: 'Align centre',         path: 'M12 3v18M6 7h12M8 17h8' },
-    { mode: 'right',    label: 'Align right',          path: 'M20 3v18M4 7h12M8 17h8' },
-    { mode: 'top',      label: 'Align top',            path: 'M3 4h18M7 8v12M17 8v8' },
-    { mode: 'middle',   label: 'Align middle',         path: 'M3 12h18M7 6v12M17 8v8' },
-    { mode: 'bottom',   label: 'Align bottom',         path: 'M3 20h18M7 4v12M17 8v8' },
-    { mode: 'dist-h',   label: 'Distribute across',    path: 'M4 3v18M12 3v18M20 3v18' },
-    { mode: 'dist-v',   label: 'Distribute down',      path: 'M3 4h18M3 12h18M3 20h18' },
+  readonly alignActions: { mode: AlignMode; label: string; icon: string }[] = [
+    { mode: 'left',     label: 'Align left',           icon: iconAlignObjectsLeft },
+    { mode: 'center-h', label: 'Align centre',         icon: iconAlignCenterHorizontally },
+    { mode: 'right',    label: 'Align right',          icon: iconAlignObjectsRight },
+    { mode: 'top',      label: 'Align top',            icon: iconAlignObjectsTop },
+    { mode: 'middle',   label: 'Align middle',         icon: iconAlignCenterVertically },
+    { mode: 'bottom',   label: 'Align bottom',         icon: iconAlignObjectsBottom },
+    { mode: 'dist-h',   label: 'Distribute across',    icon: iconDistributeObjectsHorizontally },
+    { mode: 'dist-v',   label: 'Distribute down',      icon: iconDistributeObjectsVertically },
   ];
   private panning    = signal<{ sx: number; sy: number; px: number; py: number } | null>(null);
   readonly hoveredNodeId = signal<string | null>(null);
@@ -242,7 +261,6 @@ export class CanvasComponent {
   readonly annotationTools = ANNOTATION_TOOLS;
   readonly colors  = NODE_COLORS;
   readonly shapes  = ALL_SHAPES;
-  readonly shapeIcon = shapeIcon;
   /** Kind currently being dragged out of the palette: a state or an annotation. */
   readonly dragKind = signal<StateKind | AnnotationKind | null>(null);
   readonly dragOver = signal(false);
@@ -407,7 +425,12 @@ export class CanvasComponent {
   }
 
   /** The user's text style for a state's label. */
-  labelPaint(n: CanvasNode): InlineStyle { return textPaint(n.style, LABEL_FONT_PX); }
+  labelPaint(n: CanvasNode): InlineStyle {
+    // The size is geometry (node-fit measures with it), so it comes from the same constant.
+    return { ...textPaint(n.style, LABEL_FONT_PX), 'font-size': `${fontPx(n.style?.size, LABEL_FONT_PX)}px` };
+  }
+  /** Font size of the inline label editor: the label's normal size. */
+  readonly editFontPx = LABEL_FONT_PX;
 
   // ── Context menu ──────────────────────────────────────────────────────
   readonly contextMenu = signal<ContextMenu | null>(null);
@@ -499,28 +522,14 @@ export class CanvasComponent {
     const r = this.svgEl().nativeElement.getBoundingClientRect();
     this.menuReturnFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     this.openMenuAt(r.left + r.width / 3, r.top + r.height / 3, type, id);
-    setTimeout(() => this.focusMenuItem(0));
   }
 
-  /** Arrow keys, Home and End move between items; Escape and Tab close the menu. */
-  onMenuKeyDown(e: KeyboardEvent): void {
-    const items = this.menuItems();
-    const at = items.indexOf(document.activeElement as HTMLElement);
-    switch (e.key) {
-      case 'ArrowDown': e.preventDefault(); this.focusMenuItem((at + 1) % items.length); break;
-      case 'ArrowUp': e.preventDefault(); this.focusMenuItem((at - 1 + items.length) % items.length); break;
-      case 'Home': e.preventDefault(); this.focusMenuItem(0); break;
-      case 'End': e.preventDefault(); this.focusMenuItem(items.length - 1); break;
-      case 'Escape': case 'Tab': e.preventDefault(); e.stopPropagation(); this.closeContextMenu(); break;
-    }
-  }
-
-  private menuItems(): HTMLElement[] {
-    return [...document.querySelectorAll<HTMLElement>('.ctx-menu [role="menuitem"]:not([disabled])')];
-  }
-
-  private focusMenuItem(i: number): void {
-    this.menuItems()[i]?.focus();
+  /**
+   * The iX dropdown closes itself on Escape or an outside click and reports it;
+   * focus then goes back to where it was before the menu opened.
+   */
+  onMenuShow(show: boolean): void {
+    if (!show) this.closeContextMenu();
   }
 
   private openMenuAt(clientX: number, clientY: number, type: 'canvas' | 'node' | 'edge' | 'group', targetId: string | null): void {
@@ -528,18 +537,7 @@ export class CanvasComponent {
     if (this.readonly()) return;
     const svg = this.svgEl().nativeElement;
     const pt = toCanvas({ clientX, clientY } as MouseEvent, svg, this.zoom(), this.panX(), this.panY());
-    const e = { clientX, clientY };
-    // The menu is position:fixed, so clamp against the viewport. Menu is
-    // ~224px wide; height varies by type (node menu is the tallest at ~310px).
-    const menuH = type === 'node' ? 310 : type === 'edge' ? 330 : type === 'group' ? 230 : 200;
-    const vx = Math.min(e.clientX, window.innerWidth  - 232);
-    const vy = Math.min(e.clientY, window.innerHeight - menuH - 8);
-    this.contextMenu.set({
-      screenX: Math.max(8, vx),
-      screenY: Math.max(8, vy),
-      canvasX: pt.x, canvasY: pt.y,
-      type, targetId,
-    });
+    this.contextMenu.set({ pos: { x: clientX, y: clientY }, canvasX: pt.x, canvasY: pt.y, type, targetId });
     this.cdr.markForCheck();
   }
 

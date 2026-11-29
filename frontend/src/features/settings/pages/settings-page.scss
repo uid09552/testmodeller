@@ -3,6 +3,9 @@
 .page { max-width: var(--si-sys-sizing-size-200); }
 
 .settings {
+  &__card { --ix-card--width: 100%; display: block; margin-bottom: var(--si-sys-sizing-spacing-y-80); }
+  &__title { margin-bottom: var(--si-sys-sizing-spacing-y-10); }
+  &__desc { color: var(--si-sys-color-text-secondary); margin-bottom: var(--si-sys-sizing-spacing-y-80); }
   &__state { display: flex; align-items: center; gap: var(--si-sys-sizing-spacing-x-40); }
   &__hint { color: var(--si-sys-color-text-secondary); margin-top: var(--si-sys-sizing-spacing-y-20); }
 }

@@ -7,110 +7,6 @@
   max-width: 1200px;
 }
 
-// ── Buttons ───────────────────────────────────────────────────────────────────
-.btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 8px 16px;
-  border-radius: var(--si-sys-sizing-border-radius-sm);
-  font-size: 0.875rem;
-  font-weight: 500;
-  cursor: pointer;
-  text-decoration: none;
-  white-space: nowrap;
-  transition: background var(--theme-default-time) ease;
-
-  &--primary {
-    background: var(--si-sys-color-background-accent);
-    border: 1px solid var(--si-sys-color-border-accent-active);
-    color: var(--si-sys-color-text-on-accent);
-    &:hover { background: var(--si-sys-color-background-accent-active); }
-  }
-
-  &--secondary {
-    background: var(--si-sys-color-background-1);
-    border: 1px solid var(--si-sys-color-border-3);
-    color: var(--si-sys-color-text-secondary);
-    &:hover { background: var(--si-sys-color-background-2); color: var(--si-sys-color-text-primary); }
-  }
-
-  &--danger {
-    background: var(--si-sys-color-background-danger-subtle);
-    border: 1px solid var(--si-sys-color-border-danger);
-    color: var(--si-sys-color-text-danger);
-    &:hover { background: var(--si-sys-color-background-danger-subtle); }
-  }
-
-  &:disabled { opacity: .45; cursor: not-allowed; }
-}
-
-// ── Toolbar / search / chips ──────────────────────────────────────────────────
-.toolbar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 18px;
-  flex-wrap: wrap;
-}
-
-.search {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  padding: 7px 12px;
-  background: var(--si-sys-color-background-1);
-  border: 1px solid var(--si-sys-color-border-3);
-  border-radius: var(--si-sys-sizing-border-radius-sm);
-  min-width: 220px;
-  color: var(--si-sys-color-text-secondary);
-
-  &:focus-within { border-color: var(--si-sys-color-border-accent); box-shadow: 0 0 0 2px var(--si-sys-color-background-selected); }
-
-  &__input {
-    flex: 1;
-    border: none;
-    outline: none;
-    background: none;
-    font-family: inherit;
-    font-size: 0.875rem;
-    color: var(--si-sys-color-text-primary);
-    min-width: 0;
-    &::placeholder { color: var(--si-sys-color-text-secondary); }
-  }
-}
-
-.chips { display: flex; gap: 4px; flex-wrap: wrap; }
-
-.chip {
-  padding: 5px 12px;
-  border-radius: 14px;
-  font-size: 0.75rem;
-  font-weight: 500;
-  text-transform: capitalize;
-  color: var(--si-sys-color-text-secondary);
-  background: var(--si-sys-color-background-1);
-  border: 1px solid var(--si-sys-color-border-3);
-  cursor: pointer;
-  transition: background var(--theme-default-time) ease, color var(--theme-default-time) ease;
-
-  &:hover { background: var(--si-sys-color-background-2); }
-
-  &--active {
-    background: var(--si-sys-color-background-accent);
-    border-color: var(--si-sys-color-border-accent-active);
-    color: var(--si-sys-color-text-on-accent);
-  }
-}
-
-// ── Cards ─────────────────────────────────────────────────────────────────────
-.grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-  gap: 12px;
-}
-
 .card {
   display: flex;
   flex-direction: column;
@@ -179,182 +75,12 @@
   &--warning  { background: var(--si-sys-color-background-warning-subtle); color: var(--si-sys-color-text-warning); }
   &--ok       { background: var(--si-sys-color-background-success-subtle); color: var(--si-sys-color-text-success); }
 
-  // Clickable badge (a <button>): keeps the badge look, adds affordance.
-  &--action {
-    border: none;
-    cursor: pointer;
-    font-family: inherit;
-    &:hover { filter: brightness(.95); }
-    &:focus-visible { outline: 2px solid var(--si-sys-color-border-accent); outline-offset: 2px; }
-  }
-
   // Canvas toolbar variant: sentence case, not uppercase tracking.
   &--status {
     font-size: 0.75rem;
     font-weight: 600;
     text-transform: none;
     letter-spacing: 0;
-  }
-}
-
-// ── Tables ────────────────────────────────────────────────────────────────────
-.table-wrap {
-  background: var(--si-sys-color-background-1);
-  border: 1px solid var(--si-sys-color-border-3);
-  border-radius: var(--si-sys-sizing-border-radius-sm);
-  overflow: hidden;
-}
-
-.table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 0.875rem;
-
-  th {
-    text-align: left;
-    padding: 10px 14px;
-    font-size: 0.75rem;
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: .04em;
-    color: var(--si-sys-color-text-secondary);
-    background: var(--si-sys-color-background-0);
-    border-bottom: 1px solid var(--si-sys-color-border-3);
-    white-space: nowrap;
-  }
-
-  td {
-    padding: 11px 14px;
-    border-bottom: 1px solid var(--si-sys-color-border-4);
-    color: var(--si-sys-color-text-primary);
-  }
-
-  tbody tr:last-child td { border-bottom: none; }
-  tbody tr:hover { background: var(--si-sys-color-background-0); }
-}
-
-.mono { font-family: monospace; font-size: 0.75rem; color: var(--si-sys-color-text-secondary); }
-
-// ── Empty state ───────────────────────────────────────────────────────────────
-.empty {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  padding: 48px 24px;
-  background: var(--si-sys-color-background-1);
-  border: 1px dashed var(--si-sys-color-border-3);
-  border-radius: var(--si-sys-sizing-border-radius-sm);
-  text-align: center;
-  color: var(--si-sys-color-text-secondary);
-
-  svg { margin-bottom: 10px; opacity: .55; }
-  p   { font-size: 0.875rem; }
-}
-
-// ── Stat tiles ────────────────────────────────────────────────────────────────
-.stat-row {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-  gap: 12px;
-  margin-bottom: 22px;
-}
-
-.stat {
-  padding: 16px 18px;
-  background: var(--si-sys-color-background-1);
-  border: 1px solid var(--si-sys-color-border-3);
-  border-radius: var(--si-sys-sizing-border-radius-sm);
-
-  &__label {
-    font-size: 0.75rem;
-    color: var(--si-sys-color-text-secondary);
-    text-transform: uppercase;
-    letter-spacing: .05em;
-    margin-bottom: 6px;
-  }
-
-  &__value {
-    font-size: 1.6rem;
-    font-weight: 700;
-    font-variant-numeric: tabular-nums;
-    line-height: 1.1;
-  }
-
-  &__delta { font-size: 0.75rem; margin-top: 4px; }
-  &__delta--up   { color: var(--si-sys-color-text-success); }
-  &__delta--down { color: var(--si-sys-color-text-danger); }
-}
-
-// ── Forms ─────────────────────────────────────────────────────────────────────
-.form-section {
-  background: var(--si-sys-color-background-1);
-  border: 1px solid var(--si-sys-color-border-3);
-  border-radius: var(--si-sys-sizing-border-radius-sm);
-  padding: 20px;
-  margin-bottom: 16px;
-
-  &__title { font-size: 1rem; font-weight: 600; margin-bottom: 4px; }
-  &__desc  { font-size: 0.75rem; color: var(--si-sys-color-text-secondary); margin-bottom: 16px; }
-}
-
-// Marks a field the form can be saved without.
-
-
-.input, .select, .textarea {
-  width: 100%;
-  padding: 8px 11px;
-  font-family: inherit;
-  font-size: 0.875rem;
-  color: var(--si-sys-color-text-primary);
-  background: var(--si-sys-color-background-1);
-  border: 1px solid var(--si-sys-color-border-3);
-  border-radius: var(--si-sys-sizing-border-radius-sm);
-  outline: none;
-  transition: border-color var(--theme-default-time) ease;
-
-  &:focus { border-color: var(--si-sys-color-border-accent); box-shadow: 0 0 0 2px var(--si-sys-color-background-selected); }
-}
-
-.toggle-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  padding: 12px 0;
-  border-bottom: 1px solid var(--si-sys-color-border-4);
-
-  &:last-child { border-bottom: none; }
-
-  &__text  { font-size: 0.875rem; font-weight: 500; }
-  &__hint  { font-size: 0.75rem; color: var(--si-sys-color-text-secondary); margin-top: 2px; }
-}
-
-.switch {
-  position: relative;
-  width: 38px;
-  height: 21px;
-  flex-shrink: 0;
-  border-radius: 11px;
-  border: none;
-  background: var(--si-sys-color-background-3);
-  cursor: pointer;
-  transition: background var(--theme-default-time) ease;
-
-  &::after {
-    content: '';
-    position: absolute;
-    top: 2px; left: 2px;
-    width: 17px; height: 17px;
-    border-radius: 50%;
-    background: var(--si-sys-color-background-1);
-    box-shadow: var(--si-sys-color-effects-shadow-20);
-    transition: transform var(--theme-default-time) ease;
-  }
-
-  &--on {
-    background: var(--si-sys-color-background-accent);
-    &::after { transform: translateX(17px); }
   }
 }
 
@@ -459,102 +185,6 @@
   &--regular  { background: var(--si-sys-color-background-1); border: 1.5px solid var(--si-sys-color-border-3); }
   &--decision { background: var(--si-sys-color-background-warning-subtle); border: 1.5px solid var(--si-sys-color-border-warning); }
   &--final    { background: var(--si-sys-color-background-success); }
-}
-
-// ── Modal dialog ──────────────────────────────────────────────────────────────
-
-
-
-.detail-title { font-size: 1.25rem; font-weight: 700; margin-bottom: 4px; }
-.detail-meta  { font-size: 0.875rem; color: var(--si-sys-color-text-secondary); margin-bottom: 20px; }
-
-// ── Component list (project view) ─────────────────────────────────────────────
-.detail-comp-list { display: flex; flex-direction: column; gap: 8px; }
-
-// Rendered as a <button>: the resets below undo the UA button styling.
-.comp-row {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 12px 16px;
-  width: 100%;
-  text-align: left;
-  font-family: inherit;
-  color: inherit;
-  background: var(--si-sys-color-background-1);
-  border: 1px solid var(--si-sys-color-border-3);
-  border-radius: var(--si-sys-sizing-border-radius-sm);
-  cursor: pointer;
-  transition: border-color var(--theme-default-time) ease, box-shadow var(--theme-default-time) ease;
-
-  &:hover { border-color: var(--si-sys-color-border-accent-hover); box-shadow: var(--si-sys-color-effects-shadow-20); }
-  &:focus-visible { outline: 2px solid var(--si-sys-color-border-accent); outline-offset: 2px; }
-  &__icon { flex-shrink: 0; color: var(--si-sys-color-text-accent-hover); }
-
-  &__name  { flex: 1; font-size: 0.875rem; font-weight: 500; }
-  &__badge { font-size: 0.75rem; color: var(--si-sys-color-text-secondary); }
-}
-
-// ── Feature grid (component view) ─────────────────────────────────────────────
-.detail-feature-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
-  gap: 10px;
-}
-
-// Rendered as a <button>: the resets below undo the UA button styling.
-.feature-card {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 6px;
-  padding: 14px;
-  text-align: left;
-  font-family: inherit;
-  color: inherit;
-  background: var(--si-sys-color-background-1);
-  border: 1px solid var(--si-sys-color-border-3);
-  border-radius: var(--si-sys-sizing-border-radius-sm);
-  cursor: pointer;
-  transition: border-color var(--theme-default-time) ease, box-shadow var(--theme-default-time) ease;
-
-  &:hover { border-color: var(--si-sys-color-border-accent-hover); box-shadow: var(--si-sys-color-effects-shadow-20); }
-  &:focus-visible { outline: 2px solid var(--si-sys-color-border-accent); outline-offset: 2px; }
-  &__icon { color: var(--si-sys-color-text-accent); }
-
-  &__name  { font-size: 0.875rem; font-weight: 500; }
-  &__count { font-size: 0.75rem; color: var(--si-sys-color-text-secondary); }
-}
-
-.detail-empty-models {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  padding: 40px 20px;
-  background: var(--si-sys-color-background-1);
-  border: 1px dashed var(--si-sys-color-border-3);
-  border-radius: var(--si-sys-sizing-border-radius-sm);
-  text-align: center;
-
-  p { font-size: 0.875rem; color: var(--si-sys-color-text-secondary); }
-  &__icon { color: var(--si-sys-color-text-secondary); margin-bottom: 8px; }
-}
-
-// ── Welcome state ─────────────────────────────────────────────────────────────
-.detail-welcome {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  flex: 1;
-  padding: 40px;
-  text-align: center;
-  color: var(--si-sys-color-text-secondary);
-
-  svg { margin-bottom: 16px; opacity: .5; }
-  h2  { font-size: 1.125rem; font-weight: 600; color: var(--si-sys-color-text-primary); margin-bottom: 6px; }
-  p   { font-size: 0.875rem; max-width: 380px; line-height: 1.6; margin-bottom: 20px; }
 }
 
 
@@ -670,12 +300,6 @@
   color: var(--si-sys-color-text-primary);
 }
 
-.props__hint {
-  font-size: 0.75rem;
-  color: var(--si-sys-color-text-secondary);
-  margin-top: 4px;
-}
-
 .tc-link {
   display: inline-flex;
   align-items: center;
@@ -688,10 +312,6 @@
   &--backlog:hover { color: var(--si-sys-color-text-warning); }
   &:focus-visible { outline: 2px solid var(--si-sys-color-border-accent); outline-offset: 1px; }
 }
-
-// ── Test category / polarity pills ────────────────────────────────────────────
-// Shared by the properties panel and the bottom panel test table.
-
 
 // ── Colour swatch / shape picker ──────────────────────────────────────────────
 // Shared by the canvas quick bar and the properties panel.
@@ -781,33 +401,12 @@
   &--backlog:hover { background: var(--si-sys-color-background-warning-subtle); color: var(--si-sys-color-text-warning); }
 }
 
-// ── Stale generated tests ─────────────────────────────────────────────────────
-// Text plus a symbol, never colour alone.
-
-
 .stale-reason {
   display: block;
   font-size: 0.75rem;
   color: var(--si-sys-color-text-warning);
   margin-top: 2px;
 }
-
-// ── Latest test result ────────────────────────────────────────────────────────
-// The label carries a symbol and a word (see resultLabel), never colour alone.
-
-
-// Threat modeling workspace: a row of filter dropdowns above a table.
-.tm-filters {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-bottom: 12px;
-
-  .select { width: auto; }
-}
-
-// A button that reads as a link (opens an item in place).
-
 
 // Visually hidden, still read by screen readers (live regions, extra labels).
 .sr-only {

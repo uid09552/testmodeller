@@ -1,3 +1,5 @@
+@use 'features/models/components/swatch';
+
 // Canvas chrome: toolbar, shape quick bar and selection action bar.
 // Split from canvas.scss, which keeps the drawing itself, so each stays
 // inside the component style budget (angular-coding-guide.md).
@@ -50,61 +52,38 @@
 
 // ── Quick bar (shape palette) ─────────────────────────────────────────────────
 .canvas-wrap--drop {
-  outline: 2px dashed var(--si-sys-color-border-accent-hover);
-  outline-offset: -6px;
+  outline: var(--si-sys-sizing-border-width-selected) dashed var(--si-sys-color-border-accent-hover);
+  outline-offset: calc(-1 * var(--si-sys-sizing-size-30));
   background: var(--si-sys-color-background-selected);
 }
 
-.quickbar {
+// Floating bars over the drawing: one surface, the iX buttons inside carry the controls.
+.quickbar, .selbar {
   position: absolute;
-  top: 12px;
-  left: 12px;
-  z-index: 20;
   display: flex;
-  flex-direction: column;
-  gap: 3px;
-  padding: 5px;
+  align-items: center;
+  gap: var(--si-sys-sizing-spacing-x-10);
+  padding: var(--si-sys-sizing-spacing-y-20) var(--si-sys-sizing-spacing-x-20);
   background: var(--si-sys-color-background-1);
-  border: 1px solid var(--si-sys-color-border-3);
+  border: var(--si-sys-sizing-border-width-default) solid var(--si-sys-color-border-3);
   border-radius: var(--si-sys-sizing-border-radius-sm);
   box-shadow: var(--si-sys-color-effects-shadow-40);
 }
 
-.qb-tool {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 30px;
-  height: 30px;
-  border: 1px solid transparent;
-  border-radius: var(--si-sys-sizing-border-radius-sm);
-  background: none;
-  color: var(--si-sys-color-text-secondary);
-  cursor: grab;
-  transition: background var(--theme-default-time) ease, border-color var(--theme-default-time) ease,
-              opacity var(--theme-default-time) ease;
+.quickbar {
+  top: var(--si-sys-sizing-spacing-y-50);
+  left: var(--si-sys-sizing-spacing-x-50);
+  z-index: 20;
+  flex-direction: column;
 
-  &:hover { background: var(--si-sys-color-background-2); }
-
-  &:active { cursor: grabbing; }
-  &--dragging { opacity: .4; border-color: var(--si-sys-color-border-accent); }
+  ix-icon-button { cursor: grab; &:active { cursor: grabbing; } }
+  ix-divider { align-self: stretch; }
 }
 
-.quickbar__hint {
-  font-size: 0.5rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: .06em;
-  color: var(--si-sys-color-text-secondary);
-  text-align: center;
-  padding-bottom: 1px;
-}
+// A shape being dragged out: faded, with an accent outline (not colour alone).
+.qb-tool--dragging { opacity: .4; outline: var(--si-sys-sizing-border-width-default) solid var(--si-sys-color-border-accent); }
 
-.qb-sep {
-  height: 1px;
-  margin: 2px 1px;
-  background: var(--si-sys-color-background-3);
-}
+.quickbar__hint { color: var(--si-sys-color-text-secondary); text-align: center; text-transform: uppercase; }
 
 .edge-drawing--reconnect {
   stroke: var(--si-sys-color-border-accent);
@@ -113,67 +92,21 @@
 
 // ── Selection action bar ──────────────────────────────────────────────────────
 .selbar {
-  position: absolute;
-  bottom: 14px;
+  bottom: var(--si-sys-sizing-spacing-y-60);
   left: 50%;
   transform: translateX(-50%);
   z-index: 30;
-  display: flex;
-  align-items: center;
-  gap: 3px;
-  padding: 6px 8px;
-  max-width: calc(100% - 24px);
+  gap: var(--si-sys-sizing-spacing-x-20);
+  max-width: calc(100% - var(--si-sys-sizing-size-70));
   flex-wrap: wrap;
   justify-content: center;
-  background: var(--si-sys-color-background-1);
-  border: 1px solid var(--si-sys-color-border-3);
-  border-radius: var(--si-sys-sizing-border-radius-sm);
-  box-shadow: var(--si-sys-color-effects-shadow-40);
 
-  &__count {
-    font-size: 0.75rem;
-    font-weight: 600;
-    color: var(--si-sys-color-text-secondary);
-    padding: 0 7px;
-    white-space: nowrap;
-  }
+  &__count { color: var(--si-sys-color-text-secondary); padding: 0 var(--si-sys-sizing-spacing-x-30); white-space: nowrap; }
+  &__colors { display: flex; gap: var(--si-sys-sizing-spacing-x-20); }
 
-  &__sep {
-    width: 1px;
-    height: 20px;
-    background: var(--si-sys-color-background-3);
-    margin: 0 3px;
-    flex-shrink: 0;
-  }
-
-  &__colors { display: flex; gap: 3px; }
-
-  &__btn {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 5px;
-    width: 28px;
-    height: 28px;
-    border: 1px solid transparent;
-    border-radius: var(--si-sys-sizing-border-radius-sm);
-    background: none;
-    color: var(--si-sys-color-text-secondary);
-    cursor: pointer;
-    flex-shrink: 0;
-    transition: background var(--theme-default-time) ease, color var(--theme-default-time) ease;
-
-    &:hover { background: var(--si-sys-color-background-2); color: var(--si-sys-color-text-primary); }
-
-    &--wide { width: auto; padding: 0 10px; font-size: 0.75rem; font-weight: 500; }
-
-    &--danger {
-      color: var(--si-sys-color-text-danger);
-      &:hover { background: var(--si-sys-color-background-danger-subtle); }
-    }
-  }
+  // Border-colour swatches show the data colour, so they stay native buttons.
+  .swatch { @include swatch.swatch(var(--si-sys-sizing-size-50)); }
 }
-
 
 .path-banner {
   position: absolute; z-index: 5; top: var(--si-sys-sizing-spacing-y-50); left: 50%; transform: translateX(-50%);

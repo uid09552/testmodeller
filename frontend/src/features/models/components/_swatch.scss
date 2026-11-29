@@ -1,0 +1,46 @@
+// A colour swatch: a native button, because it has to show the data colour the user
+// picks (a model's stroke, fill or text colour is data, DESIGN.md rule 2).
+// The name is the aria-label, `aria-pressed` the state; the selected one also gets
+// an outer ring, so it is not shown by colour alone.
+@mixin swatch($size: var(--si-sys-sizing-size-60)) {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: $size;
+  height: $size;
+  padding: 0;
+  border: var(--si-sys-sizing-border-width-default) solid var(--si-sys-color-border-3);
+  border-radius: var(--si-sys-sizing-border-radius-sm);
+  cursor: pointer;
+  transition: transform var(--theme-default-time) ease, box-shadow var(--theme-default-time) ease;
+
+  &:hover:not(:disabled) { transform: scale(1.12); }
+  &:focus-visible {
+    outline: var(--si-sys-sizing-border-width-selected) solid var(--si-sys-color-effects-focus);
+    outline-offset: var(--si-sys-sizing-border-width-selected);
+  }
+
+  // No colour: a diagonal line through the swatch.
+  &--default {
+    background: linear-gradient(
+      to top right,
+      var(--si-sys-color-background-1) calc(50% - var(--si-sys-sizing-border-width-default)),
+      var(--si-sys-color-text-secondary) 50%,
+      var(--si-sys-color-background-1) calc(50% + var(--si-sys-sizing-border-width-default))
+    );
+  }
+
+  // Shows a border colour rather than a fill: hollow with a thick edge.
+  &--ring {
+    background-color: var(--si-sys-color-background-1);
+    border-width: var(--si-sys-sizing-border-width-emphasis);
+  }
+  &--ring.swatch--default { border-width: var(--si-sys-sizing-border-width-default); }
+
+  &--on {
+    box-shadow:
+      0 0 0 var(--si-sys-sizing-border-width-selected) var(--si-sys-color-background-1),
+      0 0 0 calc(2 * var(--si-sys-sizing-border-width-selected)) var(--si-sys-color-border-accent);
+  }
+}

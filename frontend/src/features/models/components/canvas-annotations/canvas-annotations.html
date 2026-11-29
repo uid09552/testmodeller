@@ -17,7 +17,7 @@
 
     @if (editId() === a.id) {
       <svg:foreignObject x="0" y="0" [attr.width]="a.w" [attr.height]="a.h + (cut() ? 22 : 0)">
-        <textarea #editInput class="note-edit" xmlns="http://www.w3.org/1999/xhtml"
+        <textarea #editInput class="note-edit" [style.font-size.px]="editFontPx" xmlns="http://www.w3.org/1999/xhtml"
                   [attr.aria-label]="a.kind === 'note' ? 'Note text' : 'Text'"
                   (input)="onInput(editInput)" (keydown)="onKeydown($event, editInput)"
                   (blur)="finish(editInput.value)"></textarea>

@@ -77,13 +77,15 @@ export class CanvasEdgesComponent {
   }
 
   linePaint(edge: CanvasEdge): InlineStyle { return linePaint(edge.style, 1.5); }
-  labelPaint(edge: CanvasEdge): InlineStyle { return textPaint(edge.style, LABEL_PX); }
+  labelPaint(edge: CanvasEdge): InlineStyle {
+    return { ...textPaint(edge.style, LABEL_PX), 'font-size': `${fontPx(edge.style?.size, LABEL_PX)}px` };
+  }
 
   /** The guard follows its label's colour and size. */
   guardPaint(edge: CanvasEdge): InlineStyle {
     return {
       fill: edge.style?.text ?? null,
-      'font-size': edge.style?.size ? `${fontPx(edge.style.size, GUARD_PX)}px` : null,
+      'font-size': `${fontPx(edge.style?.size, GUARD_PX)}px`,
     };
   }
 
