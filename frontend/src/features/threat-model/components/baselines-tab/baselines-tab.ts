@@ -6,7 +6,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { fv } from '../../../../core/ui/form-events';
 import { MessageBarComponent } from '../../../../shared/components/message-bar/message-bar';
-import { InvalidFieldDirective } from '../invalid-field';
+import { InvalidFieldDirective } from '../../../../shared/components/invalid-field';
 import { Baseline, BaselineComparison } from '../../../../core/api/threat-model-api';
 import { errorMessage, ThreatModelStore } from '../../state/threat-model.store';
 import { label, levelText } from '../../state/threat-model-view';

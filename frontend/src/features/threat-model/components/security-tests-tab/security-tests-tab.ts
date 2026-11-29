@@ -11,7 +11,7 @@ import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { fv } from '../../../../core/ui/form-events';
 import { StatusPillComponent } from '../../../../shared/components/status-pill/status-pill';
-import { InvalidFieldDirective } from '../invalid-field';
+import { InvalidFieldDirective } from '../../../../shared/components/invalid-field';
 import { RecordResultDialogComponent, RecordResultDialogData } from '../record-result-dialog/record-result-dialog';
 import {
   SecurityTest, SecurityTestInput, SecurityTestOutcome, SecurityTestStatus, SecurityTestType,

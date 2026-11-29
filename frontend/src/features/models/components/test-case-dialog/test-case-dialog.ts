@@ -10,7 +10,7 @@ import { MatInputModule } from '@angular/material/input';
 import { MatRadioModule } from '@angular/material/radio';
 import { MatSelectModule } from '@angular/material/select';
 import { fv } from '../../../../core/ui/form-events';
-import { InvalidFieldDirective } from '../../../threat-model/components/invalid-field';
+import { InvalidFieldDirective } from '../../../../shared/components/invalid-field';
 import {
   EDITOR_PROJECT_ID, ProjectThreats, ThreatOption,
 } from '../../../threat-model/state/project-threats';

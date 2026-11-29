@@ -19,7 +19,7 @@ import { AiBadgeComponent } from '../ai-badge/ai-badge';
 import { EditorDrawerComponent } from '../editor-drawer/editor-drawer';
 import { Column, EntityTableComponent } from '../entity-table/entity-table';
 import { crossingText } from '../flows-tab/flows-tab';
-import { InvalidFieldDirective } from '../invalid-field';
+import { InvalidFieldDirective } from '../../../../shared/components/invalid-field';
 import { MultiPickComponent } from '../multi-pick/multi-pick';
 import { CoveringTestsComponent } from '../covering-tests/covering-tests';
 

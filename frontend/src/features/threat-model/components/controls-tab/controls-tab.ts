@@ -16,7 +16,7 @@ import { controlInput } from '../../state/inputs';
 import { errorMessage, ThreatModelStore } from '../../state/threat-model.store';
 import { CONTROL_FLAG_TEXT, label, aiMark } from '../../state/threat-model-view';
 import { WorkspaceNav } from '../../state/workspace-nav';
-import { InvalidFieldDirective } from '../invalid-field';
+import { InvalidFieldDirective } from '../../../../shared/components/invalid-field';
 import { AiBadgeComponent } from '../ai-badge/ai-badge';
 import { EditorDrawerComponent } from '../editor-drawer/editor-drawer';
 import { Column, EntityTableComponent } from '../entity-table/entity-table';

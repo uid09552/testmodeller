@@ -15,7 +15,7 @@ import {
 } from '../../state/threat-model-view';
 import { EditorDrawerComponent } from '../editor-drawer/editor-drawer';
 import { Column, EntityTableComponent } from '../entity-table/entity-table';
-import { InvalidFieldDirective } from '../invalid-field';
+import { InvalidFieldDirective } from '../../../../shared/components/invalid-field';
 import { Cell, RiskMatrixComponent } from '../risk-matrix/risk-matrix';
 
 type Basis = 'inherent' | 'current' | 'residual';

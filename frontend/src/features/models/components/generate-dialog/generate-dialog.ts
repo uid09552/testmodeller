@@ -4,12 +4,12 @@ import {
 import { MatButtonModule } from '@angular/material/button';
 import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
-import { ErrorStateMatcher } from '@angular/material/core';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatSelectModule } from '@angular/material/select';
 import { fv } from '../../../../core/ui/form-events';
+import { InvalidFieldDirective } from '../../../../shared/components/invalid-field';
 import { MessageBarComponent } from '../../../../shared/components/message-bar/message-bar';
 import { ApiError } from '../../../../core/api/api-error';
 import { TestCase } from '../../../../core/api/api.types';
@@ -51,7 +51,7 @@ export interface Element { id: string; label: string }
   selector: 'tm-generate-dialog',
   imports: [
     MatButtonModule, MatCheckboxModule, MatDialogModule, MatFormFieldModule, MatInputModule,
-    MatProgressSpinnerModule, MatSelectModule, MessageBarComponent,
+    MatProgressSpinnerModule, MatSelectModule, MessageBarComponent, InvalidFieldDirective,
   ],
   templateUrl: './generate-dialog.html',
   styleUrl: './generate-dialog.scss',
@@ -64,10 +64,6 @@ export class GenerateDialogComponent implements OnInit {
   readonly data = inject<GenerateDialogData>(MAT_DIALOG_DATA);
   readonly fv = fv;
 
-  /** Shows a field's error as soon as its rule is broken, without waiting for a touch. */
-  private matcher(broken: () => boolean): ErrorStateMatcher {
-    return { isErrorState: () => broken() };
-  }
   readonly criteria = CRITERIA;
   readonly criterion = signal<CoverageCriterion>('transition');
   readonly maxPathLength = signal(8);
@@ -107,10 +103,6 @@ export class GenerateDialogComponent implements OnInit {
       || (this.stopAtCoverage() !== null && !(this.stopAtCoverage()! >= 1 && this.stopAtCoverage()! <= 100))));
   readonly canRun = computed(() => !this.seedInvalid() && !this.lengthInvalid()
     && !this.targetMissing() && !this.stopInvalid() && !this.dataRowsInvalid() && !this.busy());
-  readonly lengthMatcher = this.matcher(() => this.lengthInvalid());
-  readonly targetMatcher = this.matcher(() => this.targetMissing());
-  readonly dataRowsMatcher = this.matcher(() => this.dataRowsInvalid());
-  readonly seedMatcher = this.matcher(() => this.seedInvalid());
   readonly diff = computed(() => {
     const r = this.result();
     return r ? diffGeneration(this.existing(), r.testCases) : null;

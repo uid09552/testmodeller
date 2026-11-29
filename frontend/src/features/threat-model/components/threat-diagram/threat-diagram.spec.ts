@@ -197,9 +197,9 @@ describe('ThreatDiagramComponent', () => {
     svg.dispatchEvent(pointer('pointerup', 50, 70));
     await h.settle();
     const drawer = h.root.querySelector('tm-editor-drawer')!;
-    expect([...drawer.querySelectorAll('a[mat-tab-link]')].map(t => t.textContent?.trim())).toEqual(['Details', 'Properties']);
+    expect([...drawer.querySelectorAll('button[mat-tab-link]')].map(t => t.textContent?.trim())).toEqual(['Details', 'Properties']);
     expect(fieldByLabel(drawer as HTMLElement, 'Name')).not.toBeNull();
-    byText(drawer as HTMLElement, 'a[mat-tab-link]', 'Properties').click();
+    byText(drawer as HTMLElement, 'button[mat-tab-link]', 'Properties').click();
     await h.settle();
     expect(drawer.querySelector('tm-diagram-properties')?.textContent).toContain('Line');
     // A drag does not open it.
@@ -224,7 +224,7 @@ describe('ThreatDiagramComponent', () => {
     await h.settle();
     menuItem('Properties', MENU).click();
     await h.settle();
-    expect(h.root.querySelector('tm-editor-drawer a[aria-selected="true"]')?.textContent).toContain('Properties');
+    expect(h.root.querySelector('tm-editor-drawer button[aria-selected="true"]')?.textContent).toContain('Properties');
   });
 
   it('closes the properties when the selection is cleared', async () => {

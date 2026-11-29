@@ -155,4 +155,19 @@ describe('GenerateDialogComponent', () => {
     c.cancel();
     expect(modal.close).toHaveBeenCalledWith();
   });
+
+  it('shows the error text of a bad seed and of a missing target', async () => {
+    const { f, c, root } = await render();
+    c.setSeed('abc');
+    f.detectChanges();
+    await f.whenStable();
+    f.detectChanges();
+    expect(root.querySelector('mat-error')!.textContent).toContain('A whole number');
+    c.setSeed('');
+    c.setCriterion('reach-element');
+    f.detectChanges();
+    await f.whenStable();
+    f.detectChanges();
+    expect(root.querySelector('mat-error')!.textContent).toContain('Choose a state or transition');
+  });
 });

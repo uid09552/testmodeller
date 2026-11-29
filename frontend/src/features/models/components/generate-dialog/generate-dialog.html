@@ -13,7 +13,7 @@
       <mat-form-field>
         <mat-label>Maximum path length</mat-label>
         <input matInput type="number" min="1" max="50" [value]="maxPathLength()"
-               [errorStateMatcher]="lengthMatcher" (input)="setMaxPathLength($event)">
+               [tmInvalid]="lengthInvalid()" (input)="setMaxPathLength($event)">
         <mat-error>Between 1 and 50 transitions.</mat-error>
       </mat-form-field>
     }
@@ -21,7 +21,7 @@
     @if (criterion() === 'reach-element') {
       <mat-form-field>
         <mat-label>Element to reach</mat-label>
-        <mat-select [value]="targetId() ?? ''" [errorStateMatcher]="targetMatcher"
+        <mat-select [value]="targetId() ?? ''" [tmInvalid]="targetMissing()"
                     (selectionChange)="setTarget($event)">
           @for (x of elements(); track x.id) { <mat-option [value]="x.id">{{ x.label }}</mat-option> }
         </mat-select>
@@ -52,7 +52,7 @@
       <mat-form-field>
         <mat-label>Most data rows per path</mat-label>
         <input matInput type="number" min="1" max="1000" [value]="maxDataRows()"
-               [errorStateMatcher]="dataRowsMatcher" (input)="setMaxDataRows($event)">
+               [tmInvalid]="dataRowsInvalid()" (input)="setMaxDataRows($event)">
         <mat-error>Between 1 and 1000.</mat-error>
       </mat-form-field>
     }
@@ -64,7 +64,7 @@
 
     <mat-form-field>
       <mat-label>Seed</mat-label>
-      <input matInput [value]="seed()" [errorStateMatcher]="seedMatcher" (input)="setSeed($event)">
+      <input matInput [value]="seed()" [tmInvalid]="seedInvalid()" (input)="setSeed($event)">
       <mat-hint>Optional. The same model, criterion and seed always give the same test cases.</mat-hint>
       <mat-error>A whole number, or leave it empty.</mat-error>
     </mat-form-field>

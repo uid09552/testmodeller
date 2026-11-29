@@ -8,7 +8,7 @@ import { fv } from '../../../../core/ui/form-events';
 import { EmptyStateComponent } from '../../../../shared/components/empty-state/empty-state';
 import { KpiComponent } from '../../../../shared/components/kpi/kpi';
 import { MessageBarComponent } from '../../../../shared/components/message-bar/message-bar';
-import { InvalidFieldDirective } from '../invalid-field';
+import { InvalidFieldDirective } from '../../../../shared/components/invalid-field';
 import { CompletenessFinding, ThreatModelInput } from '../../../../core/api/threat-model-api';
 import { errorMessage, ThreatModelStore } from '../../state/threat-model.store';
 import { label, LEVEL_ORDER, levelText } from '../../state/threat-model-view';
