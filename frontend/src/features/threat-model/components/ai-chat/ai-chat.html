@@ -10,11 +10,11 @@
           @if (e.provider === 'none') { No provider is configured yet, so nothing can be asked until one is set in the AI settings. }
         </tm-message-bar>
         <div class="aic__actions">
-          <button matButton="outlined" (click)="enabling.set(null)">Cancel</button>
-          <button matButton="filled" (click)="confirmEnable()">Enable AI assistance</button>
+          <button type="button" matButton="outlined" (click)="enabling.set(null)">Cancel</button>
+          <button type="button" matButton="filled" (click)="confirmEnable()">Enable AI assistance</button>
         </div>
       } @else {
-        <button matButton="filled" (click)="startEnable()">Enable AI assistance…</button>
+        <button type="button" matButton="filled" (click)="startEnable()">Enable AI assistance…</button>
       }
       @if (notice(); as n) { <tm-message-bar type="danger" role="alert">{{ n }}</tm-message-bar> }
     </section>
@@ -22,7 +22,7 @@
     <section class="aic__off" aria-label="No AI provider">
       <p class="tm-body">No AI provider is configured.</p>
       <p class="tm-hint tm-body-sm">Set one in the AI settings (<code>TM_AI_PROVIDER</code>), then ask again.</p>
-      <button matButton="outlined" (click)="disable()">Turn AI assistance off</button>
+      <button type="button" matButton="outlined" (click)="disable()">Turn AI assistance off</button>
     </section>
   } @else {
     <div class="aic__log" role="log" aria-live="polite" aria-label="Conversation">
@@ -94,7 +94,7 @@
                       @for (f of data(p)['findings']; track $index) {
                         <li>{{ f.text }}
                           @for (id of f.entityIds ?? []; track id) {
-                            <button matButton (click)="openEntity(id)">{{ entityLabel(id) }}</button>
+                            <button type="button" matButton (click)="openEntity(id)">{{ entityLabel(id) }}</button>
                           }
                         </li>
                       }
@@ -108,23 +108,23 @@
                 @if (edits()[p.id] !== undefined) {
                   <mat-form-field>
                     <mat-label>Edit the proposal (JSON)</mat-label>
-                    <textarea matInput [attr.name]="'edit-' + p.id" [value]="edits()[p.id]" (input)="setEdit(p, v.str($event))" rows="8"></textarea>
+                    <textarea matInput [value]="edits()[p.id]" (input)="setEdit(p, v.str($event))" rows="8"></textarea>
                   </mat-form-field>
                 }
                 @if (cardErrors()[p.id]; as err) { <tm-message-bar type="danger" role="alert" class="aic__msg--error">{{ err }}</tm-message-bar> }
 
                 @if (p.status === 'pending' && isActionable(p)) {
                   <div class="aic__actions">
-                    <button matButton="outlined" (click)="reject(p)">Reject</button>
+                    <button type="button" matButton="outlined" (click)="reject(p)">Reject</button>
                     @if (edits()[p.id] === undefined) {
-                      <button matButton="outlined" (click)="startEdit(p)">Edit</button>
+                      <button type="button" matButton="outlined" (click)="startEdit(p)">Edit</button>
                     } @else {
-                      <button matButton="outlined" (click)="cancelEdit(p)">Cancel edit</button>
+                      <button type="button" matButton="outlined" (click)="cancelEdit(p)">Cancel edit</button>
                     }
-                    <button matButton="filled" (click)="accept(p)">Accept</button>
+                    <button type="button" matButton="filled" (click)="accept(p)">Accept</button>
                   </div>
                 } @else if (p.status === 'accepted') {
-                  <p class="tm-body">Accepted. <button matButton (click)="openResult(p)">Open</button></p>
+                  <p class="tm-body">Accepted. <button type="button" matButton (click)="openResult(p)">Open</button></p>
                 } @else if (p.status === 'rejected') {
                   <p class="tm-hint tm-body-sm">Rejected.</p>
                 }
@@ -144,7 +144,7 @@
         <p class="tm-hint tm-body-sm">To {{ pv.provider }}@if (pv.endpointHost) { at {{ pv.endpointHost }} }.
           @if (pv.truncated) { <strong>The context was cut down to fit: only the focus and its neighbours are included.</strong> }</p>
         <pre class="aic__context tm-code-sm">{{ pv.context }}</pre>
-        <button matButton="outlined" (click)="preview.set(null)">Close preview</button>
+        <button type="button" matButton="outlined" (click)="preview.set(null)">Close preview</button>
       </section>
     }
 
@@ -174,9 +174,9 @@
       </mat-form-field>
       @if (notice(); as n) { <tm-message-bar type="danger" role="alert">{{ n }}</tm-message-bar> }
       <div class="aic__actions">
-        <button matButton="outlined" (click)="disable()">Turn off</button>
-        <button matButton="outlined" (click)="showContext()">Preview context</button>
-        <button matButton="filled" [disabled]="busy() || !message().trim()" (click)="send()">Send</button>
+        <button type="button" matButton="outlined" (click)="disable()">Turn off</button>
+        <button type="button" matButton="outlined" (click)="showContext()">Preview context</button>
+        <button type="button" matButton="filled" [disabled]="busy() || !message().trim()" (click)="send()">Send</button>
       </div>
     </form>
   }

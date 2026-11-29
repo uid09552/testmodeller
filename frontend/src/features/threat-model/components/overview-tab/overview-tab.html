@@ -2,7 +2,7 @@
   @if (s.components === 0) {
     <tm-empty-state class="ov__start" icon="account_tree" header="Nothing modelled yet"
                     description="Start by registering what you are building: the components of the system, the zones they run in, and the data they handle.">
-      <button matButton="filled" (click)="nav.go('components')">Register the first component</button>
+      <button type="button" matButton="filled" (click)="nav.go('components')">Register the first component</button>
     </tm-empty-state>
   }
 
@@ -51,19 +51,19 @@
           <h2 class="tm-h6">Open threats without a control</h2>
           <ul class="tm-body">
             @for (r of s.threatsWithoutControl; track r.id) {
-              <li><button matButton (click)="nav.go('threats', { select: r.id })">{{ r.label }}</button></li>
+              <li><button type="button" matButton (click)="nav.go('threats', { select: r.id })">{{ r.label }}</button></li>
             } @empty { <li class="tm-hint">None.</li> }
           </ul>
           <h2 class="tm-h6">Acceptances expiring within 30 days</h2>
           <ul class="tm-body">
             @for (r of s.expiringAcceptances; track r.id) {
-              <li><button matButton (click)="nav.go('threats', { select: r.id })">{{ r.label }}</button></li>
+              <li><button type="button" matButton (click)="nav.go('threats', { select: r.id })">{{ r.label }}</button></li>
             } @empty { <li class="tm-hint">None.</li> }
           </ul>
           <h2 class="tm-h6">Controls without a security test</h2>
           <ul class="tm-body">
             @for (r of s.controlsWithoutTest; track r.id) {
-              <li><button matButton (click)="nav.go('controls', { select: r.id })">{{ r.label }}</button></li>
+              <li><button type="button" matButton (click)="nav.go('controls', { select: r.id })">{{ r.label }}</button></li>
             } @empty { <li class="tm-hint">None.</li> }
           </ul>
         </section>
@@ -78,7 +78,7 @@
             <p class="tm-hint tm-body-sm">{{ s.completeness.length }} open finding(s).</p>
             <ul class="tm-body">
               @for (f of s.completeness; track $index) {
-                <li><button matButton (click)="openFinding(f)">{{ f.message }}</button></li>
+                <li><button type="button" matButton (click)="openFinding(f)">{{ f.message }}</button></li>
               }
             </ul>
           } @else {
@@ -120,7 +120,7 @@
       @if (error(); as err) { <tm-message-bar type="danger" role="alert">{{ err }}</tm-message-bar> }
       @if (saved()) { <p class="tm-hint tm-body" role="status">Saved.</p> }
       <div>
-        <button [matButton]="s()?.components === 0 ? 'outlined' : 'filled'" [disabled]="saving()" [attr.aria-busy]="saving()" (click)="save()">
+        <button type="button" [matButton]="s()?.components === 0 ? 'outlined' : 'filled'" [disabled]="saving()" [attr.aria-busy]="saving()" (click)="save()">
           @if (saving()) { <mat-spinner diameter="18" aria-label="Saving" /> }
           Save scope
         </button>

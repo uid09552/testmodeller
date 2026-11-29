@@ -3,13 +3,13 @@ import { AiChatComponent } from './ai-chat';
 import {
   component, control, flow, model, proposal, threat,
 } from '../../testing/fixtures';
-import { byText, ixField, mount, setValue } from '../../testing/setup';
+import { byText, fieldByLabel, mount, pickOption, typeInto } from '../../testing/setup';
 import { TestBed } from '@angular/core/testing';
 
 const on = (api: { model: unknown }) => { api.model = model({ aiEnabled: true }); };
 
 async function ask(h: Awaited<ReturnType<typeof mount<AiChatComponent>>>, text: string): Promise<void> {
-  setValue(h.root.querySelector<HTMLElement>('ix-textarea[name="message"]')!, text);
+  typeInto(h.root, 'Message', text);
   await h.settle();
   h.root.querySelector('form')!.dispatchEvent(new Event('submit'));
   await h.settle();
@@ -22,7 +22,7 @@ describe('AI assistant of the workspace', () => {
     it('explains, shows where details go before enabling, and enables on confirmation', async () => {
       const h = await mount(AiChatComponent);
       expect(h.root.textContent).toContain('AI assistance is off for this threat model');
-      expect(h.root.querySelector('ix-textarea[name="message"]')).toBeNull();
+      expect(h.root.querySelector('textarea[name="message"]')).toBeNull();
       byText(h.root, 'button', 'Enable AI assistance…').click();
       await h.settle();
       const notice = h.root.querySelector('[role="alert"]')!.textContent!;
@@ -51,7 +51,7 @@ describe('AI assistant of the workspace', () => {
       api.previewResult = { ...api.previewResult, provider: 'none', endpointHost: null };
     });
     expect(h.root.textContent).toContain('No AI provider is configured');
-    expect(h.root.querySelector('ix-textarea[name="message"]')).toBeNull();
+    expect(h.root.querySelector('textarea[name="message"]')).toBeNull();
   });
 
   describe('asking', () => {
@@ -74,8 +74,8 @@ describe('AI assistant of the workspace', () => {
 
     it('lets the kind be chosen and the focus be set', async () => {
       const h = await mount(AiChatComponent, prepare);
-      setValue(ixField(h.root, 'Ask for'), 'tm-security-tests');
-      setValue(ixField(h.root, 'About'), 'a');
+      await pickOption(h.fixture, 'Ask for', 'Security tests');
+      await pickOption(h.fixture, 'About', 'Components: API');
       await h.settle();
       await ask(h, 'hello there');
       const req = h.api.writes('tmRequest').at(-1)!.args[0] as Record<string, unknown>;
@@ -84,7 +84,7 @@ describe('AI assistant of the workspace', () => {
 
     it('offers the entity named in the URL as the focus', async () => {
       const h = await mount(AiChatComponent, prepare, { selectedId: 't3' });
-      expect((ixField(h.root, 'About') as HTMLElement & { value?: string }).value).toBe('t3');
+      expect(fieldByLabel(h.root, 'About').querySelector('.mat-mdc-select-value')?.textContent).toContain('Threats: THR-3 Spoofed session');
     });
 
     it('shows a threat card, accepts it through the server and links to the result', async () => {
@@ -137,15 +137,19 @@ describe('AI assistant of the workspace', () => {
       await ask(h, 'threats please');
       byText(h.root, 'button', 'Edit').click();
       await h.settle();
-      const ta = h.root.querySelector<HTMLElement>('ix-textarea[name="edit-p1"]')!;
-      setValue(ta, '{ not json');
+      const edit = (v: string) => {
+        const ta = h.root.querySelector<HTMLTextAreaElement>('.aic__card textarea')!;
+        ta.value = v;
+        ta.dispatchEvent(new Event('input', { bubbles: true }));
+      };
+      edit('{ not json');
       await h.settle();
       byText(h.root, 'button', 'Accept').click();
       await h.settle();
       expect(h.root.querySelector('.aic__card')!.textContent).toContain('not valid JSON');
       expect(h.api.writes('tmAccept')).toHaveLength(0);
 
-      setValue(ta, '{"title":"New title","category":"spoofing","targets":[]}');
+      edit('{"title":"New title","category":"spoofing","targets":[]}');
       await h.settle();
       byText(h.root, 'button', 'Accept').click();
       await h.settle();
@@ -213,10 +217,10 @@ describe('AI assistant of the workspace', () => {
       await ask(h, 'what is missing in this model?');
       const card = h.root.querySelector('.aic__card')!;
       expect(card.textContent).toContain('API has no owner');
-      expect(byText(card as HTMLElement, 'ix-button', 'API')).toBeTruthy();
+      expect(byText(card as HTMLElement, 'button', 'API')).toBeTruthy();
       expect(card.querySelector('.aic__actions')).toBeNull();
       expect(h.api.writes('tmRequest').at(-1)!.args[0]).toEqual(expect.objectContaining({ kind: 'tm-review' }));
-      byText(card as HTMLElement, 'ix-button', 'API').click();
+      byText(card as HTMLElement, 'button', 'API').click();
       expect(h.nav.go).toHaveBeenCalledWith('components', { select: 'a' });
     });
 
@@ -237,7 +241,7 @@ describe('AI assistant of the workspace', () => {
         prepare(api);
         api.previewResult = { context: '{"components":[]}', truncated: true, provider: 'claude', endpointHost: 'api.anthropic.com' };
       });
-      setValue(h.root.querySelector<HTMLElement>('ix-textarea[name="message"]')!, 'hello');
+      typeInto(h.root, 'Message', 'hello');
       await h.settle();
       byText(h.root, 'button', 'Preview context').click();
       await h.settle();

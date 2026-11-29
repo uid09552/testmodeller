@@ -28,12 +28,12 @@
         <input matInput [value]="newName()" (input)="newName.set(v.str($event))">
         <mat-hint>Optional</mat-hint>
       </mat-form-field>
-      <button matButton="filled" (click)="create()">Create threat model</button>
+      <button type="button" matButton="filled" (click)="create()">Create threat model</button>
     </div>
   } @else if (store.model()) {
     <nav mat-tab-nav-bar class="tmw__tabs" aria-label="Threat model" [tabPanel]="tabPanel">
       @for (t of tabs; track t.slug) {
-        <a mat-tab-link [active]="tab() === t.slug" (click)="open(t.slug)">{{ t.label }}</a>
+        <button mat-tab-link type="button" [active]="tab() === t.slug" (click)="open(t.slug)">{{ t.label }}</button>
       }
     </nav>
 

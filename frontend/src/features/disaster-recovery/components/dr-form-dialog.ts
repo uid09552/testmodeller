@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, ElementRef, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, computed, ElementRef, inject, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { ErrorStateMatcher } from '@angular/material/core';
 import { MatDialogModule, MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
@@ -214,6 +214,7 @@ export class DrFormDialogComponent {
   readonly touched = signal<ReadonlySet<string>>(new Set());
   readonly submitted = signal(false);
   private readonly host = inject(ElementRef<HTMLElement>);
+  private readonly cdr = inject(ChangeDetectorRef);
 
   private initialSteps(): StepDraft[] {
     const raw = this.data.values['steps'];
@@ -274,6 +275,8 @@ export class DrFormDialogComponent {
 
   touch(key: string): void {
     this.touched.update(t => new Set(t).add(key));
+    // The error matchers read the signals outside the template: check the fields again.
+    this.cdr.markForCheck();
   }
 
   /** Wrong values of number fields, by key; shown once the field was left or after a submit. */
@@ -326,6 +329,7 @@ export class DrFormDialogComponent {
     const values = { ...this.values(), steps: this.steps() };
     const missing = missingRequired(this.data.fields, values);
     this.submitted.set(true);
+    this.cdr.markForCheck();
     if (missing.length) {
       this.error.set(`Fill in the required ${missing.length === 1 ? 'field' : 'fields'}: ${missing.join(', ')}.`);
       this.focusFirstInvalid();

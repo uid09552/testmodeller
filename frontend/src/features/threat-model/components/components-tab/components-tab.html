@@ -14,7 +14,7 @@
     @if (e.item?.origin === 'ai') { <p class="tm-body"><tm-ai-badge origin="ai" [source]="e.item!.source" /> Created from an AI proposal.</p> }
     <mat-form-field>
       <mat-label>Name</mat-label>
-      <input matInput required [errorStateMatcher]="nameInvalid" [value]="e.draft.name" (input)="e.draft.name = v.str($event)">
+      <input matInput required [tmInvalid]="editor.attempted() && !e.draft.name.trim()" [value]="e.draft.name" (input)="e.draft.name = v.str($event)">
       <mat-error>Enter a name for the component.</mat-error>
     </mat-form-field>
     <mat-form-field>

@@ -10,7 +10,7 @@
                     (pick)="pick($event)" />
     @if (cell(); as c) {
       <p class="tm-hint tm-body-sm">Showing threats rated {{ c.likelihood }} × {{ c.impact }}.
-        <button matButton="outlined" (click)="cell.set(null)">Show all</button></p>
+        <button type="button" matButton="outlined" (click)="cell.set(null)">Show all</button></p>
     }
 
     <section class="rt__thresholds" aria-label="Risk level thresholds">
@@ -32,14 +32,14 @@
         }
         @if (thresholdError(); as err) { <tm-message-bar class="rt__error" type="danger" role="alert">{{ err }}</tm-message-bar> }
         <div class="tm-row">
-          <button matButton="outlined" (click)="editingThresholds.set(null)">Cancel</button>
-          <button matButton="outlined" (click)="saveThresholds()">Save levels</button>
+          <button type="button" matButton="outlined" (click)="editingThresholds.set(null)">Cancel</button>
+          <button type="button" matButton="outlined" (click)="saveThresholds()">Save levels</button>
         </div>
       } @else {
         <ul class="tm-body">
           @for (t of store.model()!.thresholds; track t.level) { <li>{{ label(t.level) }}: {{ t.min }}–{{ t.max }}</li> }
         </ul>
-        <button matButton="outlined" (click)="editThresholds()">Change levels</button>
+        <button type="button" matButton="outlined" (click)="editThresholds()">Change levels</button>
       }
     </section>
   </div>
@@ -48,7 +48,7 @@
     <tm-entity-table caption="Risk register" [rows]="rows()" [columns]="columns()"
                      [selectedId]="editor.editing()?.item?.id ?? null"
                      emptyText="No open threats to assess yet." (open)="edit($event)">
-      <button toolbar matButton="outlined" [disabled]="!rows().length" (click)="exportCsv()">Export CSV</button>
+      <button type="button" toolbar matButton="outlined" [disabled]="!rows().length" (click)="exportCsv()">Export CSV</button>
     </tm-entity-table>
   </div>
 </div>

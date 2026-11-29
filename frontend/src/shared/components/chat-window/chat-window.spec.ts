@@ -1,6 +1,5 @@
-import { Component, CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
+import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { IxModule } from '@siemens/ix-angular';
 import { ChatWindowComponent, ChatWindowAnchor } from './chat-window';
 
 @Component({
@@ -24,10 +23,7 @@ describe('ChatWindowComponent', () => {
 
   function setup(anchor: ChatWindowAnchor = 'bottom-right'): void {
     localStorage.clear();
-    TestBed.configureTestingModule({ imports: [HostComponent] })
-      .overrideComponent(ChatWindowComponent, {
-        remove: { imports: [IxModule] }, add: { schemas: [CUSTOM_ELEMENTS_SCHEMA] },
-      });
+    TestBed.configureTestingModule({ imports: [HostComponent] });
     fixture = TestBed.createComponent(HostComponent);
     fixture.componentInstance.anchor = anchor;
     root = fixture.nativeElement as HTMLElement;
@@ -103,10 +99,7 @@ describe('ChatWindowComponent', () => {
 
   it('restores a saved size, clamped to its limits', () => {
     localStorage.setItem('tm:spec-chat-window', JSON.stringify({ w: 9999, h: 10 }));
-    TestBed.configureTestingModule({ imports: [HostComponent] })
-      .overrideComponent(ChatWindowComponent, {
-        remove: { imports: [IxModule] }, add: { schemas: [CUSTOM_ELEMENTS_SCHEMA] },
-      });
+    TestBed.configureTestingModule({ imports: [HostComponent] });
     fixture = TestBed.createComponent(HostComponent);
     render();
     win = fixture.debugElement.children[0].componentInstance as ChatWindowComponent;

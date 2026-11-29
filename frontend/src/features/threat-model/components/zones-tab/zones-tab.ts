@@ -10,7 +10,7 @@ import { Zone, ZoneInput, ZoneKind } from '../../../../core/api/threat-model-api
 import { EditorState, orNull } from '../../state/editor-state';
 import { ThreatModelStore } from '../../state/threat-model.store';
 import { label, aiMark } from '../../state/threat-model-view';
-import { invalidWhen } from '../invalid-when';
+import { InvalidFieldDirective } from '../invalid-field';
 import { AiBadgeComponent } from '../ai-badge/ai-badge';
 import { EditorDrawerComponent } from '../editor-drawer/editor-drawer';
 import { Column, EntityTableComponent } from '../entity-table/entity-table';
@@ -23,7 +23,7 @@ export const ZONE_KINDS: ZoneKind[] = [
 /** Exposure zones and their trust level (FR-062). */
 @Component({
   selector: 'tm-zones-tab',
-  imports: [
+  imports: [InvalidFieldDirective, 
     AiBadgeComponent, EntityTableComponent, EditorDrawerComponent,
     MatButtonModule, MatFormFieldModule, MatInputModule, MatSelectModule,
   ],
@@ -34,7 +34,6 @@ export const ZONE_KINDS: ZoneKind[] = [
 export class ZonesTabComponent {
   readonly v = fv;
   readonly store = inject(ThreatModelStore);
-  readonly nameInvalid = invalidWhen(() => this.editor.attempted() && !this.editor.editing()?.draft.name.trim());
   readonly selectId = input<string | null>(null);
   /** Only the editor, for the diagram. */
   readonly embedded = input(false);

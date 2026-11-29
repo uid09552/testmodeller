@@ -21,6 +21,7 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
     .kpi__value { font: var(--mat-sys-headline-small); font-variant-numeric: tabular-nums; }
     :host(.kpi--warning) { border-color: var(--tm-warning); }
     :host(.kpi--warning) .kpi__value { color: var(--tm-warning); }
+    :host(.kpi--success) .kpi__value { color: var(--tm-success); }
     :host(.kpi--alarm) { border-color: var(--mat-sys-error); }
     :host(.kpi--alarm) .kpi__value { color: var(--mat-sys-error); }
   `,
@@ -31,6 +32,6 @@ export class KpiComponent {
   readonly label = input.required<string>();
   readonly value = input<string | number | null>('');
   readonly unit = input<string>('');
-  /** `neutral` (default), `warning` or `alarm`. A state also adds screen-reader text. */
-  readonly state = input<'neutral' | 'warning' | 'alarm'>('neutral');
+  /** `neutral` (default), `success`, `warning` or `alarm`. A state also adds screen-reader text. */
+  readonly state = input<'neutral' | 'success' | 'warning' | 'alarm'>('neutral');
 }

@@ -20,41 +20,27 @@ describe('SidenavComponent', () => {
     return f;
   }
 
-  const items = (root: HTMLElement) => [...root.querySelectorAll('ix-menu-item')] as HTMLElement[];
-
-  const categories = (root: HTMLElement) =>
-    [...root.querySelectorAll('ix-menu-category')].map(c => ({
-      label: (c as unknown as { label: string }).label,
-      items: [...c.querySelectorAll('ix-menu-item')].map(e => e.getAttribute('aria-label')),
-    }));
+  const links = (el: Element) => [...el.querySelectorAll('a[mat-list-item]')].map(a => a.textContent?.trim());
 
   it('groups the cross-cutting views by purpose, with Settings at the bottom', () => {
     const root: HTMLElement = render().nativeElement;
-    expect(categories(root)).toEqual([
+    const groups = [...root.querySelectorAll('mat-nav-list:not(.sidenav__bottom)')].map(l => ({
+      label: l.getAttribute('aria-label'),
+      items: links(l),
+    }));
+    expect(groups).toEqual([
       { label: 'Testing', items: ['Test Cases', 'Coverage', 'Traceability'] },
       { label: 'Resilience', items: ['DR Cockpit'] },
       { label: 'AI', items: ['AI Proposals'] },
     ]);
-    const bottom = items(root).filter(e => e.getAttribute('slot') === 'bottom');
-    expect(bottom.map(e => e.getAttribute('aria-label'))).toEqual(['Settings']);
+    expect(links(root.querySelector('.sidenav__bottom')!).map(t => t?.replace('settings', '').trim())).toEqual(['Settings']);
     // projects, their models, threat models and disaster recovery pages live in the tree
-    expect(root.querySelector('[aria-label="Threat Modeling"]')).toBeNull();
-    expect(root.querySelector('[aria-label="Guide"]')).toBeNull();
+    expect(root.textContent).not.toContain('Threat Modeling');
   });
 
-  it('sits in the application menu slot', () => {
-    expect((render().nativeElement as HTMLElement).getAttribute('slot')).toBe('menu');
-  });
-
-  it('shows the project tree only while the menu is expanded, and keeps the accessible names', () => {
-    const f = render();
-    const root: HTMLElement = f.nativeElement;
-    expect(root.querySelector('tm-explorer-tree')).not.toBeNull();
-
-    root.querySelector('ix-menu')!.dispatchEvent(new CustomEvent('expandChange', { detail: false }));
-    f.detectChanges();
-
-    expect(root.querySelector('tm-explorer-tree')).toBeNull();
-    expect(root.querySelector('ix-menu-item[aria-label="Traceability"]')).not.toBeNull();
+  it('is a labelled navigation landmark with the project tree first', () => {
+    const root: HTMLElement = render().nativeElement;
+    expect(root.querySelector('nav')!.getAttribute('aria-label')).toBe('Main navigation');
+    expect(root.querySelector('nav')!.firstElementChild!.querySelector('tm-explorer-tree')).not.toBeNull();
   });
 });

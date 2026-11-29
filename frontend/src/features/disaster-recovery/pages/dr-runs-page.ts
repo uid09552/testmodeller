@@ -114,13 +114,13 @@ const PILL: Record<StepState, 'neutral' | 'information' | 'success' | 'danger' |
               </ng-container>
               <ng-container matColumnDef="state">
                 <th mat-header-cell *matHeaderCellDef scope="col">State</th>
-                <td mat-cell *matCellDef="let s"><tm-pill [variant]="pill[s.state]">{{ humanize(s.state) }}</tm-pill></td>
+                <td mat-cell *matCellDef="let s"><tm-pill [variant]="pillOf(s.state)">{{ humanize(s.state) }}</tm-pill></td>
               </ng-container>
               <ng-container matColumnDef="actions">
                 <th mat-header-cell *matHeaderCellDef scope="col"><span class="dr__sr">Actions</span></th>
                 <td mat-cell *matCellDef="let s" class="dr__actions">
                   @if (r.status === 'active') {
-                    @for (m of moves[s.state]; track m.to) {
+                    @for (m of movesOf(s.state); track m.to) {
                       <button matButton="outlined" type="button" [disabled]="busy() !== null"
                               [attr.aria-busy]="busy() === s.id" (click)="move(r, s, m)"
                               [attr.aria-label]="m.label + ': ' + s.title">
@@ -168,6 +168,8 @@ export class DrRunsPageComponent {
   readonly columns = ['phase', 'step', 'role', 'state', 'actions'];
   readonly moves = MOVES;
   readonly pill = PILL;
+  pillOf(state: StepState) { return PILL[state]; }
+  movesOf(state: StepState) { return MOVES[state]; }
   readonly humanize = humanize;
   readonly runs = signal<Run[]>([]);
   readonly runId = signal<string | null>(null);

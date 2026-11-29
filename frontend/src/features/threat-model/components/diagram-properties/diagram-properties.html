@@ -2,7 +2,7 @@
   @if (!bare()) {
   <header class="dp__head">
     <h2 class="dp__title tm-h6">{{ heading() }}</h2>
-    <button matIconButton aria-label="Close properties" matTooltip="Close properties" (click)="closed.emit()">
+    <button type="button" matIconButton aria-label="Close properties" matTooltip="Close properties" (click)="closed.emit()">
       <mat-icon>close</mat-icon>
     </button>
   </header>
@@ -10,7 +10,7 @@
 
   @if (single(); as s) {
     @if (!bare()) {
-      <button class="dp__wide" matButton="outlined" (click)="edit.emit()">Edit details</button>
+      <button type="button" class="dp__wide" matButton="outlined" (click)="edit.emit()">Edit details</button>
     }
 
     @if (s.kind === 'node') {
@@ -41,12 +41,12 @@
           <mat-button-toggle value="orthogonal">Right-angle</mat-button-toggle>
         </mat-button-toggle-group>
         @if (s.curved && s.routing !== 'orthogonal') {
-          <button class="dp__wide" matButton="outlined" (click)="straighten.emit()">Straighten</button>
+          <button type="button" class="dp__wide" matButton="outlined" (click)="straighten.emit()">Straighten</button>
         }
       </div>
     }
   }
 
   <tm-style-section [targets]="targets()" (changed)="styleChange.emit($event)" />
-  <button class="dp__wide" matButton="outlined" (click)="resetStyle.emit()">Reset style</button>
+  <button type="button" class="dp__wide" matButton="outlined" (click)="resetStyle.emit()">Reset style</button>
 </aside>

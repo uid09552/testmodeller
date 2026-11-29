@@ -50,7 +50,7 @@ describe('threat links', () => {
       api.data.threats = [threat('t1', 1)];
       api.data['security-tests'] = [secTest('s2', 2, { title: 'Lockout', status: 'ready', threatIds: ['t1'] })];
     });
-    h.messages.answer = answer;
+    h.confirm.answer = answer === 'convert';
     byText(h.root, 'tbody .et__open', 'SEC-2').click();
     await h.settle();
     const convert = h.fixture.debugElement.query(By.directive(ConvertTestComponent))
@@ -61,7 +61,7 @@ describe('threat links', () => {
   it('offers the project models and converts into the chosen one after confirming', async () => {
     const { h, convert } = await openConvert();
     expect(convert.targets().map(t => t.label)).toEqual(['Payments › Pay › Checkout']);
-    convert.choose(new CustomEvent('valueChange', { detail: 'm1' }));
+    convert.choose({ value: 'm1' });
     await convert.convert();
     await h.settle();
     expect(h.confirm.ask).toHaveBeenCalledTimes(1);
@@ -74,14 +74,14 @@ describe('threat links', () => {
 
   it('does nothing when the confirmation is cancelled', async () => {
     const { h, convert } = await openConvert('cancel');
-    convert.choose(new CustomEvent('valueChange', { detail: 'm1' }));
+    convert.choose({ value: 'm1' });
     await convert.convert();
     expect(h.api.writes('convertTest')).toEqual([]);
   });
 
   it('ignores a model that is not in the project', async () => {
     const { convert } = await openConvert();
-    convert.choose(new CustomEvent('valueChange', { detail: 'elsewhere' }));
+    convert.choose({ value: 'elsewhere' });
     expect(convert.modelId()).toBeNull();
   });
 

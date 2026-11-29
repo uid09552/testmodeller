@@ -35,8 +35,8 @@
 
   @if (properties()) {
     <nav mat-tab-nav-bar class="drawer__tabs" aria-label="Detail view" [tabPanel]="panel">
-      <a mat-tab-link [active]="tab() === 'details'" (click)="tab.set('details')">Details</a>
-      <a mat-tab-link [active]="tab() === 'properties'" (click)="tab.set('properties')">Properties</a>
+      <button type="button" mat-tab-link [active]="tab() === 'details'" (click)="tab.set('details')">Details</button>
+      <button type="button" mat-tab-link [active]="tab() === 'properties'" (click)="tab.set('properties')">Properties</button>
     </nav>
     <mat-tab-nav-panel #panel class="drawer__panel">
       <ng-container [ngTemplateOutlet]="content" />

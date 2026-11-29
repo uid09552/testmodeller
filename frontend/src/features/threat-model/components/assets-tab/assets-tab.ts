@@ -12,7 +12,7 @@ import { EditorState, orNull } from '../../state/editor-state';
 import { componentInput, flowInput } from '../../state/inputs';
 import { ThreatModelStore } from '../../state/threat-model.store';
 import { label, targetName, aiMark } from '../../state/threat-model-view';
-import { invalidWhen } from '../invalid-when';
+import { InvalidFieldDirective } from '../invalid-field';
 import { AiBadgeComponent } from '../ai-badge/ai-badge';
 import { EditorDrawerComponent } from '../editor-drawer/editor-drawer';
 import { Column, EntityTableComponent } from '../entity-table/entity-table';
@@ -28,7 +28,7 @@ export const ASSET_CATEGORIES: AssetCategory[] = [
 /** Assets: independent, linked to any number of components and flows (FR-063). */
 @Component({
   selector: 'tm-assets-tab',
-  imports: [
+  imports: [InvalidFieldDirective, 
     AiBadgeComponent, EntityTableComponent, EditorDrawerComponent, MultiPickComponent,
     MatButtonModule, MatCheckboxModule, MatFormFieldModule, MatInputModule, MatSelectModule,
   ],
@@ -39,7 +39,6 @@ export const ASSET_CATEGORIES: AssetCategory[] = [
 export class AssetsTabComponent {
   readonly v = fv;
   readonly store = inject(ThreatModelStore);
-  readonly nameInvalid = invalidWhen(() => this.editor.attempted() && !this.editor.editing()?.draft.name.trim());
   readonly selectId = input<string | null>(null);
   readonly categories = ASSET_CATEGORIES;
   readonly cia: CiaLevel[] = ['low', 'medium', 'high'];

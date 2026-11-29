@@ -36,7 +36,7 @@
       } @empty { <p class="tm-hint tm-body-sm">No open or accepted threats.</p> }
     </div>
     <div>
-      <button matButton="outlined" (click)="generate()">
+      <button type="button" matButton="outlined" (click)="generate()">
         Generate tests{{ selectedThreats().length ? ' for ' + selectedThreats().length + ' threat(s)' : '' }}
       </button>
     </div>
@@ -49,10 +49,10 @@
                  [selectedId]="editor.editing()?.item?.id ?? null"
                  emptyText="No security tests yet. Generate them from threats, or add one."
                  (open)="edit($event)" (checkedChange)="checked.set($event)">
-  <button matButton="outlined" toolbar [disabled]="!checked().length" (click)="markReady()">Mark ready</button>
-  <button matButton="outlined" toolbar [disabled]="!rows().length" (click)="exportCsv()">Export CSV</button>
-  <button matButton="outlined" toolbar [disabled]="!rows().length" (click)="exportGherkin()">Export Gherkin</button>
-  <button matButton="filled" toolbar (click)="add()">Add test</button>
+  <button type="button" matButton="outlined" toolbar [disabled]="!checked().length" (click)="markReady()">Mark ready</button>
+  <button type="button" matButton="outlined" toolbar [disabled]="!rows().length" (click)="exportCsv()">Export CSV</button>
+  <button type="button" matButton="outlined" toolbar [disabled]="!rows().length" (click)="exportGherkin()">Export Gherkin</button>
+  <button type="button" matButton="filled" toolbar (click)="add()">Add test</button>
 </tm-entity-table>
 
 @if (editor.editing(); as e) {
@@ -67,7 +67,7 @@
       <p class="tm-hint tm-body-sm">Latest result: {{ resultText(e.item) }}{{ e.item.lastResult?.note ? ' — ' + e.item.lastResult!.note : '' }}
         {{ e.item.lastResult ? '(' + e.item.lastResult.executedAt.slice(0, 10) + ')' : '' }}</p>
       @if (e.item.status === 'ready') {
-        <div><button matButton="outlined" (click)="startRecording(e.item)">Record result</button></div>
+        <div><button type="button" matButton="outlined" (click)="startRecording(e.item)">Record result</button></div>
       }
     }
     @if (e.item?.origin === 'ai') { <p class="tm-body"><tm-ai-badge origin="ai" [source]="e.item!.source" /> Created from an AI proposal.</p> }
@@ -111,10 +111,10 @@
             <mat-label>{{ 'Step ' + (i + 1) + ' expected result' }}</mat-label>
             <input matInput placeholder="Expected result" [value]="s.expected" (input)="s.expected = v.str($event)">
           </mat-form-field>
-          <button matIconButton [attr.aria-label]="'Remove step ' + (i + 1)" title="Remove step" (click)="removeStep(e.draft, i)"><mat-icon>close</mat-icon></button>
+          <button type="button" matIconButton [attr.aria-label]="'Remove step ' + (i + 1)" title="Remove step" (click)="removeStep(e.draft, i)"><mat-icon>close</mat-icon></button>
         </div>
       }
-      <button matButton="outlined" (click)="addStep(e.draft)">Add step</button>
+      <button type="button" matButton="outlined" (click)="addStep(e.draft)">Add step</button>
     </fieldset>
     <tm-multi-pick legend="Verifies threats" [options]="threatOptions()" [(value)]="e.draft.threatIds" />
     <tm-multi-pick legend="Verifies controls" [options]="controlOptions()" [(value)]="e.draft.controlIds"

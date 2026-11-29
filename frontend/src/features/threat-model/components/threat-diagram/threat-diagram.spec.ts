@@ -81,7 +81,7 @@ describe('ThreatDiagramComponent', () => {
 
   it('creates a flow from the pressed dot to the nearest dot of the target and opens its editor', async () => {
     const h = await mount(ThreatDiagramComponent, architecture);
-    const svg = h.root.querySelector('svg')!;
+    const svg = h.root.querySelector('.dg__svg')!;
     // Dots are top, right, bottom, left: press the bottom one of Customer API.
     node(h.root, 'Customer API').querySelectorAll('.dg__dot')[2].dispatchEvent(pointer('pointerdown', 415, 124));
     svg.dispatchEvent(pointer('pointermove', 415, 405));
@@ -105,7 +105,7 @@ describe('ThreatDiagramComponent', () => {
 
   it('re-attaches a flow end to another component', async () => {
     const h = await mount(ThreatDiagramComponent, architecture);
-    const svg = h.root.querySelector('svg')!;
+    const svg = h.root.querySelector('.dg__svg')!;
     h.root.querySelector('.dg__edge')!.dispatchEvent(pointer('pointerdown', 260, 92));
     await h.settle();
     h.root.querySelector('.dg__end--target')!.dispatchEvent(pointer('pointerdown', 340, 92));
@@ -121,7 +121,7 @@ describe('ThreatDiagramComponent', () => {
     const h = await mount(ThreatDiagramComponent, architecture);
     node(h.root, 'Web app').dispatchEvent(pointer('pointerdown', 50, 70));
     node(h.root, 'Customer API').dispatchEvent(pointer('pointerdown', 350, 70, { shiftKey: true }));
-    h.root.querySelector('svg')!.dispatchEvent(pointer('pointerup', 350, 70));
+    h.root.querySelector('.dg__svg')!.dispatchEvent(pointer('pointerup', 350, 70));
     await h.settle();
     // Selecting does not open the panel; the right-click menu does.
     expect(h.root.querySelector('tm-diagram-properties')).toBeNull();
@@ -181,7 +181,7 @@ describe('ThreatDiagramComponent', () => {
 
   it('adds a component where the background was right-clicked, in that zone', async () => {
     const h = await mount(ThreatDiagramComponent, architecture);
-    h.root.querySelector('svg')!.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, clientX: 700, clientY: 400 }));
+    h.root.querySelector('.dg__svg')!.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, clientX: 700, clientY: 400 }));
     await h.settle();
     menuItem('here', MENU).click();
     await h.settle();
@@ -192,7 +192,7 @@ describe('ThreatDiagramComponent', () => {
 
   it('opens the detail view with Details and Properties tabs on a click', async () => {
     const h = await mount(ThreatDiagramComponent, architecture);
-    const svg = h.root.querySelector('svg')!;
+    const svg = h.root.querySelector('.dg__svg')!;
     node(h.root, 'Web app').dispatchEvent(pointer('pointerdown', 50, 70));
     svg.dispatchEvent(pointer('pointerup', 50, 70));
     await h.settle();
@@ -216,7 +216,7 @@ describe('ThreatDiagramComponent', () => {
     await h.settle();
     expect(h.root.querySelector('tm-editor-drawer')?.textContent).toContain('Flow Web app → Customer API');
     h.root.querySelector('.dg__zone-head')!.dispatchEvent(pointer('pointerdown', 20, 20));
-    h.root.querySelector('svg')!.dispatchEvent(pointer('pointerup', 20, 20));
+    h.root.querySelector('.dg__svg')!.dispatchEvent(pointer('pointerup', 20, 20));
     await h.settle();
     expect(h.root.querySelectorAll('tm-editor-drawer')).toHaveLength(1);
     expect(h.root.querySelector('tm-editor-drawer')?.textContent).toContain('Zone Internet');
@@ -234,14 +234,14 @@ describe('ThreatDiagramComponent', () => {
     menuItem('Properties', MENU).click();
     await h.settle();
     expect(h.root.querySelector('tm-editor-drawer tm-diagram-properties')).not.toBeNull();
-    h.root.querySelector('svg')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    h.root.querySelector('.dg__svg')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
     await h.settle();
     expect(h.root.querySelector('tm-editor-drawer')).toBeNull();
   });
 
   it('closes the menu with Escape', async () => {
     const h = await mount(ThreatDiagramComponent, architecture);
-    h.root.querySelector('svg')!.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, clientX: 700, clientY: 400 }));
+    h.root.querySelector('.dg__svg')!.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, clientX: 700, clientY: 400 }));
     await h.settle();
     // The menu closes itself on Escape and reports it.
     pressEscape(document.querySelector('.ctx-menu')!);
@@ -252,7 +252,7 @@ describe('ThreatDiagramComponent', () => {
 
   it('moves a component into a zone region, which changes its zone, and saves the layout', async () => {
     const h = await mount(ThreatDiagramComponent, architecture);
-    const svg = h.root.querySelector('svg')!;
+    const svg = h.root.querySelector('.dg__svg')!;
     node(h.root, 'Orders DB').dispatchEvent(pointer('pointerdown', 350, 410));
     svg.dispatchEvent(pointer('pointermove', 650, 350, { altKey: true }));
     svg.dispatchEvent(pointer('pointerup', 650, 350));
@@ -282,7 +282,7 @@ describe('ThreatDiagramComponent', () => {
     const cmp = h.fixture.componentInstance;
     cmp.size.set({ w: 400, h: 300 });
     cmp.view.set({ zoom: 3, panX: 500, panY: 500 });
-    h.root.querySelector('svg')!.dispatchEvent(new KeyboardEvent('keydown', { key: '!', shiftKey: true, bubbles: true }));
+    h.root.querySelector('.dg__svg')!.dispatchEvent(new KeyboardEvent('keydown', { key: '!', shiftKey: true, bubbles: true }));
     expect(cmp.view().zoom).toBeLessThan(1);
     node(h.root, 'Web app').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
     await h.settle();

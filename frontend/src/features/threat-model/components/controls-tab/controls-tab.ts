@@ -16,7 +16,7 @@ import { controlInput } from '../../state/inputs';
 import { errorMessage, ThreatModelStore } from '../../state/threat-model.store';
 import { CONTROL_FLAG_TEXT, label, aiMark } from '../../state/threat-model-view';
 import { WorkspaceNav } from '../../state/workspace-nav';
-import { invalidWhen } from '../invalid-when';
+import { InvalidFieldDirective } from '../invalid-field';
 import { AiBadgeComponent } from '../ai-badge/ai-badge';
 import { EditorDrawerComponent } from '../editor-drawer/editor-drawer';
 import { Column, EntityTableComponent } from '../entity-table/entity-table';
@@ -27,7 +27,7 @@ type Gap = '' | 'no-threats' | 'no-tests';
 /** Security controls and what they cover (FR-072). */
 @Component({
   selector: 'tm-controls-tab',
-  imports: [
+  imports: [InvalidFieldDirective, 
     AiBadgeComponent, EntityTableComponent, EditorDrawerComponent, MultiPickComponent, MessageBarComponent,
     MatButtonModule, MatFormFieldModule, MatInputModule, MatSelectModule,
   ],
@@ -39,7 +39,6 @@ export class ControlsTabComponent {
   readonly v = fv;
   readonly store = inject(ThreatModelStore);
   readonly nav = inject(WorkspaceNav);
-  readonly nameInvalid = invalidWhen(() => this.editor.attempted() && !this.editor.editing()?.draft.name.trim());
   readonly selectId = input<string | null>(null);
   readonly types: ControlType[] = ['preventive', 'detective', 'corrective', 'compensating'];
   readonly categories: ControlCategory[] = [

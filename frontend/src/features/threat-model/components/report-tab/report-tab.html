@@ -1,10 +1,10 @@
 <div class="tra-report">
   <div class="tra-report__bar">
-    <button matButton="filled" [disabled]="!report()" (click)="print()"><mat-icon>print</mat-icon>Print</button>
-    <button matButton="outlined" [disabled]="!report()" (click)="exportMarkdown()"><mat-icon>download</mat-icon>Export Markdown</button>
+    <button type="button" matButton="filled" [disabled]="!report()" (click)="print()"><mat-icon>print</mat-icon>Print</button>
+    <button type="button" matButton="outlined" [disabled]="!report()" (click)="exportMarkdown()"><mat-icon>download</mat-icon>Export Markdown</button>
     @if (baselineId()) {
-      <button matButton="outlined" (click)="nav.go('report')">Show live model</button>
-      <button matButton="outlined" (click)="nav.go('baselines')"><mat-icon>chevron_left</mat-icon>Back to baselines</button>
+      <button type="button" matButton="outlined" (click)="nav.go('report')">Show live model</button>
+      <button type="button" matButton="outlined" (click)="nav.go('baselines')"><mat-icon>chevron_left</mat-icon>Back to baselines</button>
     }
   </div>
 

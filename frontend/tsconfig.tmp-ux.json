@@ -1,1 +1,0 @@
-{ "extends": "./tsconfig.app.json", "include": ["src/features/threat-model/pages/workspace-page.ts", "/tmp/claude-0/-home-user-testmodeller/ffec44a1-8937-5e7a-87ef-b0f9a0625767/scratchpad/stub.d.ts"] }

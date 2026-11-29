@@ -3,7 +3,7 @@
   <p class="tm-hint tm-body-paragraph">A baseline freezes the threat model as it is now, so you can refer to what was assessed at a release. It cannot be edited afterwards.</p>
   <mat-form-field>
     <mat-label>Name</mat-label>
-    <input matInput required placeholder="Release 2.3 review" [errorStateMatcher]="nameInvalid"
+    <input matInput required placeholder="Release 2.3 review" [tmInvalid]="attempted() && !name().trim()"
            [value]="name()" (input)="name.set(v.str($event))">
     <mat-error>Enter a name for the baseline.</mat-error>
   </mat-form-field>

@@ -6,7 +6,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { fv } from '../../../../core/ui/form-events';
 import { MessageBarComponent } from '../../../../shared/components/message-bar/message-bar';
-import { invalidWhen } from '../invalid-when';
+import { InvalidFieldDirective } from '../invalid-field';
 import { Baseline, BaselineComparison } from '../../../../core/api/threat-model-api';
 import { errorMessage, ThreatModelStore } from '../../state/threat-model.store';
 import { label, levelText } from '../../state/threat-model-view';
@@ -16,7 +16,7 @@ import { ConfirmService } from '../../../../core/ui/confirm';
 /** Immutable snapshots of the threat model and their comparison with it (FR-081). */
 @Component({
   selector: 'tm-baselines-tab',
-  imports: [MatButtonModule, MatCardModule, MatFormFieldModule, MatIconModule, MatInputModule, MessageBarComponent],
+  imports: [InvalidFieldDirective, MatButtonModule, MatCardModule, MatFormFieldModule, MatIconModule, MatInputModule, MessageBarComponent],
   templateUrl: './baselines-tab.html',
   styleUrls: ['../tm-shared.scss', './baselines-tab.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -35,7 +35,6 @@ export class BaselinesTabComponent {
 
   readonly attempted = signal(false);
   readonly name = signal('');
-  readonly nameInvalid = invalidWhen(() => this.attempted() && !this.name().trim());
   readonly note = signal('');
   readonly message = signal<string | null>(null);
   readonly comparing = signal<{ baseline: Baseline; result: BaselineComparison } | null>(null);

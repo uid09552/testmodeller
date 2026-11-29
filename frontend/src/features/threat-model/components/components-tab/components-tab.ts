@@ -12,7 +12,7 @@ import { ExplorerStore } from '../../../explorer/state/explorer.store';
 import { EditorState, orNull } from '../../state/editor-state';
 import { ThreatModelStore } from '../../state/threat-model.store';
 import { label, TYPE_GROUPS, aiMark } from '../../state/threat-model-view';
-import { invalidWhen } from '../invalid-when';
+import { InvalidFieldDirective } from '../invalid-field';
 import { AiBadgeComponent } from '../ai-badge/ai-badge';
 import { EditorDrawerComponent } from '../editor-drawer/editor-drawer';
 import { Column, EntityTableComponent } from '../entity-table/entity-table';
@@ -21,7 +21,7 @@ import { MultiPickComponent } from '../multi-pick/multi-pick';
 /** Architecture components (FR-061). Not the project's Components; it may link to one. */
 @Component({
   selector: 'tm-components-tab',
-  imports: [
+  imports: [InvalidFieldDirective, 
     AiBadgeComponent, EntityTableComponent, EditorDrawerComponent, MultiPickComponent,
     MatButtonModule, MatCheckboxModule, MatFormFieldModule, MatInputModule, MatSelectModule,
   ],
@@ -32,7 +32,6 @@ import { MultiPickComponent } from '../multi-pick/multi-pick';
 export class ComponentsTabComponent {
   readonly v = fv;
   readonly store = inject(ThreatModelStore);
-  readonly nameInvalid = invalidWhen(() => this.editor.attempted() && !this.editor.editing()?.draft.name.trim());
   private readonly explorer = inject(ExplorerStore);
   readonly selectId = input<string | null>(null);
   /** Only the editor, for the diagram: the table is not shown. */
