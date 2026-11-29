@@ -5,14 +5,17 @@ pub mod api_keys;
 pub mod auth;
 pub mod config;
 pub mod dto;
+pub mod egress;
 pub mod error;
 pub mod extract;
 pub mod handlers;
 pub mod mcp_http;
+pub mod paging;
 pub mod results_import;
 pub mod secrets;
 pub mod tenant_guard;
 pub mod threat_dto;
+pub mod webhooks;
 
 use std::sync::Arc;
 
@@ -25,7 +28,7 @@ use crate::ai_service::AiService;
 use crate::auth::{AuthMode, Authenticator};
 use crate::handlers::{
     ai, api_keys as keys, export, models, organization as org, test_cases as tc,
-    test_results as results, threat_ai, threat_model as tmh,
+    test_results as results, threat_ai, threat_model as tmh, webhooks as wh,
 };
 
 /// Maximum request body size for most routes: a model, layout or threat model.
@@ -45,6 +48,10 @@ pub struct AppState {
     pub ai: Arc<AiService>,
     /// OAuth protected resource metadata of `/mcp`, when configured (ADR 0024).
     pub oauth: Option<Arc<mcp_http::OAuthResource>>,
+    /// Seals and opens webhook secrets.
+    pub secrets: Arc<secrets::SecretStore>,
+    /// Which addresses webhooks may call (ADR 0028).
+    pub egress: egress::EgressPolicy,
 }
 
 impl AppState {
@@ -56,10 +63,18 @@ impl AppState {
         secrets: Arc<secrets::SecretStore>,
     ) -> Self {
         Self {
-            ai: Arc::new(AiService::new(store.clone(), ai_api_key, secrets)),
+            ai: Arc::new(AiService::new(store.clone(), ai_api_key, secrets.clone())),
             store,
             oauth: None,
+            secrets,
+            egress: egress::EgressPolicy::default(),
         }
+    }
+
+    /// Sets what outbound webhook requests may reach.
+    pub fn with_egress(mut self, egress: egress::EgressPolicy) -> Self {
+        self.egress = egress;
+        self
     }
 
     /// Advertises an authorization server for `/mcp` (metadata only).
@@ -90,6 +105,13 @@ pub fn router(state: AppState, auth: AuthMode) -> Router {
         dev: matches!(auth, AuthMode::Dev),
         internal: api(state.clone(), AuthMode::Internal, None),
         oauth: state.oauth.clone(),
+        // OAuth tokens on /mcp are accepted only when the authorization server is advertised
+        // (so the audience, the endpoint's own URL, is known) and the API validates JWTs.
+        secrets: state.secrets.clone(),
+        jwt: match (&auth, &state.oauth) {
+            (AuthMode::Jwt(a), Some(o)) => Some(Arc::new(a.for_audience(o.resource()))),
+            _ => None,
+        },
     };
     let well_known = Router::new()
         .route(
@@ -122,6 +144,20 @@ fn api(state: AppState, auth: AuthMode, mcp: Option<mcp_http::McpState>) -> Rout
             get(org::get_project)
                 .patch(org::update_project)
                 .delete(org::delete_project),
+        )
+        .route("/projects/{id}/webhooks", get(wh::list).post(wh::create))
+        .route(
+            "/projects/{id}/webhooks/{item}",
+            get(wh::get).put(wh::replace).delete(wh::delete),
+        )
+        .route(
+            "/projects/{id}/webhooks/{item}/rotate-secret",
+            post(wh::rotate_secret),
+        )
+        .route("/projects/{id}/webhooks/{item}/test", post(wh::test))
+        .route(
+            "/projects/{id}/webhooks/{item}/deliveries",
+            get(wh::deliveries),
         )
         .route("/projects/{id}/tree", get(org::project_tree))
         .route("/projects/{id}/search", get(org::search))
@@ -320,7 +356,7 @@ fn api(state: AppState, auth: AuthMode, mcp: Option<mcp_http::McpState>) -> Rout
         )
         .route(
             "/threat-models/{id}/security-tests",
-            get(tmh::tests::list).post(tmh::tests::create),
+            get(tmh::tests::list_page).post(tmh::tests::create),
         )
         .route(
             "/threat-models/{id}/security-tests/generate",

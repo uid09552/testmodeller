@@ -1,6 +1,6 @@
 import { CUSTOM_ELEMENTS_SCHEMA, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { IxSelect, IxSelectItem } from '@siemens/ix-angular/standalone';
+import { IxModule } from '@siemens/ix-angular';
 import { EDITOR_PROJECT_ID, ProjectThreats } from '../../../threat-model/state/project-threats';
 import { StateTest } from '../../state/model-editor.store';
 import { TestCaseDialogComponent, TestDraft } from './test-case-dialog';
@@ -21,7 +21,7 @@ describe('TestCaseDialogComponent threats (ADR 0016)', () => {
       ],
     });
     TestBed.overrideComponent(TestCaseDialogComponent, {
-      remove: { imports: [IxSelect, IxSelectItem] },
+      remove: { imports: [IxModule] },
       add: { schemas: [CUSTOM_ELEMENTS_SCHEMA] },
     });
     const f = TestBed.createComponent(TestCaseDialogComponent);

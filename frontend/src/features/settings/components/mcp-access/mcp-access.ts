@@ -2,10 +2,7 @@ import {
   ChangeDetectionStrategy, Component, computed, inject, OnInit, signal,
 } from '@angular/core';
 import { DatePipe } from '@angular/common';
-import {
-  IxButton, IxCard, IxCardContent, IxIconButton, IxInput, IxMessageBar, IxPill, IxSelect,
-  IxSelectItem, MessageService, ToastService,
-} from '@siemens/ix-angular/standalone';
+import { IxModule, MessageService, ToastService } from '@siemens/ix-angular';
 import { iconCopy, iconPlus, iconTrashcan } from '@siemens/ix-icons/icons';
 import { ApiKeysApi } from '../../../../core/api/api-keys-api';
 import { ApiError } from '../../../../core/api/api-error';
@@ -26,10 +23,7 @@ const DEFAULT_DAYS = 90;
  */
 @Component({
   selector: 'tm-mcp-access',
-  imports: [
-    DatePipe, IxButton, IxCard, IxCardContent, IxIconButton, IxInput, IxMessageBar, IxPill,
-    IxSelect, IxSelectItem,
-  ],
+  imports: [DatePipe, IxModule],
   templateUrl: './mcp-access.html',
   styleUrl: './mcp-access.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

@@ -421,7 +421,7 @@ async fn architecture_threats_risks_controls_and_tests() {
     let (_, tests) = app
         .send("GET", &format!("{base}/security-tests"), None)
         .await;
-    let t = tests
+    let t = tests["items"]
         .as_array()
         .unwrap()
         .iter()

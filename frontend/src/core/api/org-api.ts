@@ -70,6 +70,10 @@ export interface GenerationRequest {
   stopAfterTests?: number;
   /** `random`: stop once this percentage of transitions is covered. */
   stopAtCoverage?: number;
+  /** Test data per path from the variables' partitions (ADR 0026). */
+  data?: 'none' | 'boundary' | 'pairwise';
+  /** Most data rows per path (1..1000, default 100). */
+  maxDataRows?: number;
   save?: boolean;
 }
 /** `GenerationResult`. */
@@ -89,6 +93,24 @@ export interface Coverage {
   requirements?: { covered: number; total: number };
   uncoveredRequirements?: string[];
 }
+/** One entry of a model's version history (`GET /models/{id}/versions`). */
+export interface ModelVersion { version: number; createdAt: string; summary?: string }
+
+/** Added, removed and changed elements of one kind (`ModelComparison`). */
+export interface ElementDiff<T> {
+  added: T[];
+  removed: T[];
+  changed: { before: T; after: T; fields: string[] }[];
+}
+
+/** `GET /models/{id}/versions/compare`: what differs between two versions. */
+export interface ModelComparison {
+  meta: { fields: string[] };
+  states: ElementDiff<{ id: string; name: string }>;
+  transitions: ElementDiff<{ id: string; event: string; from: string; to: string }>;
+  variables: ElementDiff<{ name: string }>;
+}
+
 export interface Model extends ModelSummary {
   description?: string;
   status?: string;
@@ -259,6 +281,25 @@ export class OrgApi {
   async generate(modelId: string, req: GenerationRequest): Promise<GenerationResult> {
     return this.call(() => firstValueFrom(
       this.http.post<GenerationResult>(`${BASE}/models/${modelId}/generate`, req)));
+  }
+
+  /** Version history, newest first. */
+  async modelVersions(modelId: string): Promise<ModelVersion[]> {
+    return this.call(() => firstValueFrom(
+      this.http.get<ModelVersion[]>(`${BASE}/models/${modelId}/versions`)));
+  }
+
+  /** Compares version `from` with version `to`, or with the current model when omitted. */
+  async compareVersions(modelId: string, from: number, to?: number): Promise<ModelComparison> {
+    const query = to === undefined ? `from=${from}` : `from=${from}&to=${to}`;
+    return this.call(() => firstValueFrom(
+      this.http.get<ModelComparison>(`${BASE}/models/${modelId}/versions/compare?${query}`)));
+  }
+
+  /** Restores a version as a new version. */
+  async restoreVersion(modelId: string, version: number): Promise<Model> {
+    return this.call(() => firstValueFrom(
+      this.http.post<Model>(`${BASE}/models/${modelId}/versions/${version}/restore`, {})));
   }
 
   async modelTestCases(modelId: string): Promise<TestCase[]> {

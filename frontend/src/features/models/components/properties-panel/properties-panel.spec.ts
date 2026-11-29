@@ -1,6 +1,6 @@
 import { CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { IxInput, IxNumberInput } from '@siemens/ix-angular/standalone';
+import { IxModule } from '@siemens/ix-angular';
 import { ModelEditorStore } from '../../state/model-editor.store';
 import { PropertiesPanelComponent } from './properties-panel';
 
@@ -28,7 +28,7 @@ describe('PropertiesPanelComponent transition weight (ADR 0017)', () => {
     }).compileComponents();
     // The iX wrapper starts a real web component; here it is an inert element.
     TestBed.overrideComponent(PropertiesPanelComponent, {
-      remove: { imports: [IxNumberInput] },
+      remove: { imports: [IxModule] },
       add: { schemas: [CUSTOM_ELEMENTS_SCHEMA] },
     });
     fixture = TestBed.createComponent(PropertiesPanelComponent);
@@ -73,7 +73,7 @@ describe('PropertiesPanelComponent transition routing', () => {
       providers: [ModelEditorStore],
     }).compileComponents();
     TestBed.overrideComponent(PropertiesPanelComponent, {
-      remove: { imports: [IxNumberInput] },
+      remove: { imports: [IxModule] },
       add: { schemas: [CUSTOM_ELEMENTS_SCHEMA] },
     });
     fixture = TestBed.createComponent(PropertiesPanelComponent);
@@ -264,7 +264,7 @@ describe('PropertiesPanelComponent requirement tags (ADR 0021)', () => {
       providers: [ModelEditorStore],
     }).compileComponents();
     TestBed.overrideComponent(PropertiesPanelComponent, {
-      remove: { imports: [IxNumberInput, IxInput] },
+      remove: { imports: [IxModule] },
       add: { schemas: [CUSTOM_ELEMENTS_SCHEMA] },
     });
     const fixture = TestBed.createComponent(PropertiesPanelComponent);

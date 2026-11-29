@@ -411,6 +411,9 @@ export interface Collections {
 }
 export type CollectionName = keyof Collections;
 
+/** Collections the server pages (`{ items, nextCursor }`); the others are plain arrays. */
+const PAGED_COLLECTIONS: ReadonlySet<string> = new Set(['threats', 'controls', 'security-tests']);
+
 @Injectable({ providedIn: 'root' })
 export class ThreatModelApi {
   private readonly http = inject(HttpClient);
@@ -452,8 +455,30 @@ export class ThreatModelApi {
     return this.call(this.http.get<ThreatModelSummary>(`${BASE}/threat-models/${id}/summary`));
   }
 
-  list<C extends CollectionName>(id: string, c: C): Promise<Collections[C]['item'][]> {
-    return this.call(this.http.get<Collections[C]['item'][]>(`${BASE}/threat-models/${id}/${c}`));
+  /**
+   * A collection in full. Threats, controls and security tests are paged by the server (ADR 0027):
+   * the pages are followed to the end; the other collections come as one array.
+   */
+  async list<C extends CollectionName>(id: string, c: C): Promise<Collections[C]['item'][]> {
+    const url = `${BASE}/threat-models/${id}/${c}`;
+    if (!PAGED_COLLECTIONS.has(c)) {
+      return this.call(this.http.get<Collections[C]['item'][]>(url));
+    }
+    return this.allPages<Collections[C]['item']>(url);
+  }
+
+  /** Follows `nextCursor` until the last page. */
+  private async allPages<T>(url: string, params: Record<string, string> = {}): Promise<T[]> {
+    const items: T[] = [];
+    let cursor: string | null = null;
+    do {
+      const page: { items: T[]; nextCursor?: string | null } = await this.call(this.http.get<{
+        items: T[]; nextCursor?: string | null;
+      }>(url, { params: { ...params, limit: '500', ...(cursor ? { cursor } : {}) } }));
+      items.push(...page.items);
+      cursor = page.nextCursor ?? null;
+    } while (cursor);
+    return items;
   }
 
   createItem<C extends CollectionName>(id: string, c: C, input: Collections[C]['input']): Promise<Collections[C]['item']> {
@@ -498,8 +523,8 @@ export class ThreatModelApi {
   }
 
   tmProposals(id: string, status?: ProposalStatus): Promise<TmProposal[]> {
-    const q = status ? `?status=${status}` : '';
-    return this.call(this.http.get<TmProposal[]>(`${BASE}/threat-models/${id}/ai/proposals${q}`));
+    return this.allPages<TmProposal>(
+      `${BASE}/threat-models/${id}/ai/proposals`, status ? { status } : {});
   }
 
   /** Starts a job (202), or returns the context that would be sent when `previewContext` is set. */

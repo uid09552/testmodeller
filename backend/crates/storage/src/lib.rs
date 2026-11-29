@@ -11,6 +11,7 @@ mod tenancy;
 mod test_cases;
 mod threat_model;
 mod traceability;
+mod webhooks;
 
 use std::str::FromStr;
 
@@ -40,6 +41,9 @@ pub use threat_model::{
 };
 pub use traceability::{
     TraceElement, TraceFilter, TraceGap, TraceItem, TraceSummary, TraceTestCase, Traceability,
+};
+pub use webhooks::{
+    Delivery, DueDelivery, SealedSecret, Webhook, WebhookFields, MAX_ATTEMPTS, MAX_WEBHOOKS,
 };
 
 /// Storage errors.

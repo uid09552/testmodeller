@@ -435,6 +435,9 @@ pub struct VariableDto {
     pub var_type: d::VariableType,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub initial: Option<serde_json::Value>,
+    /// Equivalence partitions of the variable's input domain (ADR 0026).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub partitions: Vec<d::graph::Partition>,
 }
 
 impl From<&d::Variable> for VariableDto {
@@ -443,6 +446,7 @@ impl From<&d::Variable> for VariableDto {
             name: v.name.clone(),
             var_type: v.var_type,
             initial: v.initial.clone(),
+            partitions: v.partitions.clone(),
         }
     }
 }
@@ -453,6 +457,7 @@ impl From<VariableDto> for d::Variable {
             name: v.name,
             var_type: v.var_type,
             initial: v.initial,
+            partitions: v.partitions,
         }
     }
 }
@@ -985,6 +990,12 @@ pub struct GenerationRequest {
     /// `random`: stop once this percentage of transitions is covered.
     #[serde(default)]
     pub stop_at_coverage: Option<i64>,
+    /// Test data per path: `none` (default), `boundary` or `pairwise` (needs variables with partitions).
+    #[serde(default)]
+    pub data: Option<String>,
+    /// Most data rows per path (1..=1000, default 100).
+    #[serde(default)]
+    pub max_data_rows: Option<i64>,
     #[serde(default)]
     pub save: bool,
 }

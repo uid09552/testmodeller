@@ -14,8 +14,10 @@ use tm_domain::{
 };
 use uuid::Uuid;
 
+mod data;
 mod simulation;
 mod staleness;
+pub use data::Row;
 pub use simulation::{simulate, SimError, SimStep, SimTransition};
 pub use staleness::{check_path, StaleCode, StaleReason};
 
@@ -29,6 +31,8 @@ const MAX_SKIPPED_REPORTS: usize = 100;
 pub const MAX_PRIME_PATHS: usize = 1_000;
 /// Upper bound on simple paths examined while looking for prime paths.
 const MAX_SIMPLE_PATHS: usize = 3_000;
+/// Most skipped paths reported for infeasible data rows.
+const MAX_SKIPPED_REPORTED: usize = 50;
 /// Most sneak-path tests one run produces.
 const MAX_SNEAK_TESTS: usize = 1_000;
 /// Upper bound on random walks tried for `random`.
@@ -41,6 +45,9 @@ const MAX_NAME_CHARS: usize = 300;
 /// Errors preventing generation.
 #[derive(Debug, Clone, PartialEq, thiserror::Error)]
 pub enum GenerationError {
+    /// `data` was asked for, but no variable has partitions.
+    #[error("no variable has partitions, so there is no test data to generate")]
+    NoPartitions,
     /// The model has validation errors.
     #[error("model has validation errors")]
     InvalidModel(Vec<ValidationIssue>),
@@ -54,6 +61,23 @@ pub enum GenerationError {
     #[error("targetId is not a state or transition of this model")]
     UnknownTarget,
 }
+
+/// How test data is chosen for each generated path (ADR 0026).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum DataStrategy {
+    /// No test data beyond the variables' initial values.
+    #[default]
+    None,
+    /// Boundary values of the partitions, one parameter varying at a time.
+    Boundary,
+    /// Pairwise combinations of the valid values, plus single invalid values.
+    Pairwise,
+}
+
+/// Data rows used when `max_data_rows` is not given.
+pub const DEFAULT_DATA_ROWS: usize = 100;
+/// Most test cases one run produces once data rows multiply the paths.
+pub const MAX_DATA_TESTS: usize = 1_000;
 
 /// Generation parameters.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -70,6 +94,10 @@ pub struct GenerationOptions {
     pub stop_after_tests: Option<usize>,
     /// Stop a `random` run once this percentage of transitions is covered.
     pub stop_at_coverage: Option<u8>,
+    /// Test data: each path is repeated for each data row (needs variables with partitions).
+    pub data: DataStrategy,
+    /// Most data rows used per path.
+    pub max_data_rows: usize,
 }
 
 impl GenerationOptions {
@@ -82,6 +110,8 @@ impl GenerationOptions {
             target: None,
             stop_after_tests: None,
             stop_at_coverage: None,
+            data: DataStrategy::None,
+            max_data_rows: DEFAULT_DATA_ROWS,
         }
     }
 }
@@ -95,6 +125,8 @@ pub struct GeneratedPath {
     pub states: Vec<Uuid>,
     /// Sneak path: an event the last state does not allow, tried after the path (ADR 0022).
     pub sneak_event: Option<String>,
+    /// Values of the model's parameters for this test case (boundary or pairwise data).
+    pub row: Option<data::Row>,
 }
 
 /// A target or path that could not be covered.
@@ -395,6 +427,23 @@ impl<'a> Machine<'a> {
         None
     }
 
+    /// Whether the guards of `path` still hold when the variables start with `row`.
+    fn feasible_with(&self, path: &GeneratedPath, row: &data::Row) -> bool {
+        let Some(mut env) = data::env_with_row(&self.graph.variables, row) else {
+            return false;
+        };
+        for id in &path.transitions {
+            let Some(t) = self.graph.transitions.iter().position(|t| t.id == *id) else {
+                return false;
+            };
+            match self.step(&env, t) {
+                Step::Taken(next) => env = next,
+                Step::Blocked(_) => return false,
+            }
+        }
+        true
+    }
+
     fn to_path(&self, transitions: &[usize]) -> GeneratedPath {
         let mut states = vec![self.graph.states[self.initial].id];
         states.extend(
@@ -409,6 +458,7 @@ impl<'a> Machine<'a> {
                 .collect(),
             states,
             sneak_event: None,
+            row: None,
         }
     }
 
@@ -1051,6 +1101,45 @@ pub fn generate(
     for (path, event) in paths.iter_mut().zip(sneak_events) {
         path.sneak_event = Some(event);
     }
+    let mut skipped = skipped;
+    if options.data != DataStrategy::None {
+        let rows = match options.data {
+            DataStrategy::Boundary => data::boundary_rows(&graph.variables),
+            _ => data::pairwise_rows(&graph.variables, options.seed),
+        };
+        if rows.is_empty() {
+            return Err(GenerationError::NoPartitions);
+        }
+        let rows: Vec<data::Row> = rows
+            .into_iter()
+            .take(options.max_data_rows.max(1))
+            .collect();
+        let mut expanded = Vec::new();
+        'paths: for path in &paths {
+            for row in &rows {
+                if expanded.len() >= MAX_DATA_TESTS {
+                    skipped.push(SkippedPath {
+                        transition_ids: Vec::new(),
+                        reason: format!(
+                            "limit of {MAX_DATA_TESTS} test cases reached; the rest are omitted"
+                        ),
+                    });
+                    break 'paths;
+                }
+                if machine.feasible_with(path, row) {
+                    let mut p = path.clone();
+                    p.row = Some(row.clone());
+                    expanded.push(p);
+                } else if skipped.len() < MAX_SKIPPED_REPORTED {
+                    skipped.push(SkippedPath {
+                        transition_ids: path.transitions.clone(),
+                        reason: format!("the path is not possible with {}", data::describe(row)),
+                    });
+                }
+            }
+        }
+        paths = expanded;
+    }
     let covered_states: HashSet<Uuid> = paths.iter().flat_map(|p| p.states.clone()).collect();
     let covered_transitions: HashSet<Uuid> =
         paths.iter().flat_map(|p| p.transitions.clone()).collect();
@@ -1089,21 +1178,32 @@ pub fn path_to_test_case(
                 route.join(" → ")
             ),
             None => format!("{model_name} #{}: {}", index + 1, route.join(" → ")),
-        },
+        } + &path
+            .row
+            .as_ref()
+            .map_or_else(String::new, |r| format!(" [{}]", data::describe(r))),
         MAX_NAME_CHARS,
     );
 
     let mut preconditions = format!("System is in state '{}'", route.first().unwrap_or(&"?"));
     if !graph.variables.is_empty() {
-        let env = expr::initial_env(&graph.variables);
+        let env = path
+            .row
+            .as_ref()
+            .and_then(|r| data::env_with_row(&graph.variables, r))
+            .unwrap_or_else(|| expr::initial_env(&graph.variables));
         let vars: Vec<String> = env.iter().map(|(k, v)| format!("{k} = {v}")).collect();
         preconditions.push_str(&format!(" with {}", vars.join(", ")));
     }
 
     let mut steps = Vec::with_capacity(path.transitions.len() + 1);
     // Variable values at the start of each step, while the model's actions can be replayed.
-    let mut env: Option<expr::Env> =
-        (!graph.variables.is_empty()).then(|| expr::initial_env(&graph.variables));
+    let mut env: Option<expr::Env> = (!graph.variables.is_empty()).then(|| {
+        path.row
+            .as_ref()
+            .and_then(|r| data::env_with_row(&graph.variables, r))
+            .unwrap_or_else(|| expr::initial_env(&graph.variables))
+    });
     let mut targets: Vec<(AssignmentTarget, Option<i32>)> = Vec::new();
     let mut seen = HashSet::new();
     let mut push = |targets: &mut Vec<_>, target: AssignmentTarget, step: Option<i32>| {
@@ -1232,6 +1332,7 @@ mod tests {
                 name: "attempts".into(),
                 var_type: VariableType::Integer,
                 initial: None,
+                partitions: Vec::new(),
             }],
             transitions: vec![
                 tr(&start, &out, "open app"),
@@ -1335,6 +1436,81 @@ mod tests {
             .collect()
     }
 
+    /// Start -submit [age >= 18]-> Done, with `age` partitioned into minors and adults.
+    fn age_model() -> ModelGraph {
+        let start = state("Start", StateKind::Initial);
+        let done = state("Done", StateKind::Final);
+        let mut submit = tr(&start, &done, "submit");
+        submit.guard = Some("age >= 18".into());
+        ModelGraph {
+            variables: vec![Variable {
+                name: "age".into(),
+                var_type: VariableType::Integer,
+                initial: Some(serde_json::json!(30)),
+                partitions: vec![
+                    tm_domain::graph::Partition {
+                        name: "minor".into(),
+                        valid: false,
+                        min: Some(0),
+                        max: Some(17),
+                        values: vec![],
+                    },
+                    tm_domain::graph::Partition {
+                        name: "adult".into(),
+                        valid: true,
+                        min: Some(18),
+                        max: Some(65),
+                        values: vec![],
+                    },
+                ],
+            }],
+            transitions: vec![submit],
+            states: vec![start, done],
+        }
+    }
+
+    #[test]
+    fn boundary_data_repeats_the_path_per_row_and_skips_rows_a_guard_refuses() {
+        let g = age_model();
+        let mut o = opts(CoverageCriterion::Transition, 1);
+        o.data = DataStrategy::Boundary;
+        let out = generate(&g, o).unwrap();
+        let ages: Vec<i64> = out
+            .paths
+            .iter()
+            .map(|p| p.row.as_ref().unwrap()["age"].as_i64().unwrap())
+            .collect();
+        // The guard needs age >= 18: only the valid boundaries run; the others are reported.
+        assert_eq!(ages, [18, 65, 66]);
+        assert!(!out.skipped.is_empty());
+        assert!(out.skipped[0].reason.contains("age = "));
+
+        let (data, _) = path_to_test_case(&g, "M", CoverageCriterion::Transition, 0, &out.paths[1]);
+        assert!(data.name.ends_with("[age = 65]"), "{}", data.name);
+        assert!(data.preconditions.as_deref().unwrap().contains("age = 65"));
+        assert_eq!(data.steps[0].data.as_ref().unwrap()["age"], 65);
+        // Without a data strategy nothing changes.
+        let plain = generate(&g, opts(CoverageCriterion::Transition, 1)).unwrap();
+        assert_eq!(plain.paths.len(), 1);
+        assert!(plain.paths[0].row.is_none());
+    }
+
+    #[test]
+    fn data_needs_partitions_and_the_row_cap_applies() {
+        let mut o = opts(CoverageCriterion::Transition, 1);
+        o.data = DataStrategy::Pairwise;
+        assert_eq!(
+            generate(&loop_model(), o),
+            Err(GenerationError::NoPartitions)
+        );
+        let mut o = opts(CoverageCriterion::Transition, 1);
+        o.data = DataStrategy::Boundary;
+        o.max_data_rows = 2;
+        let out = generate(&age_model(), o).unwrap();
+        // Two rows are used (18 and its neighbours in candidate order); the guard may refuse some.
+        assert!(out.paths.len() <= 2);
+    }
+
     #[test]
     fn steps_carry_the_variable_values_they_start_with() {
         let mut g = loop_model();
@@ -1342,6 +1518,7 @@ mod tests {
             name: "count".into(),
             var_type: VariableType::Integer,
             initial: None,
+            partitions: Vec::new(),
         }];
         g.transitions[0].action = Some("count = count + 5".into()); // begin
         g.transitions[3].guard = Some("count > 4".into()); // finish
@@ -1411,6 +1588,7 @@ mod tests {
             name: "flag".into(),
             var_type: VariableType::Boolean,
             initial: None,
+            partitions: Vec::new(),
         }];
         let out = generate(&g, opts(CoverageCriterion::SneakPath, 0)).unwrap();
         // B is unreachable behind the false guard: reported once, no tests for it.
@@ -1454,6 +1632,7 @@ mod tests {
             name: "flag".into(),
             var_type: VariableType::Boolean,
             initial: None,
+            partitions: Vec::new(),
         }];
         g.states[2].requirements = vec!["REQ-9".into()]; // B, behind the false guard
         let out = generate(&g, opts(CoverageCriterion::Requirement, 0)).unwrap();
@@ -1516,6 +1695,7 @@ mod tests {
             name: "flag".into(),
             var_type: VariableType::Boolean,
             initial: None,
+            partitions: Vec::new(),
         }];
         let out = generate(&g, opts(CoverageCriterion::PrimePaths, 0)).unwrap();
         assert!(
@@ -1552,6 +1732,7 @@ mod tests {
             name: "flag".into(),
             var_type: VariableType::Boolean,
             initial: None,
+            partitions: Vec::new(),
         }];
         let mut o = opts(CoverageCriterion::ReachElement, 0);
         o.target = Some(g.states[2].id);
@@ -1656,6 +1837,7 @@ mod tests {
                 g.states[1].id,
             ],
             sneak_event: None,
+            row: None,
         };
         let (_, targets) = path_to_test_case(&g, "Login", CoverageCriterion::Transition, 0, &path);
         assert!(targets.contains(&(AssignmentTarget::Transition(fail), Some(2))));

@@ -909,3 +909,141 @@ async fn earlier_revisions_keep_their_handshake_with_or_without_the_version_head
     .await;
     assert!(r.body.unwrap()["result"].get("resultType").is_none());
 }
+
+// ── Enforced approval of tm_decide_proposal (MRTR) ───────────────────────────
+
+/// A signer for tests: the signature is the message reversed with a marker.
+struct TestSigner;
+
+impl tm_mcp::StateSigner for TestSigner {
+    fn sign(&self, message: &str) -> String {
+        format!("sig-{}", message.chars().rev().collect::<String>().len())
+            + &message.bytes().map(|b| b as u32).sum::<u32>().to_string()
+    }
+    fn verify(&self, message: &str, signature: &str) -> bool {
+        self.sign(message) == signature
+    }
+}
+
+fn caps(elicitation: bool) -> Value {
+    json!({
+        "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+        "io.modelcontextprotocol/clientCapabilities": if elicitation { json!({ "elicitation": {} }) } else { json!({}) }
+    })
+}
+
+async fn decide_http(
+    fake: &Fake,
+    meta: Value,
+    extra: Value,
+    arguments: Value,
+    subject: &str,
+) -> tm_mcp::Reply {
+    let mut params = json!({ "_meta": meta, "name": "tm_decide_proposal", "arguments": arguments });
+    for (k, v) in extra.as_object().into_iter().flatten() {
+        params[k] = v.clone();
+    }
+    let signer = TestSigner;
+    tm_mcp::handle_http_with(
+        fake,
+        &stateless_headers("tools/call", Some("tm_decide_proposal")),
+        tm_mcp::RequestContext {
+            subject,
+            signer: Some(&signer),
+        },
+        json!({ "jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": params })
+            .to_string()
+            .as_bytes(),
+    )
+    .await
+}
+
+#[tokio::test]
+async fn accepting_needs_a_user_confirmation_from_a_client_that_can_ask() {
+    let fake = Fake::new(|_| ok(json!({ "id": "p", "status": "accepted" })));
+    let args = json!({ "proposalId": P, "decision": "accept" });
+
+    // First call: input required, nothing accepted.
+    let r = decide_http(&fake, caps(true), json!({}), args.clone(), "t|u").await;
+    assert_eq!(r.status, 200);
+    let res = r.body.unwrap()["result"].clone();
+    assert_eq!(res["resultType"], "input_required");
+    assert_eq!(
+        res["inputRequests"]["approve"]["method"],
+        "elicitation/create"
+    );
+    let state = res["requestState"].as_str().unwrap().to_owned();
+    assert!(
+        fake.calls().is_empty(),
+        "no REST call before the user confirms"
+    );
+
+    // Retry with the user's confirmation: accepted.
+    let confirmed =
+        json!({ "requestState": state, "inputResponses": { "approve": { "action": "accept" } } });
+    let r = decide_http(&fake, caps(true), confirmed.clone(), args.clone(), "t|u").await;
+    let res = r.body.unwrap()["result"].clone();
+    assert_eq!(res["isError"], false, "{res}");
+    assert_eq!(fake.calls().len(), 1);
+    assert!(fake.calls()[0].path.ends_with("/accept"));
+
+    // Declined or cancelled: not accepted.
+    for action in ["decline", "cancel"] {
+        let declined =
+            json!({ "requestState": state, "inputResponses": { "approve": { "action": action } } });
+        let r = decide_http(&fake, caps(true), declined, args.clone(), "t|u").await;
+        assert_eq!(r.body.unwrap()["result"]["isError"], true, "{action}");
+    }
+    assert_eq!(fake.calls().len(), 1, "no further REST call");
+
+    // The state is bound to this proposal, payload and caller: any change is refused.
+    let other_proposal =
+        json!({ "proposalId": "99999999-9999-4999-8999-999999999999", "decision": "accept" });
+    let with_payload = json!({ "proposalId": P, "decision": "accept", "payload": { "name": "x" } });
+    for (arguments, subject) in [
+        (other_proposal, "t|u"),
+        (with_payload, "t|u"),
+        (args.clone(), "t|someone-else"),
+    ] {
+        let r = decide_http(&fake, caps(true), confirmed.clone(), arguments, subject).await;
+        assert_eq!(r.body.unwrap()["result"]["isError"], true);
+    }
+    let forged = json!({ "requestState": "9999999999.sig-forged", "inputResponses": { "approve": { "action": "accept" } } });
+    let r = decide_http(&fake, caps(true), forged, args.clone(), "t|u").await;
+    assert_eq!(r.body.unwrap()["result"]["isError"], true);
+    let expired =
+        json!({ "requestState": "1.sig", "inputResponses": { "approve": { "action": "accept" } } });
+    let r = decide_http(&fake, caps(true), expired, args.clone(), "t|u").await;
+    assert_eq!(r.body.unwrap()["result"]["isError"], true);
+    assert_eq!(
+        fake.calls().len(),
+        1,
+        "nothing was accepted by the refusals"
+    );
+}
+
+#[tokio::test]
+async fn clients_that_cannot_ask_and_rejections_keep_the_plain_behaviour() {
+    let fake = Fake::new(|_| ok(json!({ "id": "p" })));
+    // No elicitation capability: accepted as before.
+    let r = decide_http(
+        &fake,
+        caps(false),
+        json!({}),
+        json!({ "proposalId": P, "decision": "accept" }),
+        "t|u",
+    )
+    .await;
+    assert_eq!(r.body.unwrap()["result"]["isError"], false);
+    // A rejection needs no confirmation even from a client that can ask.
+    let r = decide_http(
+        &fake,
+        caps(true),
+        json!({}),
+        json!({ "proposalId": P, "decision": "reject" }),
+        "t|u",
+    )
+    .await;
+    assert_eq!(r.body.unwrap()["result"]["isError"], false);
+    assert_eq!(fake.calls().len(), 2);
+}

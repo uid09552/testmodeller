@@ -93,6 +93,19 @@ pub async fn import(
             .store
             .record_results(project_id, &file.run_id, &source, &rows)
             .await?;
+        crate::webhooks::queue(
+            &state,
+            project_id,
+            "results.imported",
+            serde_json::json!({
+                "runId": file.run_id,
+                "recorded": report.recorded,
+                "duplicates": report.duplicates,
+                "unmatched": report.unmatched.len(),
+                "ambiguous": report.ambiguous.len(),
+            }),
+        )
+        .await;
     }
     Ok(Json(report))
 }

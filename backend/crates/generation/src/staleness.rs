@@ -232,6 +232,7 @@ mod tests {
                 name: "attempts".into(),
                 var_type: VariableType::Integer,
                 initial: None,
+                partitions: Vec::new(),
             }],
             transitions: vec![
                 tr(&start, &out, "open"),
@@ -251,6 +252,7 @@ mod tests {
                 .chain(idx.iter().map(|&i| g.transitions[i].to))
                 .collect(),
             sneak_event: None,
+            row: None,
         };
         path_to_test_case(g, "M", CoverageCriterion::Transition, 0, &path).1
     }

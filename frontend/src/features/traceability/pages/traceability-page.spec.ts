@@ -4,7 +4,7 @@ import { provideRouter } from '@angular/router';
 import { Traceability, TraceabilityApi, TraceQuery } from '../../../core/api/traceability-api';
 import { ExplorerStore } from '../../explorer/state/explorer.store';
 import { TraceabilityPageComponent } from './traceability-page';
-import { IxPill } from '@siemens/ix-angular/standalone';
+import { IxModule } from '@siemens/ix-angular';
 
 // Importing iX registers its custom elements, which upgrade in jsdom and observe
 // visibility, an API jsdom does not have.
@@ -62,7 +62,7 @@ describe('TraceabilityPageComponent', () => {
       }],
     }]);
     TestBed.overrideComponent(TraceabilityPageComponent, {
-      remove: { imports: [IxPill] },
+      remove: { imports: [IxModule] },
       add: { schemas: [CUSTOM_ELEMENTS_SCHEMA] },
     });
     await TestBed.configureTestingModule({

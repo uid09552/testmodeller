@@ -7,7 +7,7 @@
 Any change in `frontend/` must follow @DESIGN.md (Siemens iX design system,
 https://ix.siemens.io/). Read it before writing UI code. In short:
 
-- Use an iX component (`@siemens/ix-angular/standalone`) wherever one exists;
+- Use an iX component (`IxModule` from `@siemens/ix-angular`, lazy-loaded) wherever one exists;
   do not hand-build controls, modals, toasts, menus or tabs.
 - Style only with `--si-sys-*` tokens and `typography-*` classes: no hex/rgb
   colours, px font sizes or new custom tokens.

@@ -1,10 +1,7 @@
 import { CUSTOM_ELEMENTS_SCHEMA, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import {
-  IxEmptyState, IxKpi, IxMessageBar, IxPill, IxProgressIndicator, IxSelect, IxSelectItem,
-  IxSpinner,
-} from '@siemens/ix-angular/standalone';
+import { IxModule } from '@siemens/ix-angular';
 import { ApiError } from '../../core/api/api-error';
 import { OrgApi } from '../../core/api/org-api';
 import { ExplorerProject, ExplorerStore } from '../explorer/state/explorer.store';
@@ -13,7 +10,7 @@ import { CoverageDashboardComponent } from './coverage-dashboard';
 /** The iX wrappers start real web components; here they are inert elements. */
 const INERT = {
   remove: {
-    imports: [IxEmptyState, IxKpi, IxMessageBar, IxPill, IxProgressIndicator, IxSelect, IxSelectItem, IxSpinner],
+    imports: [IxModule],
   },
   add: { schemas: [CUSTOM_ELEMENTS_SCHEMA] },
 };

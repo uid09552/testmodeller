@@ -27,6 +27,7 @@ tags:
   - name: Settings
   - name: ThreatModel
   - name: ApiKeys
+  - name: Webhooks
   - name: Mcp
 
 paths:
@@ -555,6 +556,74 @@ paths:
         '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Traceability' } } } }
         '404': { $ref: '#/components/responses/Problem' }
 
+  /projects/{projectId}/webhooks:
+    parameters: [ { $ref: '#/components/parameters/ProjectId' } ]
+    get:
+      tags: [Webhooks]
+      summary: List the project's webhooks (never with their secret)
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Webhook' } } } } }
+        '404': { $ref: '#/components/responses/Problem' }
+    post:
+      tags: [Webhooks]
+      summary: Create a webhook
+      description: >-
+        The URL must be `https` and resolve only to public addresses (no loopback, private, link-local, carrier-grade NAT or
+        multicast ranges, no credentials in the URL), otherwise `422`; it is checked again for every delivery. The signing
+        secret is in the answer once and never again. At most 10 per project (`409`).
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/WebhookInput' } } } }
+      responses:
+        '201': { description: Created, content: { application/json: { schema: { $ref: '#/components/schemas/WebhookWithSecret' } } } }
+        '404': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+  /projects/{projectId}/webhooks/{webhookId}:
+    parameters: [ { $ref: '#/components/parameters/ProjectId' }, { $ref: '#/components/parameters/WebhookId' } ]
+    get:
+      tags: [Webhooks]
+      summary: Get a webhook
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Webhook' } } } }
+        '404': { $ref: '#/components/responses/Problem' }
+    put:
+      tags: [Webhooks]
+      summary: Replace name, URL, events and `enabled` (last write wins; no `If-Match`)
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/WebhookInput' } } } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Webhook' } } } }
+        '404': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+    delete:
+      tags: [Webhooks]
+      summary: Delete a webhook with its deliveries
+      responses:
+        '204': { description: Deleted }
+        '404': { $ref: '#/components/responses/Problem' }
+  /projects/{projectId}/webhooks/{webhookId}/rotate-secret:
+    parameters: [ { $ref: '#/components/parameters/ProjectId' }, { $ref: '#/components/parameters/WebhookId' } ]
+    post:
+      tags: [Webhooks]
+      summary: Replace the signing secret; the new one is in the answer once
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/WebhookWithSecret' } } } }
+        '404': { $ref: '#/components/responses/Problem' }
+  /projects/{projectId}/webhooks/{webhookId}/test:
+    parameters: [ { $ref: '#/components/parameters/ProjectId' }, { $ref: '#/components/parameters/WebhookId' } ]
+    post:
+      tags: [Webhooks]
+      summary: Queue a `ping` delivery
+      responses:
+        '202': { description: Queued, content: { application/json: { schema: { $ref: '#/components/schemas/WebhookDelivery' } } } }
+        '404': { $ref: '#/components/responses/Problem' }
+  /projects/{projectId}/webhooks/{webhookId}/deliveries:
+    parameters: [ { $ref: '#/components/parameters/ProjectId' }, { $ref: '#/components/parameters/WebhookId' } ]
+    get:
+      tags: [Webhooks]
+      summary: The latest 50 deliveries, newest first
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/WebhookDelivery' } } } } }
+        '404': { $ref: '#/components/responses/Problem' }
+
   /projects/{projectId}/export:
     parameters: [ { $ref: '#/components/parameters/ProjectId' } ]
     get:
@@ -699,7 +768,7 @@ paths:
         missing `_meta` is `400` with `-32602`, an unsupported version is `400` with `-32022` and `data.supported`.
         A notification is answered `202`. Each tool runs as the key's tenant and role through the same checks as
         this API. Tools and their arguments are listed in 05-api.md and returned by `tools/list`.
-        A `401` carries `WWW-Authenticate: Bearer resource_metadata="…"` when OAuth metadata is configured.
+        A `401` carries `WWW-Authenticate: Bearer resource_metadata="…"` when OAuth metadata is configured. With that configuration an OAuth access token whose `aud` contains this endpoint's URL is accepted instead of an API key. On the stateless revision, `tools/call` of `tm_decide_proposal` with `accept` from a client that declares `elicitation` answers `resultType: input_required` first (see 05-api.md).
       security: [ { ApiKey: [] } ]
       parameters:
         - { name: MCP-Protocol-Version, in: header, schema: { type: string } }
@@ -939,9 +1008,11 @@ paths:
     parameters: [ { $ref: '#/components/parameters/ThreatModelId' } ]
     get:
       tags: [ThreatModel]
-      summary: List threats (with computed level and flags)
+      summary: List threats (with computed level and flags), paged
+      parameters: [ { $ref: '#/components/parameters/TmLimit' }, { $ref: '#/components/parameters/Cursor' } ]
       responses:
-        '200': { description: OK, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Threat' } } } } }
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/ThreatPage' } } } }
+        '400': { $ref: '#/components/responses/Problem' }
     post:
       tags: [ThreatModel]
       summary: Create manual threat
@@ -986,9 +1057,11 @@ paths:
     parameters: [ { $ref: '#/components/parameters/ThreatModelId' } ]
     get:
       tags: [ThreatModel]
-      summary: List security controls
+      summary: List security controls, paged
+      parameters: [ { $ref: '#/components/parameters/TmLimit' }, { $ref: '#/components/parameters/Cursor' } ]
       responses:
-        '200': { description: OK, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/SecurityControl' } } } } }
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/SecurityControlPage' } } } }
+        '400': { $ref: '#/components/responses/Problem' }
     post:
       tags: [ThreatModel]
       summary: Create security control
@@ -1017,9 +1090,11 @@ paths:
     parameters: [ { $ref: '#/components/parameters/ThreatModelId' } ]
     get:
       tags: [ThreatModel]
-      summary: List security tests (with staleness and latest result)
+      summary: List security tests (with staleness and latest result), paged
+      parameters: [ { $ref: '#/components/parameters/TmLimit' }, { $ref: '#/components/parameters/Cursor' } ]
       responses:
-        '200': { description: OK, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/SecurityTest' } } } } }
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/SecurityTestPage' } } } }
+        '400': { $ref: '#/components/responses/Problem' }
     post:
       tags: [ThreatModel]
       summary: Create manual security test
@@ -1173,12 +1248,15 @@ paths:
     parameters: [ { $ref: '#/components/parameters/ThreatModelId' } ]
     get:
       tags: [AI]
-      summary: List the AI proposals of a threat model, newest first
+      summary: List the AI proposals of a threat model, newest first, paged
       parameters:
         - { name: status, in: query, schema: { $ref: '#/components/schemas/ProposalStatus' } }
         - { name: kind, in: query, schema: { $ref: '#/components/schemas/TmProposalKind' } }
+        - { $ref: '#/components/parameters/TmLimit' }
+        - { $ref: '#/components/parameters/Cursor' }
       responses:
-        '200': { description: OK, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/TmProposal' } } } } }
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/TmProposalPage' } } } }
+        '400': { $ref: '#/components/responses/Problem' }
     post:
       tags: [AI]
       summary: Request AI proposals for a threat model. Runs asynchronously; poll the job. With previewContext the context that would be sent is returned and no provider is called.
@@ -1236,7 +1314,9 @@ components:
       schema: { type: integer, minimum: 1 }
     Limit: { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 200, default: 50 } }
     Cursor: { name: cursor, in: query, schema: { type: string } }
+    TmLimit: { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 500, default: 100 }, description: Items per page of a threat model list }
     Cascade: { name: cascade, in: query, schema: { type: boolean, default: false } }
+    WebhookId: { name: webhookId, in: path, required: true, schema: { $ref: '#/components/schemas/Id' } }
     ThreatModelId: { name: threatModelId, in: path, required: true, schema: { $ref: '#/components/schemas/Id' } }
     ItemId: { name: itemId, in: path, required: true, schema: { $ref: '#/components/schemas/Id' } }
 
@@ -1386,6 +1466,24 @@ components:
         name: { type: string }
         type: { type: string, enum: [boolean, integer, string] }
         initial: {}
+        partitions:
+          type: array
+          maxItems: 50
+          description: Equivalence partitions of the variable's input domain (ADR 0026). A variable with partitions is a test parameter; at most 20 per model.
+          items: { $ref: '#/components/schemas/Partition' }
+    Partition:
+      type: object
+      required: [name]
+      description: >-
+        One equivalence class. Integers use `min` and `max` (both required, `min <= max`, ranges of one variable must not
+        overlap); strings and booleans use `values` (1 to 50, of the variable's type). Violations are `BAD_PARTITION`
+        validation errors.
+      properties:
+        name: { type: string, minLength: 1 }
+        valid: { type: boolean, default: true, description: Whether values of this class are valid input }
+        min: { type: integer }
+        max: { type: integer }
+        values: { type: array, maxItems: 50, items: {} }
     ModelInput:
       allOf:
         - { $ref: '#/components/schemas/ModelMetaInput' }
@@ -1574,6 +1672,59 @@ components:
               before: { type: object }
               after: { type: object }
               fields: { type: array, items: { type: string }, description: Names of the fields that differ }
+    ThreatPage:
+      type: object
+      required: [items]
+      properties: { items: { type: array, items: { $ref: '#/components/schemas/Threat' } }, nextCursor: { type: [string, 'null'] } }
+    SecurityControlPage:
+      type: object
+      required: [items]
+      properties: { items: { type: array, items: { $ref: '#/components/schemas/SecurityControl' } }, nextCursor: { type: [string, 'null'] } }
+    SecurityTestPage:
+      type: object
+      required: [items]
+      properties: { items: { type: array, items: { $ref: '#/components/schemas/SecurityTest' } }, nextCursor: { type: [string, 'null'] } }
+    TmProposalPage:
+      type: object
+      required: [items]
+      properties: { items: { type: array, items: { $ref: '#/components/schemas/TmProposal' } }, nextCursor: { type: [string, 'null'] } }
+    WebhookInput:
+      type: object
+      required: [name, url, events]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 200 }
+        url: { type: string, maxLength: 2048, description: An https URL that resolves to public addresses only }
+        events: { type: array, minItems: 1, items: { type: string, enum: [testCases.generated, results.imported, proposal.decided] } }
+        enabled: { type: boolean, default: true }
+    Webhook:
+      allOf:
+        - { $ref: '#/components/schemas/WebhookInput' }
+        - type: object
+          required: [id, enabled, createdAt, updatedAt]
+          properties:
+            id: { $ref: '#/components/schemas/Id' }
+            createdBy: { type: string }
+            createdAt: { type: string, format: date-time }
+            updatedAt: { type: string, format: date-time }
+    WebhookWithSecret:
+      allOf:
+        - { $ref: '#/components/schemas/Webhook' }
+        - type: object
+          required: [secret]
+          properties:
+            secret: { type: string, description: 'The signing secret (`whsec_…`); shown once' }
+    WebhookDelivery:
+      type: object
+      required: [id, event, status, attempts, createdAt, updatedAt]
+      properties:
+        id: { $ref: '#/components/schemas/Id' }
+        event: { type: string, enum: [ping, testCases.generated, results.imported, proposal.decided] }
+        status: { type: string, enum: [pending, sending, succeeded, failed] }
+        attempts: { type: integer }
+        httpStatus: { type: integer }
+        lastError: { type: string }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
     TestCasePage:
       type: object
       properties: { items: { type: array, items: { $ref: '#/components/schemas/TestCase' } }, nextCursor: { type: [string, 'null'] } }
@@ -1599,6 +1750,8 @@ components:
       type: object
       required: [criterion]
       properties:
+        data: { type: string, enum: [none, boundary, pairwise], default: none, description: 'Test data per path from the partitions of the model''s variables (ADR 0026): each path is repeated per data row; 422 when no variable has partitions' }
+        maxDataRows: { type: integer, minimum: 1, maximum: 1000, default: 100, description: Most data rows used per path }
         criterion: { $ref: '#/components/schemas/CoverageCriterion' }
         seed: { type: integer }
         maxPathLength: { type: integer, minimum: 1, description: Required for bounded-paths }

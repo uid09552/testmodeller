@@ -22,7 +22,7 @@ REST/JSON under `/api/v1`. Errors use RFC 7807 problem details. Updates of versi
 | States / Transitions | Fine-grained CRUD within a model (transition = model step) |
 | TestCases | CRUD under a feature (manual), move, steps embedded, optional `implementationUrl` and `backlogUrl`, `threatIds` (threats of the project's threat model it covers), read-only `lastResult` |
 | Assignments | Assign test cases to states/transitions; list per test case, state, transition, model |
-| Generation | Generate test cases from a model (optionally saved and assigned) by criterion: `state`, `transition`, `transition-pair`, `bounded-paths`, `prime-paths`, `reach-element` (shortest path to `targetId`), `requirement` (one path per requirement tag of the model's elements), `sneak-path` (events a state does not allow, expected to be rejected) or a seeded weighted `random` walk with stop conditions (`stopAfterTests`, `stopAtCoverage`); simulate one step of a model |
+| Generation | Generate test cases from a model (optionally saved and assigned) by criterion: `state`, `transition`, `transition-pair`, `bounded-paths`, `prime-paths`, `reach-element` (shortest path to `targetId`), `requirement` (one path per requirement tag of the model's elements), `sneak-path` (events a state does not allow, expected to be rejected) or a seeded weighted `random` walk with stop conditions (`stopAfterTests`, `stopAtCoverage`); test data per path from variable partitions (`data`: `boundary` or `pairwise`, `maxDataRows`); simulate one step of a model |
 | Coverage | Per model, feature, component (states, transitions and requirement tags); stale generated test cases of a model |
 | TestResults | Import JUnit XML / Cucumber JSON results for a project, result history per test case |
 | Traceability | Read-only trace of backlog items and of requirement tags on model elements to test cases, model elements and implementation links, with gaps |
@@ -31,6 +31,7 @@ REST/JSON under `/api/v1`. Errors use RFC 7807 problem details. Updates of versi
 | Settings | AI provider settings |
 | ThreatModel | One threat model per project (`/projects/{id}/threat-model`); under `/threat-models/{id}`: scope and risk thresholds, diagram `layout` (opaque, own `layoutVersion`), summary, and CRUD of zones, architecture components, assets, data flows, threats, controls and security tests; suggest threats (STRIDE rules), bulk status, generate security tests, manual results, convert a security test into a feature test case. See [09-threat-modeling.md](09-threat-modeling.md) |
 | ApiKeys | The caller's own API keys for the MCP endpoint, or upload-only keys for one project's test results (`projectId`): list, create (key shown once), revoke (`/me/api-keys`). See [08-usermanagement.md](08-usermanagement.md#api-keys) |
+| Webhooks | Signed outbound webhooks of a project (`/projects/{id}/webhooks`): CRUD, rotate the secret, send a test, list deliveries. Events `testCases.generated`, `results.imported`, `proposal.decided`. See [Webhooks](#webhooks) |
 | Mcp | Model Context Protocol endpoint for AI clients such as VS Code (`POST /mcp`); see [MCP tools](#mcp-tools) |
 | System | Health |
 
@@ -51,7 +52,7 @@ error. Tools that write (marked ✎) need a key with the `Editor` role.
 | `tm_search` | `projectId`, `query`, `types?`, `limit?` | `GET /projects/{id}/search` |
 | `tm_get_model` | `modelId` | `GET /models/{id}`, `POST /models/{id}/validate`, `GET /models/{id}/coverage` |
 | `tm_save_model` ✎ | `featureId` (create) or `modelId` (replace), `name`, `states`, `transitions`, `description?` | `POST /features/{id}/models`, or `GET` + `PUT /models/{id}` with the current version |
-| `tm_generate_test_cases` ✎ | `modelId`, `criterion?` (default `transition`; also `requirement`, `sneak-path`), `seed?`, `maxPathLength?`, `save?` | `POST /models/{id}/generate` |
+| `tm_generate_test_cases` ✎ | `modelId`, `criterion?` (default `transition`; also `requirement`, `sneak-path`), `seed?`, `maxPathLength?`, `data?`, `maxDataRows?`, `save?` | `POST /models/{id}/generate` |
 | `tm_list_test_cases` | `featureId` or `modelId`, `limit?`, `detail?` | `GET /features/{id}/test-cases` or `GET /models/{id}/test-cases` |
 | `tm_export` | `projectId`, `format` (`gherkin`, `csv`, `json`, `playwright`), `featureId?`, `componentId?` | `GET /projects/{id}/export` |
 | `tm_import_test_results` ✎ | `projectId`, `format` (`junit`, `cucumber`), `content`, `dryRun?` | `POST /projects/{id}/test-results` |
@@ -75,6 +76,10 @@ status, latest result) or `full` (every field), to keep results within
 clients' tool-output limits. Every tool declares an `outputSchema` and the MCP
 tool annotations (`readOnlyHint`, `destructiveHint`, `idempotentHint`).
 
+**Enforced approval.** A client on the stateless revision that declares the `elicitation` capability cannot accept a proposal without its user: `tm_decide_proposal` with `accept` first answers `resultType: "input_required"` with an `elicitation/create` request and a signed `requestState` (valid 5 minutes, bound to the proposal, the payload and the caller); only a retry that carries that state and an `inputResponses` entry whose `action` is `accept` performs the accept. Declined, cancelled, tampered, expired or mismatched approvals change nothing. Rejecting needs no confirmation, and a client that cannot ask (an earlier revision, or no `elicitation`) keeps the plain call, so the guarantee holds against a model acting alone, not against a hostile client ([ADR 0029](../adr/0029-mcp-approval-and-tokens.md)).
+
+**OAuth tokens.** When OAuth metadata is configured and the API validates JWTs, `/mcp` also accepts an access token whose `aud` contains the endpoint's URL (`<TM_PUBLIC_URL>/api/v1/mcp`, RFC 8707) beside API keys; its tenant and role claims apply on every call.
+
 No tool accepts a proposal on its own: `tm_request_ai_proposals` and
 `tm_get_ai_job` only return pending proposals, and `tm_decide_proposal` is a
 separate, explicit call
@@ -89,8 +94,18 @@ separate, explicit call
   - `PUT /test-cases/{id}/assignments`, `PUT /states/{id}/test-cases/{tcId}` and `PUT /transitions/{id}/test-cases/{tcId}`: assignment links, which carry no version; the assign and unassign calls are idempotent.
   - `PUT /settings/ai`: a singleton without a version; the last write wins.
 - Assignment targets must belong to a model of the test case's feature, otherwise `422`.
-- Threat model collections return plain arrays (no paging). An item path whose item belongs to another threat model returns `404`. Link lists in an input (`assetIds`, `targets`, `controlIds`, …) replace the stored links as a whole; ids outside the threat model return `422`.
+- The threat model lists of threats, controls, security tests and AI proposals are paged (`?limit=` 1–500, default 100, and an opaque `?cursor=`; the answer is `{items, nextCursor}`; a bad limit or cursor is `400`, [ADR 0027](../adr/0027-threat-model-list-paging.md)). The other threat model collections (zones, components, assets, flows, baselines, evidence) return plain arrays. An item path whose item belongs to another threat model returns `404`. Link lists in an input (`assetIds`, `targets`, `controlIds`, …) replace the stored links as a whole; ids outside the threat model return `422`.
 - Evidence (`/controls/{id}/evidence`, `/security-tests/{id}/results/{rid}/evidence`, `DELETE /evidence/{id}`) holds references only. Setting a control to `verified` without evidence returns `422`; deleting the last evidence of a verified control sets it to `implemented`. Baselines (`/baselines`, `/baselines/{id}`, `/baselines/{id}/compare`) are immutable; a duplicate name returns `409`, more than 50 per threat model `422`. Accepting a threat needs `acceptedBy`, `acceptanceRationale` and `acceptanceExpires` (after today, at most 3 years ahead), otherwise `422`.
 - AI proposals of a threat model are addressed under it (`/threat-models/{id}/ai/proposals[/{pid}[/accept|/reject]]`); a request needs a configured provider (`503`) and `aiEnabled` on the threat model (`409`), is rate limited (`429`), runs as a job (`202`, poll `/jobs/{id}`) and with `previewContext` returns the context instead (`200`). Accepting validates against the current state and returns `422` with the proposal left pending. Read DTOs of AI-created entities carry `origin: ai` and `source` (the model id).
 - Computed fields (a flow's `crossing`, `warnings`, a threat's scores, levels, `flags` and `testCaseIds`, a security test's `stale`, `lastResult` and `convertedToTestCaseId`) are derived on every read and ignored on input.
 - Threats and feature test cases are linked from the test case side (`threatIds` on `TestCaseInput`; a threat of another project is `422`). `POST /threat-models/{id}/security-tests/{sid}/convert` with `{featureId, modelId?}` copies a security test into a new manual test case of that feature, linked to its threats (and, with `modelId`, assigned to that model's initial state), and sets the security test obsolete (`201`; already converted `409`; a feature of another project `422`).
+
+## Webhooks
+
+A project may have up to 10 webhooks (`/projects/{projectId}/webhooks`, Editor role to change). Each has a name, an `https` URL, the events it subscribes to and `enabled`. The signing secret (`whsec_…`) is returned once, by create and by `rotate-secret`, and never read back.
+
+- **Events:** `testCases.generated` (`modelId`, `criterion`, `count`; only when saved), `results.imported` (`runId`, `recorded`, `duplicates`, `unmatched`, `ambiguous`; not for a dry run) and `proposal.decided` (`proposalId`, `decision`, `kind`). A delivery is `{id, event, createdAt, projectId, data}`: ids and counts, never names, steps or other model text. `POST …/test` queues a `ping`.
+- **Request:** `POST` of that JSON with `X-TM-Event`, `X-TM-Delivery` and `X-TM-Signature: t=<unix seconds>,v1=<hex>`, where `v1` is HMAC-SHA256 over `"<t>.<raw body>"` keyed with the secret. A receiver should recompute it and reject a `t` that is far from its clock.
+- **Delivery:** queued in the request that causes the event and sent by a worker, so a slow receiver never delays a request. A `2xx` is success; anything else, a timeout (5 s) or a refused connection is retried after 1 min, 5 min, 30 min and 2 h, then given up (`failed`). Deliveries are kept 30 days.
+- **SSRF:** the URL must be `https`, carry no credentials and resolve only to public addresses; loopback, private, link-local (cloud metadata), carrier-grade NAT, multicast, unspecified and reserved ranges, and IPv4-mapped or translated forms of them, are refused with `422` when saved and again for every delivery. The connection goes to the address that was checked, redirects are not followed, no proxy is used. `TM_WEBHOOK_ALLOW_PRIVATE=true` lifts the restriction for development. See [ADR 0028](../adr/0028-signed-webhooks.md).
+

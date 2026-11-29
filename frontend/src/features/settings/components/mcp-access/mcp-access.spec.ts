@@ -1,9 +1,6 @@
 import { CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import {
-  IxButton, IxCard, IxCardContent, IxIconButton, IxInput, IxMessageBar, IxPill, IxSelect,
-  IxSelectItem, MessageService, ToastService,
-} from '@siemens/ix-angular/standalone';
+import { IxModule, MessageService, ToastService } from '@siemens/ix-angular';
 import { signal } from '@angular/core';
 import { ExplorerStore } from '../../../explorer/state/explorer.store';
 import { ApiKeysApi } from '../../../../core/api/api-keys-api';
@@ -12,7 +9,7 @@ import { McpAccessComponent } from './mcp-access';
 
 /** The iX wrappers start real web components; here they are inert elements. */
 const INERT = {
-  remove: { imports: [IxButton, IxCard, IxCardContent, IxIconButton, IxInput, IxMessageBar, IxPill, IxSelect, IxSelectItem] },
+  remove: { imports: [IxModule] },
   add: { schemas: [CUSTOM_ELEMENTS_SCHEMA] },
 };
 

@@ -1,9 +1,6 @@
 import { CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import {
-  IxActiveModal, IxButton, IxInput, IxMessageBar, IxModalContent, IxModalFooter, IxModalHeader,
-  IxSelect, IxSelectItem,
-} from '@siemens/ix-angular/standalone';
+import { IxModule, IxActiveModal } from '@siemens/ix-angular';
 import { RecordResultDialogComponent, RecordResultDialogData } from './record-result-dialog';
 
 // Importing iX registers its custom elements, which upgrade in jsdom and observe
@@ -26,7 +23,7 @@ describe('RecordResultDialogComponent', () => {
       providers: [{ provide: IxActiveModal, useValue: modal }],
     });
     TestBed.overrideComponent(RecordResultDialogComponent, {
-      remove: { imports: [IxButton, IxInput, IxMessageBar, IxModalContent, IxModalFooter, IxModalHeader, IxSelect, IxSelectItem] },
+      remove: { imports: [IxModule] },
       add: { schemas: [CUSTOM_ELEMENTS_SCHEMA] },
     });
     const f = TestBed.createComponent(RecordResultDialogComponent);

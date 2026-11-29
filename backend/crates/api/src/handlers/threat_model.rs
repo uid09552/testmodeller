@@ -20,9 +20,10 @@ use tm_storage::{EvidenceOwner, NewBaseline};
 use uuid::Uuid;
 
 use crate::auth::Identity;
-use crate::dto::{check_layout, check_len};
+use crate::dto::{check_layout, check_len, PageDto};
 use crate::error::{ApiError, ApiResult};
-use crate::extract::{optional_json, ApiJson, ApiPath, IfMatch};
+use crate::extract::{optional_json, ApiJson, ApiPath, ApiQuery, IfMatch};
+use crate::paging::{self, PageParams};
 use crate::threat_dto::*;
 use crate::AppState;
 
@@ -167,6 +168,18 @@ macro_rules! collection {
                 Ok(Json(items.iter().map(|x| v.$to_dto(x)).collect()))
             }
 
+            /// List as a page (`limit`, `cursor`).
+            pub async fn list_page(
+                State(state): State<AppState>,
+                ApiPath(tm): ApiPath<Uuid>,
+                ApiQuery(q): ApiQuery<PageParams>,
+            ) -> ApiResult<Json<PageDto<$dto>>> {
+                let agg = load(&state, tm).await?;
+                let v = view(&agg);
+                let items = agg.$($path).+.as_slice();
+                Ok(Json(paging::page(items, &q, |x| v.$to_dto(x))?))
+            }
+
             /// Create.
             pub async fn create(
                 State(state): State<AppState>,
@@ -283,10 +296,11 @@ async fn threat_dtos(state: &AppState, tm: Uuid, ids: &[Uuid]) -> ApiResult<Vec<
 pub async fn list_threats(
     State(state): State<AppState>,
     ApiPath(tm): ApiPath<Uuid>,
-) -> ApiResult<Json<Vec<ThreatDto>>> {
+    ApiQuery(q): ApiQuery<PageParams>,
+) -> ApiResult<Json<PageDto<ThreatDto>>> {
     let agg = load(&state, tm).await?;
     let v = view(&agg);
-    Ok(Json(agg.threats.iter().map(|t| v.threat_dto(t)).collect()))
+    Ok(Json(paging::page(&agg.threats, &q, |t| v.threat_dto(t))?))
 }
 
 /// `POST /threat-models/{id}/threats` — a manual threat.
@@ -584,10 +598,11 @@ pub mod controls {
     pub async fn list(
         State(state): State<AppState>,
         ApiPath(tm): ApiPath<Uuid>,
-    ) -> ApiResult<Json<Vec<ControlDto>>> {
+        ApiQuery(q): ApiQuery<PageParams>,
+    ) -> ApiResult<Json<PageDto<ControlDto>>> {
         let agg = load(&state, tm).await?;
         let v = view(&agg);
-        Ok(Json(agg.controls.iter().map(|x| v.control(x)).collect()))
+        Ok(Json(paging::page(&agg.controls, &q, |x| v.control(x))?))
     }
 
     async fn one(state: &AppState, tm: Uuid, id: Uuid) -> ApiResult<ControlDto> {

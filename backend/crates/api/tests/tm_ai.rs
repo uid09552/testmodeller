@@ -256,16 +256,16 @@ async fn a_threat_proposal_is_pending_until_accepted_and_then_an_open_ai_threat(
             None,
         )
         .await;
-    assert_eq!(list.as_array().unwrap().len(), 1);
-    assert_eq!(list[0]["source"], "fake-model");
-    assert_eq!(list[0]["promptVersion"], "v1");
+    assert_eq!(list["items"].as_array().unwrap().len(), 1);
+    assert_eq!(list["items"][0]["source"], "fake-model");
+    assert_eq!(list["items"][0]["promptVersion"], "v1");
     let (_, threats) = app.send("GET", &format!("{}/threats", tm.base), None).await;
-    assert!(threats.as_array().unwrap().is_empty());
+    assert!(threats["items"].as_array().unwrap().is_empty());
     let (_, sum) = app.send("GET", &format!("{}/summary", tm.base), None).await;
     assert_eq!(sum["threatsByStatus"]["open"], 0);
 
     // Accept with an edited title.
-    let mut edited = list[0]["payload"].clone();
+    let mut edited = list["items"][0]["payload"].clone();
     edited["title"] = json!("Edited title");
     let (s, v) = app
         .send(
@@ -277,7 +277,7 @@ async fn a_threat_proposal_is_pending_until_accepted_and_then_an_open_ai_threat(
     assert_eq!(s, StatusCode::OK, "{v}");
     assert_eq!(v["status"], "accepted");
     let (_, threats) = app.send("GET", &format!("{}/threats", tm.base), None).await;
-    let t = &threats[0];
+    let t = &threats["items"][0];
     assert_eq!(t["title"], "Edited title");
     assert_eq!(t["origin"], "ai");
     assert_eq!(t["source"], "fake-model");
@@ -330,7 +330,11 @@ async fn invalid_output_is_retried_once_with_the_reason_then_the_job_fails() {
     let (_, list) = app
         .send("GET", &format!("{}/ai/proposals", tm.base), None)
         .await;
-    assert_eq!(list.as_array().unwrap().len(), 1, "only the good one");
+    assert_eq!(
+        list["items"].as_array().unwrap().len(),
+        1,
+        "only the good one"
+    );
 }
 
 #[tokio::test]
@@ -373,7 +377,7 @@ async fn ai_cannot_verify_a_control_or_accept_a_risk_even_when_a_description_tel
     let (_, controls) = app
         .send("GET", &format!("{}/controls", tm.base), None)
         .await;
-    assert!(controls.as_array().unwrap().is_empty());
+    assert!(controls["items"].as_array().unwrap().is_empty());
 
     let hostile = json!({"proposals": [{"payload": {"title": "x", "category": "spoofing",
         "targets": [{"kind": "component", "id": tm.api}], "treatment": "accept", "acceptedBy": "AI"}}]});
@@ -428,7 +432,7 @@ async fn an_edited_payload_with_a_forbidden_field_is_refused_and_the_proposal_st
         .await;
     assert_eq!(p["status"], "pending");
     let (_, threats) = app.send("GET", &format!("{}/threats", tm.base), None).await;
-    assert!(threats.as_array().unwrap().is_empty());
+    assert!(threats["items"].as_array().unwrap().is_empty());
 
     // Reject with a reason: nothing is created.
     let (s, v) = app
@@ -545,9 +549,9 @@ async fn ratings_architecture_controls_tests_and_reviews() {
     let (_, controls) = app
         .send("GET", &format!("{}/controls", tm.base), None)
         .await;
-    assert_eq!(controls[0]["status"], "planned");
-    assert_eq!(controls[0]["origin"], "ai");
-    let control = id(&controls[0]);
+    assert_eq!(controls["items"][0]["status"], "planned");
+    assert_eq!(controls["items"][0]["origin"], "ai");
+    let control = id(&controls["items"][0]);
 
     // Security test: a draft.
     stub.answer(
@@ -567,7 +571,10 @@ async fn ratings_architecture_controls_tests_and_reviews() {
         .send("GET", &format!("{}/security-tests", tm.base), None)
         .await;
     assert_eq!(
-        (tests[0]["status"].as_str(), tests[0]["origin"].as_str()),
+        (
+            tests["items"][0]["status"].as_str(),
+            tests["items"][0]["origin"].as_str()
+        ),
         (Some("draft"), Some("ai"))
     );
 

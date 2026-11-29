@@ -29,6 +29,17 @@
                        (valueChange)="setStopCoverage($event)" />
     }
 
+    <ix-select label="Test data" [value]="testData()"
+               helperText="From the partitions of the model's variables: each test case is repeated per data row."
+               (valueChange)="setData($event)">
+      @for (o of dataOptions; track o.value) { <ix-select-item [value]="o.value" [label]="o.label" /> }
+    </ix-select>
+    @if (testData() !== 'none') {
+      <ix-number-input label="Most data rows per path" [min]="1" [max]="1000" [value]="maxDataRows()"
+                       [invalidText]="dataRowsInvalid() ? 'Between 1 and 1000.' : ''"
+                       [class.ix-invalid]="dataRowsInvalid()" (valueChange)="setMaxDataRows($event)" />
+    }
+
     <ix-input label="Seed" helperText="Optional. The same model, criterion and seed always give the same test cases."
               [value]="seed()" [invalidText]="seedInvalid() ? 'A whole number, or leave it empty.' : ''"
               [class.ix-invalid]="seedInvalid()" (valueChange)="setSeed($event)" />

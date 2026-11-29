@@ -4,7 +4,7 @@ import { provideRouter } from '@angular/router';
 import { ThreatModelApi } from '../../../core/api/threat-model-api';
 import { ExplorerStore } from '../../explorer/state/explorer.store';
 import { OrgApi } from '../../../core/api/org-api';
-import { MessageService, ModalService, ToastService } from '@siemens/ix-angular/standalone';
+import { MessageService, ModalService, ToastService } from '@siemens/ix-angular';
 import { ConfirmService } from '../../../core/ui/confirm';
 import { AiTranscript } from '../state/ai-transcript';
 import { ThreatModelIndex } from '../state/threat-model-index';

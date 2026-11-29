@@ -17,6 +17,7 @@ use http_body_util::BodyExt;
 use jsonwebtoken::{encode, Algorithm, EncodingKey, Header};
 use serde_json::{json, Value};
 use tm_api::auth::AuthConfig;
+use tm_api::mcp_http::OAuthResource;
 use tm_api::secrets::{KeySource, SecretStore};
 use tm_api::{auth_mode, router, AppState};
 use tower::ServiceExt;
@@ -246,4 +247,131 @@ async fn one_tenant_cannot_see_or_change_another_tenants_data() {
     )
     .await;
     assert_eq!(st, StatusCode::OK);
+}
+
+const RESOURCE: &str = "https://tm.example.com/api/v1/mcp";
+
+/// The router with OAuth metadata configured, so OAuth tokens are accepted on `/mcp`.
+async fn mcp_router(app: &common::App) -> Router {
+    let secrets = Arc::new(SecretStore::from_bytes(&[7u8; 32], KeySource::Configured).unwrap());
+    let config = AuthConfig {
+        jwks_url: serve_jwks().await,
+        tenant_claim: "tenant".into(),
+        role_claim: "roles".into(),
+        issuer: None,
+        audience: None,
+        cache: Duration::from_secs(60),
+        min_refresh: Duration::from_secs(1),
+    };
+    let state = AppState::new(app.store.clone(), None, secrets).with_oauth(OAuthResource {
+        public_url: "https://tm.example.com".into(),
+        authorization_server: "https://idp.example.com".into(),
+    });
+    router(state, auth_mode(Some(config)))
+}
+
+async fn mcp_call(router: &Router, token: &str, tool: &str, args: Value) -> (StatusCode, Value) {
+    let req = Request::builder()
+        .method("POST")
+        .uri("/api/v1/mcp")
+        .header("content-type", "application/json")
+        .header("authorization", format!("Bearer {token}"))
+        .body(Body::from(
+            json!({ "jsonrpc": "2.0", "id": 1, "method": "tools/call",
+                    "params": { "name": tool, "arguments": args } })
+            .to_string(),
+        ))
+        .unwrap();
+    let res = router.clone().oneshot(req).await.unwrap();
+    let status = res.status();
+    let bytes = res.into_body().collect().await.unwrap().to_bytes();
+    (
+        status,
+        serde_json::from_slice(&bytes).unwrap_or(Value::Null),
+    )
+}
+
+fn mcp_token(claims: Value) -> String {
+    token(KEY_A, "a", claims, 3600)
+}
+
+#[tokio::test]
+async fn oauth_tokens_work_on_mcp_only_for_this_endpoint_and_keep_their_tenant_and_role() {
+    let app = common::app().await;
+    let mine = common::tree(&app.store, "t1").await;
+    let theirs = common::tree(&app.store, "t2").await;
+    let router = mcp_router(&app).await;
+
+    // A token for this endpoint (RFC 8707 audience) acts as its tenant.
+    let editor = mcp_token(json!({ "tenant": "t1", "roles": ["Editor"], "aud": RESOURCE }));
+    let (st, v) = mcp_call(&router, &editor, "tm_list_projects", json!({})).await;
+    assert_eq!(st, StatusCode::OK, "{v}");
+    assert_eq!(v["result"]["isError"], false, "{v}");
+    let projects = v["result"]["structuredContent"]["projects"]
+        .as_array()
+        .unwrap();
+    assert_eq!(projects.len(), 1);
+    assert_eq!(projects[0]["project"]["id"], mine.project.to_string());
+
+    // Its tenant's data only: the other tenant's project is not found.
+    let (_, v) = mcp_call(
+        &router,
+        &editor,
+        "tm_get_project_status",
+        json!({ "projectId": theirs.project }),
+    )
+    .await;
+    assert_eq!(v["result"]["isError"], true, "{v}");
+
+    // The role in the token is live: without it the caller is read-only on write tools.
+    let reader = mcp_token(json!({ "tenant": "t1", "aud": RESOURCE }));
+    let (_, v) = mcp_call(
+        &router,
+        &reader,
+        "tm_patch_model",
+        json!({ "modelId": mine.model, "name": "x" }),
+    )
+    .await;
+    assert_eq!(v["result"]["isError"], true, "a User may not write: {v}");
+
+    // A token for another resource, or with no audience, is refused; so is an expired one.
+    for claims in [
+        json!({ "tenant": "t1", "roles": ["Editor"], "aud": "https://other.example.com/api" }),
+        json!({ "tenant": "t1", "roles": ["Editor"] }),
+    ] {
+        let (st, _) = mcp_call(&router, &mcp_token(claims), "tm_list_projects", json!({})).await;
+        assert_eq!(st, StatusCode::UNAUTHORIZED);
+    }
+    let expired = token(
+        KEY_A,
+        "a",
+        json!({ "tenant": "t1", "roles": ["Editor"], "aud": RESOURCE }),
+        -3600,
+    );
+    let (st, _) = mcp_call(&router, &expired, "tm_list_projects", json!({})).await;
+    assert_eq!(st, StatusCode::UNAUTHORIZED);
+
+    // The same token is not accepted by the REST API for another audience check: the API
+    // itself has no audience configured, so it still works there (unchanged behaviour).
+    let (st, _) = call(&router, "GET", "/projects", Some(&editor), None).await;
+    assert_eq!(st, StatusCode::OK);
+}
+
+#[tokio::test]
+async fn without_oauth_metadata_a_jwt_on_mcp_is_not_accepted() {
+    let app = common::app().await;
+    common::tree(&app.store, "t1").await;
+    let router = jwt_router(&app).await;
+    let t = token(
+        KEY_A,
+        "a",
+        json!({ "tenant": "t1", "roles": ["Editor"], "aud": RESOURCE }),
+        3600,
+    );
+    let (st, _) = mcp_call(&router, &t, "tm_list_projects", json!({})).await;
+    assert_eq!(
+        st,
+        StatusCode::UNAUTHORIZED,
+        "tokens are accepted only when OAuth is configured"
+    );
 }

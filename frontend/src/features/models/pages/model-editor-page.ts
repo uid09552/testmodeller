@@ -16,11 +16,10 @@ import { OrgApi } from '../../../core/api/org-api';
 import { ModelPersistenceService } from '../state/model-persistence';
 import { ExplorerStore } from '../../explorer/state/explorer.store';
 import { EDITOR_PROJECT_ID } from '../../threat-model/state/project-threats';
-import { IxButton, ModalService, ToastService } from '@siemens/ix-angular/standalone';
-import { iconPlay } from '@siemens/ix-icons/icons';
-import {
-  GenerateDialogComponent, GenerateDialogData, GenerateDialogResult,
-} from '../components/generate-dialog/generate-dialog';
+import { IxModule, ModalService, ToastService } from '@siemens/ix-angular';
+import { iconHistory, iconPlay } from '@siemens/ix-icons/icons';
+import type { GenerateDialogData, GenerateDialogResult } from '../components/generate-dialog/generate-dialog';
+import type { HistoryDialogData, HistoryDialogResult } from '../components/history-dialog/history-dialog';
 import { readJson, writeJson } from '../../../core/persistence/local-store';
 
 function clamp(v: number, min: number, max: number): number {
@@ -33,10 +32,7 @@ export type EditorMode = 'edit' | 'present' | 'table';
 
 @Component({
   selector: 'tm-model-editor-page',
-  imports: [
-    IxButton, CanvasComponent, TestCasesPanelComponent, PropertiesPanelComponent,
-    BottomPanelComponent, AiChatWindowComponent, ModelTableComponent,
-  ],
+  imports: [CanvasComponent, TestCasesPanelComponent, PropertiesPanelComponent, BottomPanelComponent, AiChatWindowComponent, ModelTableComponent, IxModule],
   // Each editor instance gets its own stores. The chat store is here, not in
   // the chat window, so the transcript survives closing the window.
   providers: [
@@ -346,6 +342,8 @@ export class ModelEditorPageComponent implements OnInit {
     const id = this.modelId();
     if (!id) return;
     if (this.store.dirty()) await this.save();
+    // Loaded on first use: the dialog is not part of the editor's own chunk.
+    const { GenerateDialogComponent } = await import('../components/generate-dialog/generate-dialog');
     const instance = await this.modals.open<GenerateDialogData, GenerateDialogResult | null>({
       content: GenerateDialogComponent,
       data: { modelId: id, modelName: this.store.name() },
@@ -359,6 +357,28 @@ export class ModelEditorPageComponent implements OnInit {
         type: 'success',
         message: `${result.saved.length} test case${result.saved.length === 1 ? '' : 's'} generated and saved.`,
       });
+    });
+  }
+
+  readonly historyIcon = iconHistory;
+
+  /** Version history: compare with the current model, restore. A restore reloads the model. */
+  async openHistory(): Promise<void> {
+    const id = this.modelId();
+    if (!id) return;
+    // Versions are of the saved model, so pending edits are saved first.
+    if (this.store.dirty()) await this.save();
+    const { HistoryDialogComponent } = await import('../components/history-dialog/history-dialog');
+    const instance = await this.modals.open<HistoryDialogData, HistoryDialogResult | null>({
+      content: HistoryDialogComponent,
+      data: { modelId: id, modelName: this.store.name() },
+      size: '720',
+    });
+    instance.onClose.once(async result => {
+      if (!result?.restored) return;
+      const loaded = await this.remote.open(id);
+      if (loaded && this.modelId() === id) this.store.loadFrom(loaded);
+      void this.toasts.show({ type: 'success', message: 'Version restored.' });
     });
   }
 

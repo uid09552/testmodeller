@@ -1,5 +1,5 @@
 import { inject, Injectable } from '@angular/core';
-import { MessageService } from '@siemens/ix-angular/standalone';
+import { MessageService } from '@siemens/ix-angular';
 
 /**
  * Asks before a destructive action with an iX danger message (DESIGN.md →

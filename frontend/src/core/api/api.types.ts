@@ -164,6 +164,17 @@ export interface Variable {
   name: string;
   type: 'boolean' | 'integer' | 'string';
   initial?: unknown;
+  /** Equivalence partitions of the input domain (ADR 0026); kept as loaded by every save. */
+  partitions?: Partition[];
+}
+
+/** One equivalence class of a variable: integers by range, strings and booleans by values. */
+export interface Partition {
+  name: string;
+  valid?: boolean;
+  min?: number;
+  max?: number;
+  values?: unknown[];
 }
 
 /** The editor's layout (`ModelLayout`, ADR 0010): opaque to the backend. */

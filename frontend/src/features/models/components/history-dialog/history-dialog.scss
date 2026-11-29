@@ -1,0 +1,16 @@
+.hist {
+  display: flex;
+  flex-direction: column;
+  gap: var(--si-sys-sizing-spacing-y-40);
+
+  &__table { width: 100%; }
+  &__actions { display: flex; gap: var(--si-sys-sizing-spacing-x-20); justify-content: flex-end; }
+  &__list { margin: 0; padding-inline-start: 0; list-style: none; display: flex; flex-direction: column; gap: var(--si-sys-sizing-spacing-y-20); }
+  &__sr {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
