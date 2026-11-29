@@ -174,3 +174,12 @@
   }
 }
 
+
+.path-banner {
+  position: absolute; z-index: 5; top: var(--si-sys-sizing-spacing-y-50); left: 50%; transform: translateX(-50%);
+  display: flex; align-items: center; gap: var(--si-sys-sizing-spacing-x-40);
+  padding: var(--si-sys-sizing-spacing-y-20) var(--si-sys-sizing-spacing-x-40);
+  font: var(--si-sys-typography-body-sm); background: var(--si-sys-color-background-1);
+  border: var(--si-sys-sizing-border-width-default) solid var(--si-sys-color-border-accent-hover);
+  border-radius: var(--si-sys-sizing-border-radius-sm);
+}
