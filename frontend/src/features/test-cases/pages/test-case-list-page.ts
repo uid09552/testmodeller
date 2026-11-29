@@ -14,7 +14,8 @@ import {
 import {
   TestCaseDialogComponent, TestDraft,
 } from '../../models/components/test-case-dialog/test-case-dialog';
-import { ImportResultsDialogComponent } from '../../test-results/import-results-dialog';
+import { ModalService } from '@siemens/ix-angular';
+import type { ImportResultsDialogData } from '../../test-results/import-results-dialog';
 import {
   CATEGORY_ORDER, EMPTY_FILTERS, GroupKey, LinkFilter, SortKey, SortState, TestCaseFilters,
   TestRow, activeFilterCount, facetOptions, filterRows, groupRows, sortRows, toggleSort,
@@ -32,12 +33,13 @@ const DEFAULT_SORT: SortState = { key: 'ref', dir: 'asc' };
 
 @Component({
   selector: 'tm-test-case-list-page',
-  imports: [TestCaseDialogComponent, ImportResultsDialogComponent, RouterLink],
+  imports: [TestCaseDialogComponent, RouterLink],
   templateUrl: './test-case-list-page.html',
   styleUrl: './test-case-list-page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class TestCaseListPageComponent {
+  private readonly modals   = inject(ModalService);
   private readonly explorer = inject(ExplorerStore);
   private readonly api      = inject(OrgApi);
   private readonly route    = inject(ActivatedRoute);
@@ -338,7 +340,19 @@ export class TestCaseListPageComponent {
   }
 
   // ── Result import ──────────────────────────────────────────────────────────
-  readonly importOpen = signal(false);
+  /** Opens the import dialog (an iX modal, loaded on first use). */
+  async openImport(): Promise<void> {
+    const { ImportResultsDialogComponent } = await import('../../test-results/import-results-dialog');
+    await this.modals.open<ImportResultsDialogData, null>({
+      content: ImportResultsDialogComponent,
+      data: {
+        projects: this.projects().map(p => ({ id: p.id, name: p.name })),
+        projectId: this.importProject(),
+        imported: () => this.onImported(),
+      },
+      size: '600',
+    });
+  }
 
   /** The project filter, if one is chosen, preselects the import's project. */
   readonly importProject = computed(() => {

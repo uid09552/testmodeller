@@ -1,11 +1,18 @@
-import {
-  ChangeDetectionStrategy, Component, computed, inject, input, output, signal,
-} from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { IxActiveModal, IxModule } from '@siemens/ix-angular';
 import { ApiError } from '../../core/api/api-error';
-import { AutofocusDirective } from '../../shared/components/autofocus';
 import {
   formatFromName, ImportReport, MAX_RESULT_FILE_BYTES, ResultFormat, TestResultsApi,
 } from '../../core/api/test-results-api';
+
+/** What the dialog is opened with. */
+export interface ImportResultsDialogData {
+  projects: { id: string; name: string }[];
+  /** Preselected project; the first one otherwise. */
+  projectId: string | null;
+  /** Results were recorded; the caller reloads. The dialog stays open to show the report. */
+  imported: (report: ImportReport) => void;
+}
 
 /**
  * Imports a JUnit XML or Cucumber JSON result file into a project (FR-050):
@@ -14,24 +21,21 @@ import {
  */
 @Component({
   selector: 'tm-import-results-dialog',
-  imports: [AutofocusDirective],
+  imports: [IxModule],
   templateUrl: './import-results-dialog.html',
   styleUrl: './import-results-dialog.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ImportResultsDialogComponent {
   private readonly api = inject(TestResultsApi);
+  private readonly modal = inject<IxActiveModal<ImportResultsDialogData, null>>(IxActiveModal);
 
-  readonly projects = input.required<{ id: string; name: string }[]>();
-  /** Preselected project; the first one otherwise. */
-  readonly projectId = input<string | null>(null);
-  readonly closed = output<void>();
-  /** Results were recorded; the caller reloads. */
-  readonly imported = output<ImportReport>();
+  readonly data = this.modal.data!;
+  readonly projects = signal(this.data.projects);
 
   private readonly chosenProject = signal<string | null>(null);
   readonly project = computed(() =>
-    this.chosenProject() ?? this.projectId() ?? this.projects()[0]?.id ?? null);
+    this.chosenProject() ?? this.data.projectId ?? this.projects()[0]?.id ?? null);
   readonly format = signal<ResultFormat>('junit');
   readonly file = signal<File | null>(null);
   readonly busy = signal(false);
@@ -40,15 +44,29 @@ export class ImportResultsDialogComponent {
 
   readonly canSend = computed(() => !!this.project() && !!this.file() && !this.busy());
 
-  setProject(id: string): void { this.chosenProject.set(id); this.report.set(null); }
+  private choice(e: Event): string {
+    const v = (e as CustomEvent<string | string[]>).detail;
+    return Array.isArray(v) ? v[0] : v;
+  }
 
-  setFormat(f: string): void {
+  setProject(e: Event): void {
+    const id = this.choice(e);
+    if (this.projects().some(p => p.id === id)) this.chosenProject.set(id);
+    this.report.set(null);
+  }
+
+  setFormat(e: Event): void {
+    const f = this.choice(e);
     if (f === 'junit' || f === 'cucumber') this.format.set(f);
     this.report.set(null);
   }
 
-  pickFile(files: FileList | null): void {
-    const f = files?.[0] ?? null;
+  /** From `ix-upload`'s `filesChanged`. */
+  pickFiles(e: Event): void {
+    this.pickFile((e as CustomEvent<File[]>).detail?.[0] ?? null);
+  }
+
+  pickFile(f: File | null): void {
     this.report.set(null);
     this.error.set(null);
     if (f && f.size > MAX_RESULT_FILE_BYTES) {
@@ -73,7 +91,7 @@ export class ImportResultsDialogComponent {
     try {
       const report = await this.api.import(project, this.format(), file, dryRun);
       this.report.set(report);
-      if (!dryRun && report.recorded > 0) this.imported.emit(report);
+      if (!dryRun && report.recorded > 0) this.data.imported(report);
     } catch (e) {
       this.report.set(null);
       this.error.set(e instanceof ApiError ? e.message : 'The file could not be imported.');
@@ -82,5 +100,5 @@ export class ImportResultsDialogComponent {
     }
   }
 
-  close(): void { this.closed.emit(); }
+  close(): void { this.modal.dismiss(null); }
 }

@@ -1,27 +1,23 @@
 .import {
-  width: min(520px, calc(100vw - 32px));
-  max-height: calc(100vh - 64px);
-  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--si-sys-sizing-spacing-y-40);
 
-  .select, .input { width: 100%; margin-bottom: 12px; }
-  .field__label { display: block; margin-bottom: 4px; }
+  &__hint { margin: 0; color: var(--si-sys-color-text-secondary); }
 
-  &__hint { margin: -6px 0 14px; }
-  &__error { color: var(--si-sys-color-text-danger); font-size: 0.875rem; margin: 4px 0 8px; }
   &__report {
-    margin-top: 6px;
-    padding: 10px 12px;
-    border: 1px solid var(--si-sys-color-border-3);
+    display: flex;
+    flex-direction: column;
+    gap: var(--si-sys-sizing-spacing-y-20);
+    padding: var(--si-sys-sizing-spacing-y-40) var(--si-sys-sizing-spacing-x-40);
+    border: var(--si-sys-sizing-border-width-default) solid var(--si-sys-color-border-3);
     border-radius: var(--si-sys-sizing-border-radius-sm);
-    background: var(--si-sys-color-background-0);
-    font-size: 0.875rem;
   }
-  &__list-title { font-weight: 600; margin-top: 8px; font-size: 0.75rem; }
+
   &__list {
-    margin: 4px 0 0 18px;
-    max-height: 140px;
+    margin: 0;
+    padding-inline-start: var(--si-sys-sizing-spacing-x-60);
+    max-height: var(--si-sys-sizing-size-200);
     overflow-y: auto;
-    font-size: 0.75rem;
-    list-style: disc;
   }
 }
