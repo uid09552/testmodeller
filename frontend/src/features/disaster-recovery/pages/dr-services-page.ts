@@ -1,25 +1,14 @@
 import { ChangeDetectionStrategy, Component, effect, inject, signal, untracked } from '@angular/core';
+import { Router } from '@angular/router';
 import { IxModule, ModalService, ToastService } from '@siemens/ix-angular';
 import { iconPen, iconPlus, iconTrashcan } from '@siemens/ix-icons/icons';
-import { AuditEntry, DrApi, DrService, Readiness } from '../../../core/api/dr-api';
+import { AuditEntry, CockpitRow, DrApi, DrService, Readiness } from '../../../core/api/dr-api';
 import { ConfirmService } from '../../../core/ui/confirm';
 import { errorMessage } from '../../threat-model/state/threat-model.store';
 import { DrFormData, DrFormDialogComponent } from '../components/dr-form-dialog';
-import { Field, humanize, scoreVariant } from '../state/dr-config';
+import { humanize, scoreVariant, SERVICE_FIELDS } from '../state/dr-config';
 import { DrContext } from '../state/dr-context';
 
-const FIELDS: Field[] = [
-  { key: 'name', label: 'Name', type: 'text', required: true, max: 200 },
-  { key: 'description', label: 'Description', type: 'textarea', max: 4000 },
-  { key: 'owner', label: 'Owner', type: 'text', max: 200 },
-  {
-    key: 'criticality', label: 'Criticality', type: 'select',
-    options: ['tier1', 'tier2', 'tier3', 'tier4'].map(v => ({ value: v, label: humanize(v) })),
-  },
-  { key: 'mtpdMinutes', label: 'MTPD (minutes)', type: 'number' },
-  { key: 'rtoMinutes', label: 'RTO (minutes)', type: 'number' },
-  { key: 'rpoMinutes', label: 'RPO (minutes)', type: 'number' },
-];
 
 /** IT services of the tenant: create, change, delete, readiness gaps and audit trail. */
 @Component({
@@ -45,7 +34,7 @@ const FIELDS: Field[] = [
         <table class="ix-table ix-table-striped" aria-label="IT services">
           <thead>
             <tr><th scope="col">Name</th><th scope="col">Owner</th><th scope="col">Criticality</th>
-              <th scope="col">RTO</th><th scope="col">RPO</th><th scope="col">MTPD</th>
+              <th scope="col">Readiness</th><th scope="col">RTO</th><th scope="col">RPO</th><th scope="col">MTPD</th>
               <th scope="col"><span class="dr__sr">Actions</span></th></tr>
           </thead>
           <tbody>
@@ -54,8 +43,12 @@ const FIELDS: Field[] = [
                 <td><ix-link-button (click)="show(s)">{{ s.name }}</ix-link-button></td>
                 <td>{{ s.owner }}</td>
                 <td>{{ humanize(s.criticality ?? 'tier3') }}</td>
+                <td>
+                  @if (score(s.id); as sc) { <ix-pill [variant]="variant(sc.score)">{{ sc.score }} %</ix-pill> }
+                </td>
                 <td>{{ min(s.rtoMinutes) }}</td><td>{{ min(s.rpoMinutes) }}</td><td>{{ min(s.mtpdMinutes) }}</td>
                 <td class="dr__actions">
+                  <ix-button variant="secondary" (click)="guide(s)" [attr.aria-label]="'Open the guide for ' + s.name">Guide</ix-button>
                   <ix-icon-button [icon]="pen" variant="tertiary" size="16"
                                   [attr.aria-label]="'Edit ' + s.name" (click)="edit(s)" />
                   <ix-icon-button [icon]="trash" variant="danger-tertiary" size="16"
@@ -121,13 +114,33 @@ export class DrServicesPageComponent {
   readonly error = signal<string | null>(null);
   readonly readiness = signal<Readiness | null>(null);
   readonly audit = signal<AuditEntry[]>([]);
+  private readonly rows = signal<CockpitRow[]>([]);
+  private readonly router = inject(Router);
 
   constructor() {
     void this.ctx.load();
+    void this.loadScores();
     effect(() => {
       const id = this.ctx.selectedId();
       untracked(() => void this.loadDetail(id));
     });
+  }
+
+  score(id: string): CockpitRow | undefined {
+    return this.rows().find(r => r.serviceId === id);
+  }
+
+  private async loadScores(): Promise<void> {
+    try {
+      this.rows.set((await this.api.cockpit()).services);
+    } catch {
+      // the table works without scores
+    }
+  }
+
+  guide(s: DrService): void {
+    this.ctx.select(s.id);
+    void this.router.navigate(['/disaster-recovery/guide']);
   }
 
   min(v: number | null | undefined): string {
@@ -154,16 +167,18 @@ export class DrServicesPageComponent {
   }
 
   async edit(s: DrService | null): Promise<void> {
+    let created = false;
     const data: DrFormData = {
       heading: s ? `Edit ${s.name}` : 'New IT service',
       action: s ? 'Save' : 'Create',
-      fields: FIELDS,
+      fields: SERVICE_FIELDS,
       values: s ? { ...s } : { criticality: 'tier3' },
       refs: {},
       save: async body => {
         const saved = s ? await this.api.updateService(s.id, s.version, body as never)
           : await this.api.createService(body as never);
         this.ctx.select(saved.id);
+        created = !s;
       },
     };
     const modal = await this.modals.open<DrFormData, boolean>({
@@ -174,6 +189,9 @@ export class DrServicesPageComponent {
       await this.ctx.load();
       await this.loadDetail(this.ctx.selectedId());
       this.toasts.show({ message: s ? 'IT service saved' : 'IT service created', type: 'success' });
+      void this.loadScores();
+      // A new service goes straight into the guide: the rest of the plan starts there.
+      if (created) void this.router.navigate(['/disaster-recovery/guide']);
     });
   }
 

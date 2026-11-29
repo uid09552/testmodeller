@@ -32,9 +32,11 @@ const NAV_ITEMS: NavItem[] = [
 const DR_ITEMS: Pick<NavItem, 'label' | 'route'>[] = [
   { label: 'Cockpit', route: '/disaster-recovery/cockpit' },
   { label: 'IT services', route: '/disaster-recovery/services' },
+  { label: 'Guide', route: '/disaster-recovery/guide' },
   { label: 'Business impacts', route: '/disaster-recovery/business-impacts' },
   { label: 'Elements', route: '/disaster-recovery/elements' },
   { label: 'Dependencies', route: '/disaster-recovery/dependencies' },
+  { label: 'Diagram', route: '/disaster-recovery/diagram' },
   { label: 'Disruptions', route: '/disaster-recovery/disruptions' },
   { label: 'Strategies', route: '/disaster-recovery/strategies' },
   { label: 'Runbooks', route: '/disaster-recovery/runbooks' },

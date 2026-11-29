@@ -605,6 +605,9 @@ async function main() {
       ['runs', '22-dr-recovery-run'],
       ['analysis', '23-dr-analysis'],
       ['plan', '24-dr-plan'],
+      ['diagram', '25-dr-diagram'],
+      ['guide', '26-dr-guide'],
+      ['business-impacts', '27-dr-bia'],
     ]) {
       await page.goto(`${base}/disaster-recovery/${path}`);
       await shoot(page, name);

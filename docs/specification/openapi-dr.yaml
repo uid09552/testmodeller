@@ -220,7 +220,7 @@ components:
   parameters:
     ServiceId: { name: serviceId, in: path, required: true, schema: { type: string, format: uuid } }
     ItemId: { name: itemId, in: path, required: true, schema: { type: string, format: uuid } }
-    Kind: { name: kind, in: path, required: true, schema: { type: string, enum: [elements, disruptions, runbooks, tests, action-items, dependencies, business-impacts, strategies, roles, communication-rules] } }
+    Kind: { name: kind, in: path, required: true, schema: { type: string, enum: [elements, disruptions, runbooks, tests, action-items, dependencies, business-impacts, strategies, roles, communication-rules, diagram] } }
   responses:
     Problem: { description: Problem, content: { application/problem+json: { schema: { type: object } } } }
   schemas:
@@ -391,6 +391,21 @@ components:
         responsibleRole: { type: string, maxLength: 200 }
         intervalMinutes: { type: integer, minimum: 1, maximum: 10080 }
         messageTemplate: { type: string, maxLength: 4000 }
+    DiagramInput:
+      type: object
+      required: [positions]
+      additionalProperties: false
+      description: >
+        Where the nodes of the deployment diagram sit; one document per service (a second is 422). Keys are an
+        element id or `ext:<lower-case name>` for an outside dependency. Coordinates 0..20000, at most 1000 nodes.
+      properties:
+        positions:
+          type: object
+          additionalProperties:
+            type: object
+            required: [x, y]
+            additionalProperties: false
+            properties: { x: { type: integer, minimum: 0, maximum: 20000 }, y: { type: integer, minimum: 0, maximum: 20000 } }
     Template:
       type: object
       properties:

@@ -14,12 +14,27 @@ export const drRoutes: Routes = [
     data: { breadcrumb: 'IT services' },
     loadComponent: () => import('./pages/dr-services-page').then(m => m.DrServicesPageComponent),
   },
-  ...(['business-impacts', 'elements', 'dependencies', 'disruptions', 'strategies', 'runbooks',
+  {
+    path: 'guide',
+    data: { breadcrumb: 'Guide' },
+    loadComponent: () => import('./pages/dr-guide-page').then(m => m.DrGuidePageComponent),
+  },
+  {
+    path: 'business-impacts',
+    data: { breadcrumb: 'Business impact' },
+    loadComponent: () => import('./pages/dr-bia-page').then(m => m.DrBiaPageComponent),
+  },
+  ...(['elements', 'dependencies', 'disruptions', 'strategies', 'runbooks',
     'roles', 'communication-rules', 'tests', 'action-items'] as const).map(kind => ({
     path: kind,
     data: { kind, breadcrumb: KINDS[kind].title },
     loadComponent: () => import('./pages/dr-items-page').then(m => m.DrItemsPageComponent),
   })),
+  {
+    path: 'diagram',
+    data: { breadcrumb: 'Diagram' },
+    loadComponent: () => import('./pages/dr-diagram-page').then(m => m.DrDiagramPageComponent),
+  },
   {
     path: 'analysis',
     data: { breadcrumb: 'Analysis' },

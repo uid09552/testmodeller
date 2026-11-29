@@ -122,6 +122,24 @@ All computed, never stored (contract: `openapi-dr.yaml`, tag `DrAnalysis`):
   on the service and at least one approved runbook (409 otherwise). The request body is ignored:
   a version's content cannot be supplied by the client.
 
+## Guide, BIA and diagram
+
+- **Guide.** Eight stages (IT service, business impact, elements and dependencies, disruptions,
+  strategies, runbooks, people and communication, test and plan) after dra-plan's seven. Each has
+  an intro, questions, and the forms of its item kinds. A stage is *done* when the data says so
+  (for example "every disruption that needs DR has a strategy"), *started* when part of it is
+  there, otherwise *open*. The guide opens on the first stage that is not done and shows the
+  readiness score and its first gap. Stage logic is client-side and pure (`dr-guide.ts`).
+- **BIA matrix.** Business processes against outage durations (1 h, 4 h, 24 h, 3 d, 1 w); a cell
+  is the worst rating of any kind of damage. The first duration that reaches *high* (3) is the
+  tolerable outage of the process, the smallest over all processes the suggested MTPD, which can
+  be applied to the IT service (the RTO ≤ MTPD rule still holds, 422 otherwise).
+- **Diagram.** Elements and what they depend on, laid out in columns by how many things they rest
+  on. Node positions are stored in one `diagram` document per service (validated: 0..20000,
+  at most 1000 nodes, unknown fields rejected); nodes without a position are placed
+  automatically. Dragging, connecting and adding all go through the normal item API, so the
+  same rules and tenant checks apply.
+
 ## Out of scope (follow-ups)
 
 See [disaster-recovery/README.md](../disaster-recovery/README.md): guided 15-step workflow with

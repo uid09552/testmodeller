@@ -34,7 +34,7 @@ reproducible. Keep the file names numbered in the order they appear in
 | `01`–`08` | Projects tree, model editor, test cases, properties, AI assistant, test case list, coverage, settings |
 | `09`–`17` | Threat model: overview, diagram, components, threats, risks, controls, security tests, baselines, report |
 | `18` | The threat model's AI assistant |
-| `19`–`24` | Disaster recovery: cockpit, IT services, runbooks, recovery run, analysis, plan |
+| `19`–`27` | Disaster recovery: cockpit, IT services, runbooks, recovery run, analysis, plan, deployment diagram, guide, BIA matrix |
 
 Requires Docker and Playwright's Chromium:
 

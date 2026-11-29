@@ -191,6 +191,19 @@ for the kinds of proposal and the safeguards.
 
 ## Disaster recovery
 
+The *Disaster recovery* menu starts with a **guide** that leads through the stages of a plan (IT service,
+business impact, elements and dependencies, disruptions, strategies, runbooks, people and communication,
+test and plan), each with its questions and forms; a new IT service opens in it.
+
+![The guide](screenshots/26-dr-guide.png)
+
+The *business impact* page is a matrix of business processes against outage duration and suggests the MTPD;
+the *diagram* shows the elements and their dependencies on a canvas you can rearrange:
+
+![BIA matrix](screenshots/27-dr-bia.png)
+
+![Deployment diagram](screenshots/25-dr-diagram.png)
+
 The *Disaster recovery* menu (merged from the dra-plan project, [ADR 0032](adr/0032-disaster-recovery-module.md),
 [specification](specification/10-disaster-recovery.md)) plans how an IT service is recovered and runs a
 recovery. IT services belong to the caller's tenant. Each has elements, disruptions, runbooks, DR tests and

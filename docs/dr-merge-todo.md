@@ -75,7 +75,21 @@ evidence attachments, notification delivery.
 - [x] **13. Frontend:** pages and menu entries for the new kinds, analysis views, plan versions.
 - [x] **14. dra-plan knowledge docs** copied into `docs/disaster-recovery/` (standards mapping,
       workflows, domain model, scenario catalog, feature notes).
-- [ ] **15. Gates, security review of round 2, push to the PR.**
+- [x] **15. Gates, security review of round 2, push to the PR.**
+
+## Round 3: guided workflow, service listing, BIA matrix, deployment diagram
+
+- [x] **16. Backend:** `diagram` item kind (node positions, one per service, validated and capped), test.
+- [x] **17. Refactor:** the items table and its form flow become a reusable component (page and guide share it).
+- [x] **18. Guided workflow page:** stage stepper (service, BIA, elements and dependencies, disruptions,
+      strategies, runbooks, people and communication, tests and plan), readiness header, guiding
+      questions, completion from data, embedded forms, back/next.
+- [x] **19. IT service creation and listing:** readiness per service, open guide, creation leads into the guide.
+- [x] **20. BIA page:** process by time-window matrix, suggested MTPD, embedded impact list.
+- [x] **21. Deployment diagram:** SVG canvas, drag nodes, palette to add elements, drag from a handle to
+      connect, select and edit/delete, restore-order badges, single points of failure and RTO conflicts
+      marked by text and pattern, positions saved; keyboard operable.
+- [x] **22. Gates, screenshots, docs, push.**
 
 ## Security review (step 9)
 
@@ -90,4 +104,5 @@ evidence attachments, notification delivery.
 | Audit and logs | Who/what/which id/when, no content; the trail outlives the service; a failed audit write is logged and does not undo the change (accepted trade-off, same as the rest of the app's best-effort side effects). |
 | Frontend | Text rendered by Angular interpolation (escaped); no `innerHTML`; no tokens handled; destructive actions confirm. |
 | Round 2 | `plan-versions` ignores the body, so frozen content cannot be forged (test); handbook is `text/markdown` + `nosniff`, table cells escape `|` and newlines, UI renders it as text; analysis endpoints are read-only and tenant-guarded (cross-tenant test for each); every new body id (dependency element ids, strategy disruption/element ids) goes through `require_tenant` with a test; contact fields are references, never secrets (documented in the form and spec); plan versions capped at 50 and the handbook is built from stored, validated data only. |
+| Round 3 | The `diagram` document is validated like every kind (bounded coordinates and count, unknown fields rejected, one per service, test); the canvas only calls the item API, so every rule and tenant check applies to drag, connect and delete; the diagram and guide render user text through Angular interpolation and SVG `<text>` (no `innerHTML`); the BIA "Use as MTPD" goes through the service PATCH with its version and the RTO ≤ MTPD rule. |
 | Not covered | No rate limiting (same as the rest of the API), no MCP tools (so nothing new on `/mcp`). |

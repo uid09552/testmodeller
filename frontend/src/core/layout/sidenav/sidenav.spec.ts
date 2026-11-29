@@ -5,7 +5,7 @@ import { ExplorerTreeComponent } from '../../../features/explorer/components/exp
 import { ExplorerStore } from '../../../features/explorer/state/explorer.store';
 import { SidenavComponent } from './sidenav';
 
-const DR = ['Cockpit', 'IT services', 'Business impacts', 'Elements', 'Dependencies', 'Disruptions',
+const DR = ['Cockpit', 'IT services', 'Guide', 'Business impacts', 'Elements', 'Dependencies', 'Diagram', 'Disruptions',
   'Strategies', 'Runbooks', 'Roles', 'Communication rules', 'DR tests', 'Action items', 'Analysis', 'Plan',
   'Recovery runs'];
 

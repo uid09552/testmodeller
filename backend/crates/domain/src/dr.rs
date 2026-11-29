@@ -191,6 +191,8 @@ pub enum ItemKind {
     CommunicationRule,
     /// An approved, frozen handbook; written only by approving the plan.
     PlanVersion,
+    /// Where the nodes of the deployment diagram sit; one per service.
+    Diagram,
 }
 
 impl ItemKind {
@@ -207,6 +209,7 @@ impl ItemKind {
             "strategies" => Self::Strategy,
             "roles" => Self::Role,
             "communication-rules" => Self::CommunicationRule,
+            "diagram" => Self::Diagram,
             _ => return None,
         })
     }
@@ -226,6 +229,7 @@ impl ItemKind {
             Self::Role => "role",
             Self::CommunicationRule => "communication_rule",
             Self::PlanVersion => "plan_version",
+            Self::Diagram => "diagram",
         }
     }
 
@@ -244,6 +248,7 @@ impl ItemKind {
             Self::Role,
             Self::CommunicationRule,
             Self::PlanVersion,
+            Self::Diagram,
         ]
         .into_iter()
         .find(|k| k.as_str() == s)
@@ -255,6 +260,7 @@ impl ItemKind {
             Self::Runbook => MAX_RUNBOOKS,
             Self::Run => MAX_RUNS,
             Self::PlanVersion => MAX_PLAN_VERSIONS,
+            Self::Diagram => 1,
             _ => MAX_ITEMS_PER_KIND,
         }
     }
@@ -274,6 +280,7 @@ impl ItemKind {
             Self::Role => "role",
             Self::CommunicationRule => "communication rule",
             Self::PlanVersion => "plan version",
+            Self::Diagram => "diagram",
         }
     }
 }
@@ -1009,6 +1016,47 @@ impl CommunicationRuleInput {
     }
 }
 
+/// A node position in the deployment diagram.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Point {
+    /// Horizontal position.
+    pub x: i32,
+    /// Vertical position.
+    pub y: i32,
+}
+
+/// Most nodes a diagram may position.
+pub const MAX_DIAGRAM_NODES: usize = 1000;
+/// Furthest a node may sit from the origin.
+pub const MAX_COORDINATE: i32 = 20_000;
+
+/// Where the nodes of the deployment diagram sit. Keys are an element id or `ext:<name>` for an
+/// outside dependency; positions of nodes that no longer exist are harmless.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
+pub struct DiagramInput {
+    /// Position by node key.
+    pub positions: std::collections::BTreeMap<String, Point>,
+}
+
+impl DiagramInput {
+    fn validate(&mut self) -> Result<()> {
+        if self.positions.len() > MAX_DIAGRAM_NODES {
+            return invalid(format!("positions: at most {MAX_DIAGRAM_NODES}"));
+        }
+        for (k, p) in &self.positions {
+            text("positions key", k, 1, 250)?;
+            if !(0..=MAX_COORDINATE).contains(&p.x) || !(0..=MAX_COORDINATE).contains(&p.y) {
+                return invalid(format!(
+                    "positions: coordinates must be between 0 and {MAX_COORDINATE}"
+                ));
+            }
+        }
+        Ok(())
+    }
+}
+
 /// Another item that an input points at, to be checked against the same IT service.
 pub type Reference = (ItemKind, Uuid);
 
@@ -1100,6 +1148,11 @@ pub fn normalize(kind: ItemKind, body: Value, service: Objectives) -> Result<Nor
         }
         ItemKind::CommunicationRule => {
             let mut v: CommunicationRuleInput = parse(body)?;
+            v.validate()?;
+            pack(&v, vec![])
+        }
+        ItemKind::Diagram => {
+            let mut v: DiagramInput = parse(body)?;
             v.validate()?;
             pack(&v, vec![])
         }
@@ -1583,6 +1636,25 @@ mod tests {
             Objectives::default(),
         );
         assert!(bad.is_err());
+    }
+
+    #[test]
+    fn diagram_positions_are_bounded() {
+        let ok = normalize(
+            ItemKind::Diagram,
+            json!({"positions": {"a": {"x": 10, "y": 20}}}),
+            Objectives::default(),
+        );
+        assert!(ok.is_ok());
+        for bad in [
+            json!({"positions": {"a": {"x": -1, "y": 0}}}),
+            json!({"positions": {"a": {"x": 0, "y": 99999}}}),
+            json!({"positions": {"a": {"x": 0, "y": 0, "z": 1}}}),
+            json!({"positions": {"a": {"x": 0, "y": 0}}, "extra": 1}),
+        ] {
+            assert!(normalize(ItemKind::Diagram, bad, Objectives::default()).is_err());
+        }
+        assert_eq!(ItemKind::Diagram.max_per_service(), 1);
     }
 
     #[test]

@@ -30,7 +30,7 @@ export interface DrService extends ServiceInput {
 /** The item kinds of the generic routes; the path segment is the kind. */
 export type ItemKind =
   | 'elements' | 'disruptions' | 'runbooks' | 'tests' | 'action-items'
-  | 'dependencies' | 'business-impacts' | 'strategies' | 'roles' | 'communication-rules';
+  | 'dependencies' | 'business-impacts' | 'strategies' | 'roles' | 'communication-rules' | 'diagram';
 
 /** An item of an IT service; `data` is the kind's input as stored. */
 export interface DrItem {

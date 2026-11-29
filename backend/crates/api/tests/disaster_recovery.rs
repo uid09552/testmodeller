@@ -769,3 +769,41 @@ async fn new_kinds_and_analyses_respect_tenants() {
         .await;
     assert!(strategies.as_array().unwrap().is_empty());
 }
+
+#[tokio::test]
+async fn diagram_layout_is_one_validated_document_per_service() {
+    let app = common::app().await;
+    let a = create_service(&app, "A").await;
+    let b = create_service(&app, "B").await;
+    let layout = json!({"positions": {"x": {"x": 10, "y": 20}}});
+    let (s, first) = create(&app, &a, "diagram", layout.clone()).await;
+    assert_eq!(s, StatusCode::CREATED, "{first}");
+    // a second one is refused: replace the first
+    let (s, _) = create(&app, &a, "diagram", layout.clone()).await;
+    assert_eq!(s, StatusCode::UNPROCESSABLE_ENTITY);
+    let (s, _) = create(
+        &app,
+        &a,
+        "diagram",
+        json!({"positions": {"x": {"x": -5, "y": 0}}}),
+    )
+    .await;
+    assert!(s.is_client_error());
+    let id = first["id"].as_str().unwrap();
+    let (s, moved) = app
+        .send(
+            "PUT",
+            &format!("/dr/services/{a}/diagram/{id}"),
+            Some(json!({"positions": {"x": {"x": 50, "y": 60}}})),
+        )
+        .await;
+    assert_eq!(s, StatusCode::OK, "{moved}");
+    assert_eq!(moved["data"]["positions"]["x"]["x"], 50);
+    // the other service has its own, and cannot reach this one
+    let (s, _) = app
+        .send("GET", &format!("/dr/services/{b}/diagram/{id}"), None)
+        .await;
+    assert_eq!(s, StatusCode::NOT_FOUND);
+    let (s, _) = create(&app, &b, "diagram", layout).await;
+    assert_eq!(s, StatusCode::CREATED);
+}

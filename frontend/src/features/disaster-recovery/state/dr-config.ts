@@ -292,3 +292,28 @@ export function missingRequired(fields: Field[], values: Record<string, unknown>
 export function scoreVariant(score: number): 'success' | 'warning' | 'danger' {
   return score >= 80 ? 'success' : score >= 50 ? 'warning' : 'danger';
 }
+
+/** Form values of an item for editing: selects and flags work on text. */
+export function toFormValues(fields: Field[], data: Record<string, unknown>): Record<string, unknown> {
+  const values: Record<string, unknown> = { ...data };
+  for (const f of fields) {
+    const v = values[f.key];
+    if (f.type === 'select' && typeof v === 'number') values[f.key] = String(v);
+    if (f.type === 'bool' && typeof v === 'boolean') values[f.key] = String(v);
+  }
+  return values;
+}
+
+/** The fields of an IT service (the service has its own columns, so it is not in `KINDS`). */
+export const SERVICE_FIELDS: Field[] = [
+  { key: 'name', label: 'Name', type: 'text', required: true, max: 200 },
+  { key: 'description', label: 'Description', type: 'textarea', max: 4000 },
+  { key: 'owner', label: 'Owner', type: 'text', max: 200 },
+  {
+    key: 'criticality', label: 'Criticality (tier 1 is the most critical)', type: 'select',
+    options: ['tier1', 'tier2', 'tier3', 'tier4'].map(v => ({ value: v, label: humanize(v) })),
+  },
+  { key: 'mtpdMinutes', label: 'MTPD: longest tolerable outage (minutes)', type: 'number' },
+  { key: 'rtoMinutes', label: 'RTO: recovery time objective (minutes)', type: 'number' },
+  { key: 'rpoMinutes', label: 'RPO: recovery point objective (minutes)', type: 'number' },
+];
