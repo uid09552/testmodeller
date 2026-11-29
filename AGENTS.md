@@ -39,7 +39,7 @@ TestModeller: model-based testing tool. See [docs/specification/00-overview.md](
 ## Custom agents and skills
 
 - Agents: `.github/agents/` (Copilot) and `.claude/agents/` (Claude Code); the UX agent (`ux`) follows [UX_AGENT.md](UX_AGENT.md)
-- Skills: `.github/skills/` (rust-development, angular-development, mbt-domain, ai-proposals, spec-writing, disaster-recovery)
+- Skills: `.github/skills/` (rust-development, angular-development, mbt-domain, ai-proposals, spec-writing, disaster-recovery, ux)
 - Prompts: `.github/prompts/`
 
 ## Definition of done

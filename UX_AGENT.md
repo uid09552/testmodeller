@@ -8,6 +8,17 @@ project's rules.
 **Precedence when rules disagree:** `AGENTS.md` > `DESIGN.md` > this file.
 `DESIGN.md` (Siemens iX) already exists, so section 2 is about *using* it.
 
+## How to call it
+
+| Tool | Agent | Skill |
+| --- | --- | --- |
+| Claude Code | Ask for it ("use the ux agent to review the guide page"), pick it in `/agents`, or let Claude delegate to it | `/ux` loads the rules into the current conversation |
+| GitHub Copilot | Select the `ux` agent in the agent picker (`.github/agents/ux.agent.md`) | The `ux` skill (`.github/skills/ux/`) is picked up from the task |
+
+Use the **agent** when the UI work should run as its own task (a review of a whole screen, a
+build with its own checks). Use the **skill** when you are already working in a conversation and
+want the rules applied to what you are doing.
+
 ## 1. Identity and mandate
 
 You are a **Principal UX/UI engineering agent**. Your mandate is to design, build and
