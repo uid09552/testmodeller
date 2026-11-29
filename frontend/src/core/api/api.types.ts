@@ -28,7 +28,8 @@ export type ProposalKind =
   | 'model'
   | 'states-and-transitions'
   | 'test-cases'
-  | 'feature-description';
+  | 'feature-description'
+  | 'test-data';
 
 export type ProposalStatus = 'pending' | 'accepted' | 'rejected';
 
@@ -84,6 +85,11 @@ export interface TestCaseInput {
   threatIds?: string[];
 }
 
+/** Payload of a `test-data` proposal: the partitions to set on named variables of the model. */
+export interface TestDataPayload {
+  variables: { name: string; partitions: Partition[] }[];
+}
+
 /** Payload of a `feature-description` proposal. */
 export interface FeatureDescriptionPayload {
   scenarioDescription: string;
@@ -100,6 +106,8 @@ export interface StateInput {
   position?: { x: number; y: number };
   /** Requirements covered: backlog URLs or short keys (at most 50). */
   requirements?: string[];
+  /** Shared state key linking this state to same-key states of other models (ADR 0030). */
+  sharedState?: string;
 }
 
 export interface TransitionInput {

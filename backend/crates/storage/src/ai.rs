@@ -8,7 +8,7 @@ use tm_domain::{
 };
 use uuid::Uuid;
 
-use crate::models::{append_elements, insert_model};
+use crate::models::{append_elements, insert_model, set_partitions};
 use crate::test_cases::insert_test_case;
 use crate::{into_page, keyset, parse_col, Page, PageRequest, Result, StorageError, Store};
 
@@ -45,6 +45,13 @@ pub enum Acceptance {
         states: Vec<State>,
         /// New transitions.
         transitions: Vec<Transition>,
+    },
+    /// Set the partitions of named variables of an existing model.
+    SetPartitions {
+        /// Target model.
+        model_id: Uuid,
+        /// Partitions per variable name.
+        variables: Vec<tm_domain::VariablePartitions>,
     },
     /// Create a test case with origin `ai`.
     CreateTestCase {
@@ -292,6 +299,13 @@ impl Store {
                 transitions,
             } => {
                 append_elements(&mut tx, model_id, &states, &transitions).await?;
+                model_id
+            }
+            Acceptance::SetPartitions {
+                model_id,
+                variables,
+            } => {
+                set_partitions(&mut tx, model_id, &variables).await?;
                 model_id
             }
             Acceptance::CreateTestCase {

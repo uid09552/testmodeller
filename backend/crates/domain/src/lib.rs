@@ -10,5 +10,7 @@ pub mod threat;
 pub mod validation;
 
 pub use entities::*;
-pub use graph::{ModelGraph, Position, State, StateKind, Transition, Variable, VariableType};
+pub use graph::{
+    ModelGraph, Position, State, StateKind, Transition, Variable, VariablePartitions, VariableType,
+};
 pub use validation::{validate, Severity, ValidationIssue};

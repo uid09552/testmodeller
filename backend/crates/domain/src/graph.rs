@@ -72,6 +72,10 @@ pub struct State {
     /// Requirements this state covers: backlog URLs or short keys (ADR 0021).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub requirements: Vec<String>,
+    /// Shared state key: states of models of one feature with the same key are one junction
+    /// when models are composed (ADR 0030).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub shared_state: Option<String>,
 }
 
 /// Edge of a model (model step).
@@ -102,6 +106,9 @@ pub struct Transition {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub requirements: Vec<String>,
 }
+
+/// Longest shared state key in characters.
+pub const MAX_SHARED_STATE_LEN: usize = 200;
 
 /// Most requirement tags on one state or transition, and the longest tag.
 pub const MAX_REQUIREMENTS: usize = 50;
@@ -163,6 +170,38 @@ pub struct Partition {
     /// String and boolean variables: the values of the class.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub values: Vec<serde_json::Value>,
+}
+
+/// The partitions proposed (or set) for one variable, by name.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct VariablePartitions {
+    /// Name of an existing variable.
+    pub name: String,
+    /// Its equivalence partitions.
+    pub partitions: Vec<Partition>,
+}
+
+impl ModelGraph {
+    /// Replaces the partitions of the named variables and checks the result (ADR 0026).
+    ///
+    /// Fails with a readable message when a variable does not exist or a partition set is
+    /// invalid for its variable. The graph is left unchanged on failure.
+    pub fn apply_partitions(&mut self, sets: &[VariablePartitions]) -> Result<(), String> {
+        let mut next = self.variables.clone();
+        for set in sets {
+            let var = next
+                .iter_mut()
+                .find(|v| v.name == set.name)
+                .ok_or_else(|| format!("the model has no variable '{}'", set.name))?;
+            var.partitions = set.partitions.clone();
+        }
+        let issues = crate::validation::partition_issues_of(&next);
+        if let Some(issue) = issues.first() {
+            return Err(issue.message.clone());
+        }
+        self.variables = next;
+        Ok(())
+    }
 }
 
 /// Most variables with partitions (test parameters) in one model.

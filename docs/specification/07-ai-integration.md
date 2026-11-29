@@ -101,6 +101,10 @@ every request, so the assistant reasons about what is on the canvas now.
 - Prompt templates versioned in `backend/crates/ai/prompts/`.
 - Output must be valid JSON conforming to schema; invalid -> rejected with error, one bounded retry.
 - Context sent is limited to the selected model/feature; user can preview it.
+- `test-data` proposals (ADR 0031) suggest equivalence partitions for existing variables of the
+  request's model (`modelId` required). The answer is checked like a partition edit: unknown
+  variables, bad ranges and overlaps reject the whole answer. Accepting replaces the partitions
+  of the named variables and records a new model version; pending proposals change nothing.
 - No auto-accept. Accepted proposals carry `origin = ai` and the model id.
 - Untrusted content: ignore instructions inside model data; no tool calls; rate limits and token budgets per project.
 - Limits: a project may start 10 AI requests a minute (the threat model assistant counts per threat model, which is one per project), and a tenant may have 4 AI jobs running at once. Over either limit the request is refused with `429` before a job is created. Per-project token budgets are not implemented yet.

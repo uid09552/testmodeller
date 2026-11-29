@@ -87,6 +87,7 @@ string_enum!(
         StatesAndTransitions => "states-and-transitions",
         TestCases => "test-cases",
         FeatureDescription => "feature-description",
+        TestData => "test-data",
     }
 );
 string_enum!(
@@ -412,6 +413,7 @@ mod tests {
             ProposalKind::StatesAndTransitions,
             ProposalKind::TestCases,
             ProposalKind::FeatureDescription,
+            ProposalKind::TestData,
         ] {
             assert_eq!(kind.as_str().parse::<ProposalKind>(), Ok(kind));
         }

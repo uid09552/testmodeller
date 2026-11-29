@@ -64,6 +64,8 @@ export class GenerateDialogComponent implements OnInit {
   /** Test data from variable partitions (ADR 0026): none, boundary values or pairwise. */
   readonly testData = signal<'none' | 'boundary' | 'pairwise'>('none');
   readonly maxDataRows = signal(100);
+  /** Also walk the models linked through shared states (ADR 0030). */
+  readonly compose = signal(false);
   readonly dataOptions = [
     { value: 'none', label: 'Initial values only' },
     { value: 'boundary', label: 'Boundary values' },
@@ -130,6 +132,11 @@ export class GenerateDialogComponent implements OnInit {
     }
   }
 
+  setCompose(e: Event): void {
+    this.compose.set(Boolean((e as CustomEvent<boolean>).detail));
+    this.result.set(null);
+  }
+
   setMaxDataRows(e: Event): void {
     this.maxDataRows.set(Number((e as CustomEvent<number>).detail));
     this.result.set(null);
@@ -189,6 +196,7 @@ export class GenerateDialogComponent implements OnInit {
         ...(this.stopAtCoverage() !== null ? { stopAtCoverage: this.stopAtCoverage()! } : {}),
       } : {}),
       ...(this.testData() !== 'none' ? { data: this.testData(), maxDataRows: this.maxDataRows() } : {}),
+      ...(this.compose() ? { compose: true } : {}),
       save,
     };
   }

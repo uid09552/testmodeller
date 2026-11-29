@@ -16,7 +16,9 @@ use tm_storage::{Acceptance, Store, TestCaseFilter};
 use tokio::sync::RwLock;
 use uuid::Uuid;
 
-use crate::dto::{ElementsPayload, FeatureDescriptionPayload, ModelInput, TestCaseInput};
+use crate::dto::{
+    ElementsPayload, FeatureDescriptionPayload, ModelInput, TestCaseInput, TestDataPayload,
+};
 use crate::error::{ApiError, ApiResult};
 use crate::secrets::SecretStore;
 
@@ -280,9 +282,13 @@ impl AiService {
             }
             None => None,
         };
-        if req.kind == ProposalKind::StatesAndTransitions && model.is_none() {
+        if matches!(
+            req.kind,
+            ProposalKind::StatesAndTransitions | ProposalKind::TestData
+        ) && model.is_none()
+        {
             return Err(ApiError::unprocessable(
-                "modelId is required for states-and-transitions proposals",
+                "modelId is required for states-and-transitions and test-data proposals",
             ));
         }
         let settings = self.store.get_ai_settings().await?;
@@ -412,6 +418,9 @@ fn payload_of(content: &ProposalContent) -> serde_json::Value {
             transitions: transitions.iter().map(Into::into).collect(),
         }),
         ProposalContent::TestCase(data) => serde_json::to_value(TestCaseInput::from_data(data)),
+        ProposalContent::TestData(variables) => serde_json::to_value(TestDataPayload {
+            variables: variables.clone(),
+        }),
         ProposalContent::FeatureDescription(text) => {
             serde_json::to_value(FeatureDescriptionPayload {
                 scenario_description: text.clone(),
@@ -476,6 +485,16 @@ pub fn acceptance_for(proposal: &Proposal, payload: &serde_json::Value) -> ApiRe
                 feature_id,
                 data,
                 model_id: proposal.model_id,
+            })
+        }
+        ProposalKind::TestData => {
+            let model_id = proposal
+                .model_id
+                .ok_or_else(|| ApiError::unprocessable("the proposal's model no longer exists"))?;
+            let input: TestDataPayload = parse_payload(payload)?;
+            Ok(Acceptance::SetPartitions {
+                model_id,
+                variables: input.variables,
             })
         }
         ProposalKind::FeatureDescription => {

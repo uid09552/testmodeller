@@ -11,6 +11,7 @@ const MODEL: &str = include_str!("../prompts/model.v1.md");
 const ELEMENTS: &str = include_str!("../prompts/states-and-transitions.v1.md");
 const TEST_CASES: &str = include_str!("../prompts/test-cases.v1.md");
 const FEATURE: &str = include_str!("../prompts/feature-description.v1.md");
+const TEST_DATA: &str = include_str!("../prompts/test-data.v1.md");
 
 /// Data sent to the LLM, limited to the selected feature and model.
 #[derive(Debug, Clone, PartialEq)]
@@ -71,6 +72,7 @@ pub fn render_prompt(kind: ProposalKind, req: &PromptRequest) -> (String, String
         ProposalKind::StatesAndTransitions => ELEMENTS,
         ProposalKind::TestCases => TEST_CASES,
         ProposalKind::FeatureDescription => FEATURE,
+        ProposalKind::TestData => TEST_DATA,
     };
     let mut user = template.replace("{{count}}", &req.count.to_string());
     user.push_str("\n<context>\n");

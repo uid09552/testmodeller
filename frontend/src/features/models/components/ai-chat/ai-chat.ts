@@ -5,8 +5,9 @@ import {
 import { ProposalKind } from '../../../../core/api/api.types';
 import { ChatCard, ChatEntry, AiChatStore } from '../../state/ai-chat.store';
 import { ChatIntent, kindLabel } from '../../state/ai-chat.mapping';
+import { partitionLines } from '../../../proposals/proposal-view';
 import {
-  ElementsPayload, FeatureDescriptionPayload, ModelInput, TestCaseInput,
+  ElementsPayload, FeatureDescriptionPayload, ModelInput, TestCaseInput, TestDataPayload,
 } from '../../../../core/api/api.types';
 
 /** What the composer offers, in the order it is shown. */
@@ -16,6 +17,7 @@ const INTENTS: { value: ChatIntent; label: string }[] = [
   { value: 'feature-description',    label: 'Scenario' },
   { value: 'states-and-transitions', label: 'States' },
   { value: 'model',                  label: 'Model' },
+  { value: 'test-data',              label: 'Test data' },
 ];
 
 /** Ready-made first messages, so the panel is usable without a blank page. */
@@ -97,6 +99,8 @@ export class AiChatComponent {
         return (p.payload as TestCaseInput).name ?? 'Test case';
       case 'feature-description':
         return 'Scenario description';
+      case 'test-data':
+        return 'Test data partitions';
       case 'model':
         return (p.payload as ModelInput).name ?? 'Model';
       case 'states-and-transitions':
@@ -120,6 +124,8 @@ export class AiChatComponent {
         }
         return lines.length ? lines : ['No steps.'];
       }
+      case 'test-data':
+        return partitionLines(p.payload as TestDataPayload);
       case 'feature-description':
         return [(p.payload as FeatureDescriptionPayload).scenarioDescription ?? ''];
       case 'states-and-transitions':

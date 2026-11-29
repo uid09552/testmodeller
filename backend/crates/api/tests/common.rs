@@ -178,6 +178,7 @@ fn state(name: &str, kind: StateKind) -> State {
         kind,
         position: None,
         requirements: Vec::new(),
+        shared_state: None,
     }
 }
 

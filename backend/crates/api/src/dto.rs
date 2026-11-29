@@ -290,6 +290,14 @@ pub struct StateInput {
     /// Requirements covered: backlog URLs or short keys (at most 50).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub requirements: Vec<String>,
+    /// Shared state key: links this state to same-key states of other models of the feature when
+    /// models are composed (ADR 0030).
+    #[serde(
+        default,
+        rename = "sharedState",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub shared_state: Option<String>,
 }
 
 impl StateInput {
@@ -304,6 +312,10 @@ impl StateInput {
             kind: self.kind,
             position: self.position.map(|p| d::Position { x: p.x, y: p.y }),
             requirements,
+            shared_state: self
+                .shared_state
+                .map(|k| k.trim().to_owned())
+                .filter(|k| !k.is_empty()),
         })
     }
 }
@@ -317,6 +329,7 @@ impl From<&d::State> for StateInput {
             kind: s.kind,
             position: s.position.map(|p| PositionDto { x: p.x, y: p.y }),
             requirements: s.requirements.clone(),
+            shared_state: s.shared_state.clone(),
         }
     }
 }
@@ -996,6 +1009,10 @@ pub struct GenerationRequest {
     /// Most data rows per path (1..=1000, default 100).
     #[serde(default)]
     pub max_data_rows: Option<i64>,
+    /// Generate across the models of the feature that are linked to this one through shared states
+    /// (ADR 0030).
+    #[serde(default)]
+    pub compose: bool,
     #[serde(default)]
     pub save: bool,
 }
@@ -1234,6 +1251,13 @@ pub struct ElementsPayload {
     pub states: Vec<StateInput>,
     #[serde(default)]
     pub transitions: Vec<TransitionInput>,
+}
+
+/// Payload of a `test-data` proposal.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TestDataPayload {
+    pub variables: Vec<tm_domain::VariablePartitions>,
 }
 
 /// Payload of a `feature-description` proposal.

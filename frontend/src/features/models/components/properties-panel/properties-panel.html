@@ -168,6 +168,11 @@
                 [value]="requirementsText(node.requirements)"
                 (valueChange)="setNodeRequirements(node, $event)" />
 
+      <ix-input class="props__shared" label="Shared state key"
+                helperText="The same key in another model of this feature makes both the same situation; then generate with linked models"
+                [maxLength]="200" [value]="node.sharedState ?? ''"
+                (valueChange)="setNodeSharedState(node, $event)" />
+
       <div class="props__meta">
         <span class="props__meta-label">ID</span>
         <code class="props__meta-val">{{ node.id.slice(0, 8) }}…</code>

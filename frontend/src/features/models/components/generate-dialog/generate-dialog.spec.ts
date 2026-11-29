@@ -63,6 +63,15 @@ describe('GenerateDialogComponent', () => {
     return { f, c: f.componentInstance, api, modal, root: f.nativeElement as HTMLElement };
   }
 
+  it('asks for linked models only when chosen', async () => {
+    const { c, api } = await render();
+    await c.preview();
+    expect(api.generate.mock.calls.at(-1)![1]).not.toHaveProperty('compose');
+    c.setCompose(new CustomEvent('checkedChange', { detail: true }));
+    await c.preview();
+    expect(api.generate.mock.calls.at(-1)![1]).toMatchObject({ compose: true });
+  });
+
   it('asks for test data only when a strategy is chosen, with the row limit', async () => {
     const { c, api } = await render();
     await c.preview();

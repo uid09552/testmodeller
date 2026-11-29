@@ -199,6 +199,7 @@ mod tests {
             kind,
             position: None,
             requirements: Vec::new(),
+            shared_state: None,
         }
     }
 

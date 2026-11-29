@@ -122,3 +122,11 @@ When the model has variables, every generated step carries `data`: the values of
 - **Pairwise:** a greedy covering array over the valid values (the ends of each valid integer range, the listed values of each valid class) in which every pair of values of two parameters appears in some row, ties broken by the seed; then one single-fault row for each invalid candidate value, with the other parameters at their representatives.
 - A row is applied as the variables' initial values. A path whose guards a row refuses is skipped and reported (`the path is not possible with age = 17`); the name of each test case ends with its row, its preconditions list the values, and `steps[].data` shows the values at each step.
 - Limits: 20 parameters, 50 partitions per variable, 50 values per partition, `maxDataRows` up to 1000, and 1000 test cases per run (reported when reached). Asking for data when no variable has partitions is `422`.
+
+### Composition (shared states)
+
+`compose: true` on a model's generate request also walks the other models of the same feature that are linked to it through *shared state keys* (ADR 0030). States of different models with the same `sharedState` are one junction; models linked in a chain (A to B to C) are all included, unlinked ones are not.
+
+- The models are merged into one graph: a junction is the state of the model found first (the requested model's, when it has the key) and the other models' transitions are rewritten to it. The walk starts at the requested model's initial state; the initial states of the other models become ordinary states. Every criterion, `data` and the seed work unchanged on the merged graph.
+- Variables are shared by name; the same name with another type or initial value in two composed models is `422`.
+- Coverage is over the merged graph. Saved test cases are generated from the requested model, tagged `composed`, and each element is assigned in the model it belongs to. The stale-test check skips composed test cases (they walk several models): regenerate to refresh them.

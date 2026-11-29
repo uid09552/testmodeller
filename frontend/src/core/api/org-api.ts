@@ -74,6 +74,8 @@ export interface GenerationRequest {
   data?: 'none' | 'boundary' | 'pairwise';
   /** Most data rows per path (1..1000, default 100). */
   maxDataRows?: number;
+  /** Also walk the models of the feature linked through shared states (ADR 0030). */
+  compose?: boolean;
   save?: boolean;
 }
 /** `GenerationResult`. */
