@@ -73,6 +73,21 @@ identity provider and map the tenant and role claims, including nested ones
 like `edge.siemens.cloud.tenant`, follow
 [Configuring authentication](docs/guides/authentication-setup.md).
 
+### Container images
+
+The backend and the frontend are built and pushed to the GitHub Container Registry by
+[`.github/workflows/docker.yml`](.github/workflows/docker.yml):
+
+| Image | Content |
+| --- | --- |
+| `ghcr.io/uid09552/testmodeller/backend` | The Rust API (release build, no `--dev-mode`) |
+| `ghcr.io/uid09552/testmodeller/frontend` | nginx with the Angular app; `BACKEND_ORIGIN` points it at the API |
+
+A push to `main` publishes `:main`, `:latest` and `:sha-<short>`; a tag `v1.2.3` publishes `:1.2.3` and `:1.2`.
+A pull request only builds the images. The first push creates each package as private: set its visibility on
+GitHub (package settings) to let others pull it, then `docker pull ghcr.io/uid09552/testmodeller/backend:latest`.
+The gateway is the stock `apache/apisix` image with `gateway/` mounted, so it has no image of its own.
+
 ### Developing
 
 ```bash
