@@ -32,7 +32,11 @@
       }
     </ix-tabs>
 
-    <tm-ai-chat-window [selectedId]="query().get('select')" />
+    <tm-chat-window [icon]="chatIcon" [pending]="store.proposals().length" anchor="bottom-left"
+                    storageKey="tm-ai-chat-window" [widthRange]="[320, 760]" [heightRange]="[280, 900]"
+                    [initialWidth]="400" [initialHeight]="560">
+      <tm-ai-chat [selectedId]="query().get('select')" />
+    </tm-chat-window>
 
     <div class="tmw__panel" role="region" [attr.aria-label]="tabLabel()">
       @switch (tab()) {

@@ -1,11 +1,8 @@
-import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
-import { firstValueFrom } from 'rxjs';
-import { callApi } from './api-error';
+import { ApiClient } from './api-client';
 
-/** Base path of the API; the dev server proxies it (frontend/proxy.conf.json). */
-const BASE = '/api/v1/dr';
-const PROJECTS = '/api/v1/projects';
+/** Path of one IT service's plan below the API base: `/projects/{id}/dr`. */
+const plan = (service: string) => `/projects/${encodeURIComponent(service)}/dr`;
 
 /** Criticality of an IT service; tier1 is the most critical. */
 export type Criticality = 'tier1' | 'tier2' | 'tier3' | 'tier4';
@@ -172,144 +169,109 @@ export interface AssistantAnswer {
  */
 @Injectable({ providedIn: 'root' })
 export class DrApi {
-  private readonly http = inject(HttpClient);
-  private readonly call = callApi;
+  private readonly api = inject(ApiClient);
 
   cockpit(): Promise<Cockpit> {
-    return this.call(() => firstValueFrom(this.http.get<Cockpit>(`${BASE}/cockpit`)));
+    return this.api.get<Cockpit>('/dr/cockpit');
   }
 
   /** The project as an IT service; a project without a profile reads as the defaults. */
   getService(id: string): Promise<DrService> {
-    return this.call(() => firstValueFrom(this.http.get<DrService>(`${PROJECTS}/${enc(id)}/dr`)));
+    return this.api.get<DrService>(plan(id));
   }
 
   updateService(id: string, version: number, input: ServiceInput): Promise<DrService> {
-    return this.call(() =>
-      firstValueFrom(
-        this.http.patch<DrService>(`${PROJECTS}/${enc(id)}/dr`, input, {
-          headers: { 'If-Match': String(version) },
-        })));
+    return this.api.patch<DrService>(plan(id), input, { version });
   }
 
   readiness(id: string): Promise<Readiness> {
-    return this.call(() =>
-      firstValueFrom(this.http.get<Readiness>(`${PROJECTS}/${enc(id)}/dr/readiness`)));
+    return this.api.get<Readiness>(`${plan(id)}/readiness`);
   }
 
   audit(id: string): Promise<AuditEntry[]> {
-    return this.call(() =>
-      firstValueFrom(this.http.get<AuditEntry[]>(`${PROJECTS}/${enc(id)}/dr/audit`)));
+    return this.api.get<AuditEntry[]>(`${plan(id)}/audit`);
   }
 
   listItems(service: string, kind: ItemKind): Promise<DrItem[]> {
-    return this.call(() =>
-      firstValueFrom(this.http.get<DrItem[]>(`${PROJECTS}/${enc(service)}/dr/${kind}`)));
+    return this.api.get<DrItem[]>(`${plan(service)}/${kind}`);
   }
 
   createItem(service: string, kind: ItemKind, data: Record<string, unknown>): Promise<DrItem> {
-    return this.call(() =>
-      firstValueFrom(this.http.post<DrItem>(`${PROJECTS}/${enc(service)}/dr/${kind}`, data)));
+    return this.api.post<DrItem>(`${plan(service)}/${kind}`, data);
   }
 
   replaceItem(
     service: string, kind: ItemKind, id: string, data: Record<string, unknown>,
   ): Promise<DrItem> {
-    return this.call(() =>
-      firstValueFrom(
-        this.http.put<DrItem>(`${PROJECTS}/${enc(service)}/dr/${kind}/${enc(id)}`, data)));
+    return this.api.put<DrItem>(`${plan(service)}/${kind}/${enc(id)}`, data);
   }
 
   deleteItem(service: string, kind: ItemKind, id: string): Promise<void> {
-    return this.call(() =>
-      firstValueFrom(
-        this.http.delete<void>(`${PROJECTS}/${enc(service)}/dr/${kind}/${enc(id)}`)));
+    return this.api.delete(`${plan(service)}/${kind}/${enc(id)}`);
   }
 
   dependencyAnalysis(service: string): Promise<DependencyAnalysis> {
-    return this.call(() =>
-      firstValueFrom(
-        this.http.get<DependencyAnalysis>(`${PROJECTS}/${enc(service)}/dr/dependency-analysis`)));
+    return this.api.get<DependencyAnalysis>(`${plan(service)}/dependency-analysis`);
   }
 
   strategyCheck(service: string): Promise<StrategyCheck[]> {
-    return this.call(() =>
-      firstValueFrom(this.http.get<StrategyCheck[]>(`${PROJECTS}/${enc(service)}/dr/strategy-check`)));
+    return this.api.get<StrategyCheck[]>(`${plan(service)}/strategy-check`);
   }
 
   compliance(service: string): Promise<Requirement[]> {
-    return this.call(() =>
-      firstValueFrom(this.http.get<Requirement[]>(`${PROJECTS}/${enc(service)}/dr/compliance`)));
+    return this.api.get<Requirement[]>(`${plan(service)}/compliance`);
   }
 
   suggestions(service: string): Promise<Template[]> {
-    return this.call(() =>
-      firstValueFrom(
-        this.http.get<Template[]>(`${PROJECTS}/${enc(service)}/dr/disruption-suggestions`)));
+    return this.api.get<Template[]>(`${plan(service)}/disruption-suggestions`);
   }
 
   /** The draft handbook as Markdown text. */
   handbook(service: string): Promise<string> {
-    return this.call(() =>
-      firstValueFrom(
-        this.http.get(`${PROJECTS}/${enc(service)}/dr/handbook`, { responseType: 'text' })));
+    return this.api.getText(`${plan(service)}/handbook`);
   }
 
   planVersions(service: string): Promise<PlanVersion[]> {
-    return this.call(() =>
-      firstValueFrom(this.http.get<PlanVersion[]>(`${PROJECTS}/${enc(service)}/dr/plan-versions`)));
+    return this.api.get<PlanVersion[]>(`${plan(service)}/plan-versions`);
   }
 
   planVersion(service: string, id: string): Promise<PlanVersion> {
-    return this.call(() =>
-      firstValueFrom(
-        this.http.get<PlanVersion>(`${PROJECTS}/${enc(service)}/dr/plan-versions/${enc(id)}`)));
+    return this.api.get<PlanVersion>(`${plan(service)}/plan-versions/${enc(id)}`);
   }
 
   approvePlan(service: string): Promise<PlanVersion> {
-    return this.call(() =>
-      firstValueFrom(
-        this.http.post<PlanVersion>(`${PROJECTS}/${enc(service)}/dr/plan-versions`, {})));
+    return this.api.post<PlanVersion>(`${plan(service)}/plan-versions`, {});
   }
 
   /** Drafts for one stage of the guide; nothing is stored. */
   assistant(
     service: string, body: { stage: string; kind?: string; prompt?: string; count?: number },
   ): Promise<AssistantAnswer> {
-    return this.call(() =>
-      firstValueFrom(this.http.post<AssistantAnswer>(`${PROJECTS}/${enc(service)}/dr/assistant`, body)));
+    return this.api.post<AssistantAnswer>(`${plan(service)}/assistant`, body);
   }
 
   listRuns(service: string): Promise<Run[]> {
-    return this.call(() =>
-      firstValueFrom(this.http.get<Run[]>(`${PROJECTS}/${enc(service)}/dr/runs`)));
+    return this.api.get<Run[]>(`${plan(service)}/runs`);
   }
 
   declareRun(service: string, runbookId: string): Promise<Run> {
-    return this.call(() =>
-      firstValueFrom(this.http.post<Run>(`${PROJECTS}/${enc(service)}/dr/runs`, { runbookId })));
+    return this.api.post<Run>(`${plan(service)}/runs`, { runbookId });
   }
 
   transitionStep(
     service: string, run: Run, step: string, state: StepState, note?: string,
   ): Promise<Run> {
-    return this.call(() =>
-      firstValueFrom(
-        this.http.post<Run>(
-          `${PROJECTS}/${enc(service)}/dr/runs/${enc(run.id)}/steps/${enc(step)}/transition`,
-          note ? { state, note } : { state },
-          { headers: { 'If-Match': String(run.version) } },
-        )));
+    return this.api.post<Run>(
+      `${plan(service)}/runs/${enc(run.id)}/steps/${enc(step)}/transition`,
+      note ? { state, note } : { state },
+      { version: run.version });
   }
 
   closeRun(service: string, run: Run, lessonsLearned?: string): Promise<Run> {
-    return this.call(() =>
-      firstValueFrom(
-        this.http.post<Run>(
-          `${PROJECTS}/${enc(service)}/dr/runs/${enc(run.id)}/close`,
-          lessonsLearned ? { lessonsLearned } : {},
-          { headers: { 'If-Match': String(run.version) } },
-        )));
+    return this.api.post<Run>(
+      `${plan(service)}/runs/${enc(run.id)}/close`,
+      lessonsLearned ? { lessonsLearned } : {},
+      { version: run.version });
   }
 }
 

@@ -1,12 +1,11 @@
-import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
-import { firstValueFrom } from 'rxjs';
-import { callApi } from './api-error';
+import { ApiClient } from './api-client';
+import type { components } from './generated/openapi';
 import {
   ModelInput, ModelLayoutDoc, StateInput, TestCase, TestCaseInput, TransitionInput, Variable,
 } from './api.types';
 
-const BASE = '/api/v1';
+type Schemas = components['schemas'];
 
 /** Audit fields every stored entity carries. */
 export interface Audit {
@@ -131,43 +130,35 @@ export interface Model extends ModelSummary {
  */
 @Injectable({ providedIn: 'root' })
 export class OrgApi {
-  private readonly http = inject(HttpClient);
+  private readonly api = inject(ApiClient);
 
   // ── Reading the tree ──────────────────────────────────────────────────────
   async listProjects(): Promise<Project[]> {
-    return this.page<Project>(`${BASE}/projects`);
+    return this.api.allPages<Project>('/projects');
   }
 
   async listComponents(projectId: string): Promise<Component[]> {
-    return this.page<Component>(`${BASE}/projects/${projectId}/components`);
+    return this.api.allPages<Component>(`/projects/${projectId}/components`);
   }
 
   async listFeatures(componentId: string): Promise<Feature[]> {
-    return this.page<Feature>(`${BASE}/components/${componentId}/features`);
+    return this.api.allPages<Feature>(`/components/${componentId}/features`);
   }
 
   async listModels(featureId: string): Promise<ModelSummary[]> {
-    return this.call(() => firstValueFrom(
-      this.http.get<ModelSummary[]>(`${BASE}/features/${featureId}/models`)));
+    return this.api.get<ModelSummary[]>(`/features/${featureId}/models`);
   }
 
   // ── Renaming and deleting ─────────────────────────────────────────────────
   async renameProject(id: string, name: string): Promise<Project> {
-    return this.call(async () => {
-      const cur = await firstValueFrom(this.http.get<Project>(`${BASE}/projects/${id}`));
-      return firstValueFrom(this.http.patch<Project>(
-        `${BASE}/projects/${id}`, { name, description: cur.description },
-        { headers: { 'If-Match': String(cur.version) } }));
-    });
+    const cur = await this.api.get<Project>(`/projects/${id}`);
+    return this.api.patch<Project>(
+      `/projects/${id}`, { name, description: cur.description }, { version: cur.version });
   }
 
   async renameComponent(id: string, name: string): Promise<Component> {
-    return this.call(async () => {
-      const cur = await firstValueFrom(this.http.get<Component>(`${BASE}/components/${id}`));
-      return firstValueFrom(this.http.patch<Component>(
-        `${BASE}/components/${id}`, { name },
-        { headers: { 'If-Match': String(cur.version) } }));
-    });
+    const cur = await this.api.get<Component>(`/components/${id}`);
+    return this.api.patch<Component>(`/components/${id}`, { name }, { version: cur.version });
   }
 
   async renameFeature(id: string, name: string): Promise<Feature> {
@@ -176,170 +167,118 @@ export class OrgApi {
   }
 
   async renameModel(id: string, name: string): Promise<ModelSummary> {
-    return this.call(async () => {
-      const cur = await firstValueFrom(this.http.get<Model>(`${BASE}/models/${id}`));
-      return firstValueFrom(this.http.patch<ModelSummary>(
-        `${BASE}/models/${id}`, { name },
-        { headers: { 'If-Match': String(cur.version) } }));
-    });
+    const cur = await this.api.get<Model>(`/models/${id}`);
+    return this.api.patch<ModelSummary>(`/models/${id}`, { name }, { version: cur.version });
   }
 
   async deleteProject(id: string): Promise<void> {
-    await this.call(() => firstValueFrom(this.http.delete<void>(`${BASE}/projects/${id}`)));
+    await this.api.delete(`/projects/${id}`);
   }
 
   async deleteComponent(id: string): Promise<void> {
-    await this.call(() => firstValueFrom(
-      this.http.delete<void>(`${BASE}/components/${id}`, { params: { cascade: true } })));
+    await this.api.delete(`/components/${id}`, { params: { cascade: true } });
   }
 
   async deleteFeature(id: string): Promise<void> {
-    await this.call(() => firstValueFrom(
-      this.http.delete<void>(`${BASE}/features/${id}`, { params: { cascade: true } })));
+    await this.api.delete(`/features/${id}`, { params: { cascade: true } });
   }
 
   async getTestCase(id: string): Promise<TestCase> {
-    return this.call(() =>
-      firstValueFrom(this.http.get<TestCase>(`${BASE}/test-cases/${id}`)));
+    return this.api.get<TestCase>(`/test-cases/${id}`);
   }
 
   async createProject(name: string): Promise<Project> {
-    return this.call(() => firstValueFrom(
-      this.http.post<Project>(`${BASE}/projects`, { name })));
+    return this.api.post<Project>('/projects', { name });
   }
 
   async createComponent(projectId: string, name: string): Promise<Component> {
-    return this.call(() => firstValueFrom(
-      this.http.post<Component>(`${BASE}/projects/${projectId}/components`, { name })));
+    return this.api.post<Component>(`/projects/${projectId}/components`, { name });
   }
 
   async createFeature(
     componentId: string, name: string, scenarioDescription?: string,
   ): Promise<Feature> {
-    return this.call(() => firstValueFrom(
-      this.http.post<Feature>(`${BASE}/components/${componentId}/features`, {
-        name, scenarioDescription,
-      })));
+    return this.api.post<Feature>(`/components/${componentId}/features`, { name, scenarioDescription });
   }
 
   async updateFeature(
     featureId: string, version: number, patch: Partial<Feature>,
   ): Promise<Feature> {
-    return this.call(() => firstValueFrom(
-      this.http.patch<Feature>(`${BASE}/features/${featureId}`, patch, {
-        headers: { 'If-Match': String(version) },
-      })));
+    return this.api.patch<Feature>(`/features/${featureId}`, patch, { version });
   }
 
   async getFeature(featureId: string): Promise<Feature> {
-    return this.call(() =>
-      firstValueFrom(this.http.get<Feature>(`${BASE}/features/${featureId}`)));
+    return this.api.get<Feature>(`/features/${featureId}`);
   }
 
   async createModel(featureId: string, input: ModelInput): Promise<Model> {
-    return this.call(() => firstValueFrom(
-      this.http.post<Model>(`${BASE}/features/${featureId}/models`, input)));
+    return this.api.post<Model>(`/features/${featureId}/models`, input);
   }
 
   async getModel(modelId: string): Promise<Model> {
-    return this.call(() =>
-      firstValueFrom(this.http.get<Model>(`${BASE}/models/${modelId}`)));
+    return this.api.get<Model>(`/models/${modelId}`);
   }
 
   /** Atomic graph save; `If-Match` makes a concurrent edit a 412, not a clobber. */
   async replaceModel(modelId: string, version: number, input: ModelInput): Promise<Model> {
-    return this.call(() => firstValueFrom(
-      this.http.put<Model>(`${BASE}/models/${modelId}`, input, {
-        headers: { 'If-Match': String(version) },
-      })));
+    return this.api.put<Model>(`/models/${modelId}`, input, { version });
   }
 
   async deleteModel(modelId: string): Promise<void> {
-    await this.call(() => firstValueFrom(
-      this.http.delete<void>(`${BASE}/models/${modelId}`)));
+    await this.api.delete(`/models/${modelId}`);
   }
 
   /** `GET /models/{id}/coverage`: coverage of the saved model by assigned test cases. */
   async modelCoverage(modelId: string): Promise<Coverage> {
-    return this.call(() => firstValueFrom(
-      this.http.get<Coverage>(`${BASE}/models/${modelId}/coverage`)));
+    return this.api.get<Coverage>(`/models/${modelId}/coverage`);
   }
 
   /** `POST /models/{id}/simulate`: one step on the graph sent; nothing is stored. */
   async simulate(modelId: string, req: SimulationRequest): Promise<SimulationStep> {
-    return this.call(() => firstValueFrom(
-      this.http.post<SimulationStep>(`${BASE}/models/${modelId}/simulate`, req)));
+    return this.api.post<SimulationStep>(`/models/${modelId}/simulate`, req);
   }
 
   /** `GET /models/{id}/stale-tests`: generated test cases that no longer fit the model. */
   async staleTests(modelId: string): Promise<StaleTest[]> {
-    return this.call(() => firstValueFrom(
-      this.http.get<StaleTest[]>(`${BASE}/models/${modelId}/stale-tests`)));
+    return this.api.get<StaleTest[]>(`/models/${modelId}/stale-tests`);
   }
 
   // ── Test cases ────────────────────────────────────────────────────────────
-  /** `GET /models/{id}/test-cases` — every test case assigned in the model. */
   /** `POST /models/{id}/generate`: deterministic for model, criterion and seed; stored only with `save`. */
   async generate(modelId: string, req: GenerationRequest): Promise<GenerationResult> {
-    return this.call(() => firstValueFrom(
-      this.http.post<GenerationResult>(`${BASE}/models/${modelId}/generate`, req)));
+    return this.api.post<GenerationResult>(`/models/${modelId}/generate`, req);
   }
 
   /** Version history, newest first. */
   async modelVersions(modelId: string): Promise<ModelVersion[]> {
-    return this.call(() => firstValueFrom(
-      this.http.get<ModelVersion[]>(`${BASE}/models/${modelId}/versions`)));
+    return this.api.get<ModelVersion[]>(`/models/${modelId}/versions`);
   }
 
   /** Compares version `from` with version `to`, or with the current model when omitted. */
   async compareVersions(modelId: string, from: number, to?: number): Promise<ModelComparison> {
-    const query = to === undefined ? `from=${from}` : `from=${from}&to=${to}`;
-    return this.call(() => firstValueFrom(
-      this.http.get<ModelComparison>(`${BASE}/models/${modelId}/versions/compare?${query}`)));
+    return this.api.get<ModelComparison>(
+      `/models/${modelId}/versions/compare`, { params: { from, to } });
   }
 
   /** Restores a version as a new version. */
   async restoreVersion(modelId: string, version: number): Promise<Model> {
-    return this.call(() => firstValueFrom(
-      this.http.post<Model>(`${BASE}/models/${modelId}/versions/${version}/restore`, {})));
+    return this.api.post<Model>(`/models/${modelId}/versions/${version}/restore`, {});
   }
 
+  /** `GET /models/{id}/test-cases` — every test case assigned in the model. */
   async modelTestCases(modelId: string): Promise<TestCase[]> {
-    return this.call(() => firstValueFrom(
-      this.http.get<TestCase[]>(`${BASE}/models/${modelId}/test-cases`)));
+    return this.api.get<TestCase[]>(`/models/${modelId}/test-cases`);
   }
 
   async createTestCase(featureId: string, input: TestCaseInput): Promise<TestCase> {
-    return this.call(() => firstValueFrom(
-      this.http.post<TestCase>(`${BASE}/features/${featureId}/test-cases`, input)));
+    return this.api.post<TestCase>(`/features/${featureId}/test-cases`, input);
   }
 
   async replaceTestCase(id: string, version: number, input: TestCaseInput): Promise<TestCase> {
-    return this.call(() => firstValueFrom(
-      this.http.put<TestCase>(`${BASE}/test-cases/${id}`, input, {
-        headers: { 'If-Match': String(version) },
-      })));
+    return this.api.put<TestCase>(`/test-cases/${id}`, input, { version });
   }
 
   async deleteTestCase(id: string): Promise<void> {
-    await this.call(() => firstValueFrom(
-      this.http.delete<void>(`${BASE}/test-cases/${id}`)));
+    await this.api.delete(`/test-cases/${id}`);
   }
-
-  /** Every item of a cursor-paged list. */
-  private async page<T>(url: string): Promise<T[]> {
-    const items: T[] = [];
-    let cursor: string | null | undefined;
-    do {
-      const params: Record<string, string> = { limit: '200' };
-      if (cursor) params['cursor'] = cursor;
-      const res = await this.call(() => firstValueFrom(
-        this.http.get<{ items: T[]; nextCursor?: string | null }>(url, { params })));
-      items.push(...res.items);
-      cursor = res.nextCursor;
-    } while (cursor);
-    return items;
-  }
-
-  private readonly call = callApi;
 }

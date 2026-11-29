@@ -1,15 +1,11 @@
-import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
-import { firstValueFrom, Observable } from 'rxjs';
-import { toApiError } from './api-error';
+import { ApiClient } from './api-client';
 import { TestCase } from './api.types';
 
 /**
  * Threat model resources (tag `ThreatModel` in openapi.yaml). See
  * docs/specification/09-threat-modeling.md.
  */
-
-const BASE = '/api/v1';
 
 export type ArchComponentType =
   | 'web-frontend' | 'mobile-app' | 'desktop-client' | 'browser-extension'
@@ -416,43 +412,31 @@ const PAGED_COLLECTIONS: ReadonlySet<string> = new Set(['threats', 'controls', '
 
 @Injectable({ providedIn: 'root' })
 export class ThreatModelApi {
-  private readonly http = inject(HttpClient);
-
-  private async call<T>(o: Observable<T>): Promise<T> {
-    try {
-      return await firstValueFrom(o);
-    } catch (e) {
-      throw toApiError(e);
-    }
-  }
-
-  private ifMatch(version: number) {
-    return { headers: { 'If-Match': String(version) } };
-  }
+  private readonly api = inject(ApiClient);
 
   ofProject(projectId: string): Promise<ThreatModel> {
-    return this.call(this.http.get<ThreatModel>(`${BASE}/projects/${projectId}/threat-model`));
+    return this.api.get<ThreatModel>(`/projects/${projectId}/threat-model`);
   }
 
   create(projectId: string, input: ThreatModelInput): Promise<ThreatModel> {
-    return this.call(this.http.post<ThreatModel>(`${BASE}/projects/${projectId}/threat-model`, input));
+    return this.api.post<ThreatModel>(`/projects/${projectId}/threat-model`, input);
   }
 
   update(id: string, version: number, input: ThreatModelInput): Promise<ThreatModel> {
-    return this.call(this.http.put<ThreatModel>(`${BASE}/threat-models/${id}`, input, this.ifMatch(version)));
+    return this.api.put<ThreatModel>(`/threat-models/${id}`, input, { version });
   }
 
   saveLayout(id: string, layoutVersion: number, layout: Record<string, unknown> | null): Promise<{ layoutVersion: number }> {
-    return this.call(this.http.put<{ layoutVersion: number }>(
-      `${BASE}/threat-models/${id}/layout`, layout, this.ifMatch(layoutVersion)));
+    return this.api.put<{ layoutVersion: number }>(
+      `/threat-models/${id}/layout`, layout, { version: layoutVersion });
   }
 
   deleteModel(id: string): Promise<void> {
-    return this.call(this.http.delete<void>(`${BASE}/threat-models/${id}`));
+    return this.api.delete<void>(`/threat-models/${id}`);
   }
 
   summary(id: string): Promise<ThreatModelSummary> {
-    return this.call(this.http.get<ThreatModelSummary>(`${BASE}/threat-models/${id}/summary`));
+    return this.api.get<ThreatModelSummary>(`/threat-models/${id}/summary`);
   }
 
   /**
@@ -460,94 +444,85 @@ export class ThreatModelApi {
    * the pages are followed to the end; the other collections come as one array.
    */
   async list<C extends CollectionName>(id: string, c: C): Promise<Collections[C]['item'][]> {
-    const url = `${BASE}/threat-models/${id}/${c}`;
+    const url = `/threat-models/${id}/${c}`;
     if (!PAGED_COLLECTIONS.has(c)) {
-      return this.call(this.http.get<Collections[C]['item'][]>(url));
+      return this.api.get<Collections[C]['item'][]>(url);
     }
     return this.allPages<Collections[C]['item']>(url);
   }
 
   /** Follows `nextCursor` until the last page. */
-  private async allPages<T>(url: string, params: Record<string, string> = {}): Promise<T[]> {
-    const items: T[] = [];
-    let cursor: string | null = null;
-    do {
-      const page: { items: T[]; nextCursor?: string | null } = await this.call(this.http.get<{
-        items: T[]; nextCursor?: string | null;
-      }>(url, { params: { ...params, limit: '500', ...(cursor ? { cursor } : {}) } }));
-      items.push(...page.items);
-      cursor = page.nextCursor ?? null;
-    } while (cursor);
-    return items;
+  private allPages<T>(path: string, params: Record<string, string> = {}): Promise<T[]> {
+    return this.api.allPages<T>(path, { params, limit: 500 });
   }
 
   createItem<C extends CollectionName>(id: string, c: C, input: Collections[C]['input']): Promise<Collections[C]['item']> {
-    return this.call(this.http.post<Collections[C]['item']>(`${BASE}/threat-models/${id}/${c}`, input));
+    return this.api.post<Collections[C]['item']>(`/threat-models/${id}/${c}`, input);
   }
 
   updateItem<C extends CollectionName>(
     id: string, c: C, itemId: string, version: number, input: Collections[C]['input'],
   ): Promise<Collections[C]['item']> {
-    return this.call(this.http.put<Collections[C]['item']>(
-      `${BASE}/threat-models/${id}/${c}/${itemId}`, input, this.ifMatch(version)));
+    return this.api.put<Collections[C]['item']>(
+      `/threat-models/${id}/${c}/${itemId}`, input, { version });
   }
 
   deleteItem(id: string, c: CollectionName, itemId: string): Promise<void> {
-    return this.call(this.http.delete<void>(`${BASE}/threat-models/${id}/${c}/${itemId}`));
+    return this.api.delete<void>(`/threat-models/${id}/${c}/${itemId}`);
   }
 
   suggestThreats(id: string): Promise<SuggestThreatsResult> {
-    return this.call(this.http.post<SuggestThreatsResult>(`${BASE}/threat-models/${id}/threats/suggest`, {}));
+    return this.api.post<SuggestThreatsResult>(`/threat-models/${id}/threats/suggest`, {});
   }
 
   bulkThreatStatus(id: string, ids: string[], status: 'open' | 'dismissed', reason?: string): Promise<Threat[]> {
-    return this.call(this.http.post<Threat[]>(
-      `${BASE}/threat-models/${id}/threats/bulk-status`, { ids, status, reason }));
+    return this.api.post<Threat[]>(
+      `/threat-models/${id}/threats/bulk-status`, { ids, status, reason });
   }
 
   generateTests(id: string, threatIds?: string[]): Promise<GenerateSecurityTestsResult> {
-    return this.call(this.http.post<GenerateSecurityTestsResult>(
-      `${BASE}/threat-models/${id}/security-tests/generate`, threatIds ? { threatIds } : {}));
+    return this.api.post<GenerateSecurityTestsResult>(
+      `/threat-models/${id}/security-tests/generate`, threatIds ? { threatIds } : {});
   }
 
   /** Copies a security test into a feature test case covering its threats (ADR 0016). */
   convertTest(id: string, testId: string, featureId: string, modelId?: string): Promise<TestCase> {
-    return this.call(this.http.post<TestCase>(
-      `${BASE}/threat-models/${id}/security-tests/${testId}/convert`,
-      modelId ? { featureId, modelId } : { featureId }));
+    return this.api.post<TestCase>(
+      `/threat-models/${id}/security-tests/${testId}/convert`,
+      modelId ? { featureId, modelId } : { featureId });
   }
 
   bulkTestStatus(id: string, ids: string[], status: SecurityTestStatus): Promise<SecurityTest[]> {
-    return this.call(this.http.post<SecurityTest[]>(
-      `${BASE}/threat-models/${id}/security-tests/bulk-status`, { ids, status }));
+    return this.api.post<SecurityTest[]>(
+      `/threat-models/${id}/security-tests/bulk-status`, { ids, status });
   }
 
   tmProposals(id: string, status?: ProposalStatus): Promise<TmProposal[]> {
     return this.allPages<TmProposal>(
-      `${BASE}/threat-models/${id}/ai/proposals`, status ? { status } : {});
+      `/threat-models/${id}/ai/proposals`, status ? { status } : {});
   }
 
   /** Starts a job (202), or returns the context that would be sent when `previewContext` is set. */
   tmRequest(id: string, req: TmProposalRequest): Promise<TmJob | TmContextPreview> {
-    return this.call(this.http.post<TmJob | TmContextPreview>(`${BASE}/threat-models/${id}/ai/proposals`, req));
+    return this.api.post<TmJob | TmContextPreview>(`/threat-models/${id}/ai/proposals`, req);
   }
 
   tmGetProposal(id: string, proposalId: string): Promise<TmProposal> {
-    return this.call(this.http.get<TmProposal>(`${BASE}/threat-models/${id}/ai/proposals/${proposalId}`));
+    return this.api.get<TmProposal>(`/threat-models/${id}/ai/proposals/${proposalId}`);
   }
 
   tmAccept(id: string, proposalId: string, payload?: unknown): Promise<TmProposal> {
-    return this.call(this.http.post<TmProposal>(
-      `${BASE}/threat-models/${id}/ai/proposals/${proposalId}/accept`, payload === undefined ? {} : { payload }));
+    return this.api.post<TmProposal>(
+      `/threat-models/${id}/ai/proposals/${proposalId}/accept`, payload === undefined ? {} : { payload });
   }
 
   tmReject(id: string, proposalId: string, reason?: string): Promise<TmProposal> {
-    return this.call(this.http.post<TmProposal>(
-      `${BASE}/threat-models/${id}/ai/proposals/${proposalId}/reject`, reason ? { reason } : {}));
+    return this.api.post<TmProposal>(
+      `/threat-models/${id}/ai/proposals/${proposalId}/reject`, reason ? { reason } : {});
   }
 
   getJob(jobId: string): Promise<TmJob> {
-    return this.call(this.http.get<TmJob>(`${BASE}/jobs/${jobId}`));
+    return this.api.get<TmJob>(`/jobs/${jobId}`);
   }
 
   /** Polls a job until it finishes or `timeoutMs` has passed. */
@@ -564,52 +539,52 @@ export class ThreatModelApi {
   }
 
   controlEvidence(id: string, controlId: string): Promise<Evidence[]> {
-    return this.call(this.http.get<Evidence[]>(`${BASE}/threat-models/${id}/controls/${controlId}/evidence`));
+    return this.api.get<Evidence[]>(`/threat-models/${id}/controls/${controlId}/evidence`);
   }
 
   addControlEvidence(id: string, controlId: string, input: EvidenceInput): Promise<Evidence> {
-    return this.call(this.http.post<Evidence>(`${BASE}/threat-models/${id}/controls/${controlId}/evidence`, input));
+    return this.api.post<Evidence>(`/threat-models/${id}/controls/${controlId}/evidence`, input);
   }
 
   resultEvidence(id: string, testId: string, resultId: string): Promise<Evidence[]> {
-    return this.call(this.http.get<Evidence[]>(
-      `${BASE}/threat-models/${id}/security-tests/${testId}/results/${resultId}/evidence`));
+    return this.api.get<Evidence[]>(
+      `/threat-models/${id}/security-tests/${testId}/results/${resultId}/evidence`);
   }
 
   addResultEvidence(id: string, testId: string, resultId: string, input: EvidenceInput): Promise<Evidence> {
-    return this.call(this.http.post<Evidence>(
-      `${BASE}/threat-models/${id}/security-tests/${testId}/results/${resultId}/evidence`, input));
+    return this.api.post<Evidence>(
+      `/threat-models/${id}/security-tests/${testId}/results/${resultId}/evidence`, input);
   }
 
   deleteEvidence(id: string, evidenceId: string): Promise<void> {
-    return this.call(this.http.delete<void>(`${BASE}/threat-models/${id}/evidence/${evidenceId}`));
+    return this.api.delete<void>(`/threat-models/${id}/evidence/${evidenceId}`);
   }
 
   baselines(id: string): Promise<Baseline[]> {
-    return this.call(this.http.get<Baseline[]>(`${BASE}/threat-models/${id}/baselines`));
+    return this.api.get<Baseline[]>(`/threat-models/${id}/baselines`);
   }
 
   createBaseline(id: string, input: BaselineInput): Promise<Baseline> {
-    return this.call(this.http.post<Baseline>(`${BASE}/threat-models/${id}/baselines`, input));
+    return this.api.post<Baseline>(`/threat-models/${id}/baselines`, input);
   }
 
   baseline(id: string, baselineId: string): Promise<BaselineDetail> {
-    return this.call(this.http.get<BaselineDetail>(`${BASE}/threat-models/${id}/baselines/${baselineId}`));
+    return this.api.get<BaselineDetail>(`/threat-models/${id}/baselines/${baselineId}`);
   }
 
   deleteBaseline(id: string, baselineId: string): Promise<void> {
-    return this.call(this.http.delete<void>(`${BASE}/threat-models/${id}/baselines/${baselineId}`));
+    return this.api.delete<void>(`/threat-models/${id}/baselines/${baselineId}`);
   }
 
   compareBaseline(id: string, baselineId: string): Promise<BaselineComparison> {
-    return this.call(this.http.get<BaselineComparison>(
-      `${BASE}/threat-models/${id}/baselines/${baselineId}/compare`));
+    return this.api.get<BaselineComparison>(
+      `/threat-models/${id}/baselines/${baselineId}/compare`);
   }
 
   recordResult(
     id: string, testId: string, input: { outcome: SecurityTestOutcome; note?: string; executedAt?: string },
   ): Promise<SecurityTestResult> {
-    return this.call(this.http.post<SecurityTestResult>(
-      `${BASE}/threat-models/${id}/security-tests/${testId}/results`, input));
+    return this.api.post<SecurityTestResult>(
+      `/threat-models/${id}/security-tests/${testId}/results`, input);
   }
 }

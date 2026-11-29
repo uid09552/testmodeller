@@ -57,11 +57,7 @@
               <ix-card-content>
                 <div class="card__body">
                   <header class="card__head">
-                    @switch (entry.state) {
-                      @case ('accepted') { <ix-pill variant="success" [icon]="icons.success">Accepted</ix-pill> }
-                      @case ('rejected') { <ix-pill variant="neutral" [icon]="icons.cancelled">Rejected</ix-pill> }
-                      @default { <ix-pill variant="information">Proposal</ix-pill> }
-                    }
+                    <tm-proposal-pill [state]="entry.state" />
                     <ix-pill variant="neutral" [outline]="true">{{ kindLabel(entry.proposal.kind) }}</ix-pill>
                   </header>
                   <h3 class="typography-body-sbold card__title">{{ cardTitle(entry) }}</h3>

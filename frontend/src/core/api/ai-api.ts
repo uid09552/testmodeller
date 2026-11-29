@@ -1,13 +1,8 @@
-import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
-import { firstValueFrom } from 'rxjs';
-import { callApi } from './api-error';
+import { ApiClient } from './api-client';
 import {
   AiSettings, Job, Proposal, ProposalRequest, ProposalStatus,
 } from './api.types';
-
-/** Base path of the API; the dev server proxies it (frontend/proxy.conf.json). */
-const BASE = '/api/v1';
 
 /** How long to keep polling a proposal job before giving up. */
 const JOB_TIMEOUT_MS = 180_000;
@@ -23,40 +18,26 @@ const JOB_POLL_MS = 1_200;
  */
 @Injectable({ providedIn: 'root' })
 export class AiApi {
-  private readonly http = inject(HttpClient);
+  private readonly api = inject(ApiClient);
 
   /** `POST /ai/proposals` — starts a job (202). */
   async requestProposals(req: ProposalRequest): Promise<Job> {
-    return this.call(() =>
-      firstValueFrom(this.http.post<Job>(`${BASE}/ai/proposals`, req)));
+    return this.api.post<Job>('/ai/proposals', req);
   }
 
   /** `GET /jobs/{id}` */
   async getJob(id: string): Promise<Job> {
-    return this.call(() => firstValueFrom(this.http.get<Job>(`${BASE}/jobs/${id}`)));
+    return this.api.get<Job>(`/jobs/${id}`);
   }
 
   /** `GET /projects/{id}/proposals`, every page, newest first as the server sends them. */
   async listProposals(projectId: string, status?: ProposalStatus): Promise<Proposal[]> {
-    const items: Proposal[] = [];
-    let cursor: string | null = null;
-    do {
-      const params: Record<string, string> = { limit: '200' };
-      if (status) params['status'] = status;
-      if (cursor) params['cursor'] = cursor;
-      const page: { items: Proposal[]; nextCursor?: string | null } = await this.call(() => firstValueFrom(
-        this.http.get<{ items: Proposal[]; nextCursor?: string | null }>(
-          `${BASE}/projects/${projectId}/proposals`, { params })));
-      items.push(...page.items);
-      cursor = page.nextCursor ?? null;
-    } while (cursor);
-    return items;
+    return this.api.allPages<Proposal>(`/projects/${projectId}/proposals`, { params: { status } });
   }
 
   /** `GET /proposals/{id}` */
   async getProposal(id: string): Promise<Proposal> {
-    return this.call(() =>
-      firstValueFrom(this.http.get<Proposal>(`${BASE}/proposals/${id}`)));
+    return this.api.get<Proposal>(`/proposals/${id}`);
   }
 
   /**
@@ -64,24 +45,18 @@ export class AiApi {
    * `payload` overrides the proposal's own payload when the user edited it.
    */
   async acceptProposal(id: string, payload?: unknown): Promise<Proposal> {
-    return this.call(() => firstValueFrom(
-      this.http.post<Proposal>(`${BASE}/proposals/${id}/accept`,
-        payload === undefined ? {} : { payload })));
+    return this.api.post<Proposal>(`/proposals/${id}/accept`, payload === undefined ? {} : { payload });
   }
 
   /** `POST /proposals/{id}/reject` */
   async rejectProposal(id: string, reason?: string): Promise<Proposal> {
-    return this.call(() => firstValueFrom(
-      this.http.post<Proposal>(`${BASE}/proposals/${id}/reject`,
-        reason ? { reason } : {})));
+    return this.api.post<Proposal>(`/proposals/${id}/reject`, reason ? { reason } : {});
   }
 
   /** `GET /settings/ai` — used to tell the user when no provider is set up. */
   async getSettings(): Promise<AiSettings> {
-    return this.call(() =>
-      firstValueFrom(this.http.get<AiSettings>(`${BASE}/settings/ai`)));
+    return this.api.get<AiSettings>('/settings/ai');
   }
-
 
   /**
    * Polls a job until it succeeds or fails.
@@ -105,8 +80,6 @@ export class AiApi {
       await sleep(JOB_POLL_MS, signal);
     }
   }
-
-  private readonly call = callApi;
 }
 
 function sleep(ms: number, signal?: AbortSignal): Promise<void> {

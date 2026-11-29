@@ -3,7 +3,8 @@ import {
   signal, viewChild,
 } from '@angular/core';
 import { IxModule } from '@siemens/ix-angular';
-import { iconCancelled, iconError, iconSendRight, iconSuccess, iconWarning } from '@siemens/ix-icons/icons';
+import { iconError, iconSendRight, iconWarning } from '@siemens/ix-icons/icons';
+import { ProposalPillComponent } from '../../../../shared/components/proposal-pill/proposal-pill';
 import { ProposalKind } from '../../../../core/api/api.types';
 import { ChatCard, ChatEntry, AiChatStore } from '../../state/ai-chat.store';
 import { ChatIntent, kindLabel } from '../../state/ai-chat.mapping';
@@ -38,14 +39,14 @@ const SUGGESTIONS = [
  */
 @Component({
   selector: 'tm-ai-chat',
-  imports: [IxModule],
+  imports: [IxModule, ProposalPillComponent],
   templateUrl: './ai-chat.html',
   styleUrl: './ai-chat.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AiChatComponent {
   readonly store = inject(AiChatStore);
-  readonly icons = { warning: iconWarning, error: iconError, success: iconSuccess, cancelled: iconCancelled, send: iconSendRight };
+  readonly icons = { warning: iconWarning, error: iconError, send: iconSendRight };
 
   /** The value of an iX `valueChange` event. */
   pick(e: Event): string {
