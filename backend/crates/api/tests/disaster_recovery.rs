@@ -5,31 +5,49 @@ mod common;
 
 use axum::http::StatusCode;
 use serde_json::{json, Value};
-use tm_domain::dr::{Criticality, ServiceInput};
+use tm_domain::dr::{Criticality, ProfileInput};
 
-fn svc(name: &str) -> Value {
-    json!({ "name": name, "rtoMinutes": 60, "rpoMinutes": 15, "mtpdMinutes": 240 })
-}
-
+/// A project is an IT service (ADR 0033); this makes one with objectives.
 async fn create_service(app: &common::App, name: &str) -> String {
-    let (status, body) = app.send("POST", "/dr/services", Some(svc(name))).await;
+    let (status, body) = app
+        .send("POST", "/projects", Some(json!({ "name": name })))
+        .await;
     assert_eq!(status, StatusCode::CREATED, "{body}");
-    body["id"].as_str().unwrap().to_owned()
+    let id = body["id"].as_str().unwrap().to_owned();
+    let (status, body) = app
+        .send_if_match(
+            "PATCH",
+            &format!("/projects/{id}/dr"),
+            1,
+            json!({ "rtoMinutes": 60, "rpoMinutes": 15, "mtpdMinutes": 240 }),
+        )
+        .await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    id
 }
 
 async fn create(app: &common::App, service: &str, kind: &str, body: Value) -> (StatusCode, Value) {
     app.send(
         "POST",
-        &format!("/dr/services/{service}/{kind}"),
+        &format!("/projects/{service}/dr/{kind}"),
         Some(body),
     )
     .await
 }
 
 async fn foreign_service(app: &common::App) -> String {
-    let input = ServiceInput {
-        name: "Theirs".into(),
-        description: String::new(),
+    let project = app
+        .store
+        .create_project(
+            "someone-else",
+            tm_storage::NamedFields {
+                name: "Theirs".into(),
+                description: None,
+            },
+        )
+        .await
+        .unwrap();
+    let profile = ProfileInput {
         owner: String::new(),
         criticality: Criticality::Tier1,
         mtpd_minutes: None,
@@ -37,30 +55,47 @@ async fn foreign_service(app: &common::App) -> String {
         rpo_minutes: Some(10),
     };
     app.store
-        .create_dr_service("someone-else", &input, None)
+        .update_dr_service(project.audit.id, &profile, 1, None)
         .await
-        .unwrap()
-        .id
-        .to_string()
+        .unwrap();
+    project.audit.id.to_string()
 }
 
 #[tokio::test]
-async fn service_crud_and_objective_rules() {
+async fn service_profile_and_objective_rules() {
     let app = common::app().await;
     let id = create_service(&app, "ERP").await;
 
-    let (s, body) = app.send("GET", &format!("/dr/services/{id}"), None).await;
+    let (s, body) = app.send("GET", &format!("/projects/{id}/dr"), None).await;
     assert_eq!(s, StatusCode::OK);
-    assert_eq!(body["name"], "ERP");
-    assert_eq!(body["version"], 1);
+    assert_eq!(body["name"], "ERP", "the name is the project's");
+    assert_eq!(body["version"], 2);
 
-    // RTO above MTPD, unknown field, empty name
+    // a project without a profile reads as the defaults
+    let (_, bare) = app
+        .send("POST", "/projects", Some(json!({"name": "Bare"})))
+        .await;
+    let (s, b) = app
+        .send(
+            "GET",
+            &format!("/projects/{}/dr", bare["id"].as_str().unwrap()),
+            None,
+        )
+        .await;
+    assert_eq!(
+        (s, b["criticality"].as_str(), b["version"].as_i64()),
+        (StatusCode::OK, Some("tier3"), Some(1))
+    );
+
+    // name and description are the project's: not accepted here; RTO above MTPD; unknown field
     for bad in [
-        json!({"name": "x", "rtoMinutes": 500, "mtpdMinutes": 60}),
-        json!({"name": "x", "tenantId": "other"}),
-        json!({"name": "  "}),
+        json!({"name": "x"}),
+        json!({"rtoMinutes": 500, "mtpdMinutes": 60}),
+        json!({"tenantId": "other"}),
     ] {
-        let (s, b) = app.send("POST", "/dr/services", Some(bad)).await;
+        let (s, b) = app
+            .send_if_match("PATCH", &format!("/projects/{id}/dr"), 2, bad)
+            .await;
         assert!(
             s == StatusCode::UNPROCESSABLE_ENTITY || s == StatusCode::BAD_REQUEST,
             "{s} {b}"
@@ -87,46 +122,49 @@ async fn service_crud_and_objective_rules() {
     let (s, b) = app
         .send_if_match(
             "PATCH",
-            &format!("/dr/services/{id}"),
-            1,
-            json!({"name": "ERP", "rtoMinutes": 30, "rpoMinutes": 15}),
+            &format!("/projects/{id}/dr"),
+            2,
+            json!({"rtoMinutes": 30, "rpoMinutes": 15}),
         )
         .await;
     assert_eq!(s, StatusCode::UNPROCESSABLE_ENTITY, "{b}");
     let (s, b) = app
         .send_if_match(
             "PATCH",
-            &format!("/dr/services/{id}"),
-            1,
-            json!({"name": "ERP 2", "rtoMinutes": 60, "rpoMinutes": 15}),
+            &format!("/projects/{id}/dr"),
+            2,
+            json!({"owner": "Team", "rtoMinutes": 60, "rpoMinutes": 15}),
         )
         .await;
     assert_eq!(s, StatusCode::OK, "{b}");
-    assert_eq!(b["version"], 2);
+    assert_eq!(
+        (b["version"].as_i64(), b["owner"].as_str()),
+        (Some(3), Some("Team"))
+    );
     // stale version
     let (s, _) = app
         .send_if_match(
             "PATCH",
-            &format!("/dr/services/{id}"),
-            1,
-            json!({"name": "again"}),
+            &format!("/projects/{id}/dr"),
+            2,
+            json!({"owner": "again"}),
         )
         .await;
     assert_eq!(s, StatusCode::PRECONDITION_FAILED);
 
-    let (s, _) = app
-        .send("DELETE", &format!("/dr/services/{id}"), None)
-        .await;
+    // deleting the project takes the plan with it; the audit trail survives
+    let (s, _) = app.send("DELETE", &format!("/projects/{id}"), None).await;
     assert_eq!(s, StatusCode::NO_CONTENT);
-    let (s, _) = app.send("GET", &format!("/dr/services/{id}"), None).await;
+    let (s, _) = app
+        .send("GET", &format!("/projects/{id}/dr/elements"), None)
+        .await;
     assert_eq!(s, StatusCode::NOT_FOUND);
-    // the audit trail survives the service
     let rows = app
         .store
         .list_dr_audit("dev", id.parse().unwrap())
         .await
         .unwrap();
-    assert!(rows.iter().any(|r| r.action == "delete"));
+    assert!(rows.iter().any(|r| r.action == "update"));
 }
 
 #[tokio::test]
@@ -169,7 +207,7 @@ async fn items_are_validated_and_scoped_to_their_service() {
     let (s, _) = app
         .send(
             "PUT",
-            &format!("/dr/services/{a}/runs/{did}"),
+            &format!("/projects/{a}/dr/runs/{did}"),
             Some(json!({})),
         )
         .await;
@@ -177,13 +215,13 @@ async fn items_are_validated_and_scoped_to_their_service() {
 
     // an item of service A is not reachable through service B
     let (s, _) = app
-        .send("GET", &format!("/dr/services/{b}/disruptions/{did}"), None)
+        .send("GET", &format!("/projects/{b}/dr/disruptions/{did}"), None)
         .await;
     assert_eq!(s, StatusCode::NOT_FOUND);
     let (s, _) = app
         .send(
             "DELETE",
-            &format!("/dr/services/{b}/disruptions/{did}"),
+            &format!("/projects/{b}/dr/disruptions/{did}"),
             None,
         )
         .await;
@@ -191,7 +229,7 @@ async fn items_are_validated_and_scoped_to_their_service() {
     let (s, _) = app
         .send(
             "PUT",
-            &format!("/dr/services/{b}/disruptions/{did}"),
+            &format!("/projects/{b}/dr/disruptions/{did}"),
             Some(json!({"name": "hijack", "category": "other"})),
         )
         .await;
@@ -209,7 +247,7 @@ async fn items_are_validated_and_scoped_to_their_service() {
     );
 
     let (s, list) = app
-        .send("GET", &format!("/dr/services/{a}/runbooks"), None)
+        .send("GET", &format!("/projects/{a}/dr/runbooks"), None)
         .await;
     assert_eq!(s, StatusCode::OK);
     assert_eq!(list.as_array().unwrap().len(), 1);
@@ -233,7 +271,7 @@ async fn recovery_run_lifecycle() {
     let (s, _) = app
         .send(
             "POST",
-            &format!("/dr/services/{a}/runs"),
+            &format!("/projects/{a}/dr/runs"),
             Some(json!({"runbookId": empty["id"]})),
         )
         .await;
@@ -242,7 +280,7 @@ async fn recovery_run_lifecycle() {
     let (s, run) = app
         .send(
             "POST",
-            &format!("/dr/services/{a}/runs"),
+            &format!("/projects/{a}/dr/runs"),
             Some(json!({"runbookId": rb_id})),
         )
         .await;
@@ -255,17 +293,17 @@ async fn recovery_run_lifecycle() {
     // editing the runbook later does not touch the run
     app.send(
         "PUT",
-        &format!("/dr/services/{a}/runbooks/{rb_id}"),
+        &format!("/projects/{a}/dr/runbooks/{rb_id}"),
         Some(json!({"name": "R2", "steps": [{"title": "changed"}]})),
     )
     .await;
     let (_, again) = app
-        .send("GET", &format!("/dr/services/{a}/runs/{run_id}"), None)
+        .send("GET", &format!("/projects/{a}/dr/runs/{run_id}"), None)
         .await;
     assert_eq!(again["steps"].as_array().unwrap().len(), 2);
     assert_eq!(again["runbookName"], "R");
 
-    let t = |step: &str| format!("/dr/services/{a}/runs/{run_id}/steps/{step}/transition");
+    let t = |step: &str| format!("/projects/{a}/dr/runs/{run_id}/steps/{step}/transition");
     // pending -> done is not allowed
     let (s, _) = app
         .send_if_match("POST", &t(&step1), 1, json!({"state": "done"}))
@@ -300,7 +338,7 @@ async fn recovery_run_lifecycle() {
         .await;
     assert_eq!(s, StatusCode::OK);
 
-    let close = format!("/dr/services/{a}/runs/{run_id}/close");
+    let close = format!("/projects/{a}/dr/runs/{run_id}/close");
     let (s, c) = app
         .send_if_match(
             "POST",
@@ -322,20 +360,20 @@ async fn recovery_run_lifecycle() {
     // another service cannot see or move the run
     let b = create_service(&app, "B").await;
     let (s, _) = app
-        .send("GET", &format!("/dr/services/{b}/runs/{run_id}"), None)
+        .send("GET", &format!("/projects/{b}/dr/runs/{run_id}"), None)
         .await;
     assert_eq!(s, StatusCode::NOT_FOUND);
     let (s, _) = app
         .send(
             "POST",
-            &format!("/dr/services/{b}/runs"),
+            &format!("/projects/{b}/dr/runs"),
             Some(json!({"runbookId": rb_id})),
         )
         .await;
     assert_eq!(s, StatusCode::NOT_FOUND);
 
     let (_, log) = app
-        .send("GET", &format!("/dr/services/{a}/audit"), None)
+        .send("GET", &format!("/projects/{a}/dr/audit"), None)
         .await;
     let actions: Vec<_> = log
         .as_array()
@@ -351,7 +389,7 @@ async fn readiness_and_cockpit() {
     let app = common::app().await;
     let a = create_service(&app, "A").await;
     let (_, base) = app
-        .send("GET", &format!("/dr/services/{a}/readiness"), None)
+        .send("GET", &format!("/projects/{a}/dr/readiness"), None)
         .await;
     assert_eq!(base["score"], 20 + 10); // objectives + overdue-free actions
     let (_, d) = create(
@@ -369,7 +407,7 @@ async fn readiness_and_cockpit() {
     )
     .await;
     let (_, r) = app
-        .send("GET", &format!("/dr/services/{a}/readiness"), None)
+        .send("GET", &format!("/projects/{a}/dr/readiness"), None)
         .await;
     assert_eq!(r["score"], 20 + 20 + 20 + 10);
     let codes: Vec<_> = r["gaps"]
@@ -393,12 +431,12 @@ async fn another_tenant_sees_nothing_and_changes_nothing() {
     let theirs = foreign_service(&app).await;
 
     // the list and the cockpit show only my tenant
-    let (_, list) = app.send("GET", "/dr/services", None).await;
-    let ids: Vec<_> = list
+    let (_, c) = app.send("GET", "/dr/cockpit", None).await;
+    let ids: Vec<_> = c["services"]
         .as_array()
         .unwrap()
         .iter()
-        .map(|s| s["id"].as_str().unwrap().to_owned())
+        .map(|s| s["serviceId"].as_str().unwrap().to_owned())
         .collect();
     assert_eq!(ids, vec![mine.clone()]);
     let (_, c) = app.send("GET", "/dr/cockpit", None).await;
@@ -406,12 +444,12 @@ async fn another_tenant_sees_nothing_and_changes_nothing() {
 
     // every path form on their service answers 404
     for (m, p) in [
-        ("GET", format!("/dr/services/{theirs}")),
-        ("DELETE", format!("/dr/services/{theirs}")),
-        ("GET", format!("/dr/services/{theirs}/readiness")),
-        ("GET", format!("/dr/services/{theirs}/audit")),
-        ("GET", format!("/dr/services/{theirs}/runs")),
-        ("GET", format!("/dr/services/{theirs}/disruptions")),
+        ("GET", format!("/projects/{theirs}/dr")),
+        ("DELETE", format!("/projects/{theirs}")),
+        ("GET", format!("/projects/{theirs}/dr/readiness")),
+        ("GET", format!("/projects/{theirs}/dr/audit")),
+        ("GET", format!("/projects/{theirs}/dr/runs")),
+        ("GET", format!("/projects/{theirs}/dr/disruptions")),
     ] {
         let (s, _) = app.send(m, &p, None).await;
         assert_eq!(s, StatusCode::NOT_FOUND, "{m} {p}");
@@ -421,7 +459,7 @@ async fn another_tenant_sees_nothing_and_changes_nothing() {
     let (s, _) = app
         .send_if_match(
             "PATCH",
-            &format!("/dr/services/{theirs}"),
+            &format!("/projects/{theirs}/dr"),
             1,
             json!({"name": "x"}),
         )
@@ -460,7 +498,7 @@ async fn another_tenant_sees_nothing_and_changes_nothing() {
     let (s, b) = app
         .send(
             "POST",
-            &format!("/dr/services/{mine}/runs"),
+            &format!("/projects/{mine}/dr/runs"),
             Some(json!({"runbookId": their_rb.id})),
         )
         .await;
@@ -469,14 +507,14 @@ async fn another_tenant_sees_nothing_and_changes_nothing() {
     let (s, _) = app
         .send(
             "GET",
-            &format!("/dr/services/{mine}/disruptions/{}", their_d.id),
+            &format!("/projects/{mine}/dr/disruptions/{}", their_d.id),
             None,
         )
         .await;
     assert_eq!(s, StatusCode::NOT_FOUND);
     // nothing of mine was created
     let (_, mine_rb) = app
-        .send("GET", &format!("/dr/services/{mine}/runbooks"), None)
+        .send("GET", &format!("/projects/{mine}/dr/runbooks"), None)
         .await;
     assert!(mine_rb.as_array().unwrap().is_empty());
 }
@@ -563,7 +601,7 @@ async fn new_kinds_are_validated() {
     let (s, _) = create(&app, &a, "plan-versions", json!({"markdown": "forged"})).await;
     assert_eq!(s, StatusCode::CONFLICT);
     let (_, list) = app
-        .send("GET", &format!("/dr/services/{a}/plan-versions"), None)
+        .send("GET", &format!("/projects/{a}/dr/plan-versions"), None)
         .await;
     assert!(list.as_array().unwrap().is_empty());
 }
@@ -606,7 +644,7 @@ async fn analyses_handbook_and_plan_versions() {
     let (s, an) = app
         .send(
             "GET",
-            &format!("/dr/services/{a}/dependency-analysis"),
+            &format!("/projects/{a}/dr/dependency-analysis"),
             None,
         )
         .await;
@@ -615,19 +653,19 @@ async fn analyses_handbook_and_plan_versions() {
     assert_eq!(an["singlePointsOfFailure"][0]["target"], "Mail relay");
 
     let (_, chk) = app
-        .send("GET", &format!("/dr/services/{a}/strategy-check"), None)
+        .send("GET", &format!("/projects/{a}/dr/strategy-check"), None)
         .await;
     assert_eq!(chk[0]["status"], "gap"); // 90 > service RTO 60
 
     let (_, comp) = app
-        .send("GET", &format!("/dr/services/{a}/compliance"), None)
+        .send("GET", &format!("/projects/{a}/dr/compliance"), None)
         .await;
     assert_eq!(comp.as_array().unwrap().len(), 14);
 
     let (_, sug) = app
         .send(
             "GET",
-            &format!("/dr/services/{a}/disruption-suggestions"),
+            &format!("/projects/{a}/dr/disruption-suggestions"),
             None,
         )
         .await;
@@ -640,7 +678,7 @@ async fn analyses_handbook_and_plan_versions() {
     assert_eq!(s, StatusCode::OK);
     assert!(cat.as_array().unwrap().len() > 10);
 
-    let (s, md) = app.get_text(&format!("/dr/services/{a}/handbook")).await;
+    let (s, md) = app.get_text(&format!("/projects/{a}/dr/handbook")).await;
     assert_eq!(s, StatusCode::OK);
     assert!(md.contains("# Disaster recovery plan: ERP") && md.contains("Restore order: db → web"));
 
@@ -648,7 +686,7 @@ async fn analyses_handbook_and_plan_versions() {
     let (s, b) = app
         .send(
             "POST",
-            &format!("/dr/services/{a}/plan-versions"),
+            &format!("/projects/{a}/dr/plan-versions"),
             Some(json!({})),
         )
         .await;
@@ -657,7 +695,7 @@ async fn analyses_handbook_and_plan_versions() {
     let (s, v1) = app
         .send(
             "POST",
-            &format!("/dr/services/{a}/plan-versions"),
+            &format!("/projects/{a}/dr/plan-versions"),
             Some(json!({})),
         )
         .await;
@@ -666,13 +704,13 @@ async fn analyses_handbook_and_plan_versions() {
     let (_, v2) = app
         .send(
             "POST",
-            &format!("/dr/services/{a}/plan-versions"),
+            &format!("/projects/{a}/dr/plan-versions"),
             Some(json!({})),
         )
         .await;
     assert_eq!(v2["version"], 2);
     let (_, list) = app
-        .send("GET", &format!("/dr/services/{a}/plan-versions"), None)
+        .send("GET", &format!("/projects/{a}/dr/plan-versions"), None)
         .await;
     assert_eq!(list.as_array().unwrap().len(), 2);
     assert!(list[0].get("markdown").is_none());
@@ -680,7 +718,7 @@ async fn analyses_handbook_and_plan_versions() {
         .send(
             "GET",
             &format!(
-                "/dr/services/{a}/plan-versions/{}",
+                "/projects/{a}/dr/plan-versions/{}",
                 v1["id"].as_str().unwrap()
             ),
             None,
@@ -752,20 +790,20 @@ async fn new_kinds_and_analyses_respect_tenants() {
         "plan-versions",
     ] {
         let (s, _) = app
-            .send("GET", &format!("/dr/services/{theirs}/{p}"), None)
+            .send("GET", &format!("/projects/{theirs}/dr/{p}"), None)
             .await;
         assert_eq!(s, StatusCode::NOT_FOUND, "{p}");
     }
     let (s, _) = app
         .send(
             "POST",
-            &format!("/dr/services/{theirs}/plan-versions"),
+            &format!("/projects/{theirs}/dr/plan-versions"),
             Some(json!({})),
         )
         .await;
     assert_eq!(s, StatusCode::NOT_FOUND);
     let (_, strategies) = app
-        .send("GET", &format!("/dr/services/{mine}/strategies"), None)
+        .send("GET", &format!("/projects/{mine}/dr/strategies"), None)
         .await;
     assert!(strategies.as_array().unwrap().is_empty());
 }
@@ -793,7 +831,7 @@ async fn diagram_layout_is_one_validated_document_per_service() {
     let (s, moved) = app
         .send(
             "PUT",
-            &format!("/dr/services/{a}/diagram/{id}"),
+            &format!("/projects/{a}/dr/diagram/{id}"),
             Some(json!({"positions": {"x": {"x": 50, "y": 60}}})),
         )
         .await;
@@ -801,7 +839,7 @@ async fn diagram_layout_is_one_validated_document_per_service() {
     assert_eq!(moved["data"]["positions"]["x"]["x"], 50);
     // the other service has its own, and cannot reach this one
     let (s, _) = app
-        .send("GET", &format!("/dr/services/{b}/diagram/{id}"), None)
+        .send("GET", &format!("/projects/{b}/dr/diagram/{id}"), None)
         .await;
     assert_eq!(s, StatusCode::NOT_FOUND);
     let (s, _) = create(&app, &b, "diagram", layout).await;

@@ -10,7 +10,6 @@ import {
 } from '../state/dr-bia';
 import { KINDS, SERVICE_FIELDS } from '../state/dr-config';
 import { DrContext } from '../state/dr-context';
-import { ServicePickerComponent } from './service-picker';
 
 /**
  * Business impact analysis: a matrix of business processes against outage durations, each cell the
@@ -19,7 +18,7 @@ import { ServicePickerComponent } from './service-picker';
  */
 @Component({
   selector: 'tm-dr-bia-page',
-  imports: [IxModule, ServicePickerComponent, DrItemsListComponent],
+  imports: [IxModule, DrItemsListComponent],
   template: `
     <section class="dr" aria-labelledby="dr-title">
       <header class="dr__head">
@@ -29,7 +28,6 @@ import { ServicePickerComponent } from './service-picker';
             What an outage costs each business process, by how long it lasts. Rating 1 minor to 4 severe.
           </p>
         </div>
-        <tm-dr-service-picker />
         <ix-button variant="primary" [disabled]="!ctx.selectedId()" (click)="add(null, null)">New process</ix-button>
       </header>
 
@@ -117,7 +115,6 @@ export class DrBiaPageComponent {
   readonly service = this.ctx.selected;
 
   constructor() {
-    void this.ctx.load();
     effect(() => {
       const id = this.ctx.selectedId();
       untracked(() => void this.reload(id));

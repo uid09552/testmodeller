@@ -3,9 +3,12 @@ import {
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router } from '@angular/router';
+import { IxModule } from '@siemens/ix-angular';
+import { iconChevronRightSmall, iconHealth } from '@siemens/ix-icons/icons';
 import { filter, map } from 'rxjs';
 import { AutofocusDirective } from '../../../../shared/components/autofocus';
 import { ConfirmService } from '../../../../core/ui/confirm';
+import { DR_PAGES } from '../../../disaster-recovery/dr.routes';
 import { ThreatModelIndex } from '../../../threat-model/state/threat-model-index';
 import { errorMessage } from '../../../threat-model/state/threat-model.store';
 import {
@@ -30,7 +33,7 @@ interface ContextMenu { x: number; y: number; target: CtxTarget }
  */
 @Component({
   selector: 'tm-explorer-tree',
-  imports: [AutofocusDirective],
+  imports: [AutofocusDirective, IxModule],
   templateUrl: './explorer-tree.html',
   styleUrl: './explorer-tree.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -46,6 +49,37 @@ export class ExplorerTreeComponent {
     this.router.events.pipe(filter(e => e instanceof NavigationEnd), map(() => this.router.url)),
     { initialValue: this.router.url },
   );
+
+  // ── Disaster recovery of a project (ADR 0033) ─────────────────────────────
+  readonly drPages = DR_PAGES;
+  readonly drIcon = iconHealth;
+  readonly chevron = iconChevronRightSmall;
+  private readonly drExpanded = signal<ReadonlySet<string>>(new Set());
+
+  /** Open when the user opened it, or when one of the project's disaster recovery pages is showing. */
+  isDrExpanded(projectId: string): boolean {
+    return this.drExpanded().has(projectId) || this.url().startsWith(`/disaster-recovery/${projectId}`);
+  }
+
+  isDrPageOpen(projectId: string, page: string): boolean {
+    return this.url().startsWith(`/disaster-recovery/${projectId}/${page}`);
+  }
+
+  /** Expands or collapses the node; opening it goes to the guide of the IT service. */
+  toggleDr(project: ExplorerProject): void {
+    const open = this.isDrExpanded(project.id);
+    this.drExpanded.update(s => {
+      const next = new Set(s);
+      if (open) next.delete(project.id); else next.add(project.id);
+      return next;
+    });
+    if (!open) this.openDr(project, 'guide');
+  }
+
+  openDr(project: ExplorerProject, page: string): void {
+    this.store.select(null);
+    void this.router.navigate(['/disaster-recovery', project.id, page]);
+  }
 
   // ── Inline rename ──────────────────────────────────────────────────────────
   readonly editId    = signal<string | null>(null);

@@ -161,53 +161,47 @@ fn api(state: AppState, auth: AuthMode, mcp: Option<mcp_http::McpState>) -> Rout
         )
         .route("/dr/cockpit", get(dr::cockpit))
         .route(
-            "/dr/services",
-            get(dr::list_services).post(dr::create_service),
+            "/projects/{id}/dr",
+            get(dr::get_service).patch(dr::update_service),
         )
-        .route(
-            "/dr/services/{id}",
-            get(dr::get_service)
-                .patch(dr::update_service)
-                .delete(dr::delete_service),
-        )
-        .route("/dr/services/{id}/readiness", get(dr::readiness))
-        .route("/dr/services/{id}/audit", get(dr::audit_log))
+        .route("/projects/{id}/dr/readiness", get(dr::readiness))
+        .route("/projects/{id}/dr/audit", get(dr::audit_log))
         .route("/dr/catalog", get(dr::catalog))
         .route(
-            "/dr/services/{id}/dependency-analysis",
+            "/projects/{id}/dr/dependency-analysis",
             get(dr::dependency_analysis),
         )
-        .route("/dr/services/{id}/strategy-check", get(dr::strategy_check))
-        .route("/dr/services/{id}/compliance", get(dr::compliance))
+        .route("/projects/{id}/dr/strategy-check", get(dr::strategy_check))
+        .route("/projects/{id}/dr/compliance", get(dr::compliance))
         .route(
-            "/dr/services/{id}/disruption-suggestions",
+            "/projects/{id}/dr/disruption-suggestions",
             get(dr::disruption_suggestions),
         )
-        .route("/dr/services/{id}/handbook", get(dr::handbook))
+        .route("/projects/{id}/dr/handbook", get(dr::handbook))
         .route(
-            "/dr/services/{id}/plan-versions",
+            "/projects/{id}/dr/plan-versions",
             get(dr::list_plan_versions).post(dr::approve_plan),
         )
         .route(
-            "/dr/services/{id}/plan-versions/{item}",
+            "/projects/{id}/dr/plan-versions/{item}",
             get(dr::get_plan_version),
         )
         .route(
-            "/dr/services/{id}/runs",
+            "/projects/{id}/dr/runs",
             get(dr::list_runs).post(dr::declare_run),
         )
-        .route("/dr/services/{id}/runs/{run}", get(dr::get_run))
+        .route("/projects/{id}/dr/runs/{run}", get(dr::get_run))
         .route(
-            "/dr/services/{id}/runs/{run}/steps/{step}/transition",
+            "/projects/{id}/dr/runs/{run}/steps/{step}/transition",
             post(dr::transition_step),
         )
-        .route("/dr/services/{id}/runs/{run}/close", post(dr::close_run))
+        .route("/projects/{id}/dr/runs/{run}/close", post(dr::close_run))
         .route(
-            "/dr/services/{id}/{kind}",
+            "/projects/{id}/dr/{kind}",
             get(dr::list_items).post(dr::create_item),
         )
         .route(
-            "/dr/services/{id}/{kind}/{item}",
+            "/projects/{id}/dr/{kind}/{item}",
             get(dr::get_item)
                 .put(dr::replace_item)
                 .delete(dr::delete_item),

@@ -1,7 +1,8 @@
 import {
   ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked,
 } from '@angular/core';
-import { Router, RouterLink } from '@angular/router';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { IxModule, ModalService, ToastService } from '@siemens/ix-angular';
 import { DrApi, Readiness } from '../../../core/api/dr-api';
 import { errorMessage } from '../../threat-model/state/threat-model.store';
@@ -10,7 +11,6 @@ import { DrItemsListComponent } from '../components/dr-items-list';
 import { humanize, scoreVariant, SERVICE_FIELDS, toFormValues } from '../state/dr-config';
 import { DrContext } from '../state/dr-context';
 import { Facts, factsOf, firstOpen, Stage, STAGES } from '../state/dr-guide';
-import { ServicePickerComponent } from './service-picker';
 
 const STEP_STATUS = { done: 'success', warning: 'warning', open: 'open' } as const;
 
@@ -21,7 +21,7 @@ const STEP_STATUS = { done: 'success', warning: 'warning', open: 'open' } as con
  */
 @Component({
   selector: 'tm-dr-guide-page',
-  imports: [IxModule, RouterLink, ServicePickerComponent, DrItemsListComponent],
+  imports: [IxModule, RouterLink, DrItemsListComponent],
   template: `
     <section class="gd" aria-labelledby="dr-title">
       <header class="gd__head">
@@ -29,7 +29,6 @@ const STEP_STATUS = { done: 'success', warning: 'warning', open: 'open' } as con
           <h1 id="dr-title" class="typography-h2">Guide</h1>
           <p class="typography-body-sm gd__sub">Plan the recovery of an IT service, one stage at a time.</p>
         </div>
-        <tm-dr-service-picker />
       </header>
 
       @if (error(); as err) {
@@ -72,19 +71,24 @@ const STEP_STATUS = { done: 'success', warning: 'warning', open: 'open' } as con
               @for (q of stage.questions; track q) { <li>{{ q }}</li> }
             </ul>
             @if (stage.link; as l) {
-              <p class="typography-body-sm"><a [routerLink]="l.route">{{ l.label }}</a></p>
+              <p class="typography-body-sm">
+                <a [routerLink]="['/disaster-recovery', service.id, l.page]">{{ l.label }}</a>
+              </p>
             }
 
             @if (stage.key === 'service') {
               <dl class="gd__facts typography-body">
-                <dt>Name</dt><dd>{{ service.name }}</dd>
+                <dt>IT service</dt><dd>{{ service.name }}</dd>
                 <dt>Owner</dt><dd>{{ service.owner || '–' }}</dd>
                 <dt>Criticality</dt><dd>{{ humanize(service.criticality ?? 'tier3') }}</dd>
                 <dt>MTPD</dt><dd>{{ min(service.mtpdMinutes) }}</dd>
                 <dt>RTO</dt><dd>{{ min(service.rtoMinutes) }}</dd>
                 <dt>RPO</dt><dd>{{ min(service.rpoMinutes) }}</dd>
               </dl>
-              <div><ix-button variant="secondary" (click)="editService()">Edit IT service</ix-button></div>
+              <p class="typography-body-sm gd__sub">
+                The IT service is the project: rename it or change its description in the project tree.
+              </p>
+              <div><ix-button variant="secondary" (click)="editService()">Edit owner and objectives</ix-button></div>
             }
             @for (k of stage.kinds; track k) {
               <tm-dr-items-list [kind]="k" [serviceId]="service.id" (changed)="reload()" />
@@ -103,8 +107,7 @@ const STEP_STATUS = { done: 'success', warning: 'warning', open: 'open' } as con
           </footer>
         }
       } @else if (ctx.loaded()) {
-        <ix-empty-state header="No IT service yet" description="Create one to start the guide."
-                        action="New IT service" (actionClick)="create()" />
+        <p class="typography-body-sm" role="status"><ix-spinner size="sm" aria-hidden="true" /> Loading…</p>
       }
     </section>
   `,
@@ -135,6 +138,7 @@ export class DrGuidePageComponent {
   readonly ctx = inject(DrContext);
   private readonly api = inject(DrApi);
   private readonly router = inject(Router);
+  private readonly stageParam = toSignal(inject(ActivatedRoute).paramMap);
   private readonly modals = inject(ModalService);
   private readonly toasts = inject(ToastService);
 
@@ -143,9 +147,11 @@ export class DrGuidePageComponent {
   readonly facts = signal<Facts | null>(null);
   readonly readiness = signal<Readiness | null>(null);
   readonly error = signal<string | null>(null);
-  /** The stage the user chose; until then the first one that is not done. */
-  private readonly chosen = signal<number | null>(null);
-  readonly index = computed(() => this.chosen() ?? (this.facts() ? firstOpen(this.facts()!) : 0));
+  /** The stage in the URL (`…/guide/<stage>`); without one, the first that is not done. */
+  readonly index = computed(() => {
+    const i = STAGES.findIndex(s => s.key === this.stageParam()?.get('stage'));
+    return i >= 0 ? i : this.facts() ? firstOpen(this.facts()!) : 0;
+  });
   readonly current = computed<Stage>(() => STAGES[this.index()]);
   readonly doneCount = computed(() => {
     const f = this.facts();
@@ -153,14 +159,10 @@ export class DrGuidePageComponent {
   });
 
   constructor() {
-    void this.ctx.load();
+    // The counts need the IT service itself, which arrives after the project id does.
     effect(() => {
-      const id = this.ctx.selectedId();
-      untracked(() => {
-        this.chosen.set(null);
-        void this.reload();
-        return id;
-      });
+      this.ctx.selected();
+      untracked(() => void this.reload());
     });
   }
 
@@ -177,16 +179,16 @@ export class DrGuidePageComponent {
     return f ? STEP_STATUS[s.state(f)] : 'open';
   }
 
+  /** Each stage is a route, so it can be linked and the back button works. */
   go(i: number): void {
-    if (i >= 0 && i < STAGES.length) this.chosen.set(i);
+    const id = this.ctx.selectedId();
+    if (id && i >= 0 && i < STAGES.length) {
+      void this.router.navigate(['/disaster-recovery', id, 'guide', STAGES[i].key]);
+    }
   }
 
   plan(): void {
-    void this.router.navigate(['/disaster-recovery/plan']);
-  }
-
-  create(): void {
-    void this.router.navigate(['/disaster-recovery/services']);
+    void this.router.navigate(['/disaster-recovery', this.ctx.selectedId(), 'plan']);
   }
 
   /** Counts what the stages need; called on open and after every change in an embedded list. */

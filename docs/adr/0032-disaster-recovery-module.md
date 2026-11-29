@@ -9,6 +9,8 @@ related: [0005-jwt-auth-and-tenancy.md, ../specification/10-disaster-recovery.md
 
 # 0032. Disaster recovery module merged from dra-plan
 
+> The IT service as a separate entity and the `/dr/services/{id}` paths were replaced by [ADR 0033](0033-project-is-the-it-service.md): a project is the IT service and the API is `/projects/{id}/dr/…`. The rest of this decision stands.
+
 ## Context
 dra-plan is a separate product (Rust + Angular Material, own Postgres, Keycloak tenants)
 for IT service disaster recovery. It shares TestModeller's stack, tenancy model and

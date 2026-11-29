@@ -236,7 +236,7 @@ export class DrItemsListComponent {
     if (!yes) return;
     try {
       await this.api.declareRun(service, item.id);
-      await this.router.navigate(['/disaster-recovery/runs']);
+      await this.router.navigate(['/disaster-recovery', service, 'runs']);
     } catch (e) {
       this.error.set(errorMessage(e));
     }

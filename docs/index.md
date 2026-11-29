@@ -191,9 +191,10 @@ for the kinds of proposal and the safeguards.
 
 ## Disaster recovery
 
-The *Disaster recovery* menu starts with a **guide** that leads through the stages of a plan (IT service,
-business impact, elements and dependencies, disruptions, strategies, runbooks, people and communication,
-test and plan), each with its questions and forms; a new IT service opens in it.
+A **project is an IT service** ([ADR 0033](adr/0033-project-is-the-it-service.md)): below it in the tree sit its
+models, its threat model and its *Disaster recovery* node with the pages. The **guide** leads through the stages
+of a plan (IT service, business impact, elements and dependencies, disruptions, strategies, runbooks, people and
+communication, test and plan), each stage with its questions and forms and its own address.
 
 ![The guide](screenshots/26-dr-guide.png)
 
@@ -211,7 +212,7 @@ action items; the cockpit scores how ready each service is.
 
 ![The cockpit](screenshots/19-dr-cockpit.png)
 
-![IT services with their readiness gaps](screenshots/20-dr-services.png)
+![The Disaster recovery node below a project, with its pages](screenshots/20-dr-project-tree.png)
 
 ![A runbook of an IT service](screenshots/21-dr-runbooks.png)
 

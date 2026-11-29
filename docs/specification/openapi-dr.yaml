@@ -4,7 +4,7 @@ info:
   version: 0.1.0
   description: >
     Disaster recovery area (docs/specification/10-disaster-recovery.md, ADR 0032). Kept apart from openapi.yaml,
-    which changes only with explicit approval. Same base path, authentication, roles (User reads, Editor writes),
+    which changes only with explicit approval. An IT service is a project (ADR 0033), so everything is under `/projects/{id}/dr`. Same base path, authentication, roles (User reads, Editor writes),
     problem+json errors and tenant rules as the main API. Another tenant's id answers 404.
 servers:
   - url: /api/v1
@@ -21,49 +21,31 @@ paths:
       summary: Readiness of every IT service of the caller's tenant
       responses:
         '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Cockpit' } } } }
-  /dr/services:
-    get:
-      tags: [DrServices]
-      summary: List the tenant's IT services
-      responses:
-        '200': { description: OK, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Service' } } } } }
-    post:
-      tags: [DrServices]
-      summary: Create an IT service (stamped with the caller's tenant; at most 200 per tenant)
-      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/ServiceInput' } } } }
-      responses:
-        '201': { description: Created, content: { application/json: { schema: { $ref: '#/components/schemas/Service' } } } }
-        '422': { $ref: '#/components/responses/Problem' }
-  /dr/services/{serviceId}:
+  /projects/{serviceId}/dr:
     parameters: [{ $ref: '#/components/parameters/ServiceId' }]
     get:
       tags: [DrServices]
-      summary: Get an IT service
+      summary: The project as an IT service; a project without a profile reads as the defaults (version 1)
       responses:
         '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Service' } } } }
         '404': { $ref: '#/components/responses/Problem' }
     patch:
       tags: [DrServices]
-      summary: Change an IT service (If-Match carries the version; 422 if it breaks an element's objectives)
+      summary: Change the disaster recovery fields (If-Match carries the version; 422 if it breaks an element's objectives). Name and description are the project's
       parameters: [{ name: If-Match, in: header, required: true, schema: { type: integer, minimum: 1 } }]
       requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/ServiceInput' } } } }
       responses:
         '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Service' } } } }
         '412': { $ref: '#/components/responses/Problem' }
         '422': { $ref: '#/components/responses/Problem' }
-    delete:
-      tags: [DrServices]
-      summary: Delete an IT service and everything under it (audit rows are kept)
-      responses:
-        '204': { description: Deleted }
-  /dr/services/{serviceId}/readiness:
+  /projects/{serviceId}/dr/readiness:
     get:
       tags: [DrReadiness]
       summary: Readiness score and gaps of one IT service
       parameters: [{ $ref: '#/components/parameters/ServiceId' }]
       responses:
         '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Readiness' } } } }
-  /dr/services/{serviceId}/audit:
+  /projects/{serviceId}/dr/audit:
     get:
       tags: [DrServices]
       summary: The latest 200 audit entries of the service, newest first
@@ -76,42 +58,42 @@ paths:
       summary: The disruption catalog (the same for every tenant)
       responses:
         '200': { description: OK, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Template' } } } } }
-  /dr/services/{serviceId}/dependency-analysis:
+  /projects/{serviceId}/dr/dependency-analysis:
     get:
       tags: [DrAnalysis]
       summary: Restore order (dependencies first), elements in a dependency circle, single points of failure and RTO conflicts
       parameters: [{ $ref: '#/components/parameters/ServiceId' }]
       responses:
         '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/DependencyAnalysis' } } } }
-  /dr/services/{serviceId}/strategy-check:
+  /projects/{serviceId}/dr/strategy-check:
     get:
       tags: [DrAnalysis]
       summary: Each strategy's estimated RTO/RPO against the objective of its element, else of the service
       parameters: [{ $ref: '#/components/parameters/ServiceId' }]
       responses:
         '200': { description: OK, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/StrategyCheck' } } } } }
-  /dr/services/{serviceId}/compliance:
+  /projects/{serviceId}/dr/compliance:
     get:
       tags: [DrAnalysis]
       summary: NIST SP 800-34 and BSI 200-4 requirements and how far the plan meets them
       parameters: [{ $ref: '#/components/parameters/ServiceId' }]
       responses:
         '200': { description: OK, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Requirement' } } } } }
-  /dr/services/{serviceId}/disruption-suggestions:
+  /projects/{serviceId}/dr/disruption-suggestions:
     get:
       tags: [DrAnalysis]
       summary: Catalog entries the service has no disruption of the same name for
       parameters: [{ $ref: '#/components/parameters/ServiceId' }]
       responses:
         '200': { description: OK, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Template' } } } } }
-  /dr/services/{serviceId}/handbook:
+  /projects/{serviceId}/dr/handbook:
     get:
       tags: [DrAnalysis]
       summary: The current draft of the DR plan as Markdown (text/markdown, nosniff)
       parameters: [{ $ref: '#/components/parameters/ServiceId' }]
       responses:
         '200': { description: OK, content: { text/markdown: { schema: { type: string } } } }
-  /dr/services/{serviceId}/plan-versions:
+  /projects/{serviceId}/dr/plan-versions:
     parameters: [{ $ref: '#/components/parameters/ServiceId' }]
     get:
       tags: [DrAnalysis]
@@ -124,14 +106,14 @@ paths:
       responses:
         '201': { description: Created, content: { application/json: { schema: { $ref: '#/components/schemas/PlanVersion' } } } }
         '409': { $ref: '#/components/responses/Problem' }
-  /dr/services/{serviceId}/plan-versions/{itemId}:
+  /projects/{serviceId}/dr/plan-versions/{itemId}:
     get:
       tags: [DrAnalysis]
       summary: One plan version with its Markdown
       parameters: [{ $ref: '#/components/parameters/ServiceId' }, { $ref: '#/components/parameters/ItemId' }]
       responses:
         '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/PlanVersion' } } } }
-  /dr/services/{serviceId}/{kind}:
+  /projects/{serviceId}/dr/{kind}:
     parameters:
       - { $ref: '#/components/parameters/ServiceId' }
       - { $ref: '#/components/parameters/Kind' }
@@ -148,7 +130,7 @@ paths:
       responses:
         '201': { description: Created, content: { application/json: { schema: { $ref: '#/components/schemas/Item' } } } }
         '422': { $ref: '#/components/responses/Problem' }
-  /dr/services/{serviceId}/{kind}/{itemId}:
+  /projects/{serviceId}/dr/{kind}/{itemId}:
     parameters:
       - { $ref: '#/components/parameters/ServiceId' }
       - { $ref: '#/components/parameters/Kind' }
@@ -169,7 +151,7 @@ paths:
       summary: Delete an item
       responses:
         '204': { description: Deleted }
-  /dr/services/{serviceId}/runs:
+  /projects/{serviceId}/dr/runs:
     parameters: [{ $ref: '#/components/parameters/ServiceId' }]
     get:
       tags: [DrRuns]
@@ -183,14 +165,14 @@ paths:
       responses:
         '201': { description: Created, content: { application/json: { schema: { $ref: '#/components/schemas/Run' } } } }
         '404': { $ref: '#/components/responses/Problem' }
-  /dr/services/{serviceId}/runs/{runId}:
+  /projects/{serviceId}/dr/runs/{runId}:
     parameters: [{ $ref: '#/components/parameters/ServiceId' }, { name: runId, in: path, required: true, schema: { type: string, format: uuid } }]
     get:
       tags: [DrRuns]
       summary: Get a recovery run
       responses:
         '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Run' } } } }
-  /dr/services/{serviceId}/runs/{runId}/steps/{stepId}/transition:
+  /projects/{serviceId}/dr/runs/{runId}/steps/{stepId}/transition:
     post:
       tags: [DrRuns]
       summary: Move a step of an active run (If-Match carries the run version; 409 if the transition is not allowed)
@@ -204,7 +186,7 @@ paths:
         '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Run' } } } }
         '409': { $ref: '#/components/responses/Problem' }
         '412': { $ref: '#/components/responses/Problem' }
-  /dr/services/{serviceId}/runs/{runId}/close:
+  /projects/{serviceId}/dr/runs/{runId}/close:
     post:
       tags: [DrRuns]
       summary: Close an active run; outcome is completed when every step is done or skipped, otherwise aborted
@@ -228,17 +210,18 @@ components:
     StepState: { type: string, enum: [pending, in_progress, done, failed, skipped] }
     ServiceInput:
       type: object
-      required: [name]
       additionalProperties: false
+      description: The disaster recovery fields. Name and description are the project's and are read-only here.
       properties:
-        name: { type: string, minLength: 1, maxLength: 200 }
-        description: { type: string, maxLength: 4000 }
+        name: { type: string, readOnly: true }
+        description: { type: string, readOnly: true }
         owner: { type: string, maxLength: 200 }
         criticality: { $ref: '#/components/schemas/Criticality' }
         mtpdMinutes: { type: integer, minimum: 1, maximum: 5256000 }
         rtoMinutes: { type: integer, minimum: 1, maximum: 5256000 }
         rpoMinutes: { type: integer, minimum: 0, maximum: 5256000 }
     Service:
+      description: A project as an IT service (ADR 0033).
       allOf:
         - { $ref: '#/components/schemas/ServiceInput' }
         - type: object

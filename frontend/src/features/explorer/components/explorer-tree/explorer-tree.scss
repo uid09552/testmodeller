@@ -76,6 +76,8 @@
 
   // Indents are tighter than on a full-width page: the nav is narrower.
   &--threat    { padding-left: 18px; }
+  &--dr        { padding-left: 18px; }
+  &--dr-page   { padding-left: 52px; font-size: 0.75rem; }
   &--component { padding-left: 18px; }
   &--feature   { padding-left: 32px; }
   &--model     { padding-left: 52px; font-size: 0.75rem; }
@@ -100,6 +102,8 @@
     &--model     { color: var(--si-sys-color-text-accent); }
     // Security: a shield, in its own colour so it stands out from the test hierarchy.
     &--threat    { color: var(--si-sys-color-text-warning); }
+    // Resilience: the disaster recovery plan of the project.
+    &--dr        { color: var(--si-sys-color-text-accent); }
   }
 
   // Status dot on model rows

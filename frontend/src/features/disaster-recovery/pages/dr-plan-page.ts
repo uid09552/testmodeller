@@ -3,7 +3,6 @@ import { IxModule, ToastService } from '@siemens/ix-angular';
 import { DrApi, PlanVersion } from '../../../core/api/dr-api';
 import { errorMessage } from '../../threat-model/state/threat-model.store';
 import { DrContext } from '../state/dr-context';
-import { ServicePickerComponent } from './service-picker';
 
 /**
  * The DR plan (handbook) of an IT service: the live draft as Markdown, and the approved,
@@ -12,7 +11,7 @@ import { ServicePickerComponent } from './service-picker';
  */
 @Component({
   selector: 'tm-dr-plan-page',
-  imports: [IxModule, ServicePickerComponent],
+  imports: [IxModule],
   template: `
     <section class="dr" aria-labelledby="dr-title">
       <header class="dr__head">
@@ -22,7 +21,6 @@ import { ServicePickerComponent } from './service-picker';
             The handbook is generated from the data. Approving freezes it as a new version.
           </p>
         </div>
-        <tm-dr-service-picker />
         <ix-button variant="primary" [disabled]="!ctx.selectedId()" [loading]="busy()" (click)="approve()">
           Approve plan
         </ix-button>
@@ -95,7 +93,6 @@ export class DrPlanPageComponent {
   readonly error = signal<string | null>(null);
 
   constructor() {
-    void this.ctx.load();
     effect(() => {
       const id = this.ctx.selectedId();
       untracked(() => void this.reload(id));

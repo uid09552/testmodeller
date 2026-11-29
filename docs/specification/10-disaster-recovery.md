@@ -21,7 +21,7 @@ for the test hierarchy, so this area uses its own words:
 
 | Here | dra-plan | Meaning |
 | --- | --- | --- |
-| IT service | IT service | What is recovered; owns everything below; carries the tenant |
+| IT service | IT service | A project (ADR 0033): what is recovered; owns everything below |
 | Element | component / microservice | Part of an IT service with its own RTO/RPO |
 | Disruption | scenario | Something that can take the service down (cyber attack, power outage…) |
 | Runbook | runbook | Ordered recovery steps, optionally for one disruption |
@@ -36,9 +36,8 @@ for the test hierarchy, so this area uses its own words:
 
 ## Tenancy
 
-An IT service belongs to the tenant of the caller who created it (`dr_services.tenant_id`);
-everything else hangs off an IT service. The tenant guard resolves the service id in the
-path; ids that arrive in a body (`disruptionId`, `elementId`, `runbookId`) are checked with
+An IT service is a project (ADR 0033) and belongs to its tenant (`projects.tenant_id`); everything else
+hangs off it under `/projects/{id}/dr/…`. The tenant guard resolves the project id in the path; ids that arrive in a body (`disruptionId`, `elementId`, `runbookId`) are checked with
 `tenant_guard::require_tenant` in the handler and by storage against the same service.
 Another tenant's id answers `404`. Roles follow the HTTP method (`User` reads, `Editor`
 writes), see [08-usermanagement.md](08-usermanagement.md).
@@ -52,7 +51,7 @@ writes), see [08-usermanagement.md](08-usermanagement.md).
 - A DR test with status `completed` has `executedOn` and a `result`; a `planned` one has
   no result. Measured RTO/RPO need a completed test.
 - A runbook has at most 200 steps; step ids are assigned by the server.
-- Limits: 200 IT services per tenant, 500 items per kind per service (100 runbooks, 200
+- Limits: 500 items per kind per service (100 runbooks, 200
   recovery runs, because they carry steps), text fields have
   maximum lengths (see the contract). Over a limit answers `422`.
 
@@ -96,10 +95,10 @@ secrets: plans may reference credentials, they never contain them.
 
 ## UI
 
-Menu *Disaster recovery* with entries: Cockpit, IT services, Disruptions, Runbooks,
-Recovery runs, DR tests, Action items. The item pages share one layout: pick an IT service,
-list, create/edit in a modal, delete with confirmation. The run page is a checklist of the
-steps with the transitions above.
+The *Disaster recovery* node below each project in the tree lists the pages; the *DR Cockpit* in the nav bar lists
+all projects. See [06-ui.md](06-ui.md#disaster-recovery). The item pages share one layout: a table of the project's
+items, create/edit in a modal, delete with confirmation. The run page is a checklist of the steps with the
+transitions above.
 
 ## Analyses and the plan
 

@@ -6,7 +6,6 @@ import {
 import { errorMessage } from '../../threat-model/state/threat-model.store';
 import { humanize, itemName } from '../state/dr-config';
 import { DrContext } from '../state/dr-context';
-import { ServicePickerComponent } from './service-picker';
 
 const STATUS: Record<string, { variant: 'success' | 'warning' | 'danger' | 'neutral'; text: string }> = {
   met: { variant: 'success', text: 'Met' },
@@ -24,7 +23,7 @@ const STATUS: Record<string, { variant: 'success' | 'warning' | 'danger' | 'neut
  */
 @Component({
   selector: 'tm-dr-analysis-page',
-  imports: [IxModule, ServicePickerComponent],
+  imports: [IxModule],
   template: `
     <section class="dr" aria-labelledby="dr-title">
       <header class="dr__head">
@@ -34,7 +33,6 @@ const STATUS: Record<string, { variant: 'success' | 'warning' | 'danger' | 'neut
             Computed from the data of the IT service; nothing here is entered.
           </p>
         </div>
-        <tm-dr-service-picker />
       </header>
 
       @if (error(); as err) {
@@ -162,7 +160,6 @@ export class DrAnalysisPageComponent {
   private strategyNames = new Map<string, string>();
 
   constructor() {
-    void this.ctx.load();
     effect(() => {
       const id = this.ctx.selectedId();
       untracked(() => void this.reload(id));

@@ -30,7 +30,7 @@ related: [02-domain-model.md]
 | Risk | Likelihood × impact of a threat, rated inherent (before controls) and current (with existing controls) |
 | Security control | Measure that prevents, detects or corrects a threat |
 | Security test | Test case of a threat model verifying a threat's controls; separate from feature test cases |
-| IT service | Disaster recovery: what is recovered; carries the tenant and the RTO/RPO/MTPD objectives (see [10-disaster-recovery.md](10-disaster-recovery.md)) |
+| IT service | A project seen from disaster recovery: what is recovered, with owner, criticality and the RTO/RPO/MTPD objectives (ADR 0033, [10-disaster-recovery.md](10-disaster-recovery.md)). There is no separate list of IT services |
 | Element | Disaster recovery: part of an IT service with its own RTO/RPO; not a *Component* of the test hierarchy |
 | Disruption | Disaster recovery: an event that can take an IT service down; dra-plan calls it a scenario, which is reserved here for `scenarioDescription` |
 | Runbook | Ordered recovery steps of an IT service |

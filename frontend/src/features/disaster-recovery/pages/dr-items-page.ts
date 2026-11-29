@@ -3,7 +3,6 @@ import { ActivatedRoute } from '@angular/router';
 import { DrItemsListComponent } from '../components/dr-items-list';
 import { KINDS } from '../state/dr-config';
 import { DrContext } from '../state/dr-context';
-import { ServicePickerComponent } from './service-picker';
 
 /**
  * One page for each item kind (elements, disruptions, runbooks, DR tests…): the route's `kind`
@@ -11,7 +10,7 @@ import { ServicePickerComponent } from './service-picker';
  */
 @Component({
   selector: 'tm-dr-items-page',
-  imports: [DrItemsListComponent, ServicePickerComponent],
+  imports: [DrItemsListComponent],
   template: `
     <section class="dr" aria-labelledby="dr-title">
       <header class="dr__head">
@@ -19,7 +18,6 @@ import { ServicePickerComponent } from './service-picker';
           <h1 id="dr-title" class="typography-h2">{{ cfg().title }}</h1>
           <p class="typography-body-sm dr__sub">{{ cfg().description }}</p>
         </div>
-        <tm-dr-service-picker />
       </header>
       <tm-dr-items-list [kind]="kind" [serviceId]="ctx.selectedId()" [heading]="false" [primary]="true" />
     </section>
@@ -38,8 +36,4 @@ export class DrItemsPageComponent {
   readonly ctx = inject(DrContext);
   readonly kind: string = inject(ActivatedRoute).snapshot.data['kind'];
   readonly cfg = computed(() => KINDS[this.kind] ?? KINDS['elements']);
-
-  constructor() {
-    void this.ctx.load();
-  }
 }

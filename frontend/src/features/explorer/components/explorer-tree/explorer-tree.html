@@ -1,5 +1,5 @@
 <div class="tree-head">
-  <span class="tree-head__title">Projects</span>
+  <span class="tree-head__title" title="A project is an IT service">Projects · IT services</span>
   <button class="tree-head__btn" title="New project" aria-label="New project"
           (click)="openNewPrompt('project')">
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
@@ -65,6 +65,32 @@
           </svg>
           <span class="tree-item__label">{{ tm.name }}</span>
         </div>
+      }
+      <!-- ── Disaster recovery of the project: the IT service, with its pages below ── -->
+      <div class="tree-item tree-item--dr"
+           [class.tree-item--selected]="isDrExpanded(project.id) && isDrPageOpen(project.id, 'guide')"
+           (click)="toggleDr(project)" (keydown.enter)="toggleDr(project)"
+           role="treeitem" tabindex="0"
+           [attr.aria-selected]="isDrExpanded(project.id) && isDrPageOpen(project.id, 'guide')"
+           [attr.aria-expanded]="isDrExpanded(project.id)"
+           [attr.aria-label]="'Disaster recovery of ' + project.name">
+        <span class="tree-item__chevron" [class.tree-item__chevron--open]="isDrExpanded(project.id)">
+          <ix-icon [name]="chevron" size="12" aria-hidden="true"></ix-icon>
+        </span>
+        <ix-icon class="tree-item__icon tree-item__icon--dr" [name]="drIcon" size="16" aria-hidden="true"></ix-icon>
+        <span class="tree-item__label">Disaster recovery</span>
+      </div>
+      @if (isDrExpanded(project.id)) {
+        @for (page of drPages; track page.key) {
+          <div class="tree-item tree-item--dr-page"
+               [class.tree-item--selected]="isDrPageOpen(project.id, page.key)"
+               [attr.aria-selected]="isDrPageOpen(project.id, page.key)"
+               (click)="openDr(project, page.key)" (keydown.enter)="openDr(project, page.key)"
+               role="treeitem" tabindex="0"
+               [attr.aria-label]="page.label + ' of ' + project.name">
+            <span class="tree-item__label">{{ page.label }}</span>
+          </div>
+        }
       }
       @for (comp of project.components; track comp.id) {
         <!-- ── Component ── -->

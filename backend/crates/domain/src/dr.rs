@@ -14,8 +14,6 @@ use uuid::Uuid;
 pub const MAX_MINUTES: u32 = 5_256_000;
 /// Most steps in a runbook.
 pub const MAX_STEPS: usize = 200;
-/// Most IT services of one tenant.
-pub const MAX_SERVICES_PER_TENANT: i64 = 200;
 /// Most items of one kind in one service, for kinds that are small.
 pub const MAX_ITEMS_PER_KIND: i64 = 500;
 /// Most runbooks in one service. A runbook may hold ~1 MB of steps, so the cap bounds storage
@@ -160,6 +158,68 @@ impl ServiceInput {
         Objectives {
             rto: self.rto_minutes,
             rpo: self.rpo_minutes,
+        }
+    }
+}
+
+/// The disaster recovery fields of an IT service, which is a project (ADR 0033): its name and
+/// description are the project's.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
+pub struct ProfileInput {
+    /// Owner (a name or a team).
+    #[serde(default)]
+    pub owner: String,
+    /// Criticality.
+    #[serde(default = "tier3")]
+    pub criticality: Criticality,
+    /// Maximum tolerable period of disruption.
+    pub mtpd_minutes: Option<u32>,
+    /// Recovery time objective.
+    pub rto_minutes: Option<u32>,
+    /// Recovery point objective.
+    pub rpo_minutes: Option<u32>,
+}
+
+impl ProfileInput {
+    /// Validates; `rto ≤ mtpd`.
+    pub fn validate(&mut self) -> Result<()> {
+        text("owner", &self.owner, 0, 200)?;
+        minutes("mtpdMinutes", self.mtpd_minutes, 1)?;
+        minutes("rtoMinutes", self.rto_minutes, 1)?;
+        minutes("rpoMinutes", self.rpo_minutes, 0)?;
+        if let (Some(rto), Some(mtpd)) = (self.rto_minutes, self.mtpd_minutes) {
+            if rto > mtpd {
+                return invalid("rtoMinutes: must not exceed mtpdMinutes");
+            }
+        }
+        self.owner = self.owner.trim().to_owned();
+        Ok(())
+    }
+
+    /// The whole service with the project's name and description.
+    pub fn into_service(self, name: String, description: String) -> ServiceInput {
+        ServiceInput {
+            name,
+            description,
+            owner: self.owner,
+            criticality: self.criticality,
+            mtpd_minutes: self.mtpd_minutes,
+            rto_minutes: self.rto_minutes,
+            rpo_minutes: self.rpo_minutes,
+        }
+    }
+}
+
+impl ServiceInput {
+    /// The disaster recovery fields without name and description.
+    pub fn profile(&self) -> ProfileInput {
+        ProfileInput {
+            owner: self.owner.clone(),
+            criticality: self.criticality,
+            mtpd_minutes: self.mtpd_minutes,
+            rto_minutes: self.rto_minutes,
+            rpo_minutes: self.rpo_minutes,
         }
     }
 }
@@ -1573,6 +1633,21 @@ mod tests {
         assert!(matches!(s.validate(), Err(DrError::Invalid(_))));
         s.rto_minutes = Some(60);
         s.validate().unwrap();
+    }
+
+    #[test]
+    fn profile_rules_and_conversion() {
+        let mut p: ProfileInput =
+            serde_json::from_value(json!({"owner": " Team ", "rtoMinutes": 60, "mtpdMinutes": 30}))
+                .unwrap();
+        assert!(p.validate().is_err());
+        p.mtpd_minutes = Some(240);
+        p.validate().unwrap();
+        assert_eq!(p.owner, "Team");
+        let s = p.clone().into_service("ERP".into(), String::new());
+        assert_eq!((s.name.as_str(), s.rto_minutes), ("ERP", Some(60)));
+        assert_eq!(s.profile(), p);
+        assert!(serde_json::from_value::<ProfileInput>(json!({"name": "x"})).is_err());
     }
 
     #[test]

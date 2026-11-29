@@ -6,3 +6,4 @@ Read [AGENTS.md](../AGENTS.md) first. It is the source of truth for repository r
 - UI: Siemens iX design system, see [DESIGN.md](../DESIGN.md).
 - Spec lives in `docs/specification/`; update it with behavior changes.
 - Prefer small, tested changes. No speculative abstractions.
+- Disaster recovery: a project is an IT service (ADR 0033); read `docs/disaster-recovery/` (OKF bundle with NIST SP 800-34 and BSI 200-4 guidance) and the `disaster-recovery` skill first.

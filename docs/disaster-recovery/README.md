@@ -1,12 +1,28 @@
 ---
-title: Disaster recovery background (from dra-plan)
+okf_version: "0.2"
+title: Disaster recovery knowledge base
+description: OKF bundle for implementing disaster recovery planning and the guide in TestModeller - NIST SP 800-34, BSI-Standard 200-4, the guide stages, the data model, rules and dra-plan background.
 type: index
-status: reference
-tags: [disaster-recovery, dra-plan]
-related: [../specification/10-disaster-recovery.md, ../adr/0032-disaster-recovery-module.md, ../dr-merge-todo.md]
+status: active
+tags: [index, okf, disaster-recovery, nist, bsi, guide]
+related: [../specification/10-disaster-recovery.md, ../adr/0032-disaster-recovery-module.md, ../adr/0033-project-is-the-it-service.md]
+created: 2026-11-29
+updated: 2026-11-29
 ---
 
-# Disaster recovery background
+# Disaster recovery knowledge base
+
+This folder is an **OKF (Open Knowledge Format) v0.2 bundle**: plain Markdown with YAML frontmatter, this
+file is the root (`okf_version`), every doc has `title`, `type`, `status` and `tags`, and [log.md](log.md)
+records notable changes. Agents and people load it as files. **Start with the two documents written for
+implementers**, then the imported background.
+
+| Read first | For |
+| --- | --- |
+| [standards-reference.md](standards-reference.md) | What NIST SP 800-34 Rev. 1 and BSI 200-4 (with DER.4 and CON.3) ask for, and which guide stage, data and check answers each requirement |
+| [guide-implementation.md](guide-implementation.md) | How to build or change the guide: stages, routes, data kinds, API, rules, tests, and the traps |
+
+## Background (imported from dra-plan)
 
 The dra-plan project (workflow-driven DR planning and recovery execution) was merged into
 TestModeller. What was built is specified in
@@ -22,6 +38,13 @@ knowledge base, kept so that the reasoning and the requirements are not lost:
 | [architecture/](architecture/) | dra-plan's architecture notes (API, backend, MCP, identity) |
 | [overview/](overview/) | Vision and open questions |
 | [features.md](features.md), [backlog.md](backlog.md) | User journeys and the open items at the time of the merge |
+
+## Conventions
+
+- Frontmatter on every doc: `title`, `type`, `status`, `tags`; `description` and `related` recommended.
+- Relative Markdown links (no wiki-links); the imported dra-plan docs had theirs converted to plain text.
+- Add a line to [log.md](log.md) when a doc is created or significantly revised.
+- Standards text is summarised for design. Check the current official publications before claiming compliance.
 
 ## What was merged and what is still open
 

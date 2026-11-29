@@ -8,7 +8,6 @@ import { errorMessage } from '../../threat-model/state/threat-model.store';
 import { DrFormData, DrFormDialogComponent } from '../components/dr-form-dialog';
 import { Field, humanize } from '../state/dr-config';
 import { DrContext } from '../state/dr-context';
-import { ServicePickerComponent } from './service-picker';
 
 /** What a step can do next; `note` means the server wants a reason. */
 interface Move {
@@ -46,7 +45,7 @@ const PILL: Record<StepState, 'neutral' | 'information' | 'success' | 'danger' |
  */
 @Component({
   selector: 'tm-dr-runs-page',
-  imports: [IxModule, ServicePickerComponent],
+  imports: [IxModule],
   template: `
     <section class="dr" aria-labelledby="dr-title">
       <header class="dr__head">
@@ -56,7 +55,6 @@ const PILL: Record<StepState, 'neutral' | 'information' | 'success' | 'danger' |
             Work through a declared recovery step by step. Declare one from a runbook.
           </p>
         </div>
-        <tm-dr-service-picker />
       </header>
 
       @if (error(); as err) {
@@ -156,7 +154,6 @@ export class DrRunsPageComponent {
   readonly run = computed(() => this.runs().find(r => r.id === this.runId()) ?? null);
 
   constructor() {
-    void this.ctx.load();
     effect(() => {
       const id = this.ctx.selectedId();
       untracked(() => void this.reload(id));

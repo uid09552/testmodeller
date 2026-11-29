@@ -91,6 +91,19 @@ evidence attachments, notification delivery.
       marked by text and pattern, positions saved; keyboard operable.
 - [x] **22. Gates, screenshots, docs, push.**
 
+## Round 4: the project is the IT service
+
+- [x] **23. Spec:** ADR 0033 (a project is an IT service), glossary, spec 10 and 06 updated.
+- [x] **24. Backend:** migration 0023 (DR profile shares the project's id, no own tenant or name),
+      API under `/projects/{id}/dr/…`, guard rule, no separate service create/list/delete, tests.
+- [x] **25. Frontend routes and tree:** `/disaster-recovery/:projectId/<page>`, one route per guide
+      stage, Disaster recovery node with its pages below each project in the tree, pages take the
+      project from the route (no service picker), cockpit lists projects.
+- [x] **26. Menu:** grouped nav (Workspace, Testing, Security, Resilience, AI) with clear separation.
+- [x] **27. Agent knowledge:** OKF bundle for DR with NIST SP 800-34 and BSI 200-4 guidance for the guide,
+      a `disaster-recovery` skill, a DR agent, AGENTS.md and instructions updated.
+- [x] **28. Gates, screenshots, push.**
+
 ## Security review (step 9)
 
 | Area | Result |
@@ -105,4 +118,5 @@ evidence attachments, notification delivery.
 | Frontend | Text rendered by Angular interpolation (escaped); no `innerHTML`; no tokens handled; destructive actions confirm. |
 | Round 2 | `plan-versions` ignores the body, so frozen content cannot be forged (test); handbook is `text/markdown` + `nosniff`, table cells escape `|` and newlines, UI renders it as text; analysis endpoints are read-only and tenant-guarded (cross-tenant test for each); every new body id (dependency element ids, strategy disruption/element ids) goes through `require_tenant` with a test; contact fields are references, never secrets (documented in the form and spec); plan versions capped at 50 and the handbook is built from stored, validated data only. |
 | Round 3 | The `diagram` document is validated like every kind (bounded coordinates and count, unknown fields rejected, one per service, test); the canvas only calls the item API, so every rule and tenant check applies to drag, connect and delete; the diagram and guide render user text through Angular interpolation and SVG `<text>` (no `innerHTML`); the BIA "Use as MTPD" goes through the service PATCH with its version and the RTO ≤ MTPD rule. |
+| Round 4 | The IT service is the project, so tenancy is `projects.tenant_id` alone (no second tenant column to drift); the guard resolves the project id and treats ids after `dr` as items (unit test); items are still queried by project id and body ids still go through `require_tenant` + same-project check (all cross-tenant tests ported to the new paths); name and description cannot be set through the profile (PATCH rejects them, test); the profile row is created on first write, and reads of a project without one return defaults without writing; migration keeps earlier standalone services as projects with the same id. |
 | Not covered | No rate limiting (same as the rest of the API), no MCP tools (so nothing new on `/mcp`). |

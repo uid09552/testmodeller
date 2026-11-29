@@ -34,7 +34,7 @@ export interface Stage {
   kinds: string[];
   required: boolean;
   /** Where a bigger view of the stage's data lives. */
-  link?: { label: string; route: string };
+  link?: { label: string; page: string };
   state: (f: Facts) => StageState;
 }
 
@@ -54,7 +54,7 @@ export const STAGES: Stage[] = [
   },
   {
     key: 'bia', title: 'Business impact', required: true, kinds: ['business-impacts'],
-    link: { label: 'Open the BIA matrix', route: '/disaster-recovery/business-impacts' },
+    link: { label: 'Open the BIA matrix', page: 'business-impacts' },
     intro: 'Rate what an outage costs each business process, over time.',
     questions: [
       'Which business processes need this service?',
@@ -65,7 +65,7 @@ export const STAGES: Stage[] = [
   },
   {
     key: 'elements', title: 'Elements and dependencies', required: true, kinds: ['elements', 'dependencies'],
-    link: { label: 'Open the diagram', route: '/disaster-recovery/diagram' },
+    link: { label: 'Open the diagram', page: 'diagram' },
     intro: 'Break the service into parts, and say what each part cannot run without.',
     questions: [
       'Which parts does the service consist of (databases, APIs, queues, front ends)?',
@@ -76,7 +76,7 @@ export const STAGES: Stage[] = [
   },
   {
     key: 'disruptions', title: 'Disruptions', required: true, kinds: ['disruptions'],
-    link: { label: 'Suggestions from the catalog', route: '/disaster-recovery/analysis' },
+    link: { label: 'Suggestions from the catalog', page: 'analysis' },
     intro: 'List what can take the service down, rate it, and decide what to do about each.',
     questions: [
       'What could happen: attack, hardware, software, data loss, power, network, supplier, people?',
@@ -87,7 +87,7 @@ export const STAGES: Stage[] = [
   },
   {
     key: 'strategies', title: 'Strategies', required: true, kinds: ['strategies'],
-    link: { label: 'Check against the objectives', route: '/disaster-recovery/analysis' },
+    link: { label: 'Check against the objectives', page: 'analysis' },
     intro: 'Choose how each disruption that needs DR is met, and what recovery time that achieves.',
     questions: [
       'Backup and restore, replication, failover, rebuild from code, degraded mode?',
@@ -118,7 +118,7 @@ export const STAGES: Stage[] = [
   },
   {
     key: 'validate', title: 'Test and plan', required: true, kinds: ['tests', 'action-items'],
-    link: { label: 'Open the plan', route: '/disaster-recovery/plan' },
+    link: { label: 'Open the plan', page: 'plan' },
     intro: 'Exercise the plan, fix what you find, then approve it.',
     questions: [
       'Has the plan been exercised, and was the measured recovery time within the RTO?',

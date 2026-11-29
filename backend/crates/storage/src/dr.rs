@@ -8,7 +8,7 @@ use chrono::{DateTime, Utc};
 use serde_json::Value;
 use sqlx::postgres::PgRow;
 use sqlx::Row;
-use tm_domain::dr::{Criticality, ItemKind, ServiceInput, MAX_SERVICES_PER_TENANT};
+use tm_domain::dr::{Criticality, ItemKind, ProfileInput, ServiceInput};
 use uuid::Uuid;
 
 use crate::{Result, StorageError, Store};
@@ -16,7 +16,8 @@ use crate::{Result, StorageError, Store};
 /// Audit entries returned per service.
 const AUDIT_LIMIT: i64 = 200;
 
-/// A stored IT service.
+/// An IT service: a project with its disaster recovery profile (ADR 0033). Name and description
+/// are the project's; a project that has no profile yet reads as the defaults.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct DrService {
     pub id: Uuid,
@@ -55,20 +56,27 @@ fn minutes(row: &PgRow, col: &str) -> std::result::Result<Option<u32>, sqlx::Err
 }
 
 fn service(row: &PgRow) -> std::result::Result<DrService, sqlx::Error> {
-    let criticality: String = row.try_get("criticality")?;
+    let criticality: Option<String> = row.try_get("criticality")?;
     Ok(DrService {
         id: row.try_get("id")?,
         tenant_id: row.try_get("tenant_id")?,
         input: ServiceInput {
             name: row.try_get("name")?,
-            description: row.try_get("description")?,
-            owner: row.try_get("owner")?,
-            criticality: Criticality::parse(&criticality).unwrap_or(Criticality::Tier3),
+            description: row
+                .try_get::<Option<String>, _>("description")?
+                .unwrap_or_default(),
+            owner: row
+                .try_get::<Option<String>, _>("owner")?
+                .unwrap_or_default(),
+            criticality: criticality
+                .as_deref()
+                .and_then(Criticality::parse)
+                .unwrap_or(Criticality::Tier3),
             mtpd_minutes: minutes(row, "mtpd_minutes")?,
             rto_minutes: minutes(row, "rto_minutes")?,
             rpo_minutes: minutes(row, "rpo_minutes")?,
         },
-        version: row.try_get("version")?,
+        version: row.try_get::<Option<i32>, _>("version")?.unwrap_or(1),
         created_at: row.try_get("created_at")?,
         updated_at: row.try_get("updated_at")?,
     })
@@ -91,66 +99,23 @@ fn item(row: &PgRow) -> std::result::Result<DrItem, sqlx::Error> {
     })
 }
 
-const SERVICE_COLUMNS: &str = "id, tenant_id, name, description, owner, criticality, \
-     mtpd_minutes, rto_minutes, rpo_minutes, version, created_at, updated_at";
+/// A project joined with its disaster recovery profile, if it has one.
+const SERVICE_SELECT: &str = "SELECT p.id, p.tenant_id, p.name, p.description,
+        d.owner, d.criticality, d.mtpd_minutes, d.rto_minutes, d.rpo_minutes, d.version,
+        p.created_at, COALESCE(d.updated_at, p.updated_at) AS updated_at
+     FROM projects p LEFT JOIN dr_services d ON d.id = p.id";
 
 fn to_i32(v: Option<u32>) -> Option<i32> {
     v.map(|v| v as i32)
 }
 
 impl Store {
-    /// Creates an IT service of `tenant`; at most [`MAX_SERVICES_PER_TENANT`].
-    pub async fn create_dr_service(
-        &self,
-        tenant: &str,
-        input: &ServiceInput,
-        created_by: Option<&str>,
-    ) -> Result<DrService> {
-        let mut tx = self.pool.begin().await?;
-        // Serialises creations of one tenant so the cap holds under concurrency.
-        sqlx::query("SELECT pg_advisory_xact_lock(hashtext($1))")
-            .bind(tenant)
-            .execute(&mut *tx)
-            .await?;
-        let count: i64 =
-            sqlx::query_scalar("SELECT count(*) FROM dr_services WHERE tenant_id = $1")
-                .bind(tenant)
-                .fetch_one(&mut *tx)
-                .await?;
-        if count >= MAX_SERVICES_PER_TENANT {
-            return Err(StorageError::Invalid(format!(
-                "at most {MAX_SERVICES_PER_TENANT} IT services per tenant"
-            )));
-        }
-        let row = sqlx::query(&format!(
-            "INSERT INTO dr_services (id, tenant_id, name, description, owner, criticality,
-                 mtpd_minutes, rto_minutes, rpo_minutes, created_by)
-             VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) RETURNING {SERVICE_COLUMNS}"
-        ))
-        .bind(Uuid::new_v4())
-        .bind(tenant)
-        .bind(&input.name)
-        .bind(&input.description)
-        .bind(&input.owner)
-        .bind(input.criticality.as_str())
-        .bind(to_i32(input.mtpd_minutes))
-        .bind(to_i32(input.rto_minutes))
-        .bind(to_i32(input.rpo_minutes))
-        .bind(created_by)
-        .fetch_one(&mut *tx)
-        .await?;
-        tx.commit().await?;
-        Ok(service(&row)?)
-    }
-
-    /// The IT services of `tenant`, oldest first.
+    /// The IT services of `tenant`: its projects, oldest first.
     pub async fn list_dr_services(&self, tenant: &str) -> Result<Vec<DrService>> {
         let rows = sqlx::query(&format!(
-            "SELECT {SERVICE_COLUMNS} FROM dr_services WHERE tenant_id = $1
-             ORDER BY created_at, id LIMIT $2"
+            "{SERVICE_SELECT} WHERE p.tenant_id = $1 ORDER BY p.created_at, p.id LIMIT 1000"
         ))
         .bind(tenant)
-        .bind(MAX_SERVICES_PER_TENANT)
         .fetch_all(&self.pool)
         .await?;
         Ok(rows
@@ -159,62 +124,53 @@ impl Store {
             .collect::<std::result::Result<_, _>>()?)
     }
 
-    /// One IT service by id; the caller has checked the tenant.
+    /// One IT service by project id; the caller has checked the tenant.
     pub async fn get_dr_service(&self, id: Uuid) -> Result<DrService> {
-        let row = sqlx::query(&format!(
-            "SELECT {SERVICE_COLUMNS} FROM dr_services WHERE id = $1"
-        ))
-        .bind(id)
-        .fetch_optional(&self.pool)
-        .await?
-        .ok_or(StorageError::NotFound("IT service"))?;
+        let row = sqlx::query(&format!("{SERVICE_SELECT} WHERE p.id = $1"))
+            .bind(id)
+            .fetch_optional(&self.pool)
+            .await?
+            .ok_or(StorageError::NotFound("project"))?;
         Ok(service(&row)?)
     }
 
-    /// Changes an IT service if it is still at `version`.
+    /// Changes the disaster recovery profile of a project if it is still at `version` (a project
+    /// without a profile is at version 1).
     pub async fn update_dr_service(
         &self,
         id: Uuid,
-        input: &ServiceInput,
+        profile: &ProfileInput,
         version: i32,
+        updated_by: Option<&str>,
     ) -> Result<DrService> {
-        let row = sqlx::query(&format!(
-            "UPDATE dr_services SET name=$3, description=$4, owner=$5, criticality=$6,
-                 mtpd_minutes=$7, rto_minutes=$8, rpo_minutes=$9,
-                 version = version + 1, updated_at = now()
-             WHERE id = $1 AND version = $2 RETURNING {SERVICE_COLUMNS}"
-        ))
+        // Creates the profile on first use; no-op afterwards.
+        sqlx::query(
+            "INSERT INTO dr_services (id, created_by) VALUES ($1, $2) ON CONFLICT (id) DO NOTHING",
+        )
+        .bind(id)
+        .bind(updated_by)
+        .execute(&self.pool)
+        .await
+        .map_err(|_| StorageError::NotFound("project"))?;
+        let done = sqlx::query(
+            "UPDATE dr_services SET owner=$3, criticality=$4, mtpd_minutes=$5, rto_minutes=$6,
+                 rpo_minutes=$7, version = version + 1, updated_at = now()
+             WHERE id = $1 AND version = $2",
+        )
         .bind(id)
         .bind(version)
-        .bind(&input.name)
-        .bind(&input.description)
-        .bind(&input.owner)
-        .bind(input.criticality.as_str())
-        .bind(to_i32(input.mtpd_minutes))
-        .bind(to_i32(input.rto_minutes))
-        .bind(to_i32(input.rpo_minutes))
-        .fetch_optional(&self.pool)
-        .await?;
-        match row {
-            Some(r) => Ok(service(&r)?),
-            None => {
-                self.get_dr_service(id).await?;
-                Err(StorageError::VersionMismatch)
-            }
+        .bind(&profile.owner)
+        .bind(profile.criticality.as_str())
+        .bind(to_i32(profile.mtpd_minutes))
+        .bind(to_i32(profile.rto_minutes))
+        .bind(to_i32(profile.rpo_minutes))
+        .execute(&self.pool)
+        .await?
+        .rows_affected();
+        if done == 0 {
+            return Err(StorageError::VersionMismatch);
         }
-    }
-
-    /// Deletes an IT service and its items.
-    pub async fn delete_dr_service(&self, id: Uuid) -> Result<()> {
-        let n = sqlx::query("DELETE FROM dr_services WHERE id = $1")
-            .bind(id)
-            .execute(&self.pool)
-            .await?
-            .rows_affected();
-        if n == 0 {
-            return Err(StorageError::NotFound("IT service"));
-        }
-        Ok(())
+        self.get_dr_service(id).await
     }
 
     /// Items of a kind of `service`, at most `kind.max_per_service()`.
@@ -279,13 +235,20 @@ impl Store {
         data: &Value,
     ) -> Result<DrItem> {
         let mut tx = self.pool.begin().await?;
+        // The profile row is made on first use (it carries the items' foreign key); a project
+        // that does not exist fails the key and reads as not found.
+        sqlx::query("INSERT INTO dr_services (id) VALUES ($1) ON CONFLICT (id) DO NOTHING")
+            .bind(service_id)
+            .execute(&mut *tx)
+            .await
+            .map_err(|_| StorageError::NotFound("project"))?;
         // Locks the service row, which serialises creations so the cap holds.
         let locked: Option<Uuid> =
             sqlx::query_scalar("SELECT id FROM dr_services WHERE id = $1 FOR UPDATE")
                 .bind(service_id)
                 .fetch_optional(&mut *tx)
                 .await?;
-        locked.ok_or(StorageError::NotFound("IT service"))?;
+        locked.ok_or(StorageError::NotFound("project"))?;
         let count: i64 =
             sqlx::query_scalar("SELECT count(*) FROM dr_items WHERE service_id = $1 AND kind = $2")
                 .bind(service_id)
@@ -371,8 +334,8 @@ impl Store {
             "SELECT i.id, i.service_id, i.kind,
                     CASE WHEN i.kind = 'runbook' THEN i.data - 'steps' ELSE i.data END AS data,
                     i.version, i.created_at, i.updated_at
-             FROM dr_items i JOIN dr_services s ON s.id = i.service_id
-             WHERE s.tenant_id = $1 AND i.kind = ANY($2) ORDER BY i.created_at, i.id LIMIT 20000",
+             FROM dr_items i JOIN projects p ON p.id = i.service_id
+             WHERE p.tenant_id = $1 AND i.kind = ANY($2) ORDER BY i.created_at, i.id LIMIT 20000",
         )
         .bind(tenant)
         .bind(&kinds)

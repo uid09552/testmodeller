@@ -127,7 +127,7 @@ const today = (offsetDays = 0) =>
   new Date(Date.now() + offsetDays * 86_400_000).toISOString().slice(0, 10);
 
 /** The disaster recovery side: two IT services, one with a runbook and a recovery under way. */
-async function seedDr(base) {
+async function seedDr(base, projectId) {
   const call = async (method, path, body, version) => {
     const res = await fetch(`${base}${path}`, {
       method,
@@ -141,14 +141,16 @@ async function seedDr(base) {
     if (!res.ok) throw new Error(`${method} ${path} -> ${res.status} ${text}`);
     return JSON.parse(text);
   };
-  const svc = await call('POST', '/dr/services', {
-    name: 'Order management', owner: 'Platform team', criticality: 'tier1',
-    mtpdMinutes: 240, rtoMinutes: 120, rpoMinutes: 15,
-  });
-  await call('POST', '/dr/services', {
-    name: 'Customer portal', owner: 'Web team', criticality: 'tier2', rtoMinutes: 480, rpoMinutes: 60,
-  });
-  const at = kind => `/dr/services/${svc.id}/${kind}`;
+  // The project is the IT service (ADR 0033): its disaster recovery profile is set on it.
+  const svc = { id: projectId };
+  await call('PATCH', `/projects/${projectId}/dr`, {
+    owner: 'Platform team', criticality: 'tier1', mtpdMinutes: 240, rtoMinutes: 120, rpoMinutes: 15,
+  }, 1);
+  const portal = await call('POST', '/projects', { name: 'Customer portal' });
+  await call('PATCH', `/projects/${portal.id}/dr`, {
+    owner: 'Web team', criticality: 'tier2', rtoMinutes: 480, rpoMinutes: 60,
+  }, 1);
+  const at = kind => `/projects/${svc.id}/dr/${kind}`;
   await call('POST', at('elements'), { name: 'PostgreSQL cluster', rtoMinutes: 60, rpoMinutes: 5 });
   const ransomware = await call('POST', at('disruptions'), {
     name: 'Ransomware on the database', category: 'cyber_attack', likelihood: 3, impact: 4,
@@ -451,7 +453,7 @@ async function seed(base) {
 
   await c.post(tmPath('/baselines'), { name: 'Release 1.0', note: 'Reviewed before the first release.' });
 
-  await seedDr(base);
+  await seedDr(base, project.id);
   return { projectId: project.id, modelId: model.id, featureId: login.id, tmId: tm.id };
 }
 
@@ -600,16 +602,19 @@ async function main() {
     // Disaster recovery (ADR 0032).
     for (const [path, name] of [
       ['cockpit', '19-dr-cockpit'],
-      ['services', '20-dr-services'],
+      ['guide', '20-dr-project-tree'],
       ['runbooks', '21-dr-runbooks'],
       ['runs', '22-dr-recovery-run'],
       ['analysis', '23-dr-analysis'],
       ['plan', '24-dr-plan'],
       ['diagram', '25-dr-diagram'],
-      ['guide', '26-dr-guide'],
+      ['guide/bia', '26-dr-guide'],
       ['business-impacts', '27-dr-bia'],
     ]) {
-      await page.goto(`${base}/disaster-recovery/${path}`);
+      // The cockpit lists the projects; every other page is below one (ADR 0033).
+      await page.goto(path === 'cockpit'
+        ? `${base}/disaster-recovery/cockpit`
+        : `${base}/disaster-recovery/${ids.projectId}/${path}`);
       await shoot(page, name);
     }
   } finally {

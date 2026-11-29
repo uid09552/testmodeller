@@ -304,10 +304,11 @@ export function toFormValues(fields: Field[], data: Record<string, unknown>): Re
   return values;
 }
 
-/** The fields of an IT service (the service has its own columns, so it is not in `KINDS`). */
+/**
+ * The disaster recovery fields of an IT service. Name and description are the project's and are
+ * edited on the project (ADR 0033).
+ */
 export const SERVICE_FIELDS: Field[] = [
-  { key: 'name', label: 'Name', type: 'text', required: true, max: 200 },
-  { key: 'description', label: 'Description', type: 'textarea', max: 4000 },
   { key: 'owner', label: 'Owner', type: 'text', max: 200 },
   {
     key: 'criticality', label: 'Criticality (tier 1 is the most critical)', type: 'select',

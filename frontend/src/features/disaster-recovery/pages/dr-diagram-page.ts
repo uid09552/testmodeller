@@ -13,7 +13,6 @@ import {
 } from '../state/dr-diagram';
 import { Field, itemName, KINDS, Option, toFormValues } from '../state/dr-config';
 import { DrContext } from '../state/dr-context';
-import { ServicePickerComponent } from './service-picker';
 
 type Selection = { type: 'node'; key: string } | { type: 'edge'; id: string } | null;
 
@@ -39,7 +38,7 @@ const NEW_DEPENDENCY: Field[] = [
  */
 @Component({
   selector: 'tm-dr-diagram-page',
-  imports: [IxModule, ServicePickerComponent],
+  imports: [IxModule],
   template: `
     <section class="dg" aria-labelledby="dr-title">
       <header class="dg__head">
@@ -49,7 +48,6 @@ const NEW_DEPENDENCY: Field[] = [
             What the IT service runs on. An arrow points from an element to what it depends on.
           </p>
         </div>
-        <tm-dr-service-picker />
         <ix-button variant="primary" [icon]="plus" [disabled]="!ctx.selectedId()" (click)="addElement(null)">
           Add element
         </ix-button>
@@ -238,7 +236,6 @@ export class DrDiagramPageComponent {
   });
 
   constructor() {
-    void this.ctx.load();
     effect(() => {
       const id = this.ctx.selectedId();
       untracked(() => void this.reload(id));

@@ -13,29 +13,19 @@
     </div>
   }
 
-  @for (item of navItems; track item.route) {
-    <ix-menu-item
-      [icon]="item.icon"
-      [label]="item.label"
-      [routerLink]="item.route"
-      routerLinkActive
-      #rla="routerLinkActive"
-      [routerLinkActiveOptions]="{ exact: !!item.exact }"
-      [active]="rla.isActive"
-      [attr.aria-label]="item.label"></ix-menu-item>
+  @for (group of groups; track group.label) {
+    <ix-menu-category [label]="group.label" [icon]="group.icon">
+      @for (item of group.items; track item.route) {
+        <ix-menu-item
+          [label]="item.label"
+          [routerLink]="item.route"
+          routerLinkActive
+          #rla="routerLinkActive"
+          [active]="rla.isActive"
+          [attr.aria-label]="item.label"></ix-menu-item>
+      }
+    </ix-menu-category>
   }
-
-  <ix-menu-category label="Disaster recovery" [icon]="drIcon">
-    @for (item of drItems; track item.route) {
-      <ix-menu-item
-        [label]="item.label"
-        [routerLink]="item.route"
-        routerLinkActive
-        #rla="routerLinkActive"
-        [active]="rla.isActive"
-        [attr.aria-label]="'Disaster recovery: ' + item.label"></ix-menu-item>
-    }
-  </ix-menu-category>
 
   @for (item of bottomItems; track item.route) {
     <ix-menu-item

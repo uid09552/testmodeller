@@ -1,6 +1,6 @@
 //! Disaster recovery (ADR 0032, docs/specification/10-disaster-recovery.md, openapi-dr.yaml).
 //!
-//! `/dr/services/{id}/…`: the IT service id is in the path, so the tenant guard covers it, and
+//! `/projects/{id}/dr/…`: the project (the IT service, ADR 0033) is in the path, so the tenant guard covers it, and
 //! every id after it is an item of that service which storage looks up together with the
 //! service id. Ids in a request body (`disruptionId`, `elementId`, `runbookId`) are checked
 //! here with `require_tenant`, then against the same service. Plan content is never logged.
@@ -12,7 +12,7 @@ use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use tm_domain::dr::{
-    self, ActionItemInput, DisruptionInput, DrError, ItemKind, Objectives, Readiness,
+    self, ActionItemInput, DisruptionInput, DrError, ItemKind, Objectives, ProfileInput, Readiness,
     ReadinessInput, Run, RunbookInput, ServiceInput, StepState, TestInput,
 };
 use tm_domain::dr_plan::{self, PlanData};
@@ -139,33 +139,10 @@ async fn audit(
     }
 }
 
-// ---- services --------------------------------------------------------------------------
+// ---- the IT service (a project) -------------------------------------------------------------
 
-/// `GET /dr/services`
-pub async fn list_services(
-    State(state): State<AppState>,
-    identity: Identity,
-) -> ApiResult<Json<Vec<ServiceDto>>> {
-    let all = state.store.list_dr_services(&identity.tenant).await?;
-    Ok(Json(all.into_iter().map(Into::into).collect()))
-}
-
-/// `POST /dr/services`
-pub async fn create_service(
-    State(state): State<AppState>,
-    identity: Identity,
-    ApiJson(mut input): ApiJson<ServiceInput>,
-) -> ApiResult<(StatusCode, Json<ServiceDto>)> {
-    input.validate()?;
-    let s = state
-        .store
-        .create_dr_service(&identity.tenant, &input, identity.subject.as_deref())
-        .await?;
-    audit(&state, &identity, s.id, "create", "IT service", Some(s.id)).await;
-    Ok((StatusCode::CREATED, Json(s.into())))
-}
-
-/// `GET /dr/services/{id}`
+/// `GET /projects/{id}/dr`: the project as an IT service. A project without a profile reads as
+/// the defaults.
 pub async fn get_service(
     State(state): State<AppState>,
     ApiPath(id): ApiPath<Uuid>,
@@ -173,15 +150,20 @@ pub async fn get_service(
     Ok(Json(state.store.get_dr_service(id).await?.into()))
 }
 
-/// `PATCH /dr/services/{id}`: the objectives may not drop below an element's.
+/// `PATCH /projects/{id}/dr`: the disaster recovery fields; name and description are the
+/// project's. The objectives may not drop below an element's.
 pub async fn update_service(
     State(state): State<AppState>,
     identity: Identity,
     ApiPath(id): ApiPath<Uuid>,
     IfMatch(version): IfMatch,
-    ApiJson(mut input): ApiJson<ServiceInput>,
+    ApiJson(mut profile): ApiJson<ProfileInput>,
 ) -> ApiResult<Json<ServiceDto>> {
-    input.validate()?;
+    profile.validate()?;
+    let objectives = Objectives {
+        rto: profile.rto_minutes,
+        rpo: profile.rpo_minutes,
+    };
     for e in state
         .store
         .list_dr_items(id, ItemKind::Element, false)
@@ -189,10 +171,13 @@ pub async fn update_service(
     {
         let element: dr::ElementInput = parse(&e)?;
         element
-            .fits(input.objectives())
+            .fits(objectives)
             .map_err(|m| ApiError::from(m).with_element(&element.name))?;
     }
-    let s = state.store.update_dr_service(id, &input, version).await?;
+    let s = state
+        .store
+        .update_dr_service(id, &profile, version, identity.subject.as_deref())
+        .await?;
     audit(&state, &identity, id, "update", "IT service", Some(id)).await;
     Ok(Json(s.into()))
 }
@@ -204,18 +189,7 @@ impl ApiError {
     }
 }
 
-/// `DELETE /dr/services/{id}`
-pub async fn delete_service(
-    State(state): State<AppState>,
-    identity: Identity,
-    ApiPath(id): ApiPath<Uuid>,
-) -> ApiResult<StatusCode> {
-    state.store.delete_dr_service(id).await?;
-    audit(&state, &identity, id, "delete", "IT service", Some(id)).await;
-    Ok(StatusCode::NO_CONTENT)
-}
-
-/// `GET /dr/services/{id}/audit`
+/// `GET /projects/{id}/dr/audit`
 pub async fn audit_log(
     State(state): State<AppState>,
     identity: Identity,
@@ -297,7 +271,7 @@ pub struct ReadinessDto {
     readiness: Readiness,
 }
 
-/// `GET /dr/services/{id}/readiness`
+/// `GET /projects/{id}/dr/readiness`
 pub async fn readiness(
     State(state): State<AppState>,
     identity: Identity,
@@ -404,7 +378,7 @@ async fn checked(
     Ok(n.data)
 }
 
-/// `GET /dr/services/{id}/{kind}`
+/// `GET /projects/{id}/dr/{kind}`
 pub async fn list_items(
     State(state): State<AppState>,
     ApiPath((service, kind)): ApiPath<(Uuid, String)>,
@@ -414,7 +388,7 @@ pub async fn list_items(
     Ok(Json(all.into_iter().map(Into::into).collect()))
 }
 
-/// `POST /dr/services/{id}/{kind}`
+/// `POST /projects/{id}/dr/{kind}`
 pub async fn create_item(
     State(state): State<AppState>,
     identity: Identity,
@@ -437,7 +411,7 @@ pub async fn create_item(
     Ok((StatusCode::CREATED, Json(created.into())))
 }
 
-/// `GET /dr/services/{id}/{kind}/{item}`
+/// `GET /projects/{id}/dr/{kind}/{item}`
 pub async fn get_item(
     State(state): State<AppState>,
     ApiPath((service, kind, id)): ApiPath<(Uuid, String, Uuid)>,
@@ -448,7 +422,7 @@ pub async fn get_item(
     ))
 }
 
-/// `PUT /dr/services/{id}/{kind}/{item}`
+/// `PUT /projects/{id}/dr/{kind}/{item}`
 pub async fn replace_item(
     State(state): State<AppState>,
     identity: Identity,
@@ -474,7 +448,7 @@ pub async fn replace_item(
     Ok(Json(saved.into()))
 }
 
-/// `DELETE /dr/services/{id}/{kind}/{item}`
+/// `DELETE /projects/{id}/dr/{kind}/{item}`
 pub async fn delete_item(
     State(state): State<AppState>,
     identity: Identity,
@@ -496,7 +470,7 @@ pub async fn delete_item(
 
 // ---- recovery runs --------------------------------------------------------------------------
 
-/// `GET /dr/services/{id}/runs`
+/// `GET /projects/{id}/dr/runs`
 pub async fn list_runs(
     State(state): State<AppState>,
     ApiPath(service): ApiPath<Uuid>,
@@ -510,7 +484,7 @@ pub async fn list_runs(
     ))
 }
 
-/// `GET /dr/services/{id}/runs/{run}`
+/// `GET /projects/{id}/dr/runs/{run}`
 pub async fn get_run(
     State(state): State<AppState>,
     ApiPath((service, id)): ApiPath<(Uuid, Uuid)>,
@@ -527,7 +501,7 @@ pub struct DeclareInput {
     runbook_id: Uuid,
 }
 
-/// `POST /dr/services/{id}/runs`
+/// `POST /projects/{id}/dr/runs`
 pub async fn declare_run(
     State(state): State<AppState>,
     identity: Identity,
@@ -571,7 +545,7 @@ pub struct TransitionInput {
     note: Option<String>,
 }
 
-/// `POST /dr/services/{id}/runs/{run}/steps/{step}/transition`
+/// `POST /projects/{id}/dr/runs/{run}/steps/{step}/transition`
 pub async fn transition_step(
     State(state): State<AppState>,
     identity: Identity,
@@ -615,7 +589,7 @@ pub struct CloseInput {
     lessons_learned: Option<String>,
 }
 
-/// `POST /dr/services/{id}/runs/{run}/close`
+/// `POST /projects/{id}/dr/runs/{run}/close`
 pub async fn close_run(
     State(state): State<AppState>,
     identity: Identity,
@@ -713,7 +687,7 @@ impl Loaded {
     }
 }
 
-/// `GET /dr/services/{id}/dependency-analysis`
+/// `GET /projects/{id}/dr/dependency-analysis`
 pub async fn dependency_analysis(
     State(state): State<AppState>,
     ApiPath(id): ApiPath<Uuid>,
@@ -722,7 +696,7 @@ pub async fn dependency_analysis(
     Ok(Json(dr_plan::dependency_analysis(&l.data())))
 }
 
-/// `GET /dr/services/{id}/strategy-check`
+/// `GET /projects/{id}/dr/strategy-check`
 pub async fn strategy_check(
     State(state): State<AppState>,
     ApiPath(id): ApiPath<Uuid>,
@@ -731,7 +705,7 @@ pub async fn strategy_check(
     Ok(Json(dr_plan::strategy_checks(&l.data())))
 }
 
-/// `GET /dr/services/{id}/compliance`
+/// `GET /projects/{id}/dr/compliance`
 pub async fn compliance(
     State(state): State<AppState>,
     ApiPath(id): ApiPath<Uuid>,
@@ -740,7 +714,7 @@ pub async fn compliance(
     Ok(Json(dr_plan::compliance(&l.data())))
 }
 
-/// `GET /dr/services/{id}/disruption-suggestions`: catalog entries not yet in the service.
+/// `GET /projects/{id}/dr/disruption-suggestions`: catalog entries not yet in the service.
 pub async fn disruption_suggestions(
     State(state): State<AppState>,
     ApiPath(id): ApiPath<Uuid>,
@@ -760,7 +734,7 @@ pub async fn catalog() -> Json<&'static [dr_plan::Template]> {
     Json(dr_plan::CATALOG)
 }
 
-/// `GET /dr/services/{id}/handbook`: the current draft as Markdown, for reading and printing.
+/// `GET /projects/{id}/dr/handbook`: the current draft as Markdown, for reading and printing.
 pub async fn handbook(
     State(state): State<AppState>,
     ApiPath(id): ApiPath<Uuid>,
@@ -816,7 +790,7 @@ fn version_dto(i: &DrItem, with_markdown: bool) -> ApiResult<PlanVersionDto> {
     })
 }
 
-/// `GET /dr/services/{id}/plan-versions`, newest first
+/// `GET /projects/{id}/dr/plan-versions`, newest first
 pub async fn list_plan_versions(
     State(state): State<AppState>,
     ApiPath(id): ApiPath<Uuid>,
@@ -833,7 +807,7 @@ pub async fn list_plan_versions(
     ))
 }
 
-/// `GET /dr/services/{id}/plan-versions/{item}`
+/// `GET /projects/{id}/dr/plan-versions/{item}`
 pub async fn get_plan_version(
     State(state): State<AppState>,
     ApiPath((service, id)): ApiPath<(Uuid, Uuid)>,
@@ -845,7 +819,7 @@ pub async fn get_plan_version(
     Ok(Json(version_dto(&i, true)?))
 }
 
-/// `POST /dr/services/{id}/plan-versions`: approves the plan. The handbook is frozen as a new
+/// `POST /projects/{id}/dr/plan-versions`: approves the plan. The handbook is frozen as a new
 /// version; the gate needs the objectives and an approved runbook (409 otherwise).
 pub async fn approve_plan(
     State(state): State<AppState>,
