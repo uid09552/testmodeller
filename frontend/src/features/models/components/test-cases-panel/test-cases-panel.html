@@ -2,12 +2,13 @@
 
   <header class="tests__head">
     <h2 class="tm-h5 tests__title">Test cases</h2>
-    <ix-pill variant="neutral" [outline]="true" [attr.aria-label]="store.totalTests() + ' test cases in this model'">
+    <tm-pill variant="neutral" [outline]="true" [attr.aria-label]="store.totalTests() + ' test cases in this model'">
       {{ store.totalTests() }}
-    </ix-pill>
+    </tm-pill>
     @if (store.staleCount() > 0) {
-      <ix-button class="tests__stale" variant="secondary" [icon]="icons.warning"
-                 (click)="store.showValidation()">{{ store.staleCount() }} stale</ix-button>
+      <button matButton="outlined" class="tests__stale" (click)="store.showValidation()">
+        <mat-icon>warning</mat-icon>{{ store.staleCount() }} stale
+      </button>
     }
   </header>
 
@@ -16,11 +17,11 @@
     <!-- A state is selected: edit its cases -->
     @if (node(); as n) {
       <div class="tests__state-bar">
-        <ix-pill [variant]="n.kind === 'initial' ? 'success' : 'neutral'" [outline]="n.kind !== 'initial'">
+        <tm-pill [variant]="n.kind === 'initial' ? 'success' : 'neutral'" [outline]="n.kind !== 'initial'">
           {{ n.kind }}
-        </ix-pill>
+        </tm-pill>
         <span class="tm-body-sbold tests__state-name" [title]="n.label">{{ n.label }}</span>
-        <ix-button variant="secondary" [icon]="icons.plus" (click)="addTest(n)">Add test case</ix-button>
+        <button matButton="outlined" (click)="addTest(n)"><mat-icon>add</mat-icon>Add test case</button>
       </div>
 
       <div class="tests__list-wrap" #testsSection
@@ -38,31 +39,31 @@
                   (contextmenu)="openTestCtx($event, n.id, test.id)">
                 <div class="tc-row__top">
                   <code class="tm-code-sm tc-row__ref">{{ store.testRef(test) }}</code>
-                  <ix-pill variant="neutral" [outline]="true">{{ test.category }}</ix-pill>
+                  <tm-pill variant="neutral" [outline]="true">{{ test.category }}</tm-pill>
                   @if (test.polarity === 'positive') {
-                    <ix-pill variant="success" [icon]="icons.success">Positive</ix-pill>
+                    <tm-pill variant="success" icon="check_circle">Positive</tm-pill>
                   } @else {
-                    <ix-pill variant="danger" [icon]="icons.error">Negative</ix-pill>
+                    <tm-pill variant="danger" icon="error">Negative</tm-pill>
                   }
                   @if (store.staleReasons(test.id).length) {
-                    <ix-pill variant="warning" [icon]="icons.warning">Stale</ix-pill>
+                    <tm-pill variant="warning" icon="warning">Stale</tm-pill>
                   }
                   @if (test.lastResult; as r) {
-                    <ix-pill [variant]="resultPill(r.status).variant" [icon]="resultPill(r.status).icon"
+                    <tm-pill [variant]="resultPill(r.status).variant" [icon]="resultPill(r.status).icon"
                              [title]="'Latest result, ' + (r.executedAt | date: 'medium') + (r.message ? ': ' + r.message : '')">
                       {{ resultPill(r.status).text }}
-                    </ix-pill>
+                    </tm-pill>
                   }
                   @if (implHref(test); as href) {
                     <a class="tc-link" [href]="href" target="_blank" rel="noopener noreferrer"
                        (click)="$event.stopPropagation()" aria-label="Open implementation in a new tab">
-                      <ix-icon [name]="icons.code" size="16" aria-hidden="true" />
+                      <mat-icon aria-hidden="true">code</mat-icon>
                     </a>
                   }
                   @if (backlogHref(test); as href) {
                     <a class="tc-link" [href]="href" target="_blank" rel="noopener noreferrer"
                        (click)="$event.stopPropagation()" aria-label="Open backlog item in a new tab">
-                      <ix-icon [name]="icons.ticket" size="16" aria-hidden="true" />
+                      <mat-icon aria-hidden="true">confirmation_number</mat-icon>
                     </a>
                   }
                 </div>
@@ -72,12 +73,15 @@
                   <span class="tm-body-sm stale-reason">{{ r.message }}</span>
                 }
                 <span class="tc-row__actions">
-                  <ix-icon-button variant="subtle-tertiary" size="16" [icon]="icons.path"
-                                  aria-label="Show path on the canvas" (click)="store.showPath(test.id)" />
-                  <ix-icon-button variant="subtle-tertiary" size="16" [icon]="icons.pen"
-                                  aria-label="Edit test case" (click)="openEditor(n.id, test.id)" />
-                  <ix-icon-button variant="danger-tertiary" size="16" [icon]="icons.trash"
-                                  aria-label="Remove test case" (click)="store.removeTest(n.id, test.id)" />
+                  <button matIconButton aria-label="Show path on the canvas" (click)="store.showPath(test.id)">
+                    <mat-icon>route</mat-icon>
+                  </button>
+                  <button matIconButton aria-label="Edit test case" (click)="openEditor(n.id, test.id)">
+                    <mat-icon>edit</mat-icon>
+                  </button>
+                  <button matIconButton aria-label="Remove test case" (click)="store.removeTest(n.id, test.id)">
+                    <mat-icon>delete</mat-icon>
+                  </button>
                 </span>
               </li>
             }
@@ -97,31 +101,29 @@
         <p class="tm-body-sm tests__hint">
           Select a state to edit its test cases, or pick one below.
         </p>
-        <ix-list class="tests__states" aria-label="States with test cases">
+        <mat-action-list class="tests__states" aria-label="States with test cases">
           @for (s of coveredStates(); track s.id) {
-            <ix-list-item (itemClick)="focusState(s.id)">
+            <button mat-list-item (click)="focusState(s.id)">
               <span class="tests__state-row">
                 <span class="tm-body tests__state-name" [title]="s.label">{{ s.label }}</span>
                 <span class="tm-body-sm tests__state-count">
                   {{ s.tests.length }} test case{{ s.tests.length === 1 ? '' : 's' }}
                 </span>
               </span>
-            </ix-list-item>
+            </button>
           }
-        </ix-list>
+        </mat-action-list>
       }
     }
   </div>
 
   <!-- Test-case context menu (right-click on a test case) -->
-  @if (testCtx(); as ctx) {
-    <span #ctxAnchor class="tests__ctx-anchor" [style.left.px]="ctx.x" [style.top.px]="ctx.y"></span>
-    <ix-dropdown [show]="true" [anchor]="ctxAnchor" placement="bottom-start" closeBehavior="both"
-                 (showChange)="onCtxShowChange($event)">
-      <ix-dropdown-item label="Edit" [icon]="icons.pen" (click)="editFromCtx()" />
-      <ix-dropdown-item label="Remove" [icon]="icons.trash" (click)="removeFromCtx()" />
-    </ix-dropdown>
-  }
+  <span class="tests__ctx-anchor" [style.left.px]="ctxPos().x" [style.top.px]="ctxPos().y"
+        [matMenuTriggerFor]="ctxMenu" (menuClosed)="closeTestCtx()"></span>
+  <mat-menu #ctxMenu="matMenu">
+    <button mat-menu-item (click)="editFromCtx()"><mat-icon>edit</mat-icon>Edit</button>
+    <button mat-menu-item (click)="removeFromCtx()"><mat-icon>delete</mat-icon>Remove</button>
+  </mat-menu>
 
   @if (editing(); as ed) {
     <tm-test-case-dialog

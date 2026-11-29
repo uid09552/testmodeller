@@ -6,17 +6,6 @@ import { OrgApi } from '../../../core/api/org-api';
 
 const audit = { version: 1, createdAt: '2026-01-01T00:00:00Z', updatedAt: '2026-01-01T00:00:00Z' };
 
-// Importing iX registers its custom elements, which observe visibility, an API jsdom lacks.
-beforeAll(() => {
-  class NoIntersectionObserver {
-    observe(): void { /* jsdom has no layout */ }
-    unobserve(): void { /* nothing observed */ }
-    disconnect(): void { /* nothing observed */ }
-    takeRecords(): [] { return []; }
-  }
-  (globalThis as { IntersectionObserver?: unknown }).IntersectionObserver ??= NoIntersectionObserver;
-});
-
 describe('ModelEditorPageComponent', () => {
   let harness: RouterTestingHarness;
   const requested: string[] = [];

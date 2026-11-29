@@ -8,7 +8,13 @@ import { CanvasComponent } from '../components/canvas/canvas';
 import { PropertiesPanelComponent } from '../components/properties-panel/properties-panel';
 import { TestCasesPanelComponent } from '../components/test-cases-panel/test-cases-panel';
 import { BottomPanelComponent } from '../components/bottom-panel/bottom-panel';
-import { iconCommentAlt } from '@siemens/ix-icons/icons';
+import { MatButtonModule } from '@angular/material/button';
+import { MatButtonToggleModule } from '@angular/material/button-toggle';
+import { MatDialog } from '@angular/material/dialog';
+import { MatIconModule } from '@angular/material/icon';
+import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
+import { MatTabsModule } from '@angular/material/tabs';
+import { firstValueFrom } from 'rxjs';
 import { ChatWindowComponent } from '../../../shared/components/chat-window/chat-window';
 import { AiChatComponent } from '../components/ai-chat/ai-chat';
 import { ModelTableComponent } from '../components/model-table/model-table';
@@ -18,11 +24,9 @@ import { OrgApi } from '../../../core/api/org-api';
 import { ModelPersistenceService } from '../state/model-persistence';
 import { ExplorerStore } from '../../explorer/state/explorer.store';
 import { EDITOR_PROJECT_ID } from '../../threat-model/state/project-threats';
-import { IxModule, ModalService, ToastService } from '@siemens/ix-angular';
-import {
-  iconError, iconHistory, iconPlay, iconSaveAll, iconSplitHorizontally, iconSplitVertically, iconSuccess,
-  iconTrashcan,
-} from '@siemens/ix-icons/icons';
+import { ToastService } from '../../../core/ui/toast';
+import { fv } from '../../../core/ui/form-events';
+import { StatusPillComponent } from '../../../shared/components/status-pill/status-pill';
 import { ConfirmService } from '../../../core/ui/confirm';
 import type { GenerateDialogData, GenerateDialogResult } from '../components/generate-dialog/generate-dialog';
 import type { HistoryDialogData, HistoryDialogResult } from '../components/history-dialog/history-dialog';
@@ -40,7 +44,8 @@ export type EditorMode = 'edit' | 'present' | 'table';
 
 @Component({
   selector: 'tm-model-editor-page',
-  imports: [CanvasComponent, TestCasesPanelComponent, PropertiesPanelComponent, BottomPanelComponent, ChatWindowComponent, AiChatComponent, ModelTableComponent, IxModule],
+  imports: [CanvasComponent, TestCasesPanelComponent, PropertiesPanelComponent, BottomPanelComponent, ChatWindowComponent, AiChatComponent, ModelTableComponent,
+    MatButtonModule, MatButtonToggleModule, MatIconModule, MatProgressSpinnerModule, MatTabsModule, StatusPillComponent],
   // Each editor instance gets its own stores. The chat store is here, not in
   // the chat window, so the transcript survives closing the window.
   providers: [
@@ -65,7 +70,7 @@ export type EditorMode = 'edit' | 'present' | 'table';
 export class ModelEditorPageComponent implements OnInit {
   readonly store = inject(ModelEditorStore);
   readonly chat  = inject(AiChatStore);
-  readonly chatIcon = iconCommentAlt;
+  readonly chatIcon = 'chat';
   private readonly remote   = inject(ModelPersistenceService);
   private readonly api      = inject(OrgApi);
   private readonly explorer = inject(ExplorerStore);
@@ -338,18 +343,14 @@ export class ModelEditorPageComponent implements OnInit {
 
   keepMine(): Promise<void> { return this.remote.keepMine(); }
 
-  readonly generateIcon = iconPlay;
+  readonly fv = fv;
+  readonly generateIcon = 'play_arrow';
   readonly icons = {
-    error: iconError, success: iconSuccess, save: iconSaveAll, trash: iconTrashcan,
-    bottomPanel: iconSplitHorizontally, sidePanel: iconSplitVertically,
+    error: 'error', success: 'check_circle', save: 'save', trash: 'delete',
+    bottomPanel: 'dock_to_bottom', sidePanel: 'dock_to_right',
   };
 
-  /** `ix-tabs` reports the key of the chosen side tab. */
-  onSideTab(e: Event): void {
-    const key = (e as CustomEvent<string>).detail;
-    if (key === 'tests' || key === 'properties') this.showTab(key);
-  }
-  private readonly modals = inject(ModalService);
+  private readonly dialog = inject(MatDialog);
   private readonly toasts = inject(ToastService);
 
   /**
@@ -362,35 +363,31 @@ export class ModelEditorPageComponent implements OnInit {
     if (this.store.dirty()) await this.save();
     // Loaded on first use: the dialog is not part of the editor's own chunk.
     const { GenerateDialogComponent } = await import('../components/generate-dialog/generate-dialog');
-    const instance = await this.modals.open<GenerateDialogData, GenerateDialogResult | null>({
-      content: GenerateDialogComponent,
+    const ref = this.dialog.open<unknown, GenerateDialogData, GenerateDialogResult | null | undefined>(GenerateDialogComponent, {
       data: { modelId: id, modelName: this.store.name() },
-      size: '600',
+      width: '600px',
     });
-    instance.onClose.once(async result => {
-      if (!result?.saved.length) return;
-      const loaded = await this.remote.open(id);
-      if (loaded && this.modelId() === id) this.store.loadFrom(loaded);
-      void this.toasts.show({
-        type: 'success',
-        message: `${result.saved.length} test case${result.saved.length === 1 ? '' : 's'} generated and saved.`,
-      });
+    const result = await firstValueFrom(ref.afterClosed());
+    if (!result?.saved.length) return;
+    const loaded = await this.remote.open(id);
+    if (loaded && this.modelId() === id) this.store.loadFrom(loaded);
+    this.toasts.show({
+      type: 'success',
+      message: `${result.saved.length} test case${result.saved.length === 1 ? '' : 's'} generated and saved.`,
     });
   }
 
-  readonly historyIcon = iconHistory;
+  readonly historyIcon = 'history';
 
   /** The variables and their partitions (test data, ADR 0026). */
   async openVariables(): Promise<void> {
     const { VariablesDialogComponent } = await import('../components/variables-dialog/variables-dialog');
-    const instance = await this.modals.open<VariablesDialogData, Variable[] | null>({
-      content: VariablesDialogComponent,
+    const ref = this.dialog.open<unknown, VariablesDialogData, Variable[] | null | undefined>(VariablesDialogComponent, {
       data: { variables: this.store.variables() },
-      size: '720',
+      width: '720px',
     });
-    instance.onClose.once(variables => {
-      if (variables) this.store.setVariables(variables);
-    });
+    const variables = await firstValueFrom(ref.afterClosed());
+    if (variables) this.store.setVariables(variables);
   }
 
   /** Version history: compare with the current model, restore. A restore reloads the model. */
@@ -400,17 +397,15 @@ export class ModelEditorPageComponent implements OnInit {
     // Versions are of the saved model, so pending edits are saved first.
     if (this.store.dirty()) await this.save();
     const { HistoryDialogComponent } = await import('../components/history-dialog/history-dialog');
-    const instance = await this.modals.open<HistoryDialogData, HistoryDialogResult | null>({
-      content: HistoryDialogComponent,
+    const ref = this.dialog.open<unknown, HistoryDialogData, HistoryDialogResult | null | undefined>(HistoryDialogComponent, {
       data: { modelId: id, modelName: this.store.name() },
-      size: '720',
+      width: '720px',
     });
-    instance.onClose.once(async result => {
-      if (!result?.restored) return;
-      const loaded = await this.remote.open(id);
-      if (loaded && this.modelId() === id) this.store.loadFrom(loaded);
-      void this.toasts.show({ type: 'success', message: 'Version restored.' });
-    });
+    const result = await firstValueFrom(ref.afterClosed());
+    if (!result?.restored) return;
+    const loaded = await this.remote.open(id);
+    if (loaded && this.modelId() === id) this.store.loadFrom(loaded);
+    this.toasts.show({ type: 'success', message: 'Version restored.' });
   }
 
   async save(): Promise<void> {

@@ -75,6 +75,18 @@
   flex-shrink: 0;
   background: var(--mat-sys-surface);
 }
+.side-tabs__count { color: var(--mat-sys-on-surface-variant); margin-left: var(--tm-space-10); }
+.side-panel {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+// A pressed panel toggle: a filled background, not colour alone (the label says what it does).
+.panel-toggle--on { background: var(--mat-sys-secondary-container); color: var(--mat-sys-on-secondary-container); }
+.delete-model { color: var(--mat-sys-error); }
 
 .editor-bottom {
   grid-column: 1;

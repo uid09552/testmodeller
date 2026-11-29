@@ -3,51 +3,52 @@
 <div class="editor-breadcrumb" role="toolbar" aria-label="Model">
   <span class="editor-breadcrumb__spacer"></span>
 
-  <div class="mode-switch" role="group" aria-label="View">
-    <ix-toggle-button variant="secondary" [pressed]="mode() === 'edit'" (click)="setMode('edit')">Canvas</ix-toggle-button>
-    <ix-toggle-button variant="secondary" [pressed]="mode() === 'table'" (click)="setMode('table')">Table</ix-toggle-button>
-    <ix-toggle-button variant="secondary" [pressed]="mode() === 'present'" (click)="setMode('present')"
-                      title="Read-only view for reviews; Esc returns">Present</ix-toggle-button>
-  </div>
+  <mat-button-toggle-group class="mode-switch" aria-label="View" hideSingleSelectionIndicator
+                           [value]="mode()" (change)="setMode(fv.str($event))">
+    <mat-button-toggle value="edit">Canvas</mat-button-toggle>
+    <mat-button-toggle value="table">Table</mat-button-toggle>
+    <mat-button-toggle value="present" title="Read-only view for reviews; Esc returns">Present</mat-button-toggle>
+  </mat-button-toggle-group>
 
   @if (mode() !== 'present') {
 
   @if (saveError(); as err) {
     <span class="tm-body-sm editor-breadcrumb__error" role="alert">
-      <ix-icon [name]="icons.error" size="16" aria-hidden="true" />{{ err }}
+      <mat-icon aria-hidden="true">{{ icons.error }}</mat-icon>{{ err }}
     </span>
     @if (saveState() === 'conflict') {
-      <ix-button variant="secondary" (click)="keepMine()">Keep mine</ix-button>
-      <ix-button variant="secondary" (click)="takeTheirs()">Take theirs</ix-button>
+      <button matButton="outlined" (click)="keepMine()">Keep mine</button>
+      <button matButton="outlined" (click)="takeTheirs()">Take theirs</button>
     }
   }
 
   @if (savedAt() && !store.dirty()) {
-    <ix-pill variant="success" [icon]="icons.success" role="status">Saved</ix-pill>
+    <tm-pill variant="success" [icon]="icons.success" role="status">Saved</tm-pill>
   }
 
-  <ix-icon-toggle-button variant="subtle-secondary" size="16" [icon]="icons.bottomPanel"
-                         [pressed]="!bottomCollapsed()" (click)="toggleBottom()"
-                         [attr.aria-label]="bottomCollapsed() ? 'Show bottom panel' : 'Hide bottom panel'"
-                         [title]="bottomCollapsed() ? 'Show bottom panel' : 'Hide bottom panel'" />
-  <ix-icon-toggle-button variant="subtle-secondary" size="16" [icon]="icons.sidePanel"
-                         [pressed]="!propsCollapsed()" (click)="toggleProps()"
-                         [attr.aria-label]="propsCollapsed() ? 'Show side panel' : 'Hide side panel'"
-                         [title]="propsCollapsed() ? 'Show side panel' : 'Hide side panel'" />
+  <button matIconButton class="panel-toggle" [class.panel-toggle--on]="!bottomCollapsed()"
+          (click)="toggleBottom()"
+          [attr.aria-label]="bottomCollapsed() ? 'Show bottom panel' : 'Hide bottom panel'"
+          [title]="bottomCollapsed() ? 'Show bottom panel' : 'Hide bottom panel'"><mat-icon>{{ icons.bottomPanel }}</mat-icon></button>
+  <button matIconButton class="panel-toggle" [class.panel-toggle--on]="!propsCollapsed()"
+          (click)="toggleProps()"
+          [attr.aria-label]="propsCollapsed() ? 'Show side panel' : 'Hide side panel'"
+          [title]="propsCollapsed() ? 'Show side panel' : 'Hide side panel'"><mat-icon>{{ icons.sidePanel }}</mat-icon></button>
 
   @if (openModelId() && mode() !== 'present') {
-    <ix-button variant="tertiary" [icon]="generateIcon" (click)="openGenerate()">Generate test cases</ix-button>
-    <ix-button variant="tertiary" [icon]="historyIcon" (click)="openHistory()">History</ix-button>
-    <ix-button variant="tertiary" (click)="openVariables()">Variables</ix-button>
+    <button matButton (click)="openGenerate()"><mat-icon>{{ generateIcon }}</mat-icon>Generate test cases</button>
+    <button matButton (click)="openHistory()"><mat-icon>{{ historyIcon }}</mat-icon>History</button>
+    <button matButton (click)="openVariables()">Variables</button>
   }
 
-  <ix-button variant="primary" [icon]="icons.save" [loading]="saving()"
-             [disabled]="!store.dirty() || saving()" (click)="save()">
+  <button matButton="filled" [disabled]="!store.dirty() || saving()" (click)="save()">
+    @if (saving()) { <mat-spinner diameter="18" aria-hidden="true" /> } @else { <mat-icon>{{ icons.save }}</mat-icon> }
     {{ saving() ? 'Saving…' : 'Save' }}
-  </ix-button>
+  </button>
 
-  <ix-button variant="danger-tertiary" [icon]="icons.trash" title="Delete model"
-             (click)="requestDelete()">Delete</ix-button>
+  <button matButton class="delete-model" title="Delete model" (click)="requestDelete()">
+    <mat-icon>{{ icons.trash }}</mat-icon>Delete
+  </button>
   }
 </div>
 
@@ -67,7 +68,7 @@
                  (revealTests)="revealTests()" />
     }
     @if (mode() === 'present') {
-      <ix-button class="present-exit" variant="secondary" (click)="setMode('edit')">Edit (Esc)</ix-button>
+      <button matButton="outlined" class="present-exit" (click)="setMode('edit')">Edit (Esc)</button>
     } @else {
       <!-- AI assistant: a chat window floating over the canvas (06-ui.md). -->
       @defer (on idle) {
@@ -82,15 +83,19 @@
        bottom panel's row too, so the test cases sit high and stay in full. -->
   @if (mode() !== 'present') {
   <aside class="editor-side" aria-label="Model side panel">
-    <ix-tabs class="side-tabs" aria-label="Side panel" [activeTabKey]="sideTab()" (tabChange)="onSideTab($event)">
-      <ix-tab-item tabKey="tests" label="Test cases" [counter]="store.totalTests()" />
-      <ix-tab-item tabKey="properties" label="Properties" />
-    </ix-tabs>
+    <nav mat-tab-nav-bar class="side-tabs" aria-label="Side panel" [tabPanel]="sidePanel" mat-stretch-tabs="false">
+      <button mat-tab-link [active]="sideTab() === 'tests'" (click)="showTab('tests')">
+        Test cases <span class="side-tabs__count tm-body-sm">({{ store.totalTests() }})</span>
+      </button>
+      <button mat-tab-link [active]="sideTab() === 'properties'" (click)="showTab('properties')">Properties</button>
+    </nav>
 
-    @switch (sideTab()) {
-      @case ('tests')      { <tm-test-cases-panel /> }
-      @case ('properties') { <tm-properties-panel /> }
-    }
+    <mat-tab-nav-panel #sidePanel class="side-panel">
+      @switch (sideTab()) {
+        @case ('tests')      { <tm-test-cases-panel /> }
+        @case ('properties') { <tm-properties-panel /> }
+      }
+    </mat-tab-nav-panel>
   </aside>
 
   <!-- Bottom panel (scenario / test cases / validation / simulate) -->

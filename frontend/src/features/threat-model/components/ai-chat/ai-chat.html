@@ -4,25 +4,25 @@
       <p class="tm-body">AI assistance is off for this threat model.</p>
       <p class="tm-hint tm-body-sm">When it is on, architecture details of this threat model (names, descriptions, flows, threats, controls) are sent to the AI provider configured for TestModeller. Nothing the assistant suggests is applied until you accept it.</p>
       @if (enabling(); as e) {
-        <ix-message-bar type="warning" [persistent]="true" role="alert" class="aic__notice">
+        <tm-message-bar type="warning" role="alert" class="aic__notice">
           Architecture details will be sent to <strong>{{ e.provider }}</strong>
           @if (e.endpointHost) { at <strong>{{ e.endpointHost }}</strong> }.
           @if (e.provider === 'none') { No provider is configured yet, so nothing can be asked until one is set in the AI settings. }
-        </ix-message-bar>
+        </tm-message-bar>
         <div class="aic__actions">
-          <ix-button variant="secondary" (click)="enabling.set(null)">Cancel</ix-button>
-          <ix-button variant="primary" (click)="confirmEnable()">Enable AI assistance</ix-button>
+          <button matButton="outlined" (click)="enabling.set(null)">Cancel</button>
+          <button matButton="filled" (click)="confirmEnable()">Enable AI assistance</button>
         </div>
       } @else {
-        <ix-button variant="primary" (click)="startEnable()">Enable AI assistance…</ix-button>
+        <button matButton="filled" (click)="startEnable()">Enable AI assistance…</button>
       }
-      @if (notice(); as n) { <ix-message-bar type="danger" [persistent]="true" role="alert">{{ n }}</ix-message-bar> }
+      @if (notice(); as n) { <tm-message-bar type="danger" role="alert">{{ n }}</tm-message-bar> }
     </section>
   } @else if (provider() === 'none') {
     <section class="aic__off" aria-label="No AI provider">
       <p class="tm-body">No AI provider is configured.</p>
       <p class="tm-hint tm-body-sm">Set one in the AI settings (<code>TM_AI_PROVIDER</code>), then ask again.</p>
-      <ix-button variant="secondary" (click)="disable()">Turn AI assistance off</ix-button>
+      <button matButton="outlined" (click)="disable()">Turn AI assistance off</button>
     </section>
   } @else {
     <div class="aic__log" role="log" aria-live="polite" aria-label="Conversation">
@@ -31,13 +31,13 @@
           @case ('user') {
             <p class="aic__msg aic__msg--user tm-body"><span class="aic__who">You ({{ kindLabel[e.kind] }})</span> {{ e.text }}</p>
           }
-          @case ('pending') { <p class="aic__msg tm-body" role="status"><ix-spinner size="small" aria-hidden="true" /> Thinking…</p> }
-          @case ('error') { <ix-message-bar class="aic__msg aic__msg--error" type="danger" [persistent]="true" role="alert">{{ e.text }}</ix-message-bar> }
+          @case ('pending') { <p class="aic__msg tm-body" role="status"><mat-spinner diameter="16" aria-hidden="true" /> Thinking…</p> }
+          @case ('error') { <tm-message-bar class="aic__msg aic__msg--error" type="danger" role="alert">{{ e.text }}</tm-message-bar> }
           @case ('info') { <p class="aic__msg tm-body">{{ e.text }}</p> }
           @case ('assistant') {
             @for (p of e.proposals; track p.id) {
-              <ix-card class="aic__card" role="article" [attr.aria-label]="kindLabel[p.kind] + ' proposal'">
-               <ix-card-content>
+              <mat-card appearance="outlined" class="aic__card" role="article" [attr.aria-label]="kindLabel[p.kind] + ' proposal'">
+               <mat-card-content>
                 <h3 class="tm-h6">{{ kindLabel[p.kind] }}
                   <tm-proposal-pill [state]="p.status" />
                 </h3>
@@ -94,7 +94,7 @@
                       @for (f of data(p)['findings']; track $index) {
                         <li>{{ f.text }}
                           @for (id of f.entityIds ?? []; track id) {
-                            <ix-button variant="subtle-primary" (click)="openEntity(id)">{{ entityLabel(id) }}</ix-button>
+                            <button matButton (click)="openEntity(id)">{{ entityLabel(id) }}</button>
                           }
                         </li>
                       }
@@ -106,28 +106,30 @@
                 <p class="tm-hint tm-body-sm">Proposed by {{ p.source || 'the model' }}</p>
 
                 @if (edits()[p.id] !== undefined) {
-                  <ix-textarea label="Edit the proposal (JSON)" textareaRows="8" [attr.name]="'edit-' + p.id"
-                               [value]="edits()[p.id]" (valueChange)="setEdit(p, v.str($event))" />
+                  <mat-form-field>
+                    <mat-label>Edit the proposal (JSON)</mat-label>
+                    <textarea matInput [attr.name]="'edit-' + p.id" [value]="edits()[p.id]" (input)="setEdit(p, v.str($event))" rows="8"></textarea>
+                  </mat-form-field>
                 }
-                @if (cardErrors()[p.id]; as err) { <ix-message-bar type="danger" [persistent]="true" role="alert" class="aic__msg--error">{{ err }}</ix-message-bar> }
+                @if (cardErrors()[p.id]; as err) { <tm-message-bar type="danger" role="alert" class="aic__msg--error">{{ err }}</tm-message-bar> }
 
                 @if (p.status === 'pending' && isActionable(p)) {
                   <div class="aic__actions">
-                    <ix-button variant="secondary" (click)="reject(p)">Reject</ix-button>
+                    <button matButton="outlined" (click)="reject(p)">Reject</button>
                     @if (edits()[p.id] === undefined) {
-                      <ix-button variant="secondary" (click)="startEdit(p)">Edit</ix-button>
+                      <button matButton="outlined" (click)="startEdit(p)">Edit</button>
                     } @else {
-                      <ix-button variant="secondary" (click)="cancelEdit(p)">Cancel edit</ix-button>
+                      <button matButton="outlined" (click)="cancelEdit(p)">Cancel edit</button>
                     }
-                    <ix-button variant="primary" (click)="accept(p)">Accept</ix-button>
+                    <button matButton="filled" (click)="accept(p)">Accept</button>
                   </div>
                 } @else if (p.status === 'accepted') {
-                  <p class="tm-body">Accepted. <ix-button variant="subtle-primary" (click)="openResult(p)">Open</ix-button></p>
+                  <p class="tm-body">Accepted. <button matButton (click)="openResult(p)">Open</button></p>
                 } @else if (p.status === 'rejected') {
                   <p class="tm-hint tm-body-sm">Rejected.</p>
                 }
-               </ix-card-content>
-              </ix-card>
+               </mat-card-content>
+              </mat-card>
             }
           }
         }
@@ -142,31 +144,39 @@
         <p class="tm-hint tm-body-sm">To {{ pv.provider }}@if (pv.endpointHost) { at {{ pv.endpointHost }} }.
           @if (pv.truncated) { <strong>The context was cut down to fit: only the focus and its neighbours are included.</strong> }</p>
         <pre class="aic__context tm-code-sm">{{ pv.context }}</pre>
-        <ix-button variant="secondary" (click)="preview.set(null)">Close preview</ix-button>
+        <button matButton="outlined" (click)="preview.set(null)">Close preview</button>
       </section>
     }
 
     <form class="aic__form" aria-label="Ask the assistant" (submit)="$event.preventDefault(); send()">
       <div class="aic__row">
-        <ix-select label="About" helperText="Optional" [value]="focusId() || v.none"
-                   (valueChange)="focusId.set(v.nul($event) ?? '')">
-          <ix-select-item [value]="v.none" label="Nothing in particular" />
-          @for (g of groups; track g) {
-            @for (o of optionsOf(g); track o.id) { <ix-select-item [value]="o.id" [label]="g + ': ' + o.text" /> }
-          }
-        </ix-select>
-        <ix-select label="Ask for" [value]="kindChoice() || v.none" (valueChange)="kindChoice.set(v.nul($event) ?? '')">
-          <ix-select-item [value]="v.none" [label]="'Automatic (' + kindLabel[inferred()] + ')'" />
-          @for (k of kinds; track k) { <ix-select-item [value]="k" [label]="kindLabel[k]" /> }
-        </ix-select>
+        <mat-form-field>
+          <mat-label>About</mat-label>
+          <mat-select [value]="focusId() || v.none" (selectionChange)="focusId.set(v.nul($event) ?? '')">
+            <mat-option [value]="v.none">Nothing in particular</mat-option>
+            @for (g of groups; track g) {
+              @for (o of optionsOf(g); track o.id) { <mat-option [value]="o.id">{{ g + ': ' + o.text }}</mat-option> }
+            }
+          </mat-select>
+          <mat-hint>Optional</mat-hint>
+        </mat-form-field>
+        <mat-form-field>
+          <mat-label>Ask for</mat-label>
+          <mat-select [value]="kindChoice() || v.none" (selectionChange)="kindChoice.set(v.nul($event) ?? '')">
+            <mat-option [value]="v.none">{{ 'Automatic (' + kindLabel[inferred()] + ')' }}</mat-option>
+            @for (k of kinds; track k) { <mat-option [value]="k">{{ kindLabel[k] }}</mat-option> }
+          </mat-select>
+        </mat-form-field>
       </div>
-      <ix-textarea label="Message" name="message" textareaRows="2" [maxLength]="8000"
-                   [value]="message()" (valueChange)="message.set(v.str($event))" />
-      @if (notice(); as n) { <ix-message-bar type="danger" [persistent]="true" role="alert">{{ n }}</ix-message-bar> }
+      <mat-form-field>
+        <mat-label>Message</mat-label>
+        <textarea matInput name="message" maxlength="8000" [value]="message()" (input)="message.set(v.str($event))" rows="2"></textarea>
+      </mat-form-field>
+      @if (notice(); as n) { <tm-message-bar type="danger" role="alert">{{ n }}</tm-message-bar> }
       <div class="aic__actions">
-        <ix-button variant="secondary" (click)="disable()">Turn off</ix-button>
-        <ix-button variant="secondary" (click)="showContext()">Preview context</ix-button>
-        <ix-button variant="primary" [disabled]="busy() || !message().trim()" (click)="send()">Send</ix-button>
+        <button matButton="outlined" (click)="disable()">Turn off</button>
+        <button matButton="outlined" (click)="showContext()">Preview context</button>
+        <button matButton="filled" [disabled]="busy() || !message().trim()" (click)="send()">Send</button>
       </div>
     </form>
   }
