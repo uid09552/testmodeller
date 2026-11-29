@@ -2,7 +2,7 @@ import {
   ChangeDetectionStrategy, Component, computed, effect, HostListener, inject, signal, untracked,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { OrgApi, StaleReason } from '../../../core/api/org-api';
 import { readJson, writeJson } from '../../../core/persistence/local-store';
 import { singleLine } from '../../models/state/node-fit';
@@ -18,8 +18,9 @@ import { ModalService } from '@siemens/ix-angular';
 import type { ImportResultsDialogData } from '../../test-results/import-results-dialog';
 import {
   CATEGORY_ORDER, EMPTY_FILTERS, GroupKey, LinkFilter, SortKey, SortState, TestCaseFilters,
-  TestRow, activeFilterCount, facetOptions, filterRows, groupRows, sortRows, toggleSort,
+  TestRow, activeFilterCount, facetOptions, filterRows, groupRows, sortRows, toggleSort, toGridLines,
 } from '../state/test-case-view';
+import { TestCaseGridComponent } from '../components/test-case-grid/test-case-grid';
 
 /** Table layout the user chose; remembered across visits (per browser). */
 interface ViewPrefs {
@@ -33,7 +34,7 @@ const DEFAULT_SORT: SortState = { key: 'ref', dir: 'asc' };
 
 @Component({
   selector: 'tm-test-case-list-page',
-  imports: [TestCaseDialogComponent, RouterLink],
+  imports: [TestCaseDialogComponent, TestCaseGridComponent],
   templateUrl: './test-case-list-page.html',
   styleUrl: './test-case-list-page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -206,6 +207,14 @@ export class TestCaseListPageComponent {
   readonly rows = computed(() => sortRows(filterRows(this.allRows(), this.filters()), this.sort()));
 
   readonly groups = computed(() => groupRows(this.rows(), this.groupBy()));
+
+  readonly gridLines = computed(() => toGridLines(this.groups(), this.groupBy(), this.collapsed()));
+  readonly staleTextFn = (row: TestRow): string => this.staleText(row);
+  readonly summaryFn = (row: TestRow): string => this.summary(row.test);
+
+  showPath(row: TestRow): void {
+    void this.router.navigate(['/models', row.modelId], { queryParams: { highlight: row.test.id } });
+  }
 
   readonly activeFilters = computed(() => activeFilterCount(this.filters()));
 
