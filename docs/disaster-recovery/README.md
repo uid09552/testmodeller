@@ -5,7 +5,7 @@ description: OKF bundle for implementing disaster recovery planning and the guid
 type: index
 status: active
 tags: [index, okf, disaster-recovery, nist, bsi, guide]
-related: [../specification/10-disaster-recovery.md, ../adr/0032-disaster-recovery-module.md, ../adr/0033-project-is-the-it-service.md]
+related: [../guides/disaster-recovery-guide.md, ../../UX_AGENT.md, ../specification/10-disaster-recovery.md, ../adr/0032-disaster-recovery-module.md, ../adr/0033-project-is-the-it-service.md]
 created: 2026-11-29
 updated: 2026-11-29
 ---
@@ -14,12 +14,13 @@ updated: 2026-11-29
 
 This folder is an **OKF (Open Knowledge Format) v0.2 bundle**: plain Markdown with YAML frontmatter, this
 file is the root (`okf_version`), every doc has `title`, `type`, `status` and `tags`, and [log.md](log.md)
-records notable changes. Agents and people load it as files. **Start with the two documents written for
+records notable changes. Agents and people load it as files. **Start with the documents written for
 implementers**, then the imported background.
 
 | Read first | For |
 | --- | --- |
 | [standards-reference.md](standards-reference.md) | What NIST SP 800-34 Rev. 1 and BSI 200-4 (with DER.4 and CON.3) ask for, and which guide stage, data and check answers each requirement |
+| [../guides/disaster-recovery-guide.md](../guides/disaster-recovery-guide.md) | The user guide: plan an IT service stage by stage, check readiness, approve the plan, run a recovery |
 | [guide-implementation.md](guide-implementation.md) | How to build or change the guide: stages, routes, data kinds, API, rules, tests, and the traps |
 
 ## Background (imported from dra-plan)
@@ -38,6 +39,15 @@ knowledge base, kept so that the reasoning and the requirements are not lost:
 | [architecture/](architecture/) | dra-plan's architecture notes (API, backend, MCP, identity) |
 | [overview/](overview/) | Vision and open questions |
 | [features.md](features.md), [backlog.md](backlog.md) | User journeys and the open items at the time of the merge |
+
+## Who reads this bundle
+
+- **Implementers and agents:** the `disaster-recovery` skill and the `dr-planner` agent (`.github/`), and Claude
+  Code through `AGENTS.md`. For UI work they hand over to the `ux` agent, which follows [UX_AGENT.md](../../UX_AGENT.md).
+- **The in-app AI assistant** carries a condensed copy of [standards-reference.md](standards-reference.md) in
+  `backend/crates/ai/prompts/dr-system.v1.md`; keep them in step.
+- **Users:** the [disaster recovery guide](../guides/disaster-recovery-guide.md) and the screenshots in the
+  [documentation home](../index.md#disaster-recovery).
 
 ## Conventions
 

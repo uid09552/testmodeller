@@ -186,3 +186,7 @@ only published port. Two routes:
 
 The OIDC client id, secret, discovery URL and session secret come from the
 environment; none are baked into the image.
+
+## Disaster recovery
+
+A project is the IT service ([ADR 0033](../adr/0033-project-is-the-it-service.md)), so its disaster recovery plan uses the project's tenant and the same role rule: `User` reads, `Editor` changes, declares a recovery and asks the AI assistant. See [10-disaster-recovery.md](10-disaster-recovery.md#tenancy).

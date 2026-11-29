@@ -23,10 +23,10 @@ graph TD
 
 | Crate | Responsibility |
 | --- | --- |
-| `domain` | Entities, validation, expression language, and the threat-model rules (crossings, risk levels, STRIDE suggestions, test templates). No I/O. |
+| `domain` | Entities, validation, expression language, the threat-model rules (crossings, risk levels, STRIDE suggestions, test templates) and the disaster recovery rules (`dr`: item shapes, run state machine, readiness; `dr_plan`: dependency analysis, strategy check, compliance, handbook). No I/O. |
 | `generation` | Coverage-based test generation |
 | `storage` | PostgreSQL persistence (sqlx) and migrations |
-| `ai` | Provider trait, prompts, response validation, including the threat-model assistant (`tm`) |
+| `ai` | Provider trait, prompts, response validation, including the threat-model assistant (`tm`) and the disaster recovery assistant (`dr`) |
 | `api` | axum HTTP server, DTOs, wiring, config |
 
 ## Frontend

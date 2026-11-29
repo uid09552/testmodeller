@@ -13,3 +13,4 @@ description: Disaster recovery planning and the guide in TestModeller (NIST SP 8
 - AI output about a plan is advisory and never approves, declares or runs anything (AGENTS.md rule 8).
 - Update the spec (`10-disaster-recovery.md`, `06-ui.md`), the OKF bundle and `docs/disaster-recovery/log.md` with behaviour changes.
 - The in-app AI assistant (`ai/src/dr.rs`, prompt `ai/prompts/dr-system.v1.md`, ADR 0034) carries a condensed copy of the NIST/BSI knowledge: change both together and bump `DR_PROMPT_VERSION`. Drafts are never stored by the request, never decide, never refer to ids.
+- User-facing behaviour is described in `docs/guides/disaster-recovery-guide.md`; requirements are FR-100 to FR-116 in `docs/specification/03-requirements.md`. Keep both in step with behaviour changes. For UI work hand over to the `ux` agent (`UX_AGENT.md`).

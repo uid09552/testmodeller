@@ -35,6 +35,8 @@ TestModeller: model-based testing tool. See [docs/specification/00-overview.md](
 | Disaster recovery (domain, analyses) | `backend/crates/domain/src/dr.rs`, `dr_plan.rs` |
 | Disaster recovery (UI, guide) | `frontend/src/features/disaster-recovery/` |
 | Disaster recovery knowledge (OKF bundle, NIST, BSI) | `docs/disaster-recovery/` |
+| Disaster recovery user guide, requirements | `docs/guides/disaster-recovery-guide.md`, FR-100 to FR-116 in `docs/specification/03-requirements.md` |
+| UX agent contract | `UX_AGENT.md` |
 
 ## Custom agents and skills
 

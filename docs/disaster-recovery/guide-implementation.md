@@ -86,7 +86,11 @@ the normal item route.
 - **Plans reference secrets, they do not contain them**: forms say so, and no field is a secret.
 - Handbook text is `text/markdown` with `nosniff`, and the UI shows it as plain text, never as HTML.
 
-## UI rules (DESIGN.md applies)
+## UI rules (DESIGN.md and UX_AGENT.md apply)
+
+Use the `ux` agent for UI work and reviews ([UX_AGENT.md](../../UX_AGENT.md)): loading, empty, error and
+populated states, validation per field, focus management, verb-object labels, sentence case.
+
 
 iX components and tokens only; both colour schemas; status is a pill with text, never colour alone; one
 primary button per view (embedded lists use secondary *New …* buttons); the project tree and the grouped
