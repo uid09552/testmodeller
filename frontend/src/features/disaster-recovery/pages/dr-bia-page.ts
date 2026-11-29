@@ -5,7 +5,7 @@ import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatTableModule } from '@angular/material/table';
 import { firstValueFrom } from 'rxjs';
 import { ToastService } from '../../../core/ui/toast';
-import { EmptyStateComponent, MessageBarComponent, StatusPillComponent } from '../../../shared/components';
+import { EmptyStateComponent, MessageBarComponent, StatusPillComponent, PageHeaderComponent } from '../../../shared/components';
 import { DrApi, DrItem } from '../../../core/api/dr-api';
 import { errorMessage } from '../../threat-model/state/threat-model.store';
 import { DrFormData, DrFormDialogComponent } from '../components/dr-form-dialog';
@@ -24,19 +24,13 @@ import { DrContext } from '../state/dr-context';
  */
 @Component({
   selector: 'tm-dr-bia-page',
-  imports: [DrItemsListComponent, EmptyStateComponent, MatButtonModule, MatProgressSpinnerModule, MatTableModule,
+  imports: [PageHeaderComponent, DrItemsListComponent, EmptyStateComponent, MatButtonModule, MatProgressSpinnerModule, MatTableModule,
     MessageBarComponent, StatusPillComponent],
   template: `
     <section class="dr" aria-labelledby="dr-title">
-      <header class="dr__head">
-        <div>
-          <h1 id="dr-title" class="tm-h2">Business impact analysis</h1>
-          <p class="tm-body-sm dr__sub">
-            What an outage costs each business process, by how long it lasts. Rating 1 minor to 4 severe.
-          </p>
-        </div>
+      <tm-page-header title="Business impact analysis" subtitle="What an outage costs each business process, by how long it lasts. Rating 1 minor to 4 severe." titleId="dr-title">
         <button matButton="filled" type="button" [disabled]="!ctx.selectedId()" (click)="add(null, null)">New process</button>
-      </header>
+      </tm-page-header>
 
       @if (error(); as err) {
         <tm-message-bar type="danger">{{ err }}</tm-message-bar>
@@ -98,10 +92,8 @@ import { DrContext } from '../state/dr-context';
     </section>
   `,
   styles: `
-    .dr { display: flex; flex-direction: column; gap: var(--tm-space-60);
-      padding: var(--tm-space-60) var(--tm-space-60); }
-    .dr__head { display: flex; align-items: flex-end; flex-wrap: wrap; gap: var(--tm-space-60); }
-    .dr__head > div { flex: 1; min-width: var(--tm-size-160); }
+    .dr { display: flex; flex-direction: column; gap: var(--tm-space-30);
+      padding: var(--tm-space-30) var(--tm-space-50); }
     .dr__sub { color: var(--mat-sys-on-surface-variant); }
     .dr__scroll { overflow-x: auto; }
     .dr__suggest { display: flex; align-items: center; flex-wrap: wrap; gap: var(--tm-space-40); }
@@ -176,7 +168,10 @@ export class DrBiaPageComponent {
     const ref = this.dialog.open<DrFormDialogComponent, DrFormData, boolean>(DrFormDialogComponent, {
       data, width: '30rem', maxWidth: '95vw',
     });
-    if (await firstValueFrom(ref.afterClosed())) await this.reload(service);
+    if (await firstValueFrom(ref.afterClosed())) {
+      await this.reload(service);
+      void this.ctx.reloadFacts();
+    }
   }
 
   async apply(minutes: number): Promise<void> {

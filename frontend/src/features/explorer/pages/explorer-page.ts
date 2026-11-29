@@ -1,8 +1,10 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
-import { Router } from '@angular/router';
+import { ChangeDetectionStrategy, Component, effect, inject, signal, untracked } from '@angular/core';
+import { Router, RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatIconModule } from '@angular/material/icon';
+import { DrApi, CockpitRow } from '../../../core/api/dr-api';
+import { scoreVariant } from '../../disaster-recovery/state/dr-config';
 import { EmptyStateComponent } from '../../../shared/components/empty-state/empty-state';
 import { MessageBarComponent } from '../../../shared/components/message-bar/message-bar';
 import { PageHeaderComponent } from '../../../shared/components/page-header/page-header';
@@ -20,7 +22,7 @@ import {
 @Component({
   selector: 'tm-explorer-page',
   imports: [
-    MatButtonModule, MatCardModule, MatIconModule,
+    MatButtonModule, MatCardModule, MatIconModule, RouterLink,
     EmptyStateComponent, MessageBarComponent, PageHeaderComponent, StatusPillComponent,
   ],
   templateUrl: './explorer-page.html',
@@ -30,6 +32,27 @@ import {
 export class ExplorerPageComponent {
   readonly store  = inject(ExplorerStore);
   private readonly router = inject(Router);
+  private readonly dr = inject(DrApi);
+
+  /** Disaster recovery readiness per project (an IT service), for the overview; empty when it cannot be read. */
+  readonly readiness = signal<ReadonlyMap<string, CockpitRow>>(new Map());
+  readonly variant = scoreVariant;
+
+  constructor() {
+    effect(() => {
+      this.store.projects();
+      untracked(() => void this.loadReadiness());
+    });
+  }
+
+  private async loadReadiness(): Promise<void> {
+    try {
+      const c = await this.dr.cockpit();
+      this.readiness.set(new Map(c.services.map(s => [s.serviceId, s as CockpitRow])));
+    } catch {
+      this.readiness.set(new Map());
+    }
+  }
 
   readonly selProject   = this.store.selectedProject;
   readonly selComponent = this.store.selectedComponent;
@@ -38,6 +61,10 @@ export class ExplorerPageComponent {
   /** Open a model in the editor, carrying the feature context with it. */
   openModel(model: ExplorerModel, _feature: ExplorerFeature): void {
     void this.router.navigate(['/models', model.id]);
+  }
+
+  selectProject(project: { id: string }): void {
+    this.store.select({ kind: 'project', projectId: project.id });
   }
 
   selectComponent(component: ExplorerComponent): void {

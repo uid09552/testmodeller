@@ -1,13 +1,8 @@
 <section class="cov" aria-labelledby="cov-title">
-  <header class="cov__head">
-    <div>
-      <h1 id="cov-title" class="tm-h2">Coverage</h1>
-      <p class="tm-body-sm cov__sub">
-        How many states and transitions each model's assigned test cases cover
-      </p>
-    </div>
+  <tm-page-header title="Coverage" titleId="cov-title"
+                  subtitle="How many states and transitions each model's assigned test cases cover">
     @if (projects().length > 1) {
-      <mat-form-field class="cov__project">
+      <mat-form-field class="cov__project" subscriptSizing="dynamic">
         <mat-label>Project</mat-label>
         <mat-select [value]="projectId() ?? ''" (selectionChange)="setProject($event)">
           @for (p of projects(); track p.id) {
@@ -16,7 +11,7 @@
         </mat-select>
       </mat-form-field>
     }
-  </header>
+  </tm-page-header>
 
   @if (projects().length === 0) {
     <tm-empty-state header="No projects yet" icon="folder_off"

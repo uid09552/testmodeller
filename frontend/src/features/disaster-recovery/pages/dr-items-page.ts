@@ -1,3 +1,4 @@
+import { PageHeaderComponent } from '../../../shared/components/page-header/page-header';
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { DrItemsListComponent } from '../components/dr-items-list';
@@ -10,24 +11,17 @@ import { DrContext } from '../state/dr-context';
  */
 @Component({
   selector: 'tm-dr-items-page',
-  imports: [DrItemsListComponent],
+  imports: [PageHeaderComponent, DrItemsListComponent],
   template: `
     <section class="dr" aria-labelledby="dr-title">
-      <header class="dr__head">
-        <div>
-          <h1 id="dr-title" class="tm-h2">{{ cfg().title }}</h1>
-          <p class="tm-body-sm dr__sub">{{ cfg().description }}</p>
-        </div>
-      </header>
-      <tm-dr-items-list [kind]="kind" [serviceId]="ctx.selectedId()" [heading]="false" [primary]="true" />
+      <tm-page-header [title]="cfg().title" [subtitle]="cfg().description" titleId="dr-title"></tm-page-header>
+      <tm-dr-items-list [kind]="kind" [serviceId]="ctx.selectedId()" [heading]="false" [primary]="true"
+                        (changed)="ctx.reloadFacts()" />
     </section>
   `,
   styles: `
-    .dr { display: flex; flex-direction: column; gap: var(--tm-space-60);
-      padding: var(--tm-space-60) var(--tm-space-60); }
-    .dr__head { display: flex; align-items: flex-end; flex-wrap: wrap;
-      gap: var(--tm-space-60); }
-    .dr__head > div { flex: 1; min-width: var(--tm-size-160); }
+    .dr { display: flex; flex-direction: column; gap: var(--tm-space-30);
+      padding: var(--tm-space-30) var(--tm-space-50); }
     .dr__sub { color: var(--mat-sys-on-surface-variant); }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,

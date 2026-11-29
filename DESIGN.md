@@ -29,6 +29,15 @@ same change.
    `aria-label`, focus stays visible (Material's focus indicator), status is never shown by colour alone (add icon or
    text), WCAG 2.1 AA contrast, everything keyboard-operable.
 7. **One primary action per view/dialog.** See [Buttons](#buttons).
+8. **Align boxes with Bootstrap's grid, nothing else of Bootstrap** ([ADR 0037](docs/adr/0037-bootstrap-grid-for-layout.md)).
+   Boxes side by side (steps, tiles, cards, KPIs) are a `row` of `col-*` cells; the box inside a cell fills it
+   (`height: 100%`) so a row is even. No Bootstrap components, colours, type or Sass. See [Grid](#grid).
+9. **Headers are one line.** A title and its subtitle share a line (the subtitle is cut with an ellipsis), a stage or
+   section head holds its title, state and one-sentence intro on one line, and a status summary (readiness, counts) sits
+   on the page header's line, not under it. Space is for the work below.
+10. **Keep it compact.** Gaps between elements are `--tm-space-30` (0.5 rem) or `--tm-space-40` (0.75 rem);
+   padding inside a card or panel is `--tm-space-40`; page padding is `--tm-space-50`. Nothing above
+   `--tm-space-60` between siblings. Do not stack a gap on a margin on a padding.
 
 Exempt from rule 2: colours the *user* picks for a node or group (stored in the model's `layout`, so they are data,
 not styling), the `light-dark()` literals that define the status roles in `_tokens.scss`, and the report's print
@@ -95,13 +104,39 @@ or `font: var(--mat-sys-<role>)` in SCSS; never ad-hoc `font-size`.
 
 | Use | Class | Material role |
 | --- | --- | --- |
-| Page title (the `h1` in `tm-page-header`) | `tm-h2` | headline-small |
+| Page title (the `h1` in `tm-page-header`) | `tm-h4` | title-large |
 | Section / panel title | `tm-h4`, `tm-h5`, `tm-h6` | title-large / medium / small |
 | Body, table cells, form text | `tm-body` | body-medium |
 | Long-form text (descriptions, AI rationale) | `tm-body-paragraph` | body-medium, 1.5 line height |
 | Secondary/meta text | `tm-body-sm` | body-small |
 | Emphasis | `tm-body-sbold`, `tm-body-sm-sbold`, `tm-weight-bold` | label-large / label-medium |
 | Code, ids, guards/actions | `tm-code`, `tm-code-sm` | `--tm-code`, `--tm-code-sm` |
+
+### Grid
+
+`bootstrap-grid.min.css` is loaded globally (grid and the small flex/spacing utilities only). Pattern for a row of
+boxes, e.g. the guide's stage steps:
+
+```html
+<ul class="row g-2 m-0">
+  <li class="col-6 col-lg-3"><a class="tm-step">…</a></li>
+</ul>
+```
+
+- Breakpoints follow the viewport (`sm` 576, `md` 768, `lg` 992, `xl` 1200, `xxl` 1400 px), but the navigation drawer
+  takes 18 rem: choose columns for the width that is left.
+- Gutters: `g-2` (0.5 rem) by default; never more than `g-3`.
+- Equal columns: `col` alone; fixed share: `col-6 col-lg-3`; boxes of one row share a height (`height: 100%` on the box).
+- Do not reuse `row`, `col*`, `container*`, `d-*`, `g-*`, `m*-*`, `p*-*` class names for anything else.
+
+### Trees and lists
+
+- A **tree** (hierarchy, `role="tree"`) shows the depth: a vertical guide line per ancestor level, an elbow into each
+  row and a `tm-dot` at each leaf; the row's depth is the `--d` custom property. Branches have a chevron.
+- A **flat list** of choices shows the same `tm-dot` as a bullet in front of every item, so a list reads as a tree
+  without branches (`mat-nav-list` with `button mat-list-item`, `activated` and `aria-pressed` for the chosen one).
+- Nodes that are not plain folders carry their kind as a bold prefix: `TM:` test model, `TRA:` threat risk analysis,
+  `DR:` disaster recovery. The prefix is display only; never write it into a stored name.
 
 ### Spacing, shape, motion
 
@@ -116,8 +151,8 @@ or `font: var(--mat-sys-<role>)` in SCSS; never ad-hoc `font-size`.
 | TestModeller area | Material |
 | --- | --- |
 | App root | `tm-shell`: `mat-toolbar` (`tm-topbar`) above `mat-sidenav-container` |
-| Top bar (product name, breadcrumb, user) | `mat-toolbar`; actions as `matIconButton`; user menu as `mat-menu` |
-| Nav drawer with Projects tree | `mat-sidenav` (`tm-sidenav`): the project tree first, then views as `mat-nav-list` / `a mat-list-item`; the toolbar's menu button toggles it |
+| Top bar (menu button, product name, breadcrumb, **search**, theme, user) | `mat-toolbar`; actions as `matIconButton`; the search button (and Ctrl+K) opens the search dialog; user menu as `mat-menu`. There is no section bar: the Explorer is the navigation |
+| Nav drawer (**Explorer**) | `mat-sidenav` (`tm-sidenav`), the same on every page ([ADR 0039](docs/adr/0039-explorer-always-visible-and-global-search.md)): *Explore projects* and the project **tree**; the toolbar's menu button toggles it |
 | Page body | the routed page inside `mat-sidenav-content`, titled by `tm-page-header` |
 | Editor side & bottom panels | plain flex/grid panels with `--mat-sys-outline-variant` dividers; tabs as `mat-tab-group` |
 | Breadcrumb (Project > Component > Feature > Model) | `tm-breadcrumb` (an `ol` of links with `chevron_right`; Material has no breadcrumb) |
@@ -134,6 +169,7 @@ or `font: var(--mat-sys-<role>)` in SCSS; never ad-hoc `font-size`.
 | Choice | `mat-select` + `mat-option`, `mat-radio-group`, `mat-checkbox`, `mat-slide-toggle`, `mat-slider` |
 | Autocomplete / filter | `mat-autocomplete`, `mat-chip-set` + `mat-chip-option` |
 | Dates | `<input matInput type="date">` (no date adapter needed) |
+| Search (global) | `MatDialog` with a `mat-form-field` (`combobox`) over a `listbox`, `mat-chip-set` for the kind chip and the kind proposals; matched letters are underlined with `<mark>` |
 | Dialog | `MatDialog` + `mat-dialog-title` / `mat-dialog-content` / `mat-dialog-actions`; confirmations via `ConfirmService` |
 | Transient feedback | `ToastService.show({ message, type })` (snack bar) |
 | Persistent page notice | `tm-message-bar` |
@@ -145,12 +181,14 @@ or `font: var(--mat-sys-<role>)` in SCSS; never ad-hoc `font-size`.
 | Key/value details (Properties) | `<dl>` with `tm-body-sm` terms, or `mat-list` with `matListItemTitle` / `matListItemLine` |
 | Status labels | `tm-pill` (status), `mat-chip-set` + `mat-chip` (removable tag, filter), `matBadge` (count) |
 | Progress | `mat-spinner` (`diameter`), `mat-progress-bar`, `mat-progress-spinner` |
-| Steps (guide, wizard) | `mat-stepper` (or `mat-nav-list` when the stages are routed pages) |
+| Steps (guide, wizard) | `mat-stepper`; when the stages are routed pages, a **guided tour**: a Bootstrap `row` of `col` cells, each an `a.tm-tour__step` with a dot (check, dots or the number) and a short label, joined by a line, all in one line (`.tm-tour`, `_ui.scss`) |
 | Tables | small: `mat-table` or a semantic `<table class="tm-table">`; sort `matSort`; paging `mat-paginator`; large grids: AG Grid with its built-in `themeQuartz` themed through `--mat-sys-*` |
 | File upload | a `matButton` that triggers a hidden `<input type="file">`, announced by its label |
 | AI assistant chat | `tm-chat-window` (shared) around a message list and a `matInput` with a send `matIconButton` |
 | Empty state | `tm-empty-state` |
-| Page title | `tm-page-header` |
+| Page title | `tm-page-header`: one line, the subtitle follows the title and is cut with an ellipsis |
+| Tabs of a view (threat model, disaster recovery) | `nav mat-tab-nav-bar` with `mat-tab-link`s, one flat list in the order of the work, no sub-menus; each tab starts with a `tm-state-dot` status circle |
+| Status circle | `tm-state-dot`: green and solid = done, yellow and half dark = started, hollow = open; also a hidden word for screen readers |
 | Divider | `mat-divider` |
 
 Shared components (`src/shared/components`, import from `shared/components/index`): `tm-pill`, `tm-kpi`,
@@ -189,4 +227,5 @@ A frontend change is not done unless:
 - [ ] Looks right in light **and** dark
 - [ ] Keyboard-operable, labelled, visible focus, status not colour-only
 - [ ] At most one filled button per view/dialog
+- [ ] Boxes side by side are a Bootstrap `row` of `col-*` cells of equal height; gaps and padding follow rule 9
 - [ ] Screenshots in `docs/screenshots/` refreshed if a screen changed

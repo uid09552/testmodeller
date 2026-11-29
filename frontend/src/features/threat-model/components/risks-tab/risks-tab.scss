@@ -1,18 +1,22 @@
+/* The register sits beside the matrix only when it gets a readable width; otherwise it wraps below. */
 .rt {
-  display: grid;
-  grid-template-columns: auto 1fr;
+  display: flex;
+  flex-wrap: wrap;
   gap: var(--tm-space-60);
-  align-items: start;
-}
-
-@media (max-width: 1100px) {
-  .rt { grid-template-columns: 1fr; }
+  align-items: flex-start;
 }
 
 .rt__matrix {
   display: flex;
+  flex: 0 0 auto;
   flex-direction: column;
   gap: var(--tm-space-30);
+  max-width: 100%;
+}
+
+.rt__register {
+  flex: 1 1 var(--tm-size-190);
+  min-width: 0;
 }
 
 .rt__thresholds {

@@ -6,22 +6,3 @@
   height: 100%;
   overflow-y: auto;
 }
-
-.sidenav__tree {
-  display: flex;
-  flex-direction: column;
-  flex: 1 1 auto;
-  min-height: 0;
-  margin-bottom: var(--tm-space-40);
-  padding-bottom: var(--tm-space-40);
-  border-bottom: var(--tm-border-default) solid var(--mat-sys-outline-variant);
-}
-
-.sidenav__group {
-  font: var(--mat-sys-title-small);
-  display: flex;
-  align-items: center;
-  gap: var(--tm-space-30);
-}
-
-.sidenav__bottom { margin-top: auto; }

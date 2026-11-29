@@ -8,19 +8,17 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatDialog } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
-import { MatListModule } from '@angular/material/list';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { firstValueFrom } from 'rxjs';
 import { ToastService } from '../../../core/ui/toast';
-import { EmptyStateComponent, MessageBarComponent, StatusPillComponent } from '../../../shared/components';
-import { DrApi, Readiness } from '../../../core/api/dr-api';
-import { errorMessage } from '../../threat-model/state/threat-model.store';
+import { EmptyStateComponent, MessageBarComponent, PageHeaderComponent, StatusPillComponent } from '../../../shared/components';
+import { DrApi } from '../../../core/api/dr-api';
 import { DrFormData, DrFormDialogComponent } from '../components/dr-form-dialog';
 import { DrAssistantComponent } from '../components/dr-assistant';
 import { DrItemsListComponent } from '../components/dr-items-list';
 import { humanize, scoreVariant, SERVICE_FIELDS, toFormValues } from '../state/dr-config';
 import { DrContext } from '../state/dr-context';
-import { Facts, factsOf, firstOpen, Stage, STAGES } from '../state/dr-guide';
+import { firstOpen, Stage, STAGES } from '../state/dr-guide';
 
 const STEP_STATUS = { done: 'success', warning: 'warning', open: 'open' } as const;
 
@@ -32,15 +30,19 @@ const STEP_STATUS = { done: 'success', warning: 'warning', open: 'open' } as con
 @Component({
   selector: 'tm-dr-guide-page',
   imports: [DrAssistantComponent, DrItemsListComponent, EmptyStateComponent, MatButtonModule, MatCardModule,
-    MatIconModule, MatListModule, MatProgressSpinnerModule, MessageBarComponent, RouterLink, StatusPillComponent],
+    MatIconModule, MatProgressSpinnerModule, MessageBarComponent, PageHeaderComponent, RouterLink, StatusPillComponent],
   template: `
     <section class="gd" aria-labelledby="dr-title">
-      <header class="gd__head">
-        <div>
-          <h1 id="dr-title" class="tm-h2">Guide{{ ctx.selected() ? ": " + ctx.selected()!.name : "" }}</h1>
-          <p class="tm-body-sm gd__sub">Plan the recovery of an IT service, one stage at a time.</p>
-        </div>
-      </header>
+      <tm-page-header title="Guide" titleId="dr-title" subtitle="Plan the recovery of an IT service, one stage at a time.">
+        @if (readiness(); as r) {
+          <span class="tm-body-sbold">Readiness</span>
+          <tm-pill [variant]="variant(r.score)">{{ r.score }} %</tm-pill>
+          <span class="tm-body-sm">{{ doneCount() }} of {{ stages.length }} stages done</span>
+          @if (r.gaps.length) {
+            <span class="tm-body-sm gd__gap" [attr.title]="r.gaps[0].message">Next gap: {{ r.gaps[0].message }}</span>
+          }
+        }
+      </tm-page-header>
 
       @if (error(); as err) {
         <tm-message-bar type="danger" role="alert">
@@ -51,66 +53,57 @@ const STEP_STATUS = { done: 'success', warning: 'warning', open: 'open' } as con
 
       @if (ctx.selected(); as service) {
         @if (facts(); as f) {
-          <div class="gd__ready">
-            <span class="tm-body-sbold">Readiness</span>
-            @if (readiness(); as r) {
-              <tm-pill [variant]="variant(r.score)">{{ r.score }} %</tm-pill>
-              <span class="tm-body-sm">{{ doneCount() }} of {{ stages.length }} stages done</span>
-              @if (r.gaps.length) {
-                <span class="tm-body-sm">Next gap: {{ r.gaps[0].message }}</span>
-              }
-            }
-          </div>
-
-          <div class="gd__steps" role="region" tabindex="0" aria-label="Stages of the plan, scrollable">
-            <mat-nav-list class="gd__stepper" aria-label="Stages of the plan">
-              @for (s of stages; track s.key; let i = $index) {
-                <a mat-list-item [routerLink]="['/disaster-recovery', service.id, 'guide', s.key]"
-                   [activated]="i === index()" [attr.aria-current]="i === index() ? 'step' : null"
-                   (click)="focusHeading()">
-                  <mat-icon matListItemIcon aria-hidden="true">{{ icon(s) }}</mat-icon>
-                  <span matListItemTitle>
-                    {{ i + 1 }}. {{ s.title }}<span class="gd__sr"> ({{ stateText(s) }})</span>
+          <!-- The guided tour: the eight stages in one line, joined by a line, like the steps of a journey. -->
+          <ol class="row g-0 m-0 tm-tour" aria-label="Stages of the plan">
+            @for (s of stages; track s.key; let i = $index) {
+              <li class="col-3 col-md tm-tour__item" [class.tm-tour__item--after-done]="i > 0 && stateText(stages[i - 1]) === 'done'">
+                <a class="tm-tour__step" [routerLink]="['/disaster-recovery', service.id, 'guide', s.key]"
+                   [attr.aria-current]="i === index() ? 'step' : null"
+                   [attr.aria-label]="(i + 1) + '. ' + s.title + ', ' + stateLabel(s).toLowerCase()"
+                   [attr.title]="s.title + ': ' + stateLabel(s)" (click)="focusHeading()">
+                  <span class="tm-tour__dot tm-tour__dot--{{ stateText(s) }}">
+                    @if (stateText(s) === 'done') { <mat-icon aria-hidden="true">check</mat-icon> }
+                    @else if (stateText(s) === 'started') { <mat-icon aria-hidden="true">more_horiz</mat-icon> }
+                    @else { <span class="tm-body-sm-sbold" aria-hidden="true">{{ i + 1 }}</span> }
                   </span>
+                  <span class="tm-tour__label tm-body-sm">{{ s.short }}</span>
                 </a>
-              }
-            </mat-nav-list>
-          </div>
+              </li>
+            }
+          </ol>
 
           @let stage = current();
           <mat-card class="gd__stage" appearance="outlined" role="group" [attr.aria-label]="stage.title">
             <mat-card-content class="gd__stage-body">
             <header class="gd__stage-head">
-              <h2 #stageHeading tabindex="-1" class="tm-h4">{{ index() + 1 }}. {{ stage.title }}</h2>
+              <h2 #stageHeading tabindex="-1" class="tm-h5">{{ index() + 1 }}. {{ stage.title }}</h2>
               <tm-pill [variant]="stage.state(f) === 'done' ? 'success' : stage.state(f) === 'warning' ? 'caution' : 'neutral'"
                        [icon]="icon(stage)">
                 {{ stage.state(f) === 'done' ? 'Done' : stage.state(f) === 'warning' ? 'Started' : 'Open' }}
               </tm-pill>
               @if (stage.required) { <span class="tm-body-sm gd__sub">Required</span> }
+              <p class="tm-body-sm gd__intro" [attr.title]="stage.intro">{{ stage.intro }}</p>
+              @if (stage.link; as l) {
+                <a class="tm-body-sm" [routerLink]="['/disaster-recovery', service.id, l.page]">{{ l.label }}</a>
+              }
             </header>
-            <p class="tm-body-paragraph">{{ stage.intro }}</p>
-            <ul class="tm-body gd__questions" aria-label="Questions to answer">
+            <ul class="tm-body-sm gd__questions" aria-label="Questions to answer">
               @for (q of stage.questions; track q) { <li>{{ q }}</li> }
             </ul>
-            @if (stage.link; as l) {
-              <p class="tm-body-sm">
-                <a [routerLink]="['/disaster-recovery', service.id, l.page]">{{ l.label }}</a>
-              </p>
-            }
 
             @if (stage.key === 'service') {
               <dl class="gd__facts">
-                <dt class="tm-body-sm">IT service</dt><dd class="tm-body">{{ service.name }}</dd>
-                <dt class="tm-body-sm">Owner</dt><dd class="tm-body">{{ service.owner || 'No owner yet' }}</dd>
-                <dt class="tm-body-sm">Criticality</dt><dd class="tm-body">{{ humanize(service.criticality ?? 'tier3') }}</dd>
-                <dt class="tm-body-sm">MTPD</dt><dd class="tm-body">{{ min(service.mtpdMinutes) }}</dd>
-                <dt class="tm-body-sm">RTO</dt><dd class="tm-body">{{ min(service.rtoMinutes) }}</dd>
-                <dt class="tm-body-sm">RPO</dt><dd class="tm-body">{{ min(service.rpoMinutes) }}</dd>
+                <div><dt class="tm-body-sm">IT service</dt><dd class="tm-body">{{ service.name }}</dd></div>
+                <div><dt class="tm-body-sm">Owner</dt><dd class="tm-body">{{ service.owner || 'No owner yet' }}</dd></div>
+                <div><dt class="tm-body-sm">Criticality</dt><dd class="tm-body">{{ humanize(service.criticality ?? 'tier3') }}</dd></div>
+                <div><dt class="tm-body-sm">MTPD</dt><dd class="tm-body">{{ min(service.mtpdMinutes) }}</dd></div>
+                <div><dt class="tm-body-sm">RTO</dt><dd class="tm-body">{{ min(service.rtoMinutes) }}</dd></div>
+                <div><dt class="tm-body-sm">RPO</dt><dd class="tm-body">{{ min(service.rpoMinutes) }}</dd></div>
               </dl>
-              <p class="tm-body-sm gd__sub">
-                The IT service is the project: rename it or change its description in the project tree.
-              </p>
-              <div><button matButton="outlined" type="button" (click)="editService()">Edit owner and objectives</button></div>
+              <div class="gd__service-actions">
+                <p class="tm-body-sm gd__sub">The IT service is the project: rename it or change its description in the project tree.</p>
+                <button matButton="outlined" type="button" (click)="editService()">Edit owner and objectives</button>
+              </div>
             }
             @for (k of stage.kinds; track k) {
               <tm-dr-items-list [kind]="k" [serviceId]="service.id" (changed)="reload()" />
@@ -144,26 +137,28 @@ const STEP_STATUS = { done: 'success', warning: 'warning', open: 'open' } as con
     </section>
   `,
   styles: `
-    .gd { display: flex; flex-direction: column; gap: var(--tm-space-60);
-      padding: var(--tm-space-60) var(--tm-space-60); }
-    .gd__head { display: flex; align-items: flex-end; flex-wrap: wrap; gap: var(--tm-space-60); }
-    .gd__head > div { flex: 1; min-width: var(--tm-size-160); }
+    .gd { display: flex; flex-direction: column; gap: var(--tm-space-30);
+      padding: var(--tm-space-30) var(--tm-space-50); }
     .gd__sub { color: var(--mat-sys-on-surface-variant); }
-    .gd__ready { display: flex; align-items: center; flex-wrap: wrap; gap: var(--tm-space-40); }
+    .gd__gap { max-width: var(--tm-size-180); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .gd__stage { display: block; width: 100%; }
-    .gd__stage-body { display: flex; flex-direction: column; gap: var(--tm-space-40);
-      padding: var(--tm-space-60) var(--tm-space-60); }
-    .gd__stage-head { display: flex; align-items: center; flex-wrap: wrap; gap: var(--tm-space-40); }
-    .gd__questions { margin: 0; padding-left: var(--tm-space-60); list-style: disc; }
-    .gd__steps { overflow-x: auto; }
-    .gd__stepper { display: flex; flex-wrap: nowrap; padding: 0; }
-    .gd__stepper a { flex: 0 0 auto; white-space: nowrap; }
-    .gd__facts { display: grid; grid-template-columns: max-content 1fr; gap: var(--tm-space-20) var(--tm-space-60); margin: 0; }
+    .gd__stage-body { display: flex; flex-direction: column; gap: var(--tm-space-20);
+      padding: var(--tm-space-30) var(--tm-space-40); }
+    .gd__stage-head { display: flex; align-items: center; gap: var(--tm-space-30); min-width: 0; }
+    .gd__stage-head h2 { margin: 0; flex: none; }
+    .gd__intro { margin: 0; flex: 1; min-width: 0; color: var(--mat-sys-on-surface-variant);
+      overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .gd__questions { margin: 0; padding-left: var(--tm-space-50); list-style: disc; columns: 2 var(--tm-size-170);
+      column-gap: var(--tm-space-70); color: var(--mat-sys-on-surface-variant); }
+    .gd__facts { display: flex; flex-wrap: wrap; gap: var(--tm-space-10) var(--tm-space-60); margin: 0; }
+    .gd__facts > div { display: flex; align-items: baseline; gap: var(--tm-space-20); }
     .gd__facts dd { margin: 0; }
+    .gd__service-actions { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap;
+      gap: var(--tm-space-30); }
+    .gd__service-actions p { margin: 0; }
     .gd__loading { display: flex; align-items: center; gap: var(--tm-space-20); }
-    .gd__nav { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--tm-space-40); }
-    .gd__sr { position: absolute; width: var(--tm-space-10); height: var(--tm-space-10); overflow: hidden; clip-path: inset(50%); }
-    a { color: var(--mat-sys-primary); text-decoration: underline; }
+    .gd__nav { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--tm-space-30); }
+    .gd__stage a { color: var(--mat-sys-primary); text-decoration: underline; }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -177,15 +172,13 @@ export class DrGuidePageComponent {
 
   private readonly title = inject(Title);
   private readonly heading = viewChild<ElementRef<HTMLElement>>('stageHeading');
-  /** The project the counts belong to, so another project never shows them. */
-  private factsFor: string | null = null;
   readonly stages = STAGES;
   /** Proposals are waiting: their *Accept* is then the primary button of the view. */
   readonly aiPending = signal(false);
   readonly humanize = humanize;
-  readonly facts = signal<Facts | null>(null);
-  readonly readiness = signal<Readiness | null>(null);
-  readonly error = signal<string | null>(null);
+  readonly facts = this.ctx.facts;
+  readonly readiness = this.ctx.readiness;
+  readonly error = this.ctx.factsError;
   /** The stage in the URL (`…/guide/<stage>`); without one, the first that is not done. */
   readonly index = computed(() => {
     const i = STAGES.findIndex(s => s.key === this.stageParam()?.get('stage'));
@@ -198,17 +191,11 @@ export class DrGuidePageComponent {
   });
 
   constructor() {
-    // The counts need the IT service itself, which arrives after the project id does.
     effect(() => {
       const s = this.ctx.selected();
       untracked(() => {
-        if (this.factsFor !== (s?.id ?? null)) {
-          this.facts.set(null);
-          this.readiness.set(null);
-          this.factsFor = s?.id ?? null;
-        }
         this.title.setTitle(s ? `Guide: ${s.name} - TestModeller` : 'Guide - TestModeller');
-        void this.reload();
+        void this.ctx.reloadFacts(false);
       });
     });
   }
@@ -231,6 +218,12 @@ export class DrGuidePageComponent {
     const f = this.facts();
     const st = f ? s.state(f) : 'open';
     return st === 'done' ? 'done' : st === 'warning' ? 'started' : 'open';
+  }
+
+  /** The state as a visible label (the steps show it, so colour and icon are not the only carriers). */
+  stateLabel(s: Stage): string {
+    const t = this.stateText(s);
+    return t === 'done' ? 'Done' : t === 'started' ? 'Started' : 'Open';
   }
 
   /** Material icon of a stage's state; the state is also in words, so the icon is not the only carrier. */
@@ -266,28 +259,9 @@ export class DrGuidePageComponent {
     void this.router.navigate(['/disaster-recovery', this.ctx.selectedId(), 'plan']);
   }
 
-  /** Counts what the stages need; called on open and after every change in an embedded list. */
-  async reload(): Promise<void> {
-    const service = this.ctx.selected();
-    if (!service) {
-      this.facts.set(null);
-      return;
-    }
-    try {
-      const list = (k: Parameters<DrApi['listItems']>[1]) => this.api.listItems(service.id, k);
-      const [impacts, elements, deps, disr, strat, runbooks, roles, rules, tests, versions, readiness] =
-        await Promise.all([
-          list('business-impacts'), list('elements'), list('dependencies'), list('disruptions'),
-          list('strategies'), list('runbooks'), list('roles'), list('communication-rules'), list('tests'),
-          this.api.planVersions(service.id), this.api.readiness(service.id),
-        ]);
-      if (this.ctx.selectedId() !== service.id) return;
-      this.readiness.set(readiness);
-      this.facts.set(factsOf(service, { impacts, elements, deps, disr, strat, runbooks, roles, rules, tests, versions }));
-      this.error.set(null);
-    } catch (e) {
-      this.error.set(errorMessage(e));
-    }
+  /** Counts what the stages need; called after every change in an embedded list. */
+  reload(): Promise<void> {
+    return this.ctx.reloadFacts();
   }
 
   async editService(): Promise<void> {

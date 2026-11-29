@@ -21,6 +21,7 @@ import { ApiError } from '../../../core/api/api-error';
 import {
   Traceability, TraceabilityApi, TraceGap, TraceItem, TraceTestCase,
 } from '../../../core/api/traceability-api';
+import { ProjectScope } from '../../../core/layout/project-scope';
 import { ExplorerStore } from '../../explorer/state/explorer.store';
 import { linkLabel, resultLabel, safeExternalUrl } from '../../models/state/model-editor.store';
 import {
@@ -64,7 +65,13 @@ export class TraceabilityPageComponent {
   readonly projects = this.explorer.projects;
 
   readonly view = signal<View>('matrix');
-  readonly projectId = signal<string | null>(null);
+  private readonly scope = inject(ProjectScope);
+  /** The project chosen in the left drawer; the first one while none is (or the chosen one was deleted). */
+  readonly projectId = computed<string | null>(() => {
+    const id = this.scope.projectId();
+    const projects = this.projects();
+    return projects.some(p => p.id === id) ? id : (projects[0]?.id ?? null);
+  });
   readonly componentId = signal('');
   readonly featureId = signal('');
   readonly gap = signal<TraceGap | null>(null);
@@ -123,11 +130,10 @@ export class TraceabilityPageComponent {
   });
 
   constructor() {
-    // Open on the first project, and move off one that was deleted.
+    // Another project: its components and features are others too.
     effect(() => {
-      const projects = this.projects();
-      const current = untracked(this.projectId);
-      if (!projects.some(p => p.id === current)) this.projectId.set(projects[0]?.id ?? null);
+      this.projectId();
+      untracked(() => { this.componentId.set(''); this.featureId.set(''); });
     });
     effect(() => {
       const query = {
@@ -175,9 +181,7 @@ export class TraceabilityPageComponent {
 
   // ── Filters ───────────────────────────────────────────────────────────────
   setProject(id: string): void {
-    this.projectId.set(id);
-    this.componentId.set('');
-    this.featureId.set('');
+    if (this.projects().some(p => p.id === id)) this.scope.projectId.set(id);
   }
 
   setComponent(id: string): void {

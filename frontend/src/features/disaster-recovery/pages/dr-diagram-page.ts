@@ -6,7 +6,7 @@ import { MatDialog } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
 import { firstValueFrom } from 'rxjs';
 import { ToastService } from '../../../core/ui/toast';
-import { EmptyStateComponent, MessageBarComponent, StatusPillComponent } from '../../../shared/components';
+import { EmptyStateComponent, MessageBarComponent, StatusPillComponent, PageHeaderComponent } from '../../../shared/components';
 import { DependencyAnalysis, DrApi, DrItem } from '../../../core/api/dr-api';
 import { ConfirmService } from '../../../core/ui/confirm';
 import { errorMessage } from '../../threat-model/state/threat-model.store';
@@ -42,20 +42,15 @@ const NEW_DEPENDENCY: Field[] = [
  */
 @Component({
   selector: 'tm-dr-diagram-page',
-  imports: [EmptyStateComponent, MatButtonModule, MatIconModule, MessageBarComponent, StatusPillComponent],
+  imports: [PageHeaderComponent, EmptyStateComponent, MatButtonModule, MatIconModule, MessageBarComponent, StatusPillComponent],
   template: `
     <section class="dg" aria-labelledby="dr-title">
-      <header class="dg__head">
-        <div>
-          <h1 id="dr-title" class="tm-h2">Deployment diagram</h1>
-          <p class="tm-body-sm dg__sub">
-            What the IT service runs on. An arrow points from an element to what it depends on.
-          </p>
-        </div>
+      <tm-page-header title="Deployment diagram" titleId="dr-title"
+                      subtitle="What the IT service runs on. An arrow points from an element to what it depends on.">
         <button matButton="filled" type="button" [disabled]="!ctx.selectedId()" (click)="addElement(null)">
           <mat-icon>add</mat-icon>Add element
         </button>
-      </header>
+      </tm-page-header>
 
       @if (error(); as err) {
         <tm-message-bar type="danger">{{ err }}</tm-message-bar>
@@ -269,6 +264,7 @@ export class DrDiagramPageComponent {
       this.layoutId = layout[0]?.id ?? null;
       this.positions.set((layout[0]?.data['positions'] as Record<string, Point> | undefined) ?? {});
       this.loaded.set(true);
+      void this.ctx.reloadFacts();
     } catch (e) {
       this.error.set(errorMessage(e));
     }

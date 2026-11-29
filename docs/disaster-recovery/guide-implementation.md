@@ -35,7 +35,7 @@ Plan, Recovery runs. The guide walks through the stages; each stage is a route:
 | Field definitions of every kind | `…/state/dr-config.ts` |
 | Routes, tree page list | `…/dr.routes.ts` (`DR_PAGES`) |
 | Generic list and form | `…/components/dr-items-list.ts`, `dr-form-dialog.ts` |
-| Pages | `…/pages/` (guide, BIA, diagram, analysis, plan, runs, cockpit, shell) |
+| Pages | `…/pages/` (guide, BIA, diagram, analysis, plan, runs, shell; the readiness of all projects is on the Explorer page) |
 | Tree node | `frontend/src/features/explorer/components/explorer-tree/` |
 | Nav groups | `frontend/src/core/layout/sidenav/` |
 

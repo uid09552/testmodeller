@@ -3,8 +3,7 @@
 // so there is a single copy rather than one per component stylesheet.
 
 .page {
-  padding: 24px 28px 40px;
-  max-width: 1200px;
+  padding: var(--tm-space-40) var(--tm-space-50) var(--tm-space-60);
 }
 
 .card {
@@ -292,4 +291,82 @@
   clip: rect(0 0 0 0);
   white-space: nowrap;
   border: 0;
+}
+
+
+// ── Bullet dot ────────────────────────────────────────────────────────────────
+// The marker of a leaf in a tree and of every item in a flat list, so a list reads as a tree without branches.
+.tm-dot {
+  display: inline-block;
+  flex: none;
+  width: calc(var(--tm-space-20) + var(--tm-space-10));
+  height: calc(var(--tm-space-20) + var(--tm-space-10));
+  border-radius: 50%;
+  background: var(--mat-sys-outline);
+}
+
+// ── Guided tour ───────────────────────────────────────────────────────────────
+// The stages of a flow in one line, as a journey: a dot per stage joined to the next by a line, the label under
+// it (DESIGN.md → Grid). Each step is a Bootstrap `col`. The state is the dot's icon (check, dots, number), the
+// current step has a ring and is `aria-current="step"`; colour only supports it.
+.tm-tour {
+  --tour-dot: var(--tm-space-70);
+  padding: 0;
+  list-style: none;
+
+  &__item {
+    position: relative;
+    min-width: 0;
+
+    // The line to the previous dot: from its centre to this one's.
+    &:not(:first-child)::before {
+      content: '';
+      position: absolute;
+      top: calc(var(--tour-dot) / 2 + var(--tm-space-20));
+      left: -50%;
+      right: 50%;
+      height: var(--tm-border-selected);
+      background: var(--mat-sys-outline-variant);
+    }
+    &--after-done::before { background: var(--tm-success) !important; }
+  }
+
+  &__step {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--tm-space-10);
+    padding: var(--tm-space-20) var(--tm-space-10);
+    color: var(--mat-sys-on-surface-variant);
+    text-decoration: none;
+    border-radius: var(--mat-sys-corner-small);
+
+    &:hover { background: var(--tm-hover); }
+    &:focus-visible { outline: var(--tm-border-selected) solid var(--mat-sys-primary); outline-offset: var(--tm-space-10); }
+    &[aria-current='step'] { color: var(--mat-sys-on-surface); font-weight: 700; }
+  }
+
+  &__dot {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: var(--tour-dot);
+    height: var(--tour-dot);
+    border-radius: 50%;
+    background: var(--mat-sys-surface);
+    border: var(--tm-border-selected) solid var(--mat-sys-outline);
+    color: var(--mat-sys-on-surface-variant);
+    box-sizing: border-box;
+
+    mat-icon { width: var(--tm-space-50); height: var(--tm-space-50); font-size: var(--tm-space-50); }
+    &--done { background: var(--tm-success-container); border-color: var(--tm-success); color: var(--tm-success); }
+    &--started { background: var(--tm-caution-container); border-color: var(--tm-caution); color: var(--tm-caution); }
+  }
+
+  &__step[aria-current='step'] &__dot {
+    box-shadow: 0 0 0 var(--tm-space-10) var(--mat-sys-surface), 0 0 0 calc(var(--tm-space-10) + var(--tm-border-selected)) var(--mat-sys-primary);
+  }
+
+  &__label { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 }

@@ -4,9 +4,10 @@
  * docs/specification/09-threat-modeling.md and 06-ui.md.
  */
 import {
-  ArchComponent, ArchComponentType, ArchLayer, ControlFlag, Flow, RiskLevel, SecurityTest, Threat,
+  ArchComponent, ArchComponentType, ArchLayer, Control, ControlFlag, Flow, RiskLevel, SecurityTest, Threat,
   ThreatFlag, ThreatTarget,
 } from '../../../core/api/threat-model-api';
+import type { DotState } from '../../../shared/components';
 
 /** Workspace tabs, in order; the slug is the URL segment. */
 export const TABS = [
@@ -24,6 +25,57 @@ export const TABS = [
   { slug: 'report', label: 'Report' },
 ] as const;
 export type TabSlug = (typeof TABS)[number]['slug'];
+
+/** What the tabs' status circles judge: the collections of the threat model. */
+export interface TabFacts {
+  components: readonly unknown[];
+  flows: readonly unknown[];
+  zones: readonly unknown[];
+  assets: readonly unknown[];
+  threats: readonly Pick<Threat, 'status' | 'currentLevel'>[];
+  controls: readonly Pick<Control, 'status'>[];
+  tests: readonly Pick<SecurityTest, 'status' | 'lastResult'>[];
+  baselines: readonly unknown[];
+  /** Missing-information findings of the summary; null while it is not read. */
+  warnings: number | null;
+}
+
+const count = (n: number): DotState => (n > 0 ? 'done' : 'open');
+
+/**
+ * How far a tab is, from what the threat model holds: done (green) when what the tab is for exists and nothing
+ * is left to review, started (yellow) when only part of it does, open when it is empty. Null for the report, which
+ * has nothing to complete.
+ */
+export function tabState(slug: TabSlug, f: TabFacts): DotState | null {
+  switch (slug) {
+    case 'overview':
+      return f.components.length === 0 ? 'open' : f.warnings === 0 ? 'done' : 'started';
+    case 'diagram':
+      return f.components.length > 0 && f.flows.length > 0 ? 'done' : f.components.length > 0 ? 'started' : 'open';
+    case 'components': return count(f.components.length);
+    case 'data-flows': return count(f.flows.length);
+    case 'zones': return count(f.zones.length);
+    case 'assets': return count(f.assets.length);
+    case 'threats': {
+      const live = f.threats.filter(t => t.status !== 'dismissed');
+      return live.length === 0 ? 'open' : live.some(t => t.status === 'candidate') ? 'started' : 'done';
+    }
+    case 'risks': {
+      const rated = f.threats.filter(t => t.status === 'open' || t.status === 'mitigated' || t.status === 'accepted');
+      const n = rated.filter(t => t.currentLevel).length;
+      return rated.length === 0 || n === 0 ? 'open' : n === rated.length ? 'done' : 'started';
+    }
+    case 'controls':
+      return f.controls.length === 0 ? 'open' : f.controls.every(c => c.status !== 'planned') ? 'done' : 'started';
+    case 'security-tests': {
+      const live = f.tests.filter(t => t.status !== 'obsolete');
+      return live.length === 0 ? 'open' : live.every(t => t.lastResult) ? 'done' : 'started';
+    }
+    case 'baselines': return count(f.baselines.length);
+    case 'report': return null;
+  }
+}
 
 export function isTab(s: string | null | undefined): s is TabSlug {
   return TABS.some(t => t.slug === s);

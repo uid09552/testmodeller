@@ -1,54 +1,42 @@
 :host { display: block; flex: 1; min-height: 0; overflow-y: auto; }
 
-.page { max-width: var(--tm-size-200); }
-
-.tc-loading { display: flex; align-items: center; gap: var(--tm-space-40); }
+.tc-loading { display: flex; align-items: center; gap: var(--tm-space-30); }
 
 .tc-error {
   display: flex;
   align-items: center;
-  gap: var(--tm-space-60);
-  margin-bottom: var(--tm-space-60);
+  gap: var(--tm-space-40);
+  margin-bottom: var(--tm-space-40);
 
   tm-message-bar { flex: 1; }
 }
 
-// ── Filter bar ────────────────────────────────────────────────────────────────
+// ── Filter bar: Bootstrap row/col cells, the form fields fill their cell ──────
 .filters {
-  display: flex;
-  align-items: flex-end;
-  gap: var(--tm-space-60);
-  margin-bottom: var(--tm-space-60);
-  flex-wrap: wrap;
+  --bs-gutter-x: var(--tm-space-30);
+  --bs-gutter-y: var(--tm-space-30);
+  margin-bottom: var(--tm-space-30);
 
-  &--secondary { margin-bottom: var(--tm-space-80); }
+  mat-form-field { width: 100%; }
 
-  mat-form-field { min-width: var(--tm-size-150); }
+  &__row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--tm-space-30) var(--tm-space-50);
+  }
 
-  &__search { flex: 1 1 var(--tm-size-170); }
+  &__spacer { flex: 1 1 0; }
 
-  &__type { display: flex; flex-direction: column; }
+  &__type { display: flex; align-items: center; gap: var(--tm-space-30); }
   &__radios { display: flex; flex-wrap: wrap; }
 }
 
-.chips {
-  display: flex;
-  align-items: center;
-  gap: var(--tm-space-20);
-  flex-wrap: wrap;
-}
-
-.view-opts {
-  display: flex;
-  align-items: flex-end;
-  gap: var(--tm-space-40);
-  margin-left: auto;
-}
+.chips { display: flex; align-items: center; flex-wrap: wrap; }
 
 // ── Summary ───────────────────────────────────────────────────────────────────
 .stat-row {
-  display: flex;
-  gap: var(--tm-space-80);
-  flex-wrap: wrap;
-  margin-bottom: var(--tm-space-80);
+  --bs-gutter-x: var(--tm-space-30);
+  --bs-gutter-y: var(--tm-space-30);
+  margin-bottom: var(--tm-space-40);
 }

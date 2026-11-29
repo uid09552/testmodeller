@@ -1,6 +1,7 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
+import { ProjectScope } from '../../core/layout/project-scope';
 import { settle } from '../../core/ui/testing';
 import { ApiError } from '../../core/api/api-error';
 import { OrgApi } from '../../core/api/org-api';
@@ -52,10 +53,10 @@ describe('CoverageDashboardComponent', () => {
     expect(text).not.toContain('Login Flow');
   });
 
-  it('switches project', async () => {
+  it('follows the project chosen in the left drawer', async () => {
     const { f, api } = await render([project('p1', ['m1']), project('p2', ['m3'])], async () =>
       ({ states: { covered: 1, total: 2 }, transitions: { covered: 0, total: 1 } }));
-    f.componentInstance.setProject('p2');
+    TestBed.inject(ProjectScope).projectId.set('p2');
     await settle(f);
     expect(api.modelCoverage).toHaveBeenLastCalledWith('m3');
     expect(f.componentInstance.rows().map(r => r.modelId)).toEqual(['m3']);

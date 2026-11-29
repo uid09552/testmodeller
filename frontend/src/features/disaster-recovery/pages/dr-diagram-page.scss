@@ -2,10 +2,8 @@
 
 .dg {
   display: flex; flex-direction: column; gap: var(--tm-space-60);
-  padding: var(--tm-space-60) var(--tm-space-60);
+  padding: var(--tm-space-30) var(--tm-space-50);
 }
-.dg__head { display: flex; align-items: flex-end; flex-wrap: wrap; gap: var(--tm-space-60); }
-.dg__head > div { flex: 1; min-width: var(--tm-size-160); }
 .dg__sub { color: var(--mat-sys-on-surface-variant); }
 
 .dg__body { display: grid; grid-template-columns: var(--tm-size-160) 1fr var(--tm-size-160);

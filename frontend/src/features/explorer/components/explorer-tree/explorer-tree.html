@@ -1,5 +1,5 @@
 <div class="tree-head">
-  <span class="tree-head__title tm-body-sm-sbold" title="A project is an IT service">Projects · IT services</span>
+  <a class="tree-head__title tm-body-sm-sbold" routerLink="/explorer" (click)="store.select(null)" title="Explore projects. A project is an IT service.">Explore projects</a>
   <button matIconButton class="tree-head__add" matTooltip="New project" aria-label="New project"
           (click)="openNewPrompt('project')"><mat-icon>add</mat-icon></button>
 </div>
@@ -44,37 +44,22 @@
              (contextmenu)="openCtx($event, { kind: 'threat-model', project })"
              role="treeitem" tabindex="0"
              [attr.aria-label]="'Threat model ' + tm.name">
-          <span class="tree-item__chevron"></span>
+          <span class="tree-item__chevron"><span class="tm-dot" aria-hidden="true"></span></span>
           <mat-icon class="tree-item__icon tree-item__icon--threat" aria-hidden="true">shield</mat-icon>
-          <span class="tree-item__label">{{ tm.name }}</span>
+          <span class="tree-item__label"><span class="tree-item__prefix">TRA:</span> {{ tm.name }}</span>
         </div>
       }
-      <!-- ── Disaster recovery of the project: the IT service, with its pages below ── -->
+      <!-- ── Disaster recovery of the project: one row; its pages are the header menu of the view ── -->
       <div class="tree-item tree-item--dr"
-           [class.tree-item--selected]="isDrExpanded(project.id) && isDrPageOpen(project.id, 'guide')"
-           (click)="toggleDr(project)" (keydown.enter)="toggleDr(project)"
+           [class.tree-item--selected]="isDrOpen(project.id)"
+           (click)="openDr(project)" (keydown.enter)="openDr(project)"
            role="treeitem" tabindex="0"
-           [attr.aria-selected]="isDrExpanded(project.id) && isDrPageOpen(project.id, 'guide')"
-           [attr.aria-expanded]="isDrExpanded(project.id)"
+           [attr.aria-selected]="isDrOpen(project.id)"
            [attr.aria-label]="'Disaster recovery of ' + project.name">
-        <span class="tree-item__chevron" [class.tree-item__chevron--open]="isDrExpanded(project.id)">
-          <mat-icon aria-hidden="true">chevron_right</mat-icon>
-        </span>
+        <span class="tree-item__chevron"><span class="tm-dot" aria-hidden="true"></span></span>
         <mat-icon class="tree-item__icon tree-item__icon--dr" aria-hidden="true">health_and_safety</mat-icon>
-        <span class="tree-item__label">Disaster recovery</span>
+        <span class="tree-item__label"><span class="tree-item__prefix">DR:</span> Disaster recovery</span>
       </div>
-      @if (isDrExpanded(project.id)) {
-        @for (page of drPages; track page.key) {
-          <div class="tree-item tree-item--dr-page"
-               [class.tree-item--selected]="isDrPageOpen(project.id, page.key)"
-               [attr.aria-selected]="isDrPageOpen(project.id, page.key)"
-               (click)="openDr(project, page.key)" (keydown.enter)="openDr(project, page.key)"
-               role="treeitem" tabindex="0"
-               [attr.aria-label]="page.label + ' of ' + project.name">
-            <span class="tree-item__label">{{ page.label }}</span>
-          </div>
-        }
-      }
       @for (comp of project.components; track comp.id) {
         <!-- ── Component ── -->
         <div class="tree-item tree-item--component"
@@ -118,6 +103,8 @@
               <span class="tree-item__chevron" [class.tree-item__chevron--open]="feat.expanded">
                 @if (feat.models.length) {
                   <mat-icon aria-hidden="true">chevron_right</mat-icon>
+                } @else {
+                  <span class="tm-dot" aria-hidden="true"></span>
                 }
               </span>
               <mat-icon class="tree-item__icon tree-item__icon--feature" aria-hidden="true">description</mat-icon>
@@ -146,6 +133,7 @@
                      (contextmenu)="openCtx($event, { kind: 'model', project, component: comp, feature: feat, model })"
                      role="treeitem" tabindex="0"
                      [attr.aria-label]="'Open model ' + model.name">
+                  <span class="tree-item__chevron"><span class="tm-dot" aria-hidden="true"></span></span>
                   <mat-icon class="tree-item__icon tree-item__icon--model" aria-hidden="true">schema</mat-icon>
                   @if (isEditing(model.id)) {
                     <input class="tree-item__edit" [value]="editValue()"
@@ -154,7 +142,7 @@
                            (keydown)="onEditKey($event, project, comp, feat, model)"
                            (click)="$event.stopPropagation()" tmAutofocus />
                   } @else {
-                    <span class="tree-item__label">{{ model.name }}</span>
+                    <span class="tree-item__label"><span class="tree-item__prefix">TM:</span> {{ model.name }}</span>
                   }
                   <span class="tree-item__dot tree-item__dot--{{ model.status }}" role="img"
                         [attr.aria-label]="'Status: ' + model.status" [title]="model.status"></span>

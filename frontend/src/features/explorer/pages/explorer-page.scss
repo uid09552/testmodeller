@@ -15,31 +15,26 @@
   flex: 1;
   min-height: 0;
   overflow-y: auto;
+  padding: var(--tm-space-40) var(--tm-space-50);
   background: var(--mat-sys-surface);
 }
 
-.detail-body { padding: var(--tm-space-60) var(--tm-space-60); }
+.detail-body { padding: 0; }
 
 .detail-meta {
   color: var(--mat-sys-on-surface-variant);
-  margin: var(--tm-space-40) 0 var(--tm-space-60);
+  margin: var(--tm-space-30) 0 var(--tm-space-40);
 }
 
 .detail-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(var(--tm-size-150), 1fr));
-  gap: var(--tm-space-40);
-}
-
-.detail-list {
-  display: flex;
-  flex-direction: column;
-  gap: var(--tm-space-40);
+  --bs-gutter-x: var(--tm-space-30);
+  --bs-gutter-y: var(--tm-space-30);
 }
 
 .detail-welcome { flex: 1; }
 
 .detail-card {
+  height: 100%;
   cursor: pointer;
   &:hover { background: var(--tm-hover); }
   &:focus-visible { outline: var(--tm-border-selected) solid var(--mat-sys-primary); outline-offset: var(--tm-border-selected); }

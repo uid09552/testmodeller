@@ -23,6 +23,7 @@
 }
 
 .editor-breadcrumb__spacer { flex: 1; }
+.editor-links { display: flex; align-items: center; gap: var(--tm-space-10); margin-inline-end: var(--tm-space-30); }
 
 .editor-breadcrumb__error {
   display: inline-flex;

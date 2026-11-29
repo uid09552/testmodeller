@@ -19,90 +19,72 @@
       <mat-spinner diameter="20" aria-hidden="true" /> Loading test cases…
     </p>
   } @else {
-    <!-- ── Filters ───────────────────────────────────────────────────────── -->
-    <div class="filters" role="group" aria-label="Filters">
-      <mat-form-field>
-        <mat-label>Project</mat-label>
-        <mat-select [value]="filters().projectId" (selectionChange)="setProject(fv.str($event))">
-          <mat-option value="all">All projects ({{ allRows().length }})</mat-option>
-          @for (p of projects(); track p.id) {
-            <mat-option [value]="p.id">{{ p.name }} ({{ projectCounts().get(p.id) ?? 0 }})</mat-option>
-          }
-        </mat-select>
-      </mat-form-field>
-
-      <mat-form-field>
-        <mat-label>Component</mat-label>
-        <mat-select [value]="filters().componentId" (selectionChange)="setComponent(fv.str($event))">
-          <mat-option value="all">All components</mat-option>
-          @for (o of facets().components; track o.id) {
-            <mat-option [value]="o.id">{{ o.name }} ({{ o.count }})</mat-option>
-          }
-        </mat-select>
-      </mat-form-field>
-
-      <mat-form-field>
-        <mat-label>Feature</mat-label>
-        <mat-select [value]="filters().featureId" (selectionChange)="setFeature(fv.str($event))">
-          <mat-option value="all">All features</mat-option>
-          @for (o of facets().features; track o.id) {
-            <mat-option [value]="o.id">{{ o.name }} ({{ o.count }})</mat-option>
-          }
-        </mat-select>
-      </mat-form-field>
-
-      <mat-form-field>
-        <mat-label>Model</mat-label>
-        <mat-select [value]="filters().modelId" (selectionChange)="setModel(fv.str($event))">
-          <mat-option value="all">All models</mat-option>
-          @for (o of facets().models; track o.id) {
-            <mat-option [value]="o.id">{{ o.name }} ({{ o.count }})</mat-option>
-          }
-        </mat-select>
-      </mat-form-field>
-
-      <mat-form-field class="filters__search">
-        <mat-label>Search</mat-label>
-        <mat-icon matPrefix aria-hidden="true">search</mat-icon>
-        <input matInput placeholder="Id, feature, state or steps"
-               [value]="filters().search" (input)="patchFilters({ search: fv.str($event) })">
-      </mat-form-field>
-    </div>
-
-    <div class="filters filters--secondary" role="group" aria-label="More filters">
-      <mat-button-toggle-group multiple class="chips" aria-label="Category (none selected shows all)"
-                               [value]="filters().categories" (change)="patchFilters({ categories: $event.value })">
-        @for (c of categoryFilters; track c) {
-          <mat-button-toggle [value]="c">{{ cap(c) }}</mat-button-toggle>
-        }
-      </mat-button-toggle-group>
-
-      <div class="filters__type">
-        <span class="tm-body-sm" id="tc-type-label">Type</span>
-        <mat-radio-group class="filters__radios" aria-labelledby="tc-type-label" [value]="filters().polarity"
-                         (change)="patchFilters({ polarity: polarityOf($event) })">
-          @for (p of polarityFilters; track p) {
-            <mat-radio-button [value]="p">{{ cap(p) }}</mat-radio-button>
-          }
-        </mat-radio-group>
+    <!-- ── Filters (Bootstrap grid: DESIGN.md → Grid) ──────────────────────── -->
+    <div class="row g-2 filters" role="group" aria-label="Filters">
+      <div class="col-6 col-lg-3">
+        <mat-form-field>
+          <mat-label>Project</mat-label>
+          <mat-select [value]="filters().projectId" (selectionChange)="chooseProject(fv.str($event))">
+            <mat-option value="all">All projects ({{ allRows().length }})</mat-option>
+            @for (p of projects(); track p.id) {
+              <mat-option [value]="p.id">{{ p.name }} ({{ projectCounts().get(p.id) ?? 0 }})</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+      </div>
+      <div class="col-6 col-lg-3">
+        <mat-form-field>
+          <mat-label>Component</mat-label>
+          <mat-select [value]="filters().componentId" (selectionChange)="setComponent(fv.str($event))">
+            <mat-option value="all">All components</mat-option>
+            @for (o of facets().components; track o.id) {
+              <mat-option [value]="o.id">{{ o.name }} ({{ o.count }})</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+      </div>
+      <div class="col-6 col-lg-3">
+        <mat-form-field>
+          <mat-label>Feature</mat-label>
+          <mat-select [value]="filters().featureId" (selectionChange)="setFeature(fv.str($event))">
+            <mat-option value="all">All features</mat-option>
+            @for (o of facets().features; track o.id) {
+              <mat-option [value]="o.id">{{ o.name }} ({{ o.count }})</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+      </div>
+      <div class="col-6 col-lg-3">
+        <mat-form-field>
+          <mat-label>Model</mat-label>
+          <mat-select [value]="filters().modelId" (selectionChange)="setModel(fv.str($event))">
+            <mat-option value="all">All models</mat-option>
+            @for (o of facets().models; track o.id) {
+              <mat-option [value]="o.id">{{ o.name }} ({{ o.count }})</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
       </div>
 
-      <mat-form-field>
-        <mat-label>Links</mat-label>
-        <mat-select [value]="filters().links" (selectionChange)="patchFilters({ links: linkOf($event) })">
-          @for (o of linkFilters; track o.value) {
-            <mat-option [value]="o.value">{{ o.label }}</mat-option>
-          }
-        </mat-select>
-      </mat-form-field>
-
-      @if (activeFilters() > 0) {
-        <button matButton type="button" (click)="clearFilters()">
-          <mat-icon>close</mat-icon>Clear filters ({{ activeFilters() }})
-        </button>
-      }
-
-      <div class="view-opts">
+      <div class="col-12 col-lg-6">
+        <mat-form-field>
+          <mat-label>Search</mat-label>
+          <mat-icon matPrefix aria-hidden="true">search</mat-icon>
+          <input matInput placeholder="Id, feature, state or steps"
+                 [value]="filters().search" (input)="patchFilters({ search: fv.str($event) })">
+        </mat-form-field>
+      </div>
+      <div class="col-6 col-lg-3">
+        <mat-form-field>
+          <mat-label>Links</mat-label>
+          <mat-select [value]="filters().links" (selectionChange)="patchFilters({ links: linkOf($event) })">
+            @for (o of linkFilters; track o.value) {
+              <mat-option [value]="o.value">{{ o.label }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+      </div>
+      <div class="col-6 col-lg-3">
         <mat-form-field>
           <mat-label>Group by</mat-label>
           <mat-select [value]="groupBy()" (selectionChange)="setGroupBy(groupOf($event))">
@@ -111,20 +93,46 @@
             }
           </mat-select>
         </mat-form-field>
+      </div>
+
+      <div class="col-12 filters__row">
+        <mat-button-toggle-group multiple class="chips" aria-label="Category (none selected shows all)"
+                                 [value]="filters().categories" (change)="patchFilters({ categories: $event.value })">
+          @for (c of categoryFilters; track c) {
+            <mat-button-toggle [value]="c">{{ cap(c) }}</mat-button-toggle>
+          }
+        </mat-button-toggle-group>
+
+        <div class="filters__type">
+          <span class="tm-body-sm" id="tc-type-label">Type</span>
+          <mat-radio-group class="filters__radios" aria-labelledby="tc-type-label" [value]="filters().polarity"
+                           (change)="patchFilters({ polarity: polarityOf($event) })">
+            @for (p of polarityFilters; track p) {
+              <mat-radio-button [value]="p">{{ cap(p) }}</mat-radio-button>
+            }
+          </mat-radio-group>
+        </div>
+
+        <span class="filters__spacer"></span>
         @if (groupBy() !== 'none') {
           <button matButton type="button" (click)="expandAll()">Expand all</button>
           <button matButton type="button" (click)="collapseAll()">Collapse all</button>
+        }
+        @if (activeFilters() > 0) {
+          <button matButton type="button" (click)="clearFilters()">
+            <mat-icon>close</mat-icon>Clear filters ({{ activeFilters() }})
+          </button>
         }
       </div>
     </div>
 
     <!-- ── Summary ─────────────────────────────────────────────────────────── -->
-    <div class="stat-row" role="group" aria-label="Summary">
-      <tm-kpi label="Test cases" [value]="rows().length" />
-      <tm-kpi label="Positive" [value]="positiveCount()" />
-      <tm-kpi label="Negative" [value]="negativeCount()" />
-      <tm-kpi label="Models covered" [value]="modelCount()" />
-      <tm-kpi label="Implemented" [value]="implementedCount()" />
+    <div class="row g-2 stat-row" role="group" aria-label="Summary">
+      <div class="col-6 col-md"><tm-kpi label="Test cases" [value]="rows().length" /></div>
+      <div class="col-6 col-md"><tm-kpi label="Positive" [value]="positiveCount()" /></div>
+      <div class="col-6 col-md"><tm-kpi label="Negative" [value]="negativeCount()" /></div>
+      <div class="col-6 col-md"><tm-kpi label="Models covered" [value]="modelCount()" /></div>
+      <div class="col-6 col-md"><tm-kpi label="Implemented" [value]="implementedCount()" /></div>
     </div>
 
     <!-- ── Table ───────────────────────────────────────────────────────────── -->

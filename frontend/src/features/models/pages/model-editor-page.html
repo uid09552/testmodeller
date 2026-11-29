@@ -3,6 +3,13 @@
 <div class="editor-breadcrumb" role="toolbar" aria-label="Model">
   <span class="editor-breadcrumb__spacer"></span>
 
+  <!-- The cross-model views of testing, one click from the model. They follow this model's project. -->
+  <nav class="editor-links" aria-label="Test views">
+    <a matButton routerLink="/test-cases"><mat-icon>fact_check</mat-icon>Test cases</a>
+    <a matButton routerLink="/coverage"><mat-icon>donut_small</mat-icon>Coverage</a>
+    <a matButton routerLink="/traceability"><mat-icon>link</mat-icon>Traceability</a>
+  </nav>
+
   <mat-button-toggle-group class="mode-switch" aria-label="View" hideSingleSelectionIndicator
                            [value]="mode()" (change)="setMode(fv.str($event))">
     <mat-button-toggle value="edit">Canvas</mat-button-toggle>

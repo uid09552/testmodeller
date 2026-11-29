@@ -109,7 +109,7 @@ const COLUMN_LABEL: Record<string, string> = {
     .dr { display: flex; flex-direction: column; gap: var(--tm-space-40); }
     .dr__head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap;
       gap: var(--tm-space-40); }
-    .dr__actions { white-space: nowrap; text-align: end; }
+    .dr__actions { white-space: nowrap; text-align: end; padding-inline-start: var(--tm-space-20); }
     .dr__loading { display: flex; align-items: center; gap: var(--tm-space-20); }
     .dr__scroll { overflow-x: auto; }
     .dr__hint { color: var(--mat-sys-on-surface-variant); }

@@ -3,7 +3,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatTableModule } from '@angular/material/table';
 import { ToastService } from '../../../core/ui/toast';
-import { MessageBarComponent, StatusPillComponent } from '../../../shared/components';
+import { MessageBarComponent, StatusPillComponent, PageHeaderComponent } from '../../../shared/components';
 import {
   DependencyAnalysis, DrApi, DrItem, Requirement, StrategyCheck, Template,
 } from '../../../core/api/dr-api';
@@ -27,17 +27,10 @@ const STATUS: Record<string, { variant: 'success' | 'warning' | 'danger' | 'neut
  */
 @Component({
   selector: 'tm-dr-analysis-page',
-  imports: [MatButtonModule, MatProgressSpinnerModule, MatTableModule, MessageBarComponent, StatusPillComponent],
+  imports: [PageHeaderComponent, MatButtonModule, MatProgressSpinnerModule, MatTableModule, MessageBarComponent, StatusPillComponent],
   template: `
     <section class="dr" aria-labelledby="dr-title">
-      <header class="dr__head">
-        <div>
-          <h1 id="dr-title" class="tm-h2">Analysis</h1>
-          <p class="tm-body-sm dr__sub">
-            Computed from the data of the IT service; nothing here is entered.
-          </p>
-        </div>
-      </header>
+      <tm-page-header title="Analysis" subtitle="Computed from the data of the IT service; nothing here is entered." titleId="dr-title"></tm-page-header>
 
       @if (error(); as err) {
         <tm-message-bar type="danger">{{ err }}</tm-message-bar>
@@ -145,10 +138,8 @@ const STATUS: Record<string, { variant: 'success' | 'warning' | 'danger' | 'neut
     </section>
   `,
   styles: `
-    .dr { display: flex; flex-direction: column; gap: var(--tm-space-60);
-      padding: var(--tm-space-60) var(--tm-space-60); }
-    .dr__head { display: flex; align-items: flex-end; flex-wrap: wrap; gap: var(--tm-space-60); }
-    .dr__head > div { flex: 1; min-width: var(--tm-size-160); }
+    .dr { display: flex; flex-direction: column; gap: var(--tm-space-30);
+      padding: var(--tm-space-30) var(--tm-space-50); }
     .dr__sub { color: var(--mat-sys-on-surface-variant); }
     section > h2 { margin-bottom: var(--tm-space-40); }
     section p { margin-block: var(--tm-space-20); }
@@ -229,6 +220,7 @@ export class DrAnalysisPageComponent {
       });
       this.toasts.show({ message: `${t.name} added; assess it under Disruptions`, type: 'success' });
       await this.reload(service);
+      void this.ctx.reloadFacts();
     } catch (e) {
       this.error.set(errorMessage(e));
     } finally {

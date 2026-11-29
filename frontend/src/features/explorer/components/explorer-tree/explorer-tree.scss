@@ -25,7 +25,7 @@
   padding: var(--tm-space-40) var(--tm-space-40) var(--tm-space-20) var(--tm-space-60);
   flex-shrink: 0;
 
-  &__title { color: var(--mat-sys-on-surface-variant); }
+  &__title { color: var(--mat-sys-on-surface-variant); text-decoration: none; &:hover { color: var(--mat-sys-primary); } }
   &__add { @include compact-icon-button; }
 }
 
@@ -38,10 +38,16 @@
 
 // ── Tree item ─────────────────────────────────────────────────────────────────
 .tree-item {
+  --tree-base: var(--tm-space-30);
+  --tree-step: var(--tm-space-50);
+  --tree-line: var(--mat-sys-outline);
+  --d: 0;
+  position: relative;
   display: flex;
   align-items: center;
   gap: var(--tm-space-40);
-  padding: var(--tm-space-20) var(--tm-space-40) var(--tm-space-20) var(--tm-space-30);
+  padding: var(--tm-space-20) var(--tm-space-40) var(--tm-space-20)
+    calc(var(--tree-base) + var(--d) * var(--tree-step));
   font: var(--mat-sys-body-medium);
   color: var(--mat-sys-on-surface);
   cursor: pointer;
@@ -60,13 +66,35 @@
     font-weight: 500;
   }
 
-  // Indents are tighter than on a full-width page: the nav is narrower.
-  &--threat    { padding-left: var(--tm-space-70); }
-  &--dr        { padding-left: var(--tm-space-70); }
-  &--dr-page   { padding-left: var(--tm-space-110); font: var(--mat-sys-body-small); }
-  &--component { padding-left: var(--tm-space-70); }
-  &--feature   { padding-left: var(--tm-space-90); }
-  &--model     { padding-left: var(--tm-space-110); font: var(--mat-sys-body-small); }
+  // Depth in the hierarchy: indent, guide lines and elbow all follow from it.
+  &--project   { --d: 0; }
+  &--threat, &--dr, &--component { --d: 1; }
+  &--feature                     { --d: 2; }
+  &--model                       { --d: 3; }
+  &--model { font: var(--mat-sys-body-small); }
+
+  // Hierarchy lines (as in an editor's indent guides): one vertical line per ancestor level, through the centre
+  // of that level's chevron slot, and a short elbow from the parent's line into this row's slot.
+  &::before, &::after {
+    content: '';
+    position: absolute;
+    pointer-events: none;
+    background: var(--tree-line);
+  }
+  &::before {
+    top: 0;
+    bottom: 0;
+    left: calc(var(--tree-base) + var(--tree-step) / 2);
+    width: max(0px, calc((var(--d) - 1) * var(--tree-step) + var(--tm-border-default)));
+    background: repeating-linear-gradient(90deg, var(--tree-line) 0 var(--tm-border-default),
+      transparent var(--tm-border-default) var(--tree-step));
+  }
+  &::after {
+    top: 50%;
+    height: var(--tm-border-default);
+    left: calc(var(--tree-base) + (var(--d) - 1) * var(--tree-step) + var(--tree-step) / 2);
+    width: calc(min(var(--d), 1) * var(--tree-step) / 2);
+  }
 
   mat-icon { width: var(--tm-space-50); height: var(--tm-space-50); font-size: var(--tm-space-50); flex-shrink: 0; }
 
@@ -105,6 +133,9 @@
     &--review   { background: var(--tm-warning); }
     &--approved { background: var(--tm-success); }
   }
+
+  // The kind of a node that is not a plain folder: TM test model, TRA threat risk analysis, DR disaster recovery.
+  &__prefix { font-weight: 700; color: var(--mat-sys-on-surface-variant); }
 
   &__label {
     flex: 1;

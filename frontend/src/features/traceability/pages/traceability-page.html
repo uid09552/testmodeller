@@ -78,11 +78,13 @@
 
     <!-- ── Summary ───────────────────────────────────────────────────────── -->
     @if (view() === 'matrix') {
-      <div class="stat-row" role="group" aria-label="Summary">
-        <tm-kpi label="Backlog items" [value]="summary().backlogItems" />
-        <tm-kpi label="Test cases" [value]="summary().testCases" />
+      <div class="row g-2 stat-row" role="group" aria-label="Summary">
+        <div class="col-6 col-md-4"><tm-kpi label="Backlog items" [value]="summary().backlogItems" /></div>
+        <div class="col-6 col-md-4"><tm-kpi label="Test cases" [value]="summary().testCases" /></div>
         @if (trace().requirements?.length) {
-          <tm-kpi label="Requirements without a test" [value]="summary().untestedRequirements ?? 0" />
+          <div class="col-12 col-md-4">
+            <tm-kpi label="Requirements without a test" [value]="summary().untestedRequirements ?? 0" />
+          </div>
         }
       </div>
     } @else {
