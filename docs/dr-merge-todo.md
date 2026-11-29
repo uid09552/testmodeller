@@ -1,0 +1,80 @@
+---
+title: Disaster recovery merge, to-do list
+type: plan
+status: active
+tags: [disaster-recovery, merge, todo]
+related: [specification/10-disaster-recovery.md, adr/0032-disaster-recovery-module.md]
+---
+
+# Disaster recovery merge: to-do list
+
+Brings the functions of **dra-plan** (workflow-driven DR planning and recovery
+execution) into TestModeller as a *Disaster recovery* menu with sub-entries.
+Work is done step by step; a step is ticked when it is implemented **and**
+verified. See [ADR 0032](adr/0032-disaster-recovery-module.md) for the design.
+
+## Investigation: dra-plan features and what is merged
+
+| dra-plan feature | Merged here | Notes |
+| --- | --- | --- |
+| IT service + components, RTO/RPO/MTPD, integrity rules | Step 3–5 | `dr_services`, `dr_components`; RTO(component) ≤ RTO(service) ≤ MTPD |
+| Scenarios, likelihood × impact, DR decision | Step 3–5 | `dr_scenarios`, risk score |
+| Runbooks with steps | Step 3–5 | `dr_runbooks`, steps validated in the domain layer |
+| Recovery runs (declare, step transitions, close, lessons learned) | Step 3–5 | immutable runbook snapshot, state machine |
+| DR tests and exercises, measured RTO/RPO | Step 3–5 | `dr_tests` |
+| Action items / findings | Step 3–5 | `dr_action_items` |
+| Readiness cockpit | Step 3–5 | computed, tenant-wide and per service |
+| Audit log | Step 3–5 | who/what/when, never plan contents |
+| Multi-tenancy | Step 2–5 | tenant on `dr_services`, tenant guard scope, cross-tenant tests |
+| Guided 15-step authoring workflow, BIA, dependency map, mind map, risk matrix, strategies, compliance mapping, plan handbook export, catalog, AI suggestions, MCP tools | **Not merged** | Follow-ups, listed at the end |
+
+## Steps
+
+- [x] **0. Investigate** both repositories, write this list.
+- [x] **1. Spec first:** `docs/specification/10-disaster-recovery.md`, API contract
+      `docs/specification/openapi-dr.yaml` (separate file: `openapi.yaml` and
+      `05-api.md` are not touched without approval, AGENTS.md rule 6),
+      glossary terms, ADR 0032.
+- [x] **2. Tenancy and schema:** migration `0020_disaster_recovery.sql`, tenant on
+      the service row, `TenantScope::DrService`, tenant guard accepts
+      `/dr/services/{id}/…` and treats later ids as items of the service.
+- [x] **3. Domain:** `tm_domain::dr`: enums, validation, integrity rules, run
+      state machine, readiness score. Pure unit tests.
+- [x] **4. Storage:** `tm_storage::dr`: every item query is scoped by
+      `service_id`; list is filtered by tenant; audit rows; optimistic versions.
+- [x] **5. API:** handlers and routes under `/dr`, input limits, role by HTTP
+      method, audit on mutations; integration tests incl. cross-tenant tests
+      for every id that is not in the path (scenario id in test bodies, runbook
+      id in run bodies).
+- [x] **6. Frontend API client and navigation:** `core/api/dr-api.ts`, menu item
+      *Disaster recovery* with sub-entries (Cockpit, Services, Scenarios,
+      Runbooks, Recovery runs, Tests, Action items).
+- [x] **7. Frontend pages** (iX components, tokens only, dark and light):
+      cockpit, services, generic item pages, recovery run execution.
+- [x] **8. Quality gates:** `cargo fmt`, `cargo clippy -D warnings`, `cargo test`
+      (domain + DB-backed), `ng lint`, `ng test`, `ng build`, DESIGN.md checklist.
+- [x] **9. Security review** of the change (tenancy, input limits, injection,
+      audit, no secrets/plan contents in logs).
+- [x] **10. Docs and pull request:** README/ADR index, dra-plan marked as merged,
+      PR opened.
+
+## Follow-ups (not in this change)
+
+BIA, dependency map and restore order, scenario mind map, recovery strategies,
+15-step guided workflow with gates, plan handbook generation (Markdown/PDF),
+compliance mapping (NIST SP 800-34, BSI 200-4), MCP tools, AI suggestions,
+evidence attachments, notification delivery.
+
+## Security review (step 9)
+
+| Area | Result |
+| --- | --- |
+| Tenant isolation | Tenant on `dr_services`; list/create/cockpit use the caller's tenant only; `/dr/services/{id}/…` runs through the guard; every item query carries `service_id`. Cross-tenant tests: all path forms, body ids (`disruptionId` in runbook and test, `runbookId` on declare), an item id of another tenant through one's own service. Found and fixed during review: nothing leaked, but unbounded runbook storage and cockpit memory (see below). |
+| Authorization | Role by HTTP method (guard), so declare, transition, close and every write need `Editor`. |
+| Input | `deny_unknown_fields` on every kind, length/range limits, NUL rejected (jsonb), enums, step count; stored value is the normalised struct, never the raw body. |
+| Injection | Parameterised queries only; the only formatted SQL is a fixed column list and a fixed `ORDER BY`. |
+| Resource use | Caps: 200 services per tenant, 500 items per kind (100 runbooks, 200 runs); creation serialised under a lock so caps hold; the cockpit query drops runbook steps and is limited to 20 000 rows. |
+| Concurrency | Services and runs use optimistic versions (`If-Match`, 412 on a stale write). Service/element objective check is not atomic with a concurrent element write (accepted, objectives are advisory). |
+| Audit and logs | Who/what/which id/when, no content; the trail outlives the service; a failed audit write is logged and does not undo the change (accepted trade-off, same as the rest of the app's best-effort side effects). |
+| Frontend | Text rendered by Angular interpolation (escaped); no `innerHTML`; no tokens handled; destructive actions confirm. |
+| Not covered | No rate limiting (same as the rest of the API), no MCP tools (so nothing new on `/mcp`). |

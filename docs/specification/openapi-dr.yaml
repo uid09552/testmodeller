@@ -1,0 +1,325 @@
+openapi: 3.1.0
+info:
+  title: TestModeller disaster recovery API
+  version: 0.1.0
+  description: >
+    Disaster recovery area (docs/specification/10-disaster-recovery.md, ADR 0032). Kept apart from openapi.yaml,
+    which changes only with explicit approval. Same base path, authentication, roles (User reads, Editor writes),
+    problem+json errors and tenant rules as the main API. Another tenant's id answers 404.
+servers:
+  - url: /api/v1
+tags:
+  - name: DrServices
+  - name: DrItems
+  - name: DrRuns
+  - name: DrReadiness
+paths:
+  /dr/cockpit:
+    get:
+      tags: [DrReadiness]
+      summary: Readiness of every IT service of the caller's tenant
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Cockpit' } } } }
+  /dr/services:
+    get:
+      tags: [DrServices]
+      summary: List the tenant's IT services
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Service' } } } } }
+    post:
+      tags: [DrServices]
+      summary: Create an IT service (stamped with the caller's tenant; at most 200 per tenant)
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/ServiceInput' } } } }
+      responses:
+        '201': { description: Created, content: { application/json: { schema: { $ref: '#/components/schemas/Service' } } } }
+        '422': { $ref: '#/components/responses/Problem' }
+  /dr/services/{serviceId}:
+    parameters: [{ $ref: '#/components/parameters/ServiceId' }]
+    get:
+      tags: [DrServices]
+      summary: Get an IT service
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Service' } } } }
+        '404': { $ref: '#/components/responses/Problem' }
+    patch:
+      tags: [DrServices]
+      summary: Change an IT service (If-Match carries the version; 422 if it breaks an element's objectives)
+      parameters: [{ name: If-Match, in: header, required: true, schema: { type: integer, minimum: 1 } }]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/ServiceInput' } } } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Service' } } } }
+        '412': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+    delete:
+      tags: [DrServices]
+      summary: Delete an IT service and everything under it (audit rows are kept)
+      responses:
+        '204': { description: Deleted }
+  /dr/services/{serviceId}/readiness:
+    get:
+      tags: [DrReadiness]
+      summary: Readiness score and gaps of one IT service
+      parameters: [{ $ref: '#/components/parameters/ServiceId' }]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Readiness' } } } }
+  /dr/services/{serviceId}/audit:
+    get:
+      tags: [DrServices]
+      summary: The latest 200 audit entries of the service, newest first
+      parameters: [{ $ref: '#/components/parameters/ServiceId' }]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/AuditEntry' } } } } }
+  /dr/services/{serviceId}/{kind}:
+    parameters:
+      - { $ref: '#/components/parameters/ServiceId' }
+      - { $ref: '#/components/parameters/Kind' }
+    get:
+      tags: [DrItems]
+      summary: List items of a kind (at most 500)
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Item' } } } } }
+        '404': { $ref: '#/components/responses/Problem' }
+    post:
+      tags: [DrItems]
+      summary: Create an item; the body is the kind's input schema; unknown fields are rejected
+      requestBody: { required: true, content: { application/json: { schema: { type: object } } } }
+      responses:
+        '201': { description: Created, content: { application/json: { schema: { $ref: '#/components/schemas/Item' } } } }
+        '422': { $ref: '#/components/responses/Problem' }
+  /dr/services/{serviceId}/{kind}/{itemId}:
+    parameters:
+      - { $ref: '#/components/parameters/ServiceId' }
+      - { $ref: '#/components/parameters/Kind' }
+      - { $ref: '#/components/parameters/ItemId' }
+    get:
+      tags: [DrItems]
+      summary: Get an item
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Item' } } } }
+    put:
+      tags: [DrItems]
+      summary: Replace an item
+      requestBody: { required: true, content: { application/json: { schema: { type: object } } } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Item' } } } }
+    delete:
+      tags: [DrItems]
+      summary: Delete an item
+      responses:
+        '204': { description: Deleted }
+  /dr/services/{serviceId}/runs:
+    parameters: [{ $ref: '#/components/parameters/ServiceId' }]
+    get:
+      tags: [DrRuns]
+      summary: List recovery runs, newest first
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Run' } } } } }
+    post:
+      tags: [DrRuns]
+      summary: Declare a recovery run from a runbook (copies its steps)
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [runbookId], additionalProperties: false, properties: { runbookId: { type: string, format: uuid } } } } } }
+      responses:
+        '201': { description: Created, content: { application/json: { schema: { $ref: '#/components/schemas/Run' } } } }
+        '404': { $ref: '#/components/responses/Problem' }
+  /dr/services/{serviceId}/runs/{runId}:
+    parameters: [{ $ref: '#/components/parameters/ServiceId' }, { name: runId, in: path, required: true, schema: { type: string, format: uuid } }]
+    get:
+      tags: [DrRuns]
+      summary: Get a recovery run
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Run' } } } }
+  /dr/services/{serviceId}/runs/{runId}/steps/{stepId}/transition:
+    post:
+      tags: [DrRuns]
+      summary: Move a step of an active run (If-Match carries the run version; 409 if the transition is not allowed)
+      parameters:
+        - { $ref: '#/components/parameters/ServiceId' }
+        - { name: runId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: stepId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: If-Match, in: header, required: true, schema: { type: integer, minimum: 1 } }
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [state], additionalProperties: false, properties: { state: { $ref: '#/components/schemas/StepState' }, note: { type: string, maxLength: 2000 } } } } } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Run' } } } }
+        '409': { $ref: '#/components/responses/Problem' }
+        '412': { $ref: '#/components/responses/Problem' }
+  /dr/services/{serviceId}/runs/{runId}/close:
+    post:
+      tags: [DrRuns]
+      summary: Close an active run; outcome is completed when every step is done or skipped, otherwise aborted
+      parameters:
+        - { $ref: '#/components/parameters/ServiceId' }
+        - { name: runId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: If-Match, in: header, required: true, schema: { type: integer, minimum: 1 } }
+      requestBody: { required: true, content: { application/json: { schema: { type: object, additionalProperties: false, properties: { lessonsLearned: { type: string, maxLength: 8000 } } } } } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Run' } } } }
+        '409': { $ref: '#/components/responses/Problem' }
+components:
+  parameters:
+    ServiceId: { name: serviceId, in: path, required: true, schema: { type: string, format: uuid } }
+    ItemId: { name: itemId, in: path, required: true, schema: { type: string, format: uuid } }
+    Kind: { name: kind, in: path, required: true, schema: { type: string, enum: [elements, disruptions, runbooks, tests, action-items] } }
+  responses:
+    Problem: { description: Problem, content: { application/problem+json: { schema: { type: object } } } }
+  schemas:
+    Criticality: { type: string, enum: [tier1, tier2, tier3, tier4] }
+    StepState: { type: string, enum: [pending, in_progress, done, failed, skipped] }
+    ServiceInput:
+      type: object
+      required: [name]
+      additionalProperties: false
+      properties:
+        name: { type: string, minLength: 1, maxLength: 200 }
+        description: { type: string, maxLength: 4000 }
+        owner: { type: string, maxLength: 200 }
+        criticality: { $ref: '#/components/schemas/Criticality' }
+        mtpdMinutes: { type: integer, minimum: 1, maximum: 5256000 }
+        rtoMinutes: { type: integer, minimum: 1, maximum: 5256000 }
+        rpoMinutes: { type: integer, minimum: 0, maximum: 5256000 }
+    Service:
+      allOf:
+        - { $ref: '#/components/schemas/ServiceInput' }
+        - type: object
+          required: [id, version, createdAt, updatedAt]
+          properties:
+            id: { type: string, format: uuid }
+            version: { type: integer }
+            createdAt: { type: string, format: date-time }
+            updatedAt: { type: string, format: date-time }
+    Item:
+      type: object
+      required: [id, kind, data, createdAt, updatedAt]
+      properties:
+        id: { type: string, format: uuid }
+        kind: { type: string }
+        version: { type: integer }
+        data: { type: object, description: 'ElementInput, DisruptionInput, RunbookInput, TestInput or ActionItemInput' }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+    ElementInput:
+      type: object
+      required: [name]
+      additionalProperties: false
+      properties:
+        name: { type: string, minLength: 1, maxLength: 200 }
+        description: { type: string, maxLength: 4000 }
+        rtoMinutes: { type: integer, minimum: 1, maximum: 5256000 }
+        rpoMinutes: { type: integer, minimum: 0, maximum: 5256000 }
+    DisruptionInput:
+      type: object
+      required: [name, category]
+      additionalProperties: false
+      properties:
+        name: { type: string, minLength: 1, maxLength: 200 }
+        description: { type: string, maxLength: 4000 }
+        category: { type: string, enum: [cyber_attack, hardware_failure, software_failure, data_loss, power_outage, network_outage, natural_disaster, human_error, supplier_failure, pandemic, other] }
+        likelihood: { type: integer, minimum: 1, maximum: 4 }
+        impact: { type: integer, minimum: 1, maximum: 4 }
+        decision: { type: string, enum: [undecided, dr_required, high_availability, accepted, degraded] }
+    RunbookInput:
+      type: object
+      required: [name]
+      additionalProperties: false
+      properties:
+        name: { type: string, minLength: 1, maxLength: 200 }
+        disruptionId: { type: string, format: uuid }
+        elementId: { type: string, format: uuid }
+        status: { type: string, enum: [draft, approved] }
+        steps:
+          type: array
+          maxItems: 200
+          items:
+            type: object
+            required: [title]
+            additionalProperties: false
+            properties:
+              id: { type: string, format: uuid }
+              title: { type: string, minLength: 1, maxLength: 200 }
+              phase: { type: string, enum: [activation, recovery, reconstitution] }
+              instructions: { type: string, maxLength: 4000 }
+              ownerRole: { type: string, maxLength: 200 }
+              expectedResult: { type: string, maxLength: 2000 }
+              durationMinutes: { type: integer, minimum: 0, maximum: 100000 }
+    TestInput:
+      type: object
+      required: [name, testType]
+      additionalProperties: false
+      properties:
+        name: { type: string, minLength: 1, maxLength: 200 }
+        disruptionId: { type: string, format: uuid }
+        testType: { type: string, enum: [tabletop, walkthrough, simulation, failover, full_interruption] }
+        status: { type: string, enum: [planned, completed, cancelled] }
+        plannedFor: { type: string, format: date }
+        executedOn: { type: string, format: date }
+        result: { type: string, enum: [passed, partial, failed] }
+        measuredRtoMinutes: { type: integer, minimum: 0, maximum: 5256000 }
+        measuredRpoMinutes: { type: integer, minimum: 0, maximum: 5256000 }
+        notes: { type: string, maxLength: 4000 }
+    ActionItemInput:
+      type: object
+      required: [title]
+      additionalProperties: false
+      properties:
+        title: { type: string, minLength: 1, maxLength: 200 }
+        description: { type: string, maxLength: 4000 }
+        owner: { type: string, maxLength: 200 }
+        dueDate: { type: string, format: date }
+        status: { type: string, enum: [open, in_progress, done] }
+        priority: { type: string, enum: [low, medium, high] }
+    Run:
+      type: object
+      required: [id, status, runbookId, runbookName, steps, version, declaredAt]
+      properties:
+        id: { type: string, format: uuid }
+        version: { type: integer }
+        status: { type: string, enum: [active, closed] }
+        outcome: { type: string, enum: [completed, aborted] }
+        runbookId: { type: string, format: uuid }
+        runbookName: { type: string }
+        declaredBy: { type: string }
+        declaredAt: { type: string, format: date-time }
+        closedAt: { type: string, format: date-time }
+        lessonsLearned: { type: string }
+        steps:
+          type: array
+          items:
+            type: object
+            required: [id, title, phase, state]
+            properties:
+              id: { type: string, format: uuid }
+              title: { type: string }
+              phase: { type: string }
+              instructions: { type: string }
+              ownerRole: { type: string }
+              expectedResult: { type: string }
+              state: { $ref: '#/components/schemas/StepState' }
+              note: { type: string }
+              updatedAt: { type: string, format: date-time }
+              updatedBy: { type: string }
+    Readiness:
+      type: object
+      required: [serviceId, score, gaps]
+      properties:
+        serviceId: { type: string, format: uuid }
+        score: { type: integer, minimum: 0, maximum: 100 }
+        gaps:
+          type: array
+          items: { type: object, required: [code, message], properties: { code: { type: string }, message: { type: string } } }
+    Cockpit:
+      type: object
+      required: [services, averageScore]
+      properties:
+        averageScore: { type: integer }
+        services:
+          type: array
+          items: { type: object, required: [serviceId, name, criticality, score, gapCount], properties: { serviceId: { type: string, format: uuid }, name: { type: string }, criticality: { $ref: '#/components/schemas/Criticality' }, score: { type: integer }, gapCount: { type: integer } } }
+    AuditEntry:
+      type: object
+      required: [id, action, entity, at]
+      properties:
+        id: { type: integer }
+        actor: { type: string }
+        action: { type: string }
+        entity: { type: string }
+        entityId: { type: string, format: uuid }
+        at: { type: string, format: date-time }

@@ -189,6 +189,23 @@ context* shows what would be sent to the provider before it is.
 See [AI integration](specification/07-ai-integration.md#threat-model-assistant)
 for the kinds of proposal and the safeguards.
 
+## Disaster recovery
+
+The *Disaster recovery* menu (merged from the dra-plan project, [ADR 0032](adr/0032-disaster-recovery-module.md),
+[specification](specification/10-disaster-recovery.md)) plans how an IT service is recovered and runs a
+recovery. IT services belong to the caller's tenant. Each has elements, disruptions, runbooks, DR tests and
+action items; the cockpit scores how ready each service is.
+
+![The cockpit](screenshots/19-dr-cockpit.png)
+
+![IT services with their readiness gaps](screenshots/20-dr-services.png)
+
+![A runbook of an IT service](screenshots/21-dr-runbooks.png)
+
+A recovery run works through a copy of a runbook, one checked step at a time:
+
+![A recovery run](screenshots/22-dr-recovery-run.png)
+
 ## Running it
 
 ```bash

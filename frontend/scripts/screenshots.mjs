@@ -126,6 +126,62 @@ function client(api) {
 const today = (offsetDays = 0) =>
   new Date(Date.now() + offsetDays * 86_400_000).toISOString().slice(0, 10);
 
+/** The disaster recovery side: two IT services, one with a runbook and a recovery under way. */
+async function seedDr(base) {
+  const call = async (method, path, body, version) => {
+    const res = await fetch(`${base}${path}`, {
+      method,
+      headers: {
+        'content-type': 'application/json',
+        ...(version === undefined ? {} : { 'if-match': String(version) }),
+      },
+      body: JSON.stringify(body),
+    });
+    const text = await res.text();
+    if (!res.ok) throw new Error(`${method} ${path} -> ${res.status} ${text}`);
+    return JSON.parse(text);
+  };
+  const svc = await call('POST', '/dr/services', {
+    name: 'Order management', owner: 'Platform team', criticality: 'tier1',
+    mtpdMinutes: 240, rtoMinutes: 120, rpoMinutes: 15,
+  });
+  await call('POST', '/dr/services', {
+    name: 'Customer portal', owner: 'Web team', criticality: 'tier2', rtoMinutes: 480, rpoMinutes: 60,
+  });
+  const at = kind => `/dr/services/${svc.id}/${kind}`;
+  await call('POST', at('elements'), { name: 'PostgreSQL cluster', rtoMinutes: 60, rpoMinutes: 5 });
+  const ransomware = await call('POST', at('disruptions'), {
+    name: 'Ransomware on the database', category: 'cyber_attack', likelihood: 3, impact: 4,
+    decision: 'dr_required',
+  });
+  await call('POST', at('disruptions'), {
+    name: 'Data centre power outage', category: 'power_outage', likelihood: 2, impact: 3,
+    decision: 'high_availability',
+  });
+  const runbook = await call('POST', at('runbooks'), {
+    name: 'Restore database from backup', disruptionId: ransomware.id, status: 'approved',
+    steps: [
+      { title: 'Declare the incident', phase: 'activation', ownerRole: 'Incident manager',
+        instructions: 'Page the on-call team.' },
+      { title: 'Isolate the infected hosts', phase: 'recovery', ownerRole: 'Security' },
+      { title: 'Restore the latest clean backup', phase: 'recovery', ownerRole: 'DBA',
+        instructions: 'Use the vault reference DB-BACKUP-KEY.' },
+      { title: 'Verify order flow', phase: 'reconstitution', ownerRole: 'QA' },
+    ],
+  });
+  await call('POST', at('tests'), {
+    name: 'Restore drill', disruptionId: ransomware.id, testType: 'simulation', status: 'completed',
+    executedOn: today(), result: 'passed', measuredRtoMinutes: 95, measuredRpoMinutes: 10,
+  });
+  await call('POST', at('action-items'), {
+    title: 'Shorten the backup restore time', owner: 'DBA', dueDate: today(60), priority: 'high',
+  });
+  let run = await call('POST', at('runs'), { runbookId: runbook.id });
+  for (const [i, state] of [[0, 'in_progress'], [0, 'done'], [1, 'in_progress']]) {
+    run = await call('POST', `${at('runs')}/${run.id}/steps/${run.steps[i].id}/transition`, { state }, run.version);
+  }
+}
+
 /** A shop with one modelled feature and a threat model around it. */
 async function seed(base) {
   const c = client(base);
@@ -374,6 +430,7 @@ async function seed(base) {
 
   await c.post(tmPath('/baselines'), { name: 'Release 1.0', note: 'Reviewed before the first release.' });
 
+  await seedDr(base);
   return { projectId: project.id, modelId: model.id, featureId: login.id, tmId: tm.id };
 }
 
@@ -518,6 +575,17 @@ async function main() {
     await settle(page);
     await page.getByRole('button', { name: 'AI assistant' }).click();
     await shoot(page, '18-threat-ai-assistant');
+
+    // Disaster recovery (ADR 0032).
+    for (const [path, name] of [
+      ['cockpit', '19-dr-cockpit'],
+      ['services', '20-dr-services'],
+      ['runbooks', '21-dr-runbooks'],
+      ['runs', '22-dr-recovery-run'],
+    ]) {
+      await page.goto(`${base}/disaster-recovery/${path}`);
+      await shoot(page, name);
+    }
   } finally {
     await browser?.close();
     server?.close();

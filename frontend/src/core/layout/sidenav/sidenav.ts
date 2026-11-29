@@ -5,6 +5,7 @@ import {
   iconAi,
   iconBarchart,
   iconCogwheel,
+  iconHealth,
   iconDocumentSuccess,
   iconLink,
 } from '@siemens/ix-icons/icons';
@@ -27,6 +28,18 @@ const NAV_ITEMS: NavItem[] = [
   { label: 'AI Proposals', icon: iconAi, route: '/proposals' },
 ];
 
+// The disaster recovery area (ADR 0032): one menu category with an entry per page.
+const DR_ITEMS: Pick<NavItem, 'label' | 'route'>[] = [
+  { label: 'Cockpit', route: '/disaster-recovery/cockpit' },
+  { label: 'IT services', route: '/disaster-recovery/services' },
+  { label: 'Elements', route: '/disaster-recovery/elements' },
+  { label: 'Disruptions', route: '/disaster-recovery/disruptions' },
+  { label: 'Runbooks', route: '/disaster-recovery/runbooks' },
+  { label: 'Recovery runs', route: '/disaster-recovery/runs' },
+  { label: 'DR tests', route: '/disaster-recovery/tests' },
+  { label: 'Action items', route: '/disaster-recovery/action-items' },
+];
+
 const BOTTOM_ITEMS: NavItem[] = [{ label: 'Settings', icon: iconCogwheel, route: '/settings' }];
 
 /** The left navigation: an `ix-menu` whose main content is the project tree. */
@@ -42,6 +55,8 @@ const BOTTOM_ITEMS: NavItem[] = [{ label: 'Settings', icon: iconCogwheel, route:
 export class SidenavComponent {
   readonly navItems = NAV_ITEMS;
   readonly bottomItems = BOTTOM_ITEMS;
+  readonly drItems = DR_ITEMS;
+  readonly drIcon = iconHealth;
 
   /** Mirrors the menu's own expanded state. */
   readonly expanded = signal(true);

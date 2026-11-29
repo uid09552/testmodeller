@@ -30,11 +30,16 @@ use uuid::Uuid;
 
 /// The container of this test binary and its admin connection URL. It is never dropped, so it
 /// lives until the process exits and Docker's reaper removes it.
-static SERVER: OnceCell<(ContainerAsync<Postgres>, String)> = OnceCell::const_new();
+static SERVER: OnceCell<(Option<ContainerAsync<Postgres>>, String)> = OnceCell::const_new();
 
 async fn server() -> &'static str {
     let (_, url) = SERVER
         .get_or_init(|| async {
+            // `TM_TEST_PG_URL` (`postgres://user:pw@host:port`) uses a server that is already
+            // running, for machines without Docker.
+            if let Ok(url) = std::env::var("TM_TEST_PG_URL") {
+                return (None, url.trim_end_matches('/').to_owned());
+            }
             let db = Postgres::default()
                 .with_tag("17-alpine")
                 .start()
@@ -43,7 +48,7 @@ async fn server() -> &'static str {
             let host = db.get_host().await.unwrap();
             let port = db.get_host_port_ipv4(5432).await.unwrap();
             let url = format!("postgres://postgres:postgres@{host}:{port}");
-            (db, url)
+            (Some(db), url)
         })
         .await;
     url

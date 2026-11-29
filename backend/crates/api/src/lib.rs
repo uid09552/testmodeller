@@ -27,7 +27,7 @@ use tm_storage::Store;
 use crate::ai_service::AiService;
 use crate::auth::{AuthMode, Authenticator};
 use crate::handlers::{
-    ai, api_keys as keys, export, models, organization as org, test_cases as tc,
+    ai, api_keys as keys, dr, export, models, organization as org, test_cases as tc,
     test_results as results, threat_ai, threat_model as tmh, webhooks as wh,
 };
 
@@ -158,6 +158,39 @@ fn api(state: AppState, auth: AuthMode, mcp: Option<mcp_http::McpState>) -> Rout
         .route(
             "/projects/{id}/webhooks/{item}/deliveries",
             get(wh::deliveries),
+        )
+        .route("/dr/cockpit", get(dr::cockpit))
+        .route(
+            "/dr/services",
+            get(dr::list_services).post(dr::create_service),
+        )
+        .route(
+            "/dr/services/{id}",
+            get(dr::get_service)
+                .patch(dr::update_service)
+                .delete(dr::delete_service),
+        )
+        .route("/dr/services/{id}/readiness", get(dr::readiness))
+        .route("/dr/services/{id}/audit", get(dr::audit_log))
+        .route(
+            "/dr/services/{id}/runs",
+            get(dr::list_runs).post(dr::declare_run),
+        )
+        .route("/dr/services/{id}/runs/{run}", get(dr::get_run))
+        .route(
+            "/dr/services/{id}/runs/{run}/steps/{step}/transition",
+            post(dr::transition_step),
+        )
+        .route("/dr/services/{id}/runs/{run}/close", post(dr::close_run))
+        .route(
+            "/dr/services/{id}/{kind}",
+            get(dr::list_items).post(dr::create_item),
+        )
+        .route(
+            "/dr/services/{id}/{kind}/{item}",
+            get(dr::get_item)
+                .put(dr::replace_item)
+                .delete(dr::delete_item),
         )
         .route("/projects/{id}/tree", get(org::project_tree))
         .route("/projects/{id}/search", get(org::search))

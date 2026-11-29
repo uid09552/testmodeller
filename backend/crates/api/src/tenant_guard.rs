@@ -32,6 +32,8 @@ fn scope_for(segment: &str) -> Option<TenantScope> {
         "proposals" => Some(TenantScope::Proposal),
         "jobs" => Some(TenantScope::Job),
         "threat-models" => Some(TenantScope::ThreatModel),
+        // `/dr/services/{id}` (ADR 0032)
+        "services" => Some(TenantScope::DrService),
         _ => None,
     }
 }
@@ -60,6 +62,9 @@ fn scoped_ids(path: &str) -> Result<Vec<(TenantScope, Uuid)>, &str> {
         }
         match segment.parse::<Uuid>() {
             Ok(_) if found.iter().any(|(s, _)| *s == TenantScope::ThreatModel) => {}
+            // `/dr/services/{id}/…`: everything after the IT service is an item of it; storage
+            // looks items up together with the service id (ADR 0032).
+            Ok(_) if found.iter().any(|(s, _)| *s == TenantScope::DrService) => {}
             // `/projects/{p}/webhooks/{w}`: a webhook is an item of the project, which decides
             // the tenant; storage answers "not found" for one of another project (ADR 0028).
             Ok(_)
@@ -164,6 +169,23 @@ mod tests {
             .into_iter()
             .map(|(s, _)| s)
             .collect()
+    }
+
+    #[test]
+    fn dr_items_belong_to_their_it_service() {
+        let (svc, run, step) = (Uuid::new_v4(), Uuid::new_v4(), Uuid::new_v4());
+        assert_eq!(kinds("/dr/services"), []);
+        assert_eq!(
+            kinds(&format!("/dr/services/{svc}")),
+            [TenantScope::DrService]
+        );
+        // Only the IT service is checked; later ids are items of it.
+        assert_eq!(
+            kinds(&format!(
+                "/dr/services/{svc}/runs/{run}/steps/{step}/transition"
+            )),
+            [TenantScope::DrService]
+        );
     }
 
     #[test]

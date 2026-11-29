@@ -48,6 +48,12 @@ export const routes: Routes = [
           import('../features/threat-model/threat-model.routes').then((m) => m.threatModelRoutes),
       },
       {
+        path: 'disaster-recovery',
+        data: { breadcrumb: 'Disaster recovery' },
+        loadChildren: () =>
+          import('../features/disaster-recovery/dr.routes').then((m) => m.drRoutes),
+      },
+      {
         path: 'proposals',
         data: { breadcrumb: 'AI Proposals' },
         loadComponent: () =>

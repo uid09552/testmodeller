@@ -5,6 +5,9 @@ import { ExplorerTreeComponent } from '../../../features/explorer/components/exp
 import { ExplorerStore } from '../../../features/explorer/state/explorer.store';
 import { SidenavComponent } from './sidenav';
 
+const DR = ['Cockpit', 'IT services', 'Elements', 'Disruptions', 'Runbooks', 'Recovery runs',
+  'DR tests', 'Action items'];
+
 describe('SidenavComponent', () => {
   function render() {
     TestBed.configureTestingModule({
@@ -25,9 +28,18 @@ describe('SidenavComponent', () => {
   it('lists the cross-cutting views, with no Threat Modeling item (it lives in the project tree)', () => {
     const root: HTMLElement = render().nativeElement;
     expect(items(root).map(e => e.getAttribute('aria-label'))).toEqual(
-      ['Test Cases', 'Coverage', 'Traceability', 'AI Proposals', 'Settings']);
+      ['Test Cases', 'Coverage', 'Traceability', 'AI Proposals',
+        ...DR.map(l => `Disaster recovery: ${l}`), 'Settings']);
     expect(items(root).at(-1)?.getAttribute('slot')).toBe('bottom');
     expect(root.querySelector('[aria-label="Threat Modeling"]')).toBeNull();
+  });
+
+  it('groups the disaster recovery pages in one menu category', () => {
+    const root: HTMLElement = render().nativeElement;
+    const category = root.querySelector('ix-menu-category')!;
+    expect((category as unknown as { label: string }).label).toBe('Disaster recovery');
+    expect([...category.querySelectorAll('ix-menu-item')].map(e => e.getAttribute('aria-label')))
+      .toEqual(DR.map(l => `Disaster recovery: ${l}`));
   });
 
   it('sits in the application menu slot', () => {

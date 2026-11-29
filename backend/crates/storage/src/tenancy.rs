@@ -34,6 +34,11 @@ pub enum TenantScope {
     ThreatModel,
     /// A threat, named in a request body (`threatIds`, ADR 0016); never a path collection.
     Threat,
+    /// `/dr/services/{id}`; the tenant is on the row (ADR 0032).
+    DrService,
+    /// An item of an IT service, named in a request body (`disruptionId`, `elementId`,
+    /// `runbookId`); never a path collection.
+    DrItem,
 }
 
 impl TenantScope {
@@ -51,6 +56,8 @@ impl TenantScope {
             Self::Job => "job",
             Self::ThreatModel => "threat model",
             Self::Threat => "threat",
+            Self::DrService => "IT service",
+            Self::DrItem => "item",
         }
     }
 
@@ -112,6 +119,12 @@ impl TenantScope {
                 "SELECT p.tenant_id FROM threat_models t
                  JOIN projects p ON p.id = t.project_id
                  WHERE t.id = $1"
+            }
+            Self::DrService => "SELECT tenant_id FROM dr_services WHERE id = $1",
+            Self::DrItem => {
+                "SELECT s.tenant_id FROM dr_items i
+                 JOIN dr_services s ON s.id = i.service_id
+                 WHERE i.id = $1"
             }
             Self::Threat => {
                 "SELECT p.tenant_id FROM tm_threats th
