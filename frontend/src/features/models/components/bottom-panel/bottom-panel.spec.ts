@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, input } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { settle } from '../../../../core/ui/testing';
 import { ModelEditorStore } from '../../state/model-editor.store';
@@ -6,7 +6,10 @@ import { SimulationPanelComponent } from '../simulation-panel/simulation-panel';
 import { BottomPanelComponent } from './bottom-panel';
 
 @Component({ selector: 'tm-simulation-panel', template: '' })
-class SimulationPanelStub {}
+class SimulationPanelStub {
+  readonly modelId = input<string | null>(null);
+  readonly featureId = input<string | null>(null);
+}
 
 describe('BottomPanelComponent', () => {
   let fixture: ReturnType<typeof TestBed.createComponent<BottomPanelComponent>>;

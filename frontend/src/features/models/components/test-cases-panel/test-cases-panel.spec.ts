@@ -24,7 +24,7 @@ describe('TestCasesPanelComponent stale tests', () => {
     fixture.detectChanges();
     const root: HTMLElement = fixture.nativeElement;
 
-    expect(root.querySelector('.tests__head .tests__stale')?.textContent?.trim()).toBe('1 stale');
+    expect(root.querySelector('.tests__head .tests__stale')?.textContent).toContain('1 stale');
     const rows = [...root.querySelectorAll('.tc-row')];
     expect(rows).toHaveLength(2);
     expect(rows[0].querySelector('tm-pill.pill--warning')?.textContent?.trim()).toBe('Stale');

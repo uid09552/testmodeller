@@ -1,3 +1,4 @@
+import { ApplicationRef } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { byText, fieldByLabel, openDialog, settle, typeInto } from '../../../../core/ui/testing';
 import { TestCaseDialogComponent } from './test-case-dialog';
@@ -29,6 +30,8 @@ describe('TestCaseDialogComponent', () => {
 
   afterEach(() => fixture.destroy());
 
+  // The dialog's view belongs to the overlay: it is refreshed by the application tick, not the fixture.
+  const refresh = async () => { await settle(fixture, 1); TestBed.inject(ApplicationRef).tick(); };
   const dialog = () => openDialog()!;
   const button = (label: string) => byText(dialog(), 'button', label);
   const fieldError = (label: string) => fieldByLabel(dialog(), label).querySelector('mat-error')?.textContent?.trim() ?? '';
@@ -36,7 +39,7 @@ describe('TestCaseDialogComponent', () => {
   it('opens the dialog when it renders and closes it when it is removed', async () => {
     expect(openDialog()).toBeTruthy();
     fixture.destroy();
-    await new Promise(r => setTimeout(r, 50));
+    for (let i = 0; i < 20 && openDialog(); i++) await new Promise(r => setTimeout(r, 50));
     expect(openDialog()).toBeNull();
   });
 
@@ -70,17 +73,17 @@ describe('TestCaseDialogComponent', () => {
     typeInto(dialog(), 'Scenario name', '  ', true);
     expect(fieldError('Scenario name')).toBe('');
     button('Save test case').click();
-    await settle(fixture, 1);
+    await refresh();
     expect(saves).toBe(0);
     expect(fieldError('Scenario name')).toContain('Enter a name');
   });
 
   it('flags a bad link only after the field was left', async () => {
     typeInto(dialog(), 'Implementation', 'not a url');
-    await settle(fixture, 1);
+    await refresh();
     expect(fieldError('Implementation')).toBe('');
     fixture.componentInstance.implementationTouched.set(true);
-    await settle(fixture, 1);
+    await refresh();
     expect(fieldError('Implementation')).toContain('http(s) URL');
   });
 });

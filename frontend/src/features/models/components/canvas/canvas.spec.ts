@@ -1095,7 +1095,7 @@ describe('CanvasComponent context menu from the keyboard', () => {
     fixture.detectChanges();
     expect(store.nodes().length).toBe(0);
     expect(fixture.componentInstance.contextMenu()).toBeNull();
-    expect(root.querySelector('[aria-live="polite"]')!.textContent).toContain('State deleted');
+    expect(root.querySelector('.sr-only[aria-live="polite"]')!.textContent).toContain('State deleted');
   });
 
   it('marks the current kind of the state as checked', () => {

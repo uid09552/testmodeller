@@ -1,12 +1,12 @@
-import { ChangeDetectionStrategy, ChangeDetectorRef, Component, computed, ElementRef, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, ElementRef, inject, signal, viewChildren } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { ErrorStateMatcher } from '@angular/material/core';
 import { MatDialogModule, MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
-import { MatInputModule } from '@angular/material/input';
+import { MatInput, MatInputModule } from '@angular/material/input';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
-import { MatSelectModule } from '@angular/material/select';
+import { MatSelect, MatSelectModule } from '@angular/material/select';
 import { fv } from '../../../core/ui/form-events';
 import { MessageBarComponent } from '../../../shared/components/message-bar/message-bar';
 import { errorMessage } from '../../threat-model/state/threat-model.store';
@@ -214,7 +214,8 @@ export class DrFormDialogComponent {
   readonly touched = signal<ReadonlySet<string>>(new Set());
   readonly submitted = signal(false);
   private readonly host = inject(ElementRef<HTMLElement>);
-  private readonly cdr = inject(ChangeDetectorRef);
+  private readonly inputs = viewChildren(MatInput);
+  private readonly selects = viewChildren(MatSelect);
 
   private initialSteps(): StepDraft[] {
     const raw = this.data.values['steps'];
@@ -239,12 +240,23 @@ export class DrFormDialogComponent {
     this.values.update(all => ({ ...all, [key]: Array.isArray(v) ? v : v ? [v] : [] }));
   }
 
+  /**
+   * Fields without a form control never re-check their error state on their own (Material does it
+   * for controls only), so ask each one to evaluate its matcher again after a change.
+   */
+  private refreshErrors(): void {
+    for (const c of this.inputs()) c.updateErrorState();
+    for (const c of this.selects()) c.updateErrorState();
+  }
+
   set(key: string, value: string): void {
     this.values.update(v => ({ ...v, [key]: value }));
+    this.refreshErrors();
   }
 
   patch(i: number, key: keyof StepDraft, value: string): void {
     this.steps.update(all => all.map((s, n) => (n === i ? { ...s, [key]: value } : s)));
+    this.refreshErrors();
   }
 
   add(): void {
@@ -275,8 +287,7 @@ export class DrFormDialogComponent {
 
   touch(key: string): void {
     this.touched.update(t => new Set(t).add(key));
-    // The error matchers read the signals outside the template: check the fields again.
-    this.cdr.markForCheck();
+    this.refreshErrors();
   }
 
   /** Wrong values of number fields, by key; shown once the field was left or after a submit. */
@@ -329,7 +340,7 @@ export class DrFormDialogComponent {
     const values = { ...this.values(), steps: this.steps() };
     const missing = missingRequired(this.data.fields, values);
     this.submitted.set(true);
-    this.cdr.markForCheck();
+    this.refreshErrors();
     if (missing.length) {
       this.error.set(`Fill in the required ${missing.length === 1 ? 'field' : 'fields'}: ${missing.join(', ')}.`);
       this.focusFirstInvalid();

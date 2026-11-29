@@ -110,9 +110,10 @@ describe('DrFormDialogComponent template', () => {
     expect(root.querySelector('h2')!.textContent).toContain('New element');
     expect(root.querySelector('mat-label')!.textContent).toContain('Name');
     f.componentInstance.touch('name');
-    f.detectChanges();
-    await f.whenStable();
-    f.detectChanges();
+    for (let i = 0; i < 3; i++) {
+      f.detectChanges();
+      await f.whenStable();
+    }
     expect(root.querySelector('mat-error')!.textContent).toContain('Enter name.');
   });
 });

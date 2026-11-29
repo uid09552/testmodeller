@@ -184,7 +184,9 @@ describe('PropertiesPanelComponent styling', () => {
     store.setStyle([a.id], 'bold', true);
     store.selectNodes([a.id, b.id]);
     fixture.detectChanges();
-    expect((option('Bold') as HTMLElement & { pressed?: boolean }).pressed).toBe(false);
+    const bold = option('Bold');
+    const toggle = bold.matches('button') ? bold : bold.querySelector('button');
+    expect(toggle?.getAttribute('aria-pressed')).toBe('false');
     expect(option('Bold').getAttribute('title')).toBe('Bold (mixed)');
   });
 });
