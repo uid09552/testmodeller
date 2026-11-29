@@ -36,6 +36,8 @@ pub enum ProposalContent {
     TestCase(TestCaseData),
     /// A scenario description.
     FeatureDescription(String),
+    /// Equivalence partitions for existing variables of the context model.
+    TestData(Vec<tm_domain::VariablePartitions>),
 }
 
 /// One proposal produced by the LLM.
@@ -63,6 +65,12 @@ struct RawProposal {
     transitions: Vec<RawTransition>,
     test_case: Option<RawTestCase>,
     scenario_description: Option<String>,
+    test_data: Option<RawTestData>,
+}
+
+#[derive(Deserialize)]
+struct RawTestData {
+    variables: Vec<tm_domain::VariablePartitions>,
 }
 
 #[derive(Deserialize)]
@@ -289,6 +297,21 @@ fn parse_one(
             non_empty(&text, "scenarioDescription")?;
             Ok(ProposalContent::FeatureDescription(text))
         }
+        ProposalKind::TestData => {
+            let (_, graph) = ctx
+                .model
+                .as_ref()
+                .ok_or_else(|| invalid("test data needs a model"))?;
+            let sets = raw
+                .test_data
+                .ok_or_else(|| invalid("missing 'testData'"))?
+                .variables;
+            if sets.is_empty() {
+                return Err(invalid("testData has no variables"));
+            }
+            graph.clone().apply_partitions(&sets).map_err(invalid)?;
+            Ok(ProposalContent::TestData(sets))
+        }
     }
 }
 
@@ -328,6 +351,33 @@ mod tests {
             model: model.map(|g| ("Login".into(), g)),
             existing_test_cases: vec![],
         }
+    }
+
+    #[test]
+    fn test_data_needs_existing_variables_and_valid_partitions() {
+        let graph = ModelGraph {
+            variables: vec![tm_domain::Variable {
+                name: "age".into(),
+                var_type: tm_domain::VariableType::Integer,
+                initial: None,
+                partitions: Vec::new(),
+            }],
+            ..Default::default()
+        };
+        let ok = r#"{"proposals":[{"testData":{"variables":[{"name":"age","partitions":[
+          {"name":"minor","min":0,"max":17},{"name":"adult","min":18,"max":120}]}]}}]}"#;
+        let drafts =
+            parse_proposals(ProposalKind::TestData, ok, &ctx(Some(graph.clone()))).unwrap();
+        assert!(
+            matches!(&drafts[0].content, ProposalContent::TestData(v) if v[0].partitions.len() == 2)
+        );
+        // Unknown variable, overlapping ranges and a missing model are all refused.
+        let ghost = r#"{"proposals":[{"testData":{"variables":[{"name":"x","partitions":[{"name":"a","min":1,"max":2}]}]}}]}"#;
+        assert!(parse_proposals(ProposalKind::TestData, ghost, &ctx(Some(graph.clone()))).is_err());
+        let overlap = r#"{"proposals":[{"testData":{"variables":[{"name":"age","partitions":[
+          {"name":"a","min":0,"max":20},{"name":"b","min":10,"max":30}]}]}}]}"#;
+        assert!(parse_proposals(ProposalKind::TestData, overlap, &ctx(Some(graph))).is_err());
+        assert!(parse_proposals(ProposalKind::TestData, ok, &ctx(None)).is_err());
     }
 
     #[test]

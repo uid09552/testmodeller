@@ -325,7 +325,7 @@ const TOOLS: &[Tool] = &[
                 "required": ["featureId", "kind"],
                 "properties": {
                     "featureId": id_prop("Feature"),
-                    "kind": { "enum": ["model", "states-and-transitions", "test-cases", "feature-description"] },
+                    "kind": { "enum": ["model", "states-and-transitions", "test-cases", "feature-description", "test-data"] },
                     "modelId": id_prop("Model, for model-scoped kinds"),
                     "prompt": { "type": "string", "maxLength": 8000 },
                     "count": { "type": "integer", "minimum": 1, "maximum": 20 }
@@ -1122,7 +1122,7 @@ async fn threat_model(backend: &dyn Backend, args: &Args) -> Out {
 async fn request_proposals(backend: &dyn Backend, args: &Args) -> Out {
     let mut body = json!({
         "featureId": id(args, "featureId")?,
-        "kind": choice(args, "kind", &["model", "states-and-transitions", "test-cases", "feature-description"], None)?,
+        "kind": choice(args, "kind", &["model", "states-and-transitions", "test-cases", "feature-description", "test-data"], None)?,
     });
     if let Some(m) = opt_id(args, "modelId")? {
         body["modelId"] = json!(m);

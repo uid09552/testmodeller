@@ -100,6 +100,12 @@ describe('proposal view', () => {
     expect(summary(model)).toBe('Model "Cart": 2 states, 1 transition');
     const text = proposal('d', { kind: 'feature-description', payload: { scenarioDescription: 'As a buyer…' } });
     expect(details(text)).toEqual(['As a buyer…']);
+    const data = proposal('p', { kind: 'test-data', payload: { variables: [
+      { name: 'age', partitions: [{ name: 'adult', min: 18, max: 120 }, { name: 'neg', valid: false, min: -9, max: -1 }] },
+      { name: 'role', partitions: [{ name: 'admin', values: ['admin'] }] }] } });
+    expect(summary(data)).toBe('Partitions for 2 variables');
+    expect(details(data)).toEqual([
+      'age: adult (valid) 18–120', 'age: neg (invalid) -9–-1', 'role: admin (valid) "admin"']);
     expect(details(proposal('t'))).toEqual(['Case t', 'log in → home']);
     expect(details(proposal('bad', { kind: 'model', payload: null }))).toEqual([]);
   });

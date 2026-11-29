@@ -500,6 +500,25 @@ pub(crate) async fn append_elements(
     bump_and_record(conn, model_id, None, "AI proposal accepted").await
 }
 
+/// Sets the partitions of named variables and records a new model version.
+pub(crate) async fn set_partitions(
+    conn: &mut PgConnection,
+    model_id: Uuid,
+    sets: &[tm_domain::VariablePartitions],
+) -> Result<()> {
+    lock_model(conn, model_id).await?;
+    let mut graph = load_graph(conn, model_id).await?;
+    graph
+        .apply_partitions(sets)
+        .map_err(StorageError::Invalid)?;
+    sqlx::query("UPDATE models SET variables = $2 WHERE id = $1")
+        .bind(model_id)
+        .bind(Json(&graph.variables))
+        .execute(&mut *conn)
+        .await?;
+    bump_and_record(conn, model_id, None, "AI proposal accepted").await
+}
+
 impl Store {
     /// Lists model summaries of a feature.
     pub async fn list_models(&self, feature_id: Uuid) -> Result<Vec<ModelSummary>> {

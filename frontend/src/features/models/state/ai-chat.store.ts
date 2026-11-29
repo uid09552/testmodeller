@@ -10,7 +10,7 @@ import { AiApi } from '../../../core/api/ai-api';
 import { ApiError } from '../../../core/api/api-error';
 import { ExplorerStore } from '../../explorer/state/explorer.store';
 import {
-  ElementsPayload, FeatureDescriptionPayload, ModelInput, Proposal,
+  ElementsPayload, FeatureDescriptionPayload, ModelInput, Proposal, TestDataPayload,
   ProposalKind, TestCaseInput,
 } from '../../../core/api/api.types';
 import {
@@ -230,6 +230,8 @@ export class AiChatStore {
     switch (proposal.kind) {
       case 'test-cases':
         return this.applyTestCase(proposal.payload as TestCaseInput);
+      case 'test-data':
+        return this.applyTestData(proposal.payload as TestDataPayload);
       case 'feature-description':
         return this.applyScenario(proposal.payload as FeatureDescriptionPayload);
       case 'states-and-transitions':
@@ -266,6 +268,16 @@ export class AiChatStore {
     this.model.select(target.id, 'node');
     this.model.focusTests();
     return `Added to "${target.label}" as ${this.model.testRef(test)}.`;
+  }
+
+  /** Sets the proposed partitions on the open model's variables; saved with the next save. */
+  private applyTestData(payload: TestDataPayload): string {
+    const sets = new Map((payload.variables ?? []).map(v => [v.name, v.partitions]));
+    const current = this.model.variables();
+    const known = current.filter(v => sets.has(v.name));
+    if (known.length === 0) return 'Accepted, but none of the variables exist in the open model.';
+    this.model.setVariables(current.map(v => sets.has(v.name) ? { ...v, partitions: sets.get(v.name) } : v));
+    return `Set partitions on ${known.length === 1 ? '1 variable' : `${known.length} variables`}.`;
   }
 
   private applyScenario(payload: FeatureDescriptionPayload): string {

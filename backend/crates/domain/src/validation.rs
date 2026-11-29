@@ -131,6 +131,26 @@ fn shared_state_issues(graph: &ModelGraph, issues: &mut Vec<ValidationIssue>) {
     }
 }
 
+/// Partition issues of a variable list: per-variable checks and the parameter limit.
+pub fn partition_issues_of(variables: &[Variable]) -> Vec<ValidationIssue> {
+    let mut issues = Vec::new();
+    for v in variables {
+        partition_issues(v, &mut issues);
+    }
+    if variables
+        .iter()
+        .filter(|v| !v.partitions.is_empty())
+        .count()
+        > MAX_PARAMETERS
+    {
+        issues.push(ValidationIssue::error(
+            "BAD_PARTITION",
+            format!("at most {MAX_PARAMETERS} variables may have partitions"),
+        ));
+    }
+    issues
+}
+
 /// Checks the partitions of one variable (ADR 0026): names, types, ranges that do not overlap
 /// and the size limits.
 fn partition_issues(v: &Variable, issues: &mut Vec<ValidationIssue>) {

@@ -1877,7 +1877,7 @@ components:
         name: { type: string }
         snippet: { type: string }
 
-    ProposalKind: { type: string, enum: [model, states-and-transitions, test-cases, feature-description] }
+    ProposalKind: { type: string, enum: [model, states-and-transitions, test-cases, feature-description, test-data] }
     ProposalRequest:
       type: object
       required: [kind, featureId]
@@ -1898,7 +1898,7 @@ components:
         modelId: { $ref: '#/components/schemas/Id' }
         kind: { $ref: '#/components/schemas/ProposalKind' }
         status: { $ref: '#/components/schemas/ProposalStatus' }
-        payload: { type: object, description: Shape matches the target entity input (ModelInput, StateInput/TransitionInput lists, TestCaseInput list) }
+        payload: { type: object, description: Shape matches the target entity input (ModelInput, StateInput/TransitionInput lists, TestCaseInput list; `test-data`: `{variables: [{name, partitions}]}`, which accept applies to the named variables of the proposal's model) }
         rationale: { type: string }
         source: { type: string, description: Model id of the LLM }
         resultingEntityId: { $ref: '#/components/schemas/Id' }

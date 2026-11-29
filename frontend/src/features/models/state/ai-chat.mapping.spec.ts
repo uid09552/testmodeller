@@ -25,6 +25,9 @@ describe('inferKind (FR-030 to FR-032)', () => {
   it('labels every kind', () => {
     expect(kindLabel('test-cases')).toBe('Test cases');
     expect(kindLabel('feature-description')).toBe('Scenario description');
+    expect(kindLabel('test-data')).toBe('Test data');
+    expect(inferKind('suggest partitions for age')).toBe('test-data');
+    expect(inferKind('boundary values for the amount')).toBe('test-data');
     expect(kindLabel('states-and-transitions')).toBe('States & transitions');
     expect(kindLabel('model')).toBe('Whole model');
   });

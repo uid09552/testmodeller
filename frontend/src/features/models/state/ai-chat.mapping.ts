@@ -16,6 +16,7 @@ export type ChatIntent = ProposalKind | 'auto';
 
 const KIND_PATTERNS: { kind: ProposalKind; pattern: RegExp }[] = [
   // Checked in order; the first match wins.
+  { kind: 'test-data',             pattern: /\b(test data|partition|partitions|equivalence|boundary|boundaries)\b/i },
   { kind: 'feature-description',   pattern: /\b(scenario|scenarios|description|story|stories|requirement|requirements|acceptance criteria)\b/i },
   { kind: 'model',                 pattern: /\b(whole|complete|entire|new)\s+model\b|\bmodel from scratch\b/i },
   { kind: 'states-and-transitions', pattern: /\b(state|states|transition|transitions|diagram|graph|step|steps|flow)\b/i },
@@ -42,6 +43,7 @@ export function kindLabel(kind: ProposalKind): string {
     case 'states-and-transitions': return 'States & transitions';
     case 'test-cases':             return 'Test cases';
     case 'feature-description':    return 'Scenario description';
+    case 'test-data':              return 'Test data';
   }
 }
 

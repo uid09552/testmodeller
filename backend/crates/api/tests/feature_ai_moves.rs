@@ -197,3 +197,107 @@ async fn feature_proposals_store_nothing_until_accepted_and_each_is_decided_once
         );
     }
 }
+
+#[tokio::test]
+async fn test_data_proposals_change_nothing_until_accepted_then_set_partitions() {
+    let app = common::app().await;
+    let t = common::tree(&app.store, "dev").await;
+    let stub = common::Stub::start().await;
+    let (st, v) = app
+        .send(
+            "PUT",
+            "/settings/ai",
+            Some(json!({ "provider": "openai-compatible", "baseUrl": stub.base, "model": "m", "apiKey": "sk-1" })),
+        )
+        .await;
+    assert_eq!(st, StatusCode::OK, "{v}");
+    let (st, model) = app
+        .send(
+            "POST",
+            &format!("/features/{}/models", t.feature),
+            Some(json!({
+                "name": "Age gate",
+                "variables": [{ "name": "age", "type": "integer" }],
+                "states": [{ "name": "Start", "kind": "initial" }, { "name": "Done", "kind": "final" }],
+                "transitions": []
+            })),
+        )
+        .await;
+    assert_eq!(st, StatusCode::CREATED, "{model}");
+    let model_id = model["id"].as_str().unwrap().to_owned();
+
+    // A test-data proposal needs a model.
+    let (st, _) = app
+        .send(
+            "POST",
+            "/ai/proposals",
+            Some(json!({ "kind": "test-data", "featureId": t.feature })),
+        )
+        .await;
+    assert_eq!(st, StatusCode::UNPROCESSABLE_ENTITY);
+
+    stub.answer(
+        json!({ "proposals": [{ "rationale": "age bands", "testData": { "variables": [
+        { "name": "age", "partitions": [
+            { "name": "negative", "valid": false, "min": -1000, "max": -1 },
+            { "name": "adult", "valid": true, "min": 18, "max": 120 } ] } ] } }] }),
+    );
+    let (st, job) = app
+        .send(
+            "POST",
+            "/ai/proposals",
+            Some(json!({ "kind": "test-data", "featureId": t.feature, "modelId": model_id })),
+        )
+        .await;
+    assert_eq!(st, StatusCode::ACCEPTED, "{job}");
+    let done = job_done(&app, &job).await;
+    assert_eq!(done["status"], "succeeded", "{done}");
+    let id = done["proposalIds"][0].as_str().unwrap().to_owned();
+
+    // Rule 8: the model is untouched while the proposal is pending.
+    let (_, before) = app.send("GET", &format!("/models/{model_id}"), None).await;
+    assert!(
+        before["variables"][0].get("partitions").is_none(),
+        "{before}"
+    );
+    let version = before["version"].clone();
+
+    let (st, accepted) = app
+        .send("POST", &format!("/proposals/{id}/accept"), None)
+        .await;
+    assert_eq!(st, StatusCode::OK, "{accepted}");
+    let (_, after) = app.send("GET", &format!("/models/{model_id}"), None).await;
+    assert_eq!(
+        after["variables"][0]["partitions"]
+            .as_array()
+            .unwrap()
+            .len(),
+        2,
+        "{after}"
+    );
+    assert_ne!(after["version"], version);
+}
+
+#[tokio::test]
+async fn a_test_data_proposal_for_an_unknown_variable_is_rejected_at_parse() {
+    let app = common::app().await;
+    let t = common::tree(&app.store, "dev").await;
+    let stub = common::Stub::start().await;
+    app.send(
+        "PUT",
+        "/settings/ai",
+        Some(json!({ "provider": "openai-compatible", "baseUrl": stub.base, "model": "m", "apiKey": "sk-1" })),
+    )
+    .await;
+    stub.answer(json!({ "proposals": [{ "testData": { "variables": [
+        { "name": "ghost", "partitions": [{ "name": "x", "min": 1, "max": 2 }] }] } }] }));
+    let (_, job) = app
+        .send(
+            "POST",
+            "/ai/proposals",
+            Some(json!({ "kind": "test-data", "featureId": t.feature, "modelId": t.model })),
+        )
+        .await;
+    let done = job_done(&app, &job).await;
+    assert_eq!(done["status"], "failed", "{done}");
+}

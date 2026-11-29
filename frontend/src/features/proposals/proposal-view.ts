@@ -1,5 +1,6 @@
 import {
   ElementsPayload, FeatureDescriptionPayload, ModelInput, Proposal, ProposalKind, TestCaseInput,
+  TestDataPayload,
 } from '../../core/api/api.types';
 
 export const KIND_LABEL: Record<ProposalKind, string> = {
@@ -7,6 +8,7 @@ export const KIND_LABEL: Record<ProposalKind, string> = {
   'states-and-transitions': 'States and transitions',
   'feature-description': 'Feature description',
   'test-cases': 'Test cases',
+  'test-data': 'Test data',
 };
 
 function count(n: number, one: string, many: string): string {
@@ -31,6 +33,10 @@ export function summary(p: Proposal): string {
       return `Test case "${items[0] ?? 'unnamed'}"`;
     case 'feature-description':
       return 'A scenario description';
+    case 'test-data': {
+      const t = p.payload as Partial<TestDataPayload>;
+      return `Partitions for ${count(t.variables?.length ?? 0, 'variable', 'variables')}`;
+    }
   }
 }
 
@@ -53,7 +59,19 @@ export function details(p: Proposal): string[] {
       const t = payload as Partial<TestCaseInput>;
       return [t.name ?? 'Unnamed test case', ...(t.steps ?? []).map(s => `${s.action} → ${s.expected}`)];
     }
+    case 'test-data':
+      return partitionLines(payload as Partial<TestDataPayload>);
     case 'feature-description':
       return [(payload as Partial<FeatureDescriptionPayload>).scenarioDescription ?? ''].filter(Boolean);
   }
+}
+
+/** One line per partition: `age: adult (valid) 18–120`. */
+export function partitionLines(t: Partial<TestDataPayload>): string[] {
+  return (t.variables ?? []).flatMap(v => (v.partitions ?? []).map(p => {
+    const domain = p.min !== undefined || p.max !== undefined
+      ? `${p.min ?? '…'}–${p.max ?? '…'}`
+      : (p.values ?? []).map(x => JSON.stringify(x)).join(', ');
+    return `${v.name}: ${p.name} (${p.valid === false ? 'invalid' : 'valid'}) ${domain}`;
+  }));
 }

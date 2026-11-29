@@ -1253,6 +1253,13 @@ pub struct ElementsPayload {
     pub transitions: Vec<TransitionInput>,
 }
 
+/// Payload of a `test-data` proposal.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TestDataPayload {
+    pub variables: Vec<tm_domain::VariablePartitions>,
+}
+
 /// Payload of a `feature-description` proposal.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
