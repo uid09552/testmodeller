@@ -211,3 +211,27 @@ export function groupRows(rows: TestRow[], g: GroupKey): RowGroup[] {
   }
   return [...groups.values()].sort((a, b) => compareGroups(g, a, b));
 }
+
+/** One line of the grid: a test case, or the header of a group when grouping is on. */
+export type GridLine =
+  | { kind: 'row'; id: string; row: TestRow }
+  | { kind: 'group'; id: string; group: RowGroup; collapsed: boolean };
+
+/**
+ * The grid's flat row list. Without grouping it is the rows as given; with grouping each group
+ * contributes a header line and, unless collapsed, its rows.
+ */
+export function toGridLines(
+  groups: RowGroup[], groupBy: GroupKey, collapsed: ReadonlySet<string>,
+): GridLine[] {
+  if (groupBy === 'none') {
+    return groups.flatMap(g => g.rows.map(row => ({ kind: 'row' as const, id: row.test.id, row })));
+  }
+  return groups.flatMap(group => {
+    const isCollapsed = collapsed.has(group.key);
+    const head: GridLine = { kind: 'group', id: `group:${group.key}`, group, collapsed: isCollapsed };
+    return isCollapsed
+      ? [head]
+      : [head, ...group.rows.map(row => ({ kind: 'row' as const, id: row.test.id, row }))];
+  });
+}

@@ -1,7 +1,7 @@
 import { StateTest } from '../../models/state/model-editor.store';
 import {
   EMPTY_FILTERS, TestRow, activeFilterCount, facetOptions, filterRows, groupRows, sortRows,
-  toggleSort,
+  toggleSort, toGridLines,
 } from './test-case-view';
 
 function row(over: Partial<Omit<TestRow, 'test'>> & { test?: Partial<StateTest> } = {}): TestRow {
@@ -72,5 +72,16 @@ describe('test case view (FR-004)', () => {
 
     expect(groupRows(rows, 'category').map(g => g.key)).toEqual(['unit', 'integration', 'feature']);
     expect(groupRows(rows, 'none')).toHaveLength(1);
+  });
+
+  it('flattens groups into header and row lines, hiding collapsed rows', () => {
+    const groups = groupRows(rows, 'component');
+    const flat = toGridLines(groups, 'none', new Set());
+    expect(flat.every(l => l.kind === 'row')).toBe(true);
+    const open = toGridLines(groups, 'component', new Set());
+    expect(open.map(l => l.kind)).toEqual(['group', 'row', 'row', 'group', 'row']);
+    const closed = toGridLines(groups, 'component', new Set(['c1']));
+    expect(closed.map(l => l.kind)).toEqual(['group', 'group', 'row']);
+    expect(closed[0]).toMatchObject({ kind: 'group', collapsed: true });
   });
 });
