@@ -1,16 +1,65 @@
-// ── Layout constants ─────────────────────────────────────────────────────────
-// Colours, typography, spacing, radii, shadows and motion come from Siemens iX
-// (`--si-sys-*`, `--theme-*`; see DESIGN.md). Only the shell's own geometry is
-// defined here, because iX has no token for it.
+// ── Design tokens that Angular Material does not provide ─────────────────────
+// Colour, shape, elevation and type come from Angular Material (`--mat-sys-*`,
+// see DESIGN.md). Material has no spacing scale, no success/warning/caution
+// roles and no shell geometry, so those live here, once. Status colours use
+// `light-dark()` so they follow the colour scheme set on <html>.
 
 :root {
-  // The expanded nav holds the project tree (ADR 0004), so it is wider than a
-  // list of labels would need.
-  --nav-width:           288px;
+  // Spacing and size scale (rem, so it follows the user's font size).
+  --tm-space-10: 0.125rem;
+  --tm-space-20: 0.25rem;
+  --tm-space-30: 0.5rem;
+  --tm-space-40: 0.75rem;
+  --tm-space-50: 1rem;
+  --tm-space-60: 1.25rem;
+  --tm-space-70: 1.5rem;
+  --tm-space-80: 2rem;
+  --tm-space-90: 2.5rem;
+  --tm-space-100: 3rem;
+  --tm-space-110: 4rem;
+  --tm-space-120: 5rem;
+  --tm-space-130: 6rem;
+  --tm-space-140: 7.5rem;
+
+  --tm-size-150: 10rem;
+  --tm-size-160: 15rem;
+  --tm-size-170: 20rem;
+  --tm-size-180: 30rem;
+  --tm-size-190: 37.5rem;
+  --tm-size-200: 45rem;
+
+  --tm-border-default: 1px;
+  --tm-border-selected: 2px;
+  --tm-border-emphasis: 4px;
+
+  --tm-motion-fast: 150ms;
+  --tm-motion: 250ms;
+
+  // Interaction states.
+  --tm-hover: color-mix(in srgb, var(--mat-sys-on-surface) 8%, transparent);
+  --tm-primary-hover: color-mix(in srgb, var(--mat-sys-primary) 88%, var(--mat-sys-on-primary));
+  --tm-primary-active: color-mix(in srgb, var(--mat-sys-primary) 76%, var(--mat-sys-on-primary));
+  --tm-backdrop: color-mix(in srgb, var(--mat-sys-scrim) 32%, transparent);
+
+  // Status roles Material lacks. `error` is Material's own (`--mat-sys-error`).
+  --tm-success: light-dark(#1b6e3a, #84d9a0);
+  --tm-success-container: light-dark(#c8f0d4, #0a3d1d);
+  --tm-warning: light-dark(#8a5100, #ffb95c);
+  --tm-warning-container: light-dark(#ffdcbc, #4a2c00);
+  --tm-caution: light-dark(#6d5e00, #e8d44d);
+  --tm-caution-container: light-dark(#f5e87a, #3d3400);
+
+  // Monospace shorthands for ids, guards and actions.
+  --tm-code: 400 0.875rem/1.25rem ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+  --tm-code-sm: 400 0.75rem/1rem ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+
+  // Shell geometry. The expanded nav holds the project tree (ADR 0004), so it
+  // is wider than a list of labels would need.
+  --nav-width: 288px;
   --nav-width-collapsed: 56px;
-  --topbar-height:       52px;
+  --topbar-height: 56px;
 }
 
 // SCSS aliases (for use inside component SCSS)
 $nav-width: var(--nav-width);
-$topbar-h:  var(--topbar-height);
+$topbar-h: var(--topbar-height);

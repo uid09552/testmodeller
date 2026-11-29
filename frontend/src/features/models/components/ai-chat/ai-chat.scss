@@ -11,7 +11,7 @@
   flex-direction: column;
   min-height: 0;
   flex: 1;
-  background: var(--si-sys-color-background-1);
+  background: var(--mat-sys-surface-container-low);
 }
 
 // ── Transcript ────────────────────────────────────────────────────────────────
@@ -19,39 +19,39 @@
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  padding: var(--si-sys-sizing-spacing-y-40) var(--si-sys-sizing-spacing-x-40);
+  padding: var(--tm-space-40) var(--tm-space-40);
   display: flex;
   flex-direction: column;
-  gap: var(--si-sys-sizing-spacing-y-40);
+  gap: var(--tm-space-40);
 }
 
 .chat__intro {
   display: flex;
   flex-direction: column;
-  gap: var(--si-sys-sizing-spacing-y-40);
+  gap: var(--tm-space-40);
 }
 
 .chat__intro-text {
   margin: 0;
-  color: var(--si-sys-color-text-secondary);
+  color: var(--mat-sys-on-surface-variant);
 }
 
 .chat__warn {
   display: flex;
   align-items: flex-start;
-  gap: var(--si-sys-sizing-spacing-x-30);
+  gap: var(--tm-space-30);
   margin: 0;
-  padding: var(--si-sys-sizing-spacing-y-30) var(--si-sys-sizing-spacing-x-40);
-  border-radius: var(--si-sys-sizing-border-radius-sm);
-  color: var(--si-sys-color-text-warning);
-  background: var(--si-sys-color-background-warning-subtle);
-  border: var(--si-sys-sizing-border-width-default) solid var(--si-sys-color-border-warning);
+  padding: var(--tm-space-30) var(--tm-space-40);
+  border-radius: var(--mat-sys-corner-extra-small);
+  color: var(--tm-warning);
+  background: var(--tm-warning-container);
+  border: var(--tm-border-default) solid var(--tm-warning);
 }
 
 .chat__suggestions {
   display: flex;
   flex-direction: column;
-  gap: var(--si-sys-sizing-spacing-y-30);
+  gap: var(--tm-space-30);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -61,32 +61,32 @@
 .msg {
   display: flex;
   flex-direction: column;
-  gap: var(--si-sys-sizing-spacing-y-10);
-  padding: var(--si-sys-sizing-spacing-y-30) var(--si-sys-sizing-spacing-x-40);
-  border-radius: var(--si-sys-sizing-border-radius-sm);
+  gap: var(--tm-space-10);
+  padding: var(--tm-space-30) var(--tm-space-40);
+  border-radius: var(--mat-sys-corner-extra-small);
 
-  &__who { color: var(--si-sys-color-text-secondary); }
+  &__who { color: var(--mat-sys-on-surface-variant); }
   &__text,
   &__hint { margin: 0; }
   &__text { white-space: pre-wrap; }
-  &__hint { color: var(--si-sys-color-text-secondary); }
+  &__hint { color: var(--mat-sys-on-surface-variant); }
 
   &--user {
-    background: var(--si-sys-color-background-selected);
-    color: var(--si-sys-color-text-primary);
+    background: var(--mat-sys-secondary-container);
+    color: var(--mat-sys-on-surface);
     align-self: flex-end;
     max-width: 90%;
   }
   &--assistant {
-    background: var(--si-sys-color-background-0);
-    color: var(--si-sys-color-text-primary);
-    border: var(--si-sys-sizing-border-width-default) solid var(--si-sys-color-border-4);
+    background: var(--mat-sys-surface);
+    color: var(--mat-sys-on-surface);
+    border: var(--tm-border-default) solid var(--mat-sys-outline-variant);
   }
   // The word "Failed" is the first line of the message; the colour only supports it.
   &--failure {
-    background: var(--si-sys-color-background-danger-subtle);
-    color: var(--si-sys-color-text-danger);
-    border: var(--si-sys-sizing-border-width-default) solid var(--si-sys-color-border-danger);
+    background: var(--mat-sys-error-container);
+    color: var(--mat-sys-error);
+    border: var(--tm-border-default) solid var(--mat-sys-error);
   }
 }
 
@@ -94,77 +94,77 @@
 .card__body {
   display: flex;
   flex-direction: column;
-  gap: var(--si-sys-sizing-spacing-y-30);
+  gap: var(--tm-space-30);
 }
 
 .card__head {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--si-sys-sizing-spacing-x-30);
+  gap: var(--tm-space-30);
 }
 
-.card__title { margin: 0; color: var(--si-sys-color-text-primary); }
+.card__title { margin: 0; color: var(--mat-sys-on-surface); }
 
 .card__lines {
   margin: 0;
-  padding-left: var(--si-sys-sizing-spacing-x-60);
-  color: var(--si-sys-color-text-primary);
+  padding-left: var(--tm-space-60);
+  color: var(--mat-sys-on-surface);
   overflow-wrap: anywhere;
 }
 
 .card__rationale,
 .card__source,
-.card__state { margin: 0; color: var(--si-sys-color-text-secondary); }
+.card__state { margin: 0; color: var(--mat-sys-on-surface-variant); }
 
 .card__state {
   display: flex;
   align-items: center;
-  gap: var(--si-sys-sizing-spacing-x-30);
+  gap: var(--tm-space-30);
 }
 
 .card__error {
   display: flex;
   align-items: flex-start;
-  gap: var(--si-sys-sizing-spacing-x-30);
+  gap: var(--tm-space-30);
   margin: 0;
-  color: var(--si-sys-color-text-danger);
+  color: var(--mat-sys-error);
 }
 
 // Secondary on the left, primary on the right.
 .card__actions {
   display: flex;
   justify-content: flex-end;
-  gap: var(--si-sys-sizing-spacing-x-30);
+  gap: var(--tm-space-30);
 }
 
 .chat__working {
   display: flex;
   align-items: center;
-  gap: var(--si-sys-sizing-spacing-x-30);
-  color: var(--si-sys-color-text-secondary);
+  gap: var(--tm-space-30);
+  color: var(--mat-sys-on-surface-variant);
 }
 
 // ── Composer ─────────────────────────────────────────────────────────────────
 .chat__composer {
   display: flex;
   flex-direction: column;
-  gap: var(--si-sys-sizing-spacing-y-30);
+  gap: var(--tm-space-30);
   flex-shrink: 0;
-  padding: var(--si-sys-sizing-spacing-y-40) var(--si-sys-sizing-spacing-x-40);
-  border-top: var(--si-sys-sizing-border-width-default) solid var(--si-sys-color-border-3);
-  background: var(--si-sys-color-background-0);
+  padding: var(--tm-space-40) var(--tm-space-40);
+  border-top: var(--tm-border-default) solid var(--mat-sys-outline-variant);
+  background: var(--mat-sys-surface);
 }
 
 .chat__send-row {
   display: flex;
   align-items: center;
-  gap: var(--si-sys-sizing-spacing-x-30);
+  gap: var(--tm-space-30);
 }
 
 .chat__preview {
   flex: 1;
   min-width: 0;
-  color: var(--si-sys-color-text-accent);
-  &--muted { color: var(--si-sys-color-text-secondary); }
+  color: var(--mat-sys-primary);
+  &--muted { color: var(--mat-sys-on-surface-variant); }
 }

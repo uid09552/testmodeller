@@ -52,16 +52,16 @@
 
     <defs>
       <marker id="arrow" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
-        <polygon points="0 0,10 3.5,0 7" fill="var(--si-sys-color-border-2)" />
+        <polygon points="0 0,10 3.5,0 7" fill="var(--mat-sys-outline)" />
       </marker>
       <marker id="arrow-selected" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
-        <polygon points="0 0,10 3.5,0 7" fill="var(--si-sys-color-background-accent)" />
+        <polygon points="0 0,10 3.5,0 7" fill="var(--mat-sys-primary)" />
       </marker>
       <marker id="arrow-drawing" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
-        <polygon points="0 0,10 3.5,0 7" fill="var(--si-sys-color-border-2)" />
+        <polygon points="0 0,10 3.5,0 7" fill="var(--mat-sys-outline)" />
       </marker>
       <pattern id="dotgrid" width="24" height="24" patternUnits="userSpaceOnUse">
-        <circle cx="1" cy="1" r="1" fill="var(--si-sys-color-background-3)" />
+        <circle cx="1" cy="1" r="1" fill="var(--mat-sys-surface-container-high)" />
       </pattern>
     </defs>
 
@@ -149,8 +149,8 @@
 
   @if (store.nodes().length === 0) {
     <div class="canvas-hint">
-      <p class="typography-body">Double-click the canvas to add a state, or use the toolbar above.</p>
-      <p class="canvas-hint__sub typography-body-sm">Drag a shape or a note from the palette, or pull a blue dot onto empty canvas.<br/>Drag on empty space to select several · Shift-drag or middle-drag to pan.</p>
+      <p class="tm-body">Double-click the canvas to add a state, or use the toolbar above.</p>
+      <p class="canvas-hint__sub tm-body-sm">Drag a shape or a note from the palette, or pull a blue dot onto empty canvas.<br/>Drag on empty space to select several · Shift-drag or middle-drag to pan.</p>
     </div>
   }
 </div><!-- /canvas-wrap -->

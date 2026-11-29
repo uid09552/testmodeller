@@ -1,17 +1,12 @@
-import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { MatIconModule } from '@angular/material/icon';
+import { MatListModule } from '@angular/material/list';
 import { RouterLink, RouterLinkActive } from '@angular/router';
-import { IxModule } from '@siemens/ix-angular';
-import {
-  iconAi,
-  iconCogwheel,
-  iconHealth,
-  iconDocumentSuccess,
-} from '@siemens/ix-icons/icons';
 import { ExplorerTreeComponent } from '../../../features/explorer/components/explorer-tree/explorer-tree';
 
 export interface NavItem {
   label: string;
-  /** An iX icon (from `@siemens/ix-icons/icons`). */
+  /** A Material Symbols icon name. */
   icon: string;
   route: string;
   exact?: boolean;
@@ -28,7 +23,7 @@ export interface NavGroup {
 // that cut across projects, grouped by what they are for, and Settings at the bottom.
 const NAV_GROUPS: NavGroup[] = [
   {
-    label: 'Testing', icon: iconDocumentSuccess,
+    label: 'Testing', icon: 'fact_check',
     items: [
       { label: 'Test Cases', route: '/test-cases' },
       { label: 'Coverage', route: '/coverage' },
@@ -36,44 +31,26 @@ const NAV_GROUPS: NavGroup[] = [
     ],
   },
   {
-    label: 'Resilience', icon: iconHealth,
+    label: 'Resilience', icon: 'health_and_safety',
     items: [{ label: 'DR Cockpit', route: '/disaster-recovery/cockpit' }],
   },
   {
-    label: 'AI', icon: iconAi,
+    label: 'AI', icon: 'auto_awesome',
     items: [{ label: 'AI Proposals', route: '/proposals' }],
   },
 ];
 
-const BOTTOM_ITEMS: NavItem[] = [{ label: 'Settings', icon: iconCogwheel, route: '/settings' }];
+const BOTTOM_ITEMS: NavItem[] = [{ label: 'Settings', icon: 'settings', route: '/settings' }];
 
-/** The left navigation: an `ix-menu` whose main content is the project tree. */
+/** The left navigation drawer: the project tree first, then the cross-cutting views. */
 @Component({
   selector: 'tm-sidenav',
-  imports: [RouterLink, RouterLinkActive, ExplorerTreeComponent, IxModule],
+  imports: [RouterLink, RouterLinkActive, ExplorerTreeComponent, MatListModule, MatIconModule],
   templateUrl: './sidenav.html',
   styleUrl: './sidenav.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  // `ix-application` places this host in its menu area.
-  host: { slot: 'menu' },
 })
 export class SidenavComponent {
   readonly groups = NAV_GROUPS;
   readonly bottomItems = BOTTOM_ITEMS;
-
-  /** Mirrors the menu's own expanded state. */
-  readonly expanded = signal(true);
-
-  /**
-   * The tree is the nav's main content, so it is always shown — there is no
-   * separate toggle. Collapsing the menu to icons is what hides it, because at
-   * that width there is no room for a tree.
-   */
-  showTree(): boolean {
-    return this.expanded();
-  }
-
-  onExpandChange(event: Event): void {
-    this.expanded.set(!!(event as CustomEvent<boolean>).detail);
-  }
 }

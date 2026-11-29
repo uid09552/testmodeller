@@ -1,8 +1,13 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { IxModule } from '@siemens/ix-angular';
+import { MatButtonModule } from '@angular/material/button';
+import { MatButtonToggleModule } from '@angular/material/button-toggle';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
+import { MatSelectModule } from '@angular/material/select';
+import { fv } from '../../../../core/ui/form-events';
+import { MessageBarComponent } from '../../../../shared/components/message-bar/message-bar';
 import { RiskThreshold, RiskTreatment, Threat, ThreatInput } from '../../../../core/api/threat-model-api';
 import { EditorState, orNull } from '../../state/editor-state';
-import { ixValue } from '../../state/ix-form';
 import { threatInput } from '../../state/inputs';
 import { errorMessage, ThreatModelStore } from '../../state/threat-model.store';
 import {
@@ -10,6 +15,7 @@ import {
 } from '../../state/threat-model-view';
 import { EditorDrawerComponent } from '../editor-drawer/editor-drawer';
 import { Column, EntityTableComponent } from '../entity-table/entity-table';
+import { InvalidFieldDirective } from '../invalid-field';
 import { Cell, RiskMatrixComponent } from '../risk-matrix/risk-matrix';
 
 type Basis = 'inherent' | 'current' | 'residual';
@@ -29,13 +35,17 @@ const BASIS_TEXT: Record<Basis, string> = {
 /** Likelihood × impact ratings, treatment, matrix and register (FR-070, FR-071). */
 @Component({
   selector: 'tm-risks-tab',
-  imports: [IxModule, EntityTableComponent, EditorDrawerComponent, RiskMatrixComponent],
+  imports: [
+    MatButtonModule, MatButtonToggleModule, MatFormFieldModule, MatInputModule, MatSelectModule, MessageBarComponent,
+    InvalidFieldDirective,
+    EntityTableComponent, EditorDrawerComponent, RiskMatrixComponent,
+  ],
   templateUrl: './risks-tab.html',
   styleUrls: ['../tm-shared.scss', './risks-tab.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class RisksTabComponent {
-  readonly v = ixValue;
+  readonly v = fv;
   readonly store = inject(ThreatModelStore);
   readonly basis = signal<Basis>('current');
   readonly cell = signal<{ likelihood: number; impact: number } | null>(null);

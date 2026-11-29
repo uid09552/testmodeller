@@ -36,7 +36,7 @@ export interface RecordResultDialogData {
     </ix-modal-footer>
   `,
   styles: `
-    .rec { display: flex; flex-direction: column; gap: var(--si-sys-sizing-spacing-y-40); }
+    .rec { display: flex; flex-direction: column; gap: var(--tm-space-40); }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

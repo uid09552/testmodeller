@@ -1,24 +1,26 @@
 <div class="bottom-panel">
 
-  <ix-tabs class="bottom-panel__tabs" aria-label="Editor panels" [activeTabKey]="activeTab()"
-           (tabChange)="setTab($event)">
-    <ix-tab-item tabKey="scenario" label="Scenario description" [icon]="icons.document" />
-    <ix-tab-item tabKey="testcases" label="Test cases" [icon]="icons.clipboard" />
-    <ix-tab-item tabKey="validation" [label]="validationLabel()" [icon]="icons.warning" />
-    <ix-tab-item tabKey="simulate" [label]="store.simulation() ? 'Simulate (running)' : 'Simulate'"
-                 [icon]="icons.play" />
-  </ix-tabs>
+  <nav mat-tab-nav-bar class="bottom-panel__tabs" aria-label="Editor panels" [tabPanel]="panel">
+    @for (t of tabs(); track t.key) {
+      <a mat-tab-link [active]="activeTab() === t.key" (click)="setTab(t.key)">
+        <mat-icon aria-hidden="true">{{ t.icon }}</mat-icon>
+        <span class="bp-tab-label">{{ t.label }}</span>
+      </a>
+    }
+  </nav>
 
-  <div class="bottom-panel__body">
+  <mat-tab-nav-panel #panel class="bottom-panel__body">
 
     <!-- Scenario description -->
     @if (activeTab() === 'scenario') {
       <div class="bp-pane bp-pane--scenario" role="region" aria-label="Scenario description">
-        <ix-textarea class="bp-scenario-input" label="Feature scenario description (Markdown supported)"
-                     textareaRows="6"
-                     placeholder="Describe the feature scenarios in plain language. This text is exported with the test cases as the Gherkin feature header."
-                     [value]="store.scenarioDesc()"
-                     (valueChange)="store.setScenarioDesc(pick($event))" />
+        <mat-form-field class="bp-scenario-input">
+          <mat-label>Feature scenario description (Markdown supported)</mat-label>
+          <textarea matInput rows="6"
+                    placeholder="Describe the feature scenarios in plain language. This text is exported with the test cases as the Gherkin feature header."
+                    [value]="store.scenarioDesc()"
+                    (input)="store.setScenarioDesc(fv.str($event))"></textarea>
+        </mat-form-field>
       </div>
     }
 
@@ -26,31 +28,32 @@
     @if (activeTab() === 'testcases') {
       <div class="bp-pane" role="region" aria-label="Test cases">
         <div class="bp-pane__header">
-          <span class="typography-body-sm bp-pane__label" role="status">
+          <span class="tm-body-sm bp-pane__label" role="status">
             {{ store.allTests().length }} test case{{ store.allTests().length === 1 ? '' : 's' }}
             across {{ statesWithTests() }} state{{ statesWithTests() === 1 ? '' : 's' }}
           </span>
           <div class="bp-pane__actions">
-            <ix-radio-group class="bp-filter" label="Category" direction="row" [value]="categoryFilter()"
-                            (valueChange)="setCategoryFilter($event)">
+            <mat-radio-group class="bp-filter" aria-label="Category" [value]="categoryFilter()"
+                             (change)="setCategoryFilter($event)">
               @for (c of categoryFilters; track c) {
-                <ix-radio [value]="c" [label]="categoryLabel(c)" [checked]="categoryFilter() === c" />
+                <mat-radio-button [value]="c">{{ categoryLabel(c) }}</mat-radio-button>
               }
-            </ix-radio-group>
-            <ix-button variant="tertiary" [icon]="icons.download" [disabled]="!visibleTests().length"
-                       (click)="exportGherkin()">Export Gherkin</ix-button>
+            </mat-radio-group>
+            <button matButton [disabled]="!visibleTests().length" (click)="exportGherkin()">
+              <mat-icon>download</mat-icon>Export Gherkin
+            </button>
           </div>
         </div>
 
         @if (visibleTests().length === 0) {
-          <ix-empty-state class="bp-testcases-empty" [icon]="icons.clipboard"
+          <tm-empty-state class="bp-testcases-empty" icon="assignment"
                           [header]="store.allTests().length === 0 ? 'No test cases yet' : 'No ' + categoryFilter() + ' test cases'"
                           [description]="store.allTests().length === 0
                             ? 'Right-click a state on the canvas and choose Add test case.'
                             : 'Choose another category to see the others.'" />
         } @else {
           <div class="bp-tc-scroll">
-            <table class="ix-table bp-tc-table" aria-label="Test cases of this model">
+            <table class="bp-tc-table" aria-label="Test cases of this model">
               <thead>
                 <tr>
                   <th scope="col">ID</th>
@@ -67,18 +70,18 @@
                   <tr (click)="focusState(row.nodeId)"
                       (dblclick)="editTest(row.nodeId, row.test.id)"
                       title="Double-click to edit">
-                    <td><code class="typography-code-sm bp-tc-ref">{{ row.ref }}</code></td>
+                    <td><code class="tm-code-sm bp-tc-ref">{{ row.ref }}</code></td>
                     <td>
-                      <div class="typography-body-sbold">{{ row.test.name }}</div>
-                      <div class="typography-code-sm bp-tc-steps">{{ gherkinSummary(row.test) }}</div>
+                      <div class="tm-body-sbold">{{ row.test.name }}</div>
+                      <div class="tm-code-sm bp-tc-steps">{{ gherkinSummary(row.test) }}</div>
                     </td>
                     <td class="bp-tc-state">{{ row.nodeLabel }}</td>
-                    <td><ix-pill variant="neutral" [outline]="true">{{ categoryLabel(row.test.category) }}</ix-pill></td>
+                    <td><tm-pill variant="neutral" [outline]="true">{{ categoryLabel(row.test.category) }}</tm-pill></td>
                     <td>
                       @if (row.test.polarity === 'positive') {
-                        <ix-pill variant="success" [icon]="icons.success">Positive</ix-pill>
+                        <tm-pill variant="success" icon="check_circle">Positive</tm-pill>
                       } @else {
-                        <ix-pill variant="danger" [icon]="icons.error">Negative</ix-pill>
+                        <tm-pill variant="danger" icon="error">Negative</tm-pill>
                       }
                     </td>
                     <td>
@@ -86,28 +89,30 @@
                         @if (implHref(row.test); as href) {
                           <a class="bp-tc-link" [href]="href" target="_blank" rel="noopener noreferrer"
                              (click)="$event.stopPropagation()" aria-label="Open implementation in a new tab">
-                            <ix-icon [name]="icons.code" size="16" aria-hidden="true" />
+                            <mat-icon aria-hidden="true">code</mat-icon>
                           </a>
                         }
                         @if (backlogHref(row.test); as href) {
                           <a class="bp-tc-link" [href]="href" target="_blank" rel="noopener noreferrer"
                              (click)="$event.stopPropagation()" aria-label="Open backlog item in a new tab">
-                            <ix-icon [name]="icons.ticket" size="16" aria-hidden="true" />
+                            <mat-icon aria-hidden="true">confirmation_number</mat-icon>
                           </a>
                         }
                         @if (!implHref(row.test) && !backlogHref(row.test)) {
-                          <span class="typography-body-sm">No links</span>
+                          <span class="tm-body-sm">No links</span>
                         }
                       </div>
                     </td>
                     <td>
                       <div class="bp-tc-actions">
-                        <ix-icon-button variant="subtle-tertiary" size="16" [icon]="icons.pen"
-                                        aria-label="Edit test case"
-                                        (click)="$event.stopPropagation(); editTest(row.nodeId, row.test.id)" />
-                        <ix-icon-button variant="danger-tertiary" size="16" [icon]="icons.trash"
-                                        aria-label="Remove test case"
-                                        (click)="$event.stopPropagation(); store.removeTest(row.nodeId, row.test.id)" />
+                        <button matIconButton aria-label="Edit test case"
+                                (click)="$event.stopPropagation(); editTest(row.nodeId, row.test.id)">
+                          <mat-icon>edit</mat-icon>
+                        </button>
+                        <button matIconButton aria-label="Remove test case"
+                                (click)="$event.stopPropagation(); store.removeTest(row.nodeId, row.test.id)">
+                          <mat-icon>delete</mat-icon>
+                        </button>
                       </div>
                     </td>
                   </tr>
@@ -123,14 +128,14 @@
     @if (activeTab() === 'validation') {
       <div class="bp-pane" role="region" aria-label="Validation">
         <div class="bp-pane__header">
-          <span class="typography-body-sm bp-pane__label" role="status">
+          <span class="tm-body-sm bp-pane__label" role="status">
             Model validation: {{ store.issues().length }} issue{{ store.issues().length === 1 ? '' : 's' }}
           </span>
         </div>
 
         @if (store.issues().length === 0) {
-          <p class="typography-body bp-validation-ok" role="status">
-            <ix-icon [name]="icons.success" size="24" aria-hidden="true" />
+          <p class="tm-body bp-validation-ok" role="status">
+            <mat-icon aria-hidden="true">check_circle</mat-icon>
             Model is valid
           </p>
         } @else {
@@ -138,18 +143,19 @@
             @for (issue of store.issues(); track issue.code + issue.elementId) {
               <li class="bp-issue">
                 @if (issue.severity === 'error') {
-                  <ix-pill variant="danger" [icon]="icons.error">Error</ix-pill>
+                  <tm-pill variant="danger" icon="error">Error</tm-pill>
                 } @else {
-                  <ix-pill variant="warning" [icon]="icons.warning">Warning</ix-pill>
+                  <tm-pill variant="warning" icon="warning">Warning</tm-pill>
                 }
                 <div class="bp-issue__body">
-                  <code class="typography-code-sm bp-issue__code">{{ issue.code }}</code>
-                  <span class="typography-body-sm">{{ issue.message }}</span>
+                  <code class="tm-code-sm bp-issue__code">{{ issue.code }}</code>
+                  <span class="tm-body-sm">{{ issue.message }}</span>
                 </div>
                 @if (issue.elementId) {
-                  <ix-icon-button variant="subtle-tertiary" size="16" [icon]="icons.search"
-                                  aria-label="Select the element of this issue"
-                                  (click)="$event.stopPropagation(); store.revealIssue(issue)" />
+                  <button matIconButton aria-label="Select the element of this issue"
+                          (click)="$event.stopPropagation(); store.revealIssue(issue)">
+                    <mat-icon>search</mat-icon>
+                  </button>
                 }
               </li>
             }
@@ -167,7 +173,7 @@
       }
     </div>
 
-  </div>
+  </mat-tab-nav-panel>
 </div>
 
 <!-- Test case editor -->

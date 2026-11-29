@@ -1,6 +1,14 @@
 import { ChangeDetectionStrategy, Component, computed, ElementRef, inject, signal } from '@angular/core';
-import { IxActiveModal, IxModule } from '@siemens/ix-angular';
-import { iconArrowDown, iconArrowUp, iconPlus, iconTrashcan } from '@siemens/ix-icons/icons';
+import { MatButtonModule } from '@angular/material/button';
+import { ErrorStateMatcher } from '@angular/material/core';
+import { MatDialogModule, MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatIconModule } from '@angular/material/icon';
+import { MatInputModule } from '@angular/material/input';
+import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
+import { MatSelectModule } from '@angular/material/select';
+import { fv } from '../../../core/ui/form-events';
+import { MessageBarComponent } from '../../../shared/components/message-bar/message-bar';
 import { errorMessage } from '../../threat-model/state/threat-model.store';
 import { Field, invalidValues, missingRequired, Option, PHASES, toBody } from '../state/dr-config';
 
@@ -24,154 +32,179 @@ interface StepDraft {
   ownerRole: string;
 }
 
-const text = (e: Event): string => String((e as CustomEvent<string>).detail ?? '');
-const choice = (e: Event): string => {
-  const v = (e as CustomEvent<string | string[]>).detail;
-  return String(Array.isArray(v) ? (v[0] ?? '') : (v ?? ''));
-};
-
 /**
  * One modal for every disaster recovery form (create and edit). The fields come from
  * `state/dr-config.ts`; the server validates again, and its message is shown here.
  */
 @Component({
   selector: 'tm-dr-form-dialog',
-  imports: [IxModule],
+  imports: [MatButtonModule, MatDialogModule, MatFormFieldModule, MatIconModule, MatInputModule,
+    MatProgressSpinnerModule, MatSelectModule, MessageBarComponent],
   template: `
-    <ix-modal-header>{{ data.heading }}</ix-modal-header>
-    <ix-modal-content>
+    <h2 mat-dialog-title>{{ data.heading }}</h2>
+    <mat-dialog-content>
       <form class="drf" (submit)="$event.preventDefault(); submit()" (keydown.enter)="enter($event)">
         @for (f of data.fields; track f.key) {
           @switch (f.type) {
             @case ('text') {
-              <ix-input [label]="f.label" [required]="!!f.required" [maxLength]="f.max ?? 200"
-                        [invalidText]="'Enter ' + f.label.toLowerCase() + '.'"
-                        [attr.data-field]="f.key" [attr.invalid]="isInvalid(f) ? '' : null"
-                        [value]="str(f.key)" (valueChange)="set(f.key, text($event))"
-                        (focusout)="touch(f.key)" />
+              <mat-form-field>
+                <mat-label>{{ f.label }}</mat-label>
+                <input matInput [required]="!!f.required" [attr.maxlength]="f.max ?? 200" [attr.data-field]="f.key"
+                       [errorStateMatcher]="matcher(f.key, f)" [value]="str(f.key)"
+                       (input)="set(f.key, fv.str($event))" (blur)="touch(f.key)">
+                <mat-error>Enter {{ f.label.toLowerCase() }}.</mat-error>
+              </mat-form-field>
             }
             @case ('textarea') {
-              <ix-textarea [label]="f.label" [maxLength]="f.max ?? 4000" textareaRows="3" textareaWidth="100%"
-                           [value]="str(f.key)" (valueChange)="set(f.key, text($event))" />
+              <mat-form-field>
+                <mat-label>{{ f.label }}</mat-label>
+                <textarea matInput rows="3" [attr.maxlength]="f.max ?? 4000" [value]="str(f.key)"
+                          (input)="set(f.key, fv.str($event))"></textarea>
+              </mat-form-field>
             }
             @case ('number') {
-              <ix-number-input [label]="f.label" [min]="0" [value]="str(f.key)"
-                               [attr.data-field]="f.key" [invalidText]="problems()[f.key]"
-                               [attr.invalid]="isInvalid(f) ? '' : null"
-                               (valueChange)="set(f.key, text($event))" (focusout)="touch(f.key)" />
+              <mat-form-field>
+                <mat-label>{{ f.label }}</mat-label>
+                <input matInput type="number" min="0" [attr.data-field]="f.key"
+                       [errorStateMatcher]="matcher(f.key, f)" [value]="str(f.key)"
+                       (input)="set(f.key, fv.str($event))" (blur)="touch(f.key)">
+                <mat-error>{{ problems()[f.key] }}</mat-error>
+              </mat-form-field>
             }
             @case ('date') {
-              <ix-date-input [label]="f.label" format="yyyy-LL-dd" [value]="str(f.key)"
-                             (valueChange)="set(f.key, text($event))" />
+              <mat-form-field>
+                <mat-label>{{ f.label }}</mat-label>
+                <input matInput type="date" [value]="str(f.key)" (input)="set(f.key, fv.str($event))">
+              </mat-form-field>
             }
             @case ('select') {
-              <ix-select [label]="f.label" [required]="!!f.required" [value]="str(f.key)"
-                         [invalidText]="'Choose ' + f.label.toLowerCase() + '.'"
-                         [attr.data-field]="f.key" [attr.invalid]="isInvalid(f) ? '' : null"
-                         (valueChange)="set(f.key, choice($event)); touch(f.key)">
-                @for (o of f.options ?? []; track o.value) {
-                  <ix-select-item [value]="o.value" [label]="o.label" />
-                }
-              </ix-select>
+              <mat-form-field>
+                <mat-label>{{ f.label }}</mat-label>
+                <mat-select [required]="!!f.required" [attr.data-field]="f.key"
+                            [errorStateMatcher]="matcher(f.key, f)" [value]="str(f.key)"
+                            (selectionChange)="set(f.key, fv.str($event)); touch(f.key)">
+                  @for (o of f.options ?? []; track o.value) {
+                    <mat-option [value]="o.value">{{ o.label }}</mat-option>
+                  }
+                </mat-select>
+                <mat-error>Choose {{ f.label.toLowerCase() }}.</mat-error>
+              </mat-form-field>
             }
             @case ('ref') {
-              <ix-select [label]="f.label" [value]="str(f.key)"
-                         (valueChange)="set(f.key, choice($event))">
-                <ix-select-item value="" label="None" />
-                @for (o of data.refs[f.key]; track o.value) {
-                  <ix-select-item [value]="o.value" [label]="o.label" />
-                }
-              </ix-select>
+              <mat-form-field>
+                <mat-label>{{ f.label }}</mat-label>
+                <mat-select [value]="str(f.key)" (selectionChange)="set(f.key, fv.str($event))">
+                  <mat-option value="">None</mat-option>
+                  @for (o of data.refs[f.key]; track o.value) {
+                    <mat-option [value]="o.value">{{ o.label }}</mat-option>
+                  }
+                </mat-select>
+              </mat-form-field>
             }
             @case ('refs') {
-              <ix-select mode="multiple" [label]="f.label" [value]="list(f.key)"
-                         (valueChange)="setList(f.key, $event)">
-                @for (o of data.refs[f.key]; track o.value) {
-                  <ix-select-item [value]="o.value" [label]="o.label" />
-                }
-              </ix-select>
+              <mat-form-field>
+                <mat-label>{{ f.label }}</mat-label>
+                <mat-select multiple [value]="list(f.key)" (selectionChange)="setList(f.key, $event.value)">
+                  @for (o of data.refs[f.key]; track o.value) {
+                    <mat-option [value]="o.value">{{ o.label }}</mat-option>
+                  }
+                </mat-select>
+              </mat-form-field>
             }
             @case ('bool') {
-              <ix-select [label]="f.label" [value]="str(f.key)"
-                         (valueChange)="set(f.key, choice($event))">
-                <ix-select-item value="true" label="Yes" />
-                <ix-select-item value="false" label="No" />
-              </ix-select>
+              <mat-form-field>
+                <mat-label>{{ f.label }}</mat-label>
+                <mat-select [value]="str(f.key)" (selectionChange)="set(f.key, fv.str($event))">
+                  <mat-option value="true">Yes</mat-option>
+                  <mat-option value="false">No</mat-option>
+                </mat-select>
+              </mat-form-field>
             }
             @case ('steps') {
               <fieldset class="drf__steps">
-                <legend class="typography-h6">{{ f.label }}</legend>
+                <legend class="tm-h6">{{ f.label }}</legend>
                 @for (s of steps(); track $index; let i = $index) {
                   <div class="drf__step" role="group" [attr.aria-label]="'Step ' + (i + 1)">
-                    <ix-input [label]="'Step ' + (i + 1) + ' title (required)'" [maxLength]="200"
-                              [attr.data-field]="'step-' + i" [invalidText]="'Enter a title for step ' + (i + 1) + '.'"
-                              [attr.invalid]="(submitted() || touched().has('step-' + i)) && !s.title.trim() ? '' : null"
-                              [value]="s.title" (valueChange)="patch(i, 'title', text($event))"
-                              (focusout)="touch('step-' + i)" />
-                    <ix-select label="Phase" [value]="s.phase"
-                               (valueChange)="patch(i, 'phase', choice($event))">
-                      @for (p of phases; track p.value) {
-                        <ix-select-item [value]="p.value" [label]="p.label" />
-                      }
-                    </ix-select>
-                    <ix-input label="Role" [maxLength]="200" [value]="s.ownerRole"
-                              (valueChange)="patch(i, 'ownerRole', text($event))" />
-                    <ix-textarea label="Instructions" [maxLength]="4000" textareaRows="2" textareaWidth="100%"
-                                 [value]="s.instructions"
-                                 (valueChange)="patch(i, 'instructions', text($event))" />
+                    <mat-form-field>
+                      <mat-label>Step {{ i + 1 }} title (required)</mat-label>
+                      <input matInput [attr.maxlength]="200" [attr.data-field]="'step-' + i"
+                             [errorStateMatcher]="stepMatcher(i)" [value]="s.title"
+                             (input)="patch(i, 'title', fv.str($event))" (blur)="touch('step-' + i)">
+                      <mat-error>Enter a title for step {{ i + 1 }}.</mat-error>
+                    </mat-form-field>
+                    <mat-form-field>
+                      <mat-label>Phase</mat-label>
+                      <mat-select [value]="s.phase" (selectionChange)="patch(i, 'phase', fv.str($event))">
+                        @for (p of phases; track p.value) {
+                          <mat-option [value]="p.value">{{ p.label }}</mat-option>
+                        }
+                      </mat-select>
+                    </mat-form-field>
+                    <mat-form-field>
+                      <mat-label>Role</mat-label>
+                      <input matInput [attr.maxlength]="200" [value]="s.ownerRole"
+                             (input)="patch(i, 'ownerRole', fv.str($event))">
+                    </mat-form-field>
+                    <mat-form-field>
+                      <mat-label>Instructions</mat-label>
+                      <textarea matInput rows="2" [attr.maxlength]="4000" [value]="s.instructions"
+                                (input)="patch(i, 'instructions', fv.str($event))"></textarea>
+                    </mat-form-field>
                     <div class="drf__step-actions">
-                      <ix-icon-button [icon]="up" variant="tertiary" size="16"
-                                      [disabled]="i === 0" [attr.aria-label]="'Move step ' + (i + 1) + ' up'"
-                                      (click)="move(i, -1)" />
-                      <ix-icon-button [icon]="down" variant="tertiary" size="16"
-                                      [disabled]="i === steps().length - 1"
-                                      [attr.aria-label]="'Move step ' + (i + 1) + ' down'"
-                                      (click)="move(i, 1)" />
-                      <ix-icon-button [icon]="trash" variant="danger-tertiary" size="16"
-                                      [attr.aria-label]="'Remove step ' + (i + 1)"
-                                      (click)="remove(i)" />
+                      <button matIconButton type="button" [disabled]="i === 0"
+                              [attr.aria-label]="'Move step ' + (i + 1) + ' up'" (click)="move(i, -1)">
+                        <mat-icon>arrow_upward</mat-icon>
+                      </button>
+                      <button matIconButton type="button" [disabled]="i === steps().length - 1"
+                              [attr.aria-label]="'Move step ' + (i + 1) + ' down'" (click)="move(i, 1)">
+                        <mat-icon>arrow_downward</mat-icon>
+                      </button>
+                      <button matIconButton type="button" [attr.aria-label]="'Remove step ' + (i + 1)"
+                              (click)="remove(i)">
+                        <mat-icon>delete</mat-icon>
+                      </button>
                     </div>
                   </div>
                 }
-                <ix-button variant="secondary" [icon]="plus" [disabled]="steps().length >= 200"
-                           (click)="add()">Add step</ix-button>
+                <div>
+                  <button matButton="outlined" type="button" [disabled]="steps().length >= 200" (click)="add()">
+                    <mat-icon>add</mat-icon>Add step
+                  </button>
+                </div>
               </fieldset>
             }
           }
         }
         @if (error(); as err) {
-          <ix-message-bar type="danger" [persistent]="true" role="alert">{{ err }}</ix-message-bar>
+          <tm-message-bar type="danger" role="alert">{{ err }}</tm-message-bar>
         }
       </form>
-    </ix-modal-content>
-    <ix-modal-footer>
-      <ix-button variant="secondary" (click)="cancel()">Cancel</ix-button>
-      <ix-button variant="primary" [loading]="busy()" (click)="submit()">{{ data.action }}</ix-button>
-    </ix-modal-footer>
+    </mat-dialog-content>
+    <mat-dialog-actions align="end">
+      <button matButton="outlined" type="button" (click)="cancel()">Cancel</button>
+      <button matButton="filled" type="button" [disabled]="busy()" [attr.aria-busy]="busy()" (click)="submit()">
+        @if (busy()) { <mat-spinner diameter="18" aria-label="Saving" /> }
+        {{ data.action }}
+      </button>
+    </mat-dialog-actions>
   `,
   styles: `
-    .drf { display: flex; flex-direction: column; gap: var(--si-sys-sizing-spacing-y-40); }
-    .drf__steps { display: flex; flex-direction: column; gap: var(--si-sys-sizing-spacing-y-40);
-      border: var(--si-sys-sizing-border-width-default) solid var(--si-sys-color-border-4);
-      padding: var(--si-sys-sizing-spacing-y-40) var(--si-sys-sizing-spacing-x-40); }
-    .drf__step { display: flex; flex-direction: column; gap: var(--si-sys-sizing-spacing-y-20);
-      padding-bottom: var(--si-sys-sizing-spacing-y-40);
-      border-bottom: var(--si-sys-sizing-border-width-default) solid var(--si-sys-color-border-4); }
-    .drf ix-textarea { width: 100%; }
-    .drf__step-actions { display: flex; gap: var(--si-sys-sizing-spacing-x-20); }
+    .drf { display: flex; flex-direction: column; gap: var(--tm-space-40); }
+    .drf__steps { display: flex; flex-direction: column; gap: var(--tm-space-40);
+      border: var(--tm-border-default) solid var(--mat-sys-outline-variant);
+      padding: var(--tm-space-40) var(--tm-space-40); }
+    .drf__step { display: flex; flex-direction: column; gap: var(--tm-space-20);
+      padding-bottom: var(--tm-space-40);
+      border-bottom: var(--tm-border-default) solid var(--mat-sys-outline-variant); }
+    .drf__step-actions { display: flex; gap: var(--tm-space-20); }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class DrFormDialogComponent {
-  private readonly modal = inject<IxActiveModal<DrFormData, boolean>>(IxActiveModal);
-  readonly data = this.modal.data!;
+  private readonly ref = inject<MatDialogRef<DrFormDialogComponent, boolean>>(MatDialogRef);
+  readonly data = inject<DrFormData>(MAT_DIALOG_DATA);
   readonly phases = PHASES;
-  readonly up = iconArrowUp;
-  readonly down = iconArrowDown;
-  readonly trash = iconTrashcan;
-  readonly plus = iconPlus;
-  readonly text = text;
-  readonly choice = choice;
+  readonly fv = fv;
 
   private readonly values = signal<Record<string, unknown>>({ ...this.data.values });
   readonly steps = signal<StepDraft[]>(this.initialSteps());
@@ -201,8 +234,7 @@ export class DrFormDialogComponent {
     return Array.isArray(v) ? (v as string[]) : [];
   }
 
-  setList(key: string, e: Event): void {
-    const v = (e as CustomEvent<string | string[]>).detail;
+  setList(key: string, v: unknown): void {
     this.values.update(all => ({ ...all, [key]: Array.isArray(v) ? v : v ? [v] : [] }));
   }
 
@@ -228,10 +260,7 @@ export class DrFormDialogComponent {
 
   private focusField(key: string): void {
     setTimeout(() => {
-      const el = (this.host.nativeElement as HTMLElement).querySelector(`[data-field="${key}"]`) as
-        (HTMLElement & { getNativeInputElement?: () => Promise<HTMLElement> }) | null;
-      if (el?.getNativeInputElement) void el.getNativeInputElement().then(i => i.focus());
-      else el?.focus();
+      (this.host.nativeElement as HTMLElement).querySelector<HTMLElement>(`[data-field="${key}"]`)?.focus();
     });
   }
 
@@ -256,21 +285,39 @@ export class DrFormDialogComponent {
     return empty && (this.submitted() || this.touched().has(f.key));
   }
 
+  private readonly matchers = new Map<string, ErrorStateMatcher>();
+
+  /** Shows the error of a field (no form control) once it was left or after a failed submit. */
+  matcher(key: string, f: Field): ErrorStateMatcher {
+    let m = this.matchers.get(key);
+    if (!m) {
+      m = { isErrorState: () => this.isInvalid(f) };
+      this.matchers.set(key, m);
+    }
+    return m;
+  }
+
+  stepMatcher(i: number): ErrorStateMatcher {
+    const key = `step-${i}`;
+    let m = this.matchers.get(key);
+    if (!m) {
+      m = { isErrorState: () => (this.submitted() || this.touched().has(key)) && !this.steps()[i]?.title.trim() };
+      this.matchers.set(key, m);
+    }
+    return m;
+  }
+
   /** Enter in a single-line field submits; in a textarea it is a new line. */
   enter(e: Event): void {
     const t = e.target as HTMLElement | null;
-    if (t?.tagName === 'IX-TEXTAREA' || t?.tagName === 'TEXTAREA' || t?.tagName === 'IX-BUTTON') return;
+    if (t?.tagName === 'TEXTAREA' || t?.tagName === 'BUTTON') return;
     e.preventDefault();
     void this.submit();
   }
 
   private focusFirstInvalid(): void {
     setTimeout(() => {
-      const el = (this.host.nativeElement as HTMLElement).querySelector('[invalid]') as
-        (HTMLElement & { getNativeInputElement?: () => Promise<HTMLElement> }) | null;
-      if (!el) return;
-      if (el.getNativeInputElement) void el.getNativeInputElement().then(i => i.focus());
-      else el.focus();
+      (this.host.nativeElement as HTMLElement).querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
     });
   }
 
@@ -302,7 +349,7 @@ export class DrFormDialogComponent {
       const body = toBody(this.data.fields, values);
       if (!this.data.fields.some(f => f.type === 'steps')) delete body['steps'];
       await this.data.save(body);
-      this.modal.close(true);
+      this.ref.close(true);
     } catch (e) {
       this.error.set(errorMessage(e));
     } finally {
@@ -311,6 +358,6 @@ export class DrFormDialogComponent {
   }
 
   cancel(): void {
-    this.modal.dismiss(false);
+    this.ref.close();
   }
 }

@@ -28,8 +28,8 @@ const STATUS: Record<string, { variant: 'success' | 'warning' | 'danger' | 'neut
     <section class="dr" aria-labelledby="dr-title">
       <header class="dr__head">
         <div>
-          <h1 id="dr-title" class="typography-h2">Analysis</h1>
-          <p class="typography-body-sm dr__sub">
+          <h1 id="dr-title" class="tm-h2">Analysis</h1>
+          <p class="tm-body-sm dr__sub">
             Computed from the data of the IT service; nothing here is entered.
           </p>
         </div>
@@ -40,14 +40,14 @@ const STATUS: Record<string, { variant: 'success' | 'warning' | 'danger' | 'neut
       }
       @if (ctx.selectedId() && loaded()) {
         <section aria-labelledby="dr-deps">
-          <h2 id="dr-deps" class="typography-h4">Dependencies</h2>
+          <h2 id="dr-deps" class="tm-h4">Dependencies</h2>
           @if (deps(); as d) {
             @if (d.restoreOrder.length) {
-              <p class="typography-body">
+              <p class="tm-body">
                 Restore order: {{ names(d.restoreOrder) }}
               </p>
             } @else {
-              <p class="typography-body">No elements yet.</p>
+              <p class="tm-body">No elements yet.</p>
             }
             @if (d.cyclic.length) {
               <ix-message-bar type="warning" [persistent]="true">
@@ -55,7 +55,7 @@ const STATUS: Record<string, { variant: 'success' | 'warning' | 'danger' | 'neut
               </ix-message-bar>
             }
             @for (s of d.singlePointsOfFailure; track s.target) {
-              <p class="typography-body">
+              <p class="tm-body">
                 <ix-pill variant="danger">Single point of failure</ix-pill>
                 {{ s.target }}:
                 {{ s.reason === 'shared_critical_dependency'
@@ -64,7 +64,7 @@ const STATUS: Record<string, { variant: 'success' | 'warning' | 'danger' | 'neut
               </p>
             }
             @for (c of d.rtoConflicts; track c.dependencyId) {
-              <p class="typography-body">
+              <p class="tm-body">
                 <ix-pill variant="warning">RTO conflict</ix-pill>
                 {{ names([c.elementId]) }} needs {{ c.elementRtoMinutes }} min, but a dependency takes
                 {{ c.dependencyRtoMinutes }} min.
@@ -74,21 +74,21 @@ const STATUS: Record<string, { variant: 'success' | 'warning' | 'danger' | 'neut
         </section>
 
         <section aria-labelledby="dr-strat">
-          <h2 id="dr-strat" class="typography-h4">Strategies against the objectives</h2>
+          <h2 id="dr-strat" class="tm-h4">Strategies against the objectives</h2>
           @for (c of checks(); track c.strategyId) {
-            <p class="typography-body">
+            <p class="tm-body">
               <ix-pill [variant]="status(c.status).variant">{{ status(c.status).text }}</ix-pill>
               {{ strategyName(c.strategyId) }}
               @if (c.rtoGapMinutes !== undefined && c.rtoGapMinutes > 0) { : {{ c.rtoGapMinutes }} min too slow }
               @if (c.rpoGapMinutes !== undefined && c.rpoGapMinutes > 0) { , {{ c.rpoGapMinutes }} min too much data loss }
             </p>
           } @empty {
-            <p class="typography-body">No strategies yet.</p>
+            <p class="tm-body">No strategies yet.</p>
           }
         </section>
 
         <section aria-labelledby="dr-comp">
-          <h2 id="dr-comp" class="typography-h4">Standards</h2>
+          <h2 id="dr-comp" class="tm-h4">Standards</h2>
           <table class="ix-table ix-table-striped" aria-label="Requirements of the standards">
             <thead>
               <tr><th scope="col">Standard</th><th scope="col">Reference</th>
@@ -104,42 +104,42 @@ const STATUS: Record<string, { variant: 'success' | 'warning' | 'danger' | 'neut
               }
             </tbody>
           </table>
-          <p class="typography-body-sm dr__sub">
+          <p class="tm-body-sm dr__sub">
             A summary for planning, not a certification: check the standards before claiming compliance.
           </p>
         </section>
 
         <section aria-labelledby="dr-sug">
-          <h2 id="dr-sug" class="typography-h4">Disruptions from the catalog</h2>
+          <h2 id="dr-sug" class="tm-h4">Disruptions from the catalog</h2>
           @for (t of suggestions(); track t.id) {
             <div class="dr__row">
               <div>
-                <span class="typography-body-sbold">{{ t.name }}</span>
-                <span class="typography-body-sm"> ({{ humanize(t.category) }})</span>
-                <p class="typography-body-sm">{{ t.description }}</p>
+                <span class="tm-body-sbold">{{ t.name }}</span>
+                <span class="tm-body-sm"> ({{ humanize(t.category) }})</span>
+                <p class="tm-body-sm">{{ t.description }}</p>
               </div>
               <ix-button variant="secondary" [disabled]="adding() !== null" [loading]="adding() === t.id"
                          (click)="add(t)" [attr.aria-label]="'Add ' + t.name">Add</ix-button>
             </div>
           } @empty {
-            <p class="typography-body">Every catalog disruption is already in this IT service.</p>
+            <p class="tm-body">Every catalog disruption is already in this IT service.</p>
           }
         </section>
       }
     </section>
   `,
   styles: `
-    .dr { display: flex; flex-direction: column; gap: var(--si-sys-sizing-spacing-y-60);
-      padding: var(--si-sys-sizing-spacing-y-60) var(--si-sys-sizing-spacing-x-60); }
-    .dr__head { display: flex; align-items: flex-end; flex-wrap: wrap; gap: var(--si-sys-sizing-spacing-x-60); }
-    .dr__head > div { flex: 1; min-width: var(--si-sys-sizing-size-160); }
-    .dr__sub { color: var(--si-sys-color-text-secondary); }
-    section > h2 { margin-bottom: var(--si-sys-sizing-spacing-y-40); }
-    section p { margin-block: var(--si-sys-sizing-spacing-y-20); }
+    .dr { display: flex; flex-direction: column; gap: var(--tm-space-60);
+      padding: var(--tm-space-60) var(--tm-space-60); }
+    .dr__head { display: flex; align-items: flex-end; flex-wrap: wrap; gap: var(--tm-space-60); }
+    .dr__head > div { flex: 1; min-width: var(--tm-size-160); }
+    .dr__sub { color: var(--mat-sys-on-surface-variant); }
+    section > h2 { margin-bottom: var(--tm-space-40); }
+    section p { margin-block: var(--tm-space-20); }
     .dr__row { display: flex; align-items: center; justify-content: space-between;
-      gap: var(--si-sys-sizing-spacing-x-40);
-      padding-block: var(--si-sys-sizing-spacing-y-20);
-      border-bottom: var(--si-sys-sizing-border-width-default) solid var(--si-sys-color-border-4); }
+      gap: var(--tm-space-40);
+      padding-block: var(--tm-space-20);
+      border-bottom: var(--tm-border-default) solid var(--mat-sys-outline-variant); }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

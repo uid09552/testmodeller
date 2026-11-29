@@ -13,8 +13,8 @@ import { ExplorerStore } from '../../explorer/state/explorer.store';
   template: `
     <section class="dr" aria-labelledby="dr-title">
       <header class="dr__head">
-        <h1 id="dr-title" class="typography-h2">Disaster recovery cockpit</h1>
-        <p class="typography-body-sm dr__sub">How ready each IT service (project) is to recover</p>
+        <h1 id="dr-title" class="tm-h2">Disaster recovery cockpit</h1>
+        <p class="tm-body-sm dr__sub">How ready each IT service (project) is to recover</p>
       </header>
 
       @if (error(); as err) {
@@ -52,17 +52,17 @@ import { ExplorerStore } from '../../explorer/state/explorer.store';
           </table>
         }
       } @else if (!error()) {
-        <p class="typography-body-sm" role="status"><ix-spinner size="sm" aria-hidden="true" /> Loading…</p>
+        <p class="tm-body-sm" role="status"><ix-spinner size="sm" aria-hidden="true" /> Loading…</p>
       }
     </section>
   `,
   styles: `
-    .dr { display: flex; flex-direction: column; gap: var(--si-sys-sizing-spacing-y-60);
-      padding: var(--si-sys-sizing-spacing-y-60) var(--si-sys-sizing-spacing-x-60); }
-    .dr__sub { color: var(--si-sys-color-text-secondary); }
+    .dr { display: flex; flex-direction: column; gap: var(--tm-space-60);
+      padding: var(--tm-space-60) var(--tm-space-60); }
+    .dr__sub { color: var(--mat-sys-on-surface-variant); }
     .dr__sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-    .dr__kpis { display: flex; flex-wrap: wrap; gap: var(--si-sys-sizing-spacing-x-60); }
-    a { color: var(--si-sys-color-text-accent); }
+    .dr__kpis { display: flex; flex-wrap: wrap; gap: var(--tm-space-60); }
+    a { color: var(--mat-sys-primary); }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

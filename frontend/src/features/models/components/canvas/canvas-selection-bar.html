@@ -1,11 +1,11 @@
   <div class="selbar edit-only" role="toolbar" aria-label="Selection actions">
-    <span class="selbar__count typography-body-sm-sbold">{{ store.selectionCount() }} selected</span>
+    <span class="selbar__count tm-body-sm-sbold">{{ store.selectionCount() }} selected</span>
 
     <div class="toolbar__sep" aria-hidden="true"></div>
 
     @for (a of alignActions; track a.mode) {
-      <ix-icon-button variant="subtle-tertiary" size="16" [icon]="a.icon" [title]="a.label"
-                      [attr.aria-label]="a.label" (click)="align.emit(a.mode)" />
+      <button matIconButton [title]="a.label" [attr.aria-label]="a.label"
+              (click)="align.emit(a.mode)"><mat-icon>{{ a.icon }}</mat-icon></button>
     }
 
     <div class="toolbar__sep" aria-hidden="true"></div>
@@ -25,9 +25,10 @@
 
     <div class="toolbar__sep" aria-hidden="true"></div>
 
-    <ix-button variant="tertiary" [icon]="icons.group" title="Group selection (Ctrl+G)"
-               (click)="group.emit()">Group</ix-button>
+    <button matButton title="Group selection (Ctrl+G)" (click)="group.emit()">
+      <mat-icon>{{ icons.group }}</mat-icon>Group
+    </button>
 
-    <ix-icon-button variant="danger-tertiary" size="16" [icon]="icons.delete" title="Delete selection (Del)"
-                    aria-label="Delete selection" (click)="remove.emit()" />
+    <button matIconButton class="selbar__delete" title="Delete selection (Del)" aria-label="Delete selection"
+            (click)="remove.emit()"><mat-icon>{{ icons.delete }}</mat-icon></button>
   </div>

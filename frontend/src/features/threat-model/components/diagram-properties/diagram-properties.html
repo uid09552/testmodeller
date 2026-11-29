@@ -1,7 +1,7 @@
 <aside class="dp" [class.dp--bare]="bare()" aria-label="Properties">
   @if (!bare()) {
   <header class="dp__head">
-    <h2 class="dp__title typography-h6">{{ heading() }}</h2>
+    <h2 class="dp__title tm-h6">{{ heading() }}</h2>
     <ix-icon-button variant="subtle-tertiary" [icon]="iconClose" aria-label="Close properties" title="Close properties"
                     (click)="closed.emit()" />
   </header>
@@ -14,7 +14,7 @@
 
     @if (s.kind === 'node') {
       <div class="dp__section">
-        <span class="typography-body-sbold" id="dp-shape">Shape</span>
+        <span class="tm-body-sbold" id="dp-shape">Shape</span>
         <div class="dp__shapes" role="group" aria-labelledby="dp-shape">
           <ix-toggle-button [pressed]="!s.shape" title="By type" (click)="shapeChange.emit(null)">Auto</ix-toggle-button>
           @for (sh of shapes; track sh.value) {
@@ -32,7 +32,7 @@
 
     @if (s.kind === 'edge') {
       <div class="dp__section">
-        <span class="typography-body-sbold" id="dp-routing">Routing</span>
+        <span class="tm-body-sbold" id="dp-routing">Routing</span>
         <div class="dp__shapes" role="group" aria-labelledby="dp-routing">
           <ix-toggle-button [pressed]="s.routing !== 'orthogonal'" (click)="routingChange.emit('curved')">Curved</ix-toggle-button>
           <ix-toggle-button [pressed]="s.routing === 'orthogonal'" (click)="routingChange.emit('orthogonal')">Right-angle</ix-toggle-button>

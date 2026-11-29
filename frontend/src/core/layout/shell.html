@@ -1,9 +1,10 @@
-<ix-application>
-  <tm-topbar />
-  <tm-sidenav />
-
-  <!-- Every routed page owns its own padding and scrolling. -->
-  <div class="shell__main">
+<tm-topbar />
+<mat-sidenav-container class="shell__container">
+  <mat-sidenav mode="side" [opened]="nav.open()" (closedStart)="nav.open.set(false)" class="shell__nav">
+    <tm-sidenav />
+  </mat-sidenav>
+  <mat-sidenav-content class="shell__main">
+    <!-- Every routed page owns its own padding and scrolling. -->
     <router-outlet />
-  </div>
-</ix-application>
+  </mat-sidenav-content>
+</mat-sidenav-container>

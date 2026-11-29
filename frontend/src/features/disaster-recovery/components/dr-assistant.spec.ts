@@ -1,21 +1,9 @@
-import { CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { IxModule, ToastService } from '@siemens/ix-angular';
 import { ApiError } from '../../../core/api/api-error';
 import { DrApi } from '../../../core/api/dr-api';
+import { ToastService } from '../../../core/ui/toast';
 import { DrAssistantComponent } from './dr-assistant';
-
-// Importing iX registers custom elements that observe visibility, which jsdom lacks.
-beforeAll(() => {
-  class NoIntersectionObserver {
-    observe(): void { /* jsdom has no layout */ }
-    unobserve(): void { /* nothing observed */ }
-    disconnect(): void { /* nothing observed */ }
-    takeRecords(): [] { return []; }
-  }
-  (globalThis as { IntersectionObserver?: unknown }).IntersectionObserver ??= NoIntersectionObserver;
-});
 
 describe('DrAssistantComponent', () => {
   const answer = {
@@ -31,7 +19,6 @@ describe('DrAssistantComponent', () => {
       imports: [DrAssistantComponent],
       providers: [provideRouter([]), { provide: DrApi, useValue: api }, { provide: ToastService, useValue: { show: vi.fn() } }],
     });
-    TestBed.overrideComponent(DrAssistantComponent, { remove: { imports: [IxModule] }, add: { schemas: [CUSTOM_ELEMENTS_SCHEMA] } });
     const f = TestBed.createComponent(DrAssistantComponent);
     f.componentRef.setInput('stage', stage);
     f.componentRef.setInput('serviceId', 'p1');
@@ -70,7 +57,7 @@ describe('DrAssistantComponent', () => {
     const pending = vi.fn();
     c.pending.subscribe(pending);
     c.open.set(true);
-    c.setPrompt(new CustomEvent('valueChange', { detail: ' focus on the database ' }));
+    c.setPrompt({ target: { value: ' focus on the database ' } } as unknown as Event);
     await c.ask();
     f.detectChanges();
     expect(api.assistant).toHaveBeenCalledWith('p1', { stage: 'disruptions', kind: 'disruptions', prompt: 'focus on the database' });
@@ -115,9 +102,9 @@ describe('DrAssistantComponent', () => {
   it('lets the people stage choose between roles and communication rules', () => {
     const { c } = render('people', {});
     expect(c.kinds()).toEqual(['roles', 'communication-rules']);
-    c.pickKind(new CustomEvent('valueChange', { detail: 'communication-rules' }));
+    c.pickKind({ value: 'communication-rules' });
     expect(c.kind()).toBe('communication-rules');
-    c.pickKind(new CustomEvent('valueChange', { detail: 'tests' }));
+    c.pickKind({ value: 'tests' });
     expect(c.kind()).toBe('communication-rules');
   });
 
@@ -132,8 +119,8 @@ describe('DrAssistantComponent', () => {
     api.assistant.mockResolvedValue(answer);
     await c.ask();
     f.detectChanges();
-    const accepts = [...root.querySelectorAll('.ai__card ix-button')].filter(b => b.getAttribute('aria-label')?.startsWith('Accept'));
-    expect(accepts.map(b => (b as unknown as { variant: string }).variant)).toEqual(['primary', 'secondary']);
+    const accepts = [...root.querySelectorAll('.ai__card button')].filter(b => b.getAttribute('aria-label')?.startsWith('Accept'));
+    expect(accepts.map(b => b.classList.contains('mat-mdc-unelevated-button'))).toEqual([true, false]);
     expect(root.querySelector('.ai__cards')!.getAttribute('aria-live')).toBe('polite');
   });
 });

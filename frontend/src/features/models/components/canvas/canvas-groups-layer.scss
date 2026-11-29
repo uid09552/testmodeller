@@ -9,7 +9,7 @@
     cursor: grab;
     stroke-width: 1.5;
     stroke-dasharray: 6 4;
-    transition: stroke-width var(--theme-default-time) ease, fill-opacity var(--theme-default-time) ease;
+    transition: stroke-width var(--tm-motion-fast) ease, fill-opacity var(--tm-motion-fast) ease;
   }
 
   &__bg:active { cursor: grabbing; }
@@ -21,7 +21,7 @@
   }
 
   &__label {
-    font: var(--si-sys-typography-body-sm-sbold);
+    font: var(--mat-sys-label-medium);
     letter-spacing: .01em;
     cursor: grab;
     user-select: none;
@@ -35,9 +35,9 @@
 
 // ── Marquee ───────────────────────────────────────────────────────────────────
 .marquee {
-  fill: var(--si-sys-color-background-accent);
+  fill: var(--mat-sys-primary);
   fill-opacity: .08;
-  stroke: var(--si-sys-color-border-accent);
+  stroke: var(--mat-sys-primary);
   stroke-width: 1;
   stroke-dasharray: 4 3;
   pointer-events: none;
@@ -45,11 +45,11 @@
 
 // ── Group resize handles ──────────────────────────────────────────────────────
 .group-handle {
-  fill: var(--si-sys-color-background-1);
+  fill: var(--mat-sys-surface-container-low);
   stroke-width: 2;
-  transition: fill var(--theme-default-time) ease;
+  transition: fill var(--tm-motion-fast) ease;
 
-  &:hover { fill: var(--si-sys-color-background-selected); }
+  &:hover { fill: var(--mat-sys-secondary-container); }
 }
 
 // ── Group tools (fit / delete), shown while selected ─────────────────────────
@@ -57,40 +57,40 @@
 
 .group-tool {
   &__bg {
-    fill: var(--si-sys-color-background-1);
-    stroke: var(--si-sys-color-border-3);
+    fill: var(--mat-sys-surface-container-low);
+    stroke: var(--mat-sys-outline-variant);
     stroke-width: 1;
-    transition: fill var(--theme-default-time) ease, stroke var(--theme-default-time) ease;
+    transition: fill var(--tm-motion-fast) ease, stroke var(--tm-motion-fast) ease;
   }
 
   &__icon {
     fill: none;
-    stroke: var(--si-sys-color-border-2);
+    stroke: var(--mat-sys-outline);
     stroke-width: 1.7;
     stroke-linecap: round;
     stroke-linejoin: round;
     pointer-events: none;
   }
 
-  &:hover &__bg { fill: var(--si-sys-color-background-selected); stroke: var(--si-sys-color-border-accent-hover); }
-  &:hover &__icon { stroke: var(--si-sys-color-border-accent-active); }
+  &:hover &__bg { fill: var(--mat-sys-secondary-container); stroke: var(--mat-sys-primary); }
+  &:hover &__icon { stroke: var(--mat-sys-primary); }
 
   &--danger {
-    &:hover &__bg   { fill: var(--si-sys-color-background-danger-subtle); stroke: var(--si-sys-color-border-danger); }
-    &:hover &__icon { stroke: var(--si-sys-color-border-danger); }
+    &:hover &__bg   { fill: var(--mat-sys-error-container); stroke: var(--mat-sys-error); }
+    &:hover &__icon { stroke: var(--mat-sys-error); }
   }
 }
 
 // Collapsed group: one box (see canvas-navigation).
 .group-box {
   cursor: move;
-  &__bg { fill: var(--si-sys-color-background-1); stroke-width: 2; stroke-dasharray: 5 3; }
-  &__label { font: var(--si-sys-typography-body-sm-sbold); }
-  &__count { font: var(--si-sys-typography-body-sm); fill: var(--si-sys-color-background-neutral); }
+  &__bg { fill: var(--mat-sys-surface-container-low); stroke-width: 2; stroke-dasharray: 5 3; }
+  &__label { font: var(--mat-sys-label-medium); }
+  &__count { font: var(--mat-sys-body-small); fill: var(--mat-sys-outline); }
   &:focus-visible { outline: none; .group-box__bg { stroke-width: 3; } }
 }
 .node-group:focus-visible { outline: none; }
-.node-group:focus-visible .node-bg { stroke: var(--si-sys-color-border-accent) !important; stroke-width: 3 !important; }
+.node-group:focus-visible .node-bg { stroke: var(--mat-sys-primary) !important; stroke-width: 3 !important; }
 
 
 // Present mode (read-only): editing controls are removed, not just disabled.

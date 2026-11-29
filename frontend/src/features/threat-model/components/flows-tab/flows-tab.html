@@ -14,7 +14,7 @@
 @if (editor.editing(); as e) {
   <tm-editor-drawer [properties]="propertiesTpl()" [(tab)]="drawerTab" [heading]="heading(e.item)" [busy]="editor.busy()" [canDelete]="!!e.item" [error]="editor.error()"
                     (save)="editor.save()" (closed)="editor.close()" (remove)="editor.remove('Delete this data flow?')">
-    @if (e.item?.origin === 'ai') { <p class="typography-body"><tm-ai-badge origin="ai" [source]="e.item!.source" /> Created from an AI proposal.</p> }
+    @if (e.item?.origin === 'ai') { <p class="tm-body"><tm-ai-badge origin="ai" [source]="e.item!.source" /> Created from an AI proposal.</p> }
     <ix-select label="From" [value]="e.draft.sourceId" (valueChange)="e.draft.sourceId = v.str($event)">
       @for (c of store.components(); track c.id) { <ix-select-item [value]="c.id" [label]="c.name" /> }
     </ix-select>
@@ -52,8 +52,8 @@
     <tm-multi-pick legend="Data exchanged (assets)" [options]="assetOptions()" [(value)]="e.draft.assetIds"
                    emptyText="No assets registered yet." />
     @if (e.item) {
-      <p class="tm-hint typography-body-sm">Trust boundary: {{ e.item.crossing.crosses ? 'crosses' : 'does not cross' }}</p>
-      @for (w of e.item.warnings; track w.code) { <p class="tm-hint typography-body-sm">Warning: {{ w.message }}</p> }
+      <p class="tm-hint tm-body-sm">Trust boundary: {{ e.item.crossing.crosses ? 'crosses' : 'does not cross' }}</p>
+      @for (w of e.item.warnings; track w.code) { <p class="tm-hint tm-body-sm">Warning: {{ w.message }}</p> }
     }
   </tm-editor-drawer>
 }

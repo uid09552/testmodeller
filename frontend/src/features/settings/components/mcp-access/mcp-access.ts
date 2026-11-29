@@ -2,8 +2,19 @@ import {
   ChangeDetectionStrategy, Component, computed, inject, OnInit, signal,
 } from '@angular/core';
 import { DatePipe } from '@angular/common';
-import { IxModule, MessageService, ToastService } from '@siemens/ix-angular';
-import { iconCopy, iconPlus, iconTrashcan } from '@siemens/ix-icons/icons';
+import { MatButtonModule } from '@angular/material/button';
+import { MatCardModule } from '@angular/material/card';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatIconModule } from '@angular/material/icon';
+import { MatInputModule } from '@angular/material/input';
+import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
+import { MatSelectModule } from '@angular/material/select';
+import { MatTooltipModule } from '@angular/material/tooltip';
+import { ToastService } from '../../../../core/ui/toast';
+import { ConfirmService } from '../../../../core/ui/confirm';
+import { fv } from '../../../../core/ui/form-events';
+import { MessageBarComponent } from '../../../../shared/components/message-bar/message-bar';
+import { StatusPillComponent } from '../../../../shared/components/status-pill/status-pill';
 import { ApiKeysApi } from '../../../../core/api/api-keys-api';
 import { ApiError } from '../../../../core/api/api-error';
 import { ApiKey, ApiKeyCreated } from '../../../../core/api/api.types';
@@ -23,7 +34,10 @@ const DEFAULT_DAYS = 90;
  */
 @Component({
   selector: 'tm-mcp-access',
-  imports: [DatePipe, IxModule],
+  imports: [
+    DatePipe, MatButtonModule, MatCardModule, MatFormFieldModule, MatIconModule, MatInputModule,
+    MatProgressSpinnerModule, MatSelectModule, MatTooltipModule, MessageBarComponent, StatusPillComponent,
+  ],
   templateUrl: './mcp-access.html',
   styleUrl: './mcp-access.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -31,13 +45,12 @@ const DEFAULT_DAYS = 90;
 export class McpAccessComponent implements OnInit {
   private readonly api = inject(ApiKeysApi);
   private readonly toasts = inject(ToastService);
-  private readonly messages = inject(MessageService);
+  private readonly confirm = inject(ConfirmService);
   private readonly explorer = inject(ExplorerStore);
 
   readonly projects = this.explorer.projects;
   /** What a new key is for: `mcp`, or the id of the project whose results it uploads. */
   readonly forWhat = signal<string>(FOR_MCP);
-  readonly icons = { copy: iconCopy, add: iconPlus, revoke: iconTrashcan };
   readonly expiryDays = EXPIRY_DAYS;
 
   readonly keys = signal<ApiKey[]>([]);
@@ -54,9 +67,8 @@ export class McpAccessComponent implements OnInit {
     return this.projects().find(p => p.id === id)?.name ?? 'a project';
   }
 
-  setFor(event: Event): void {
-    const v = (event as CustomEvent<string | string[]>).detail;
-    const value = Array.isArray(v) ? v[0] : v;
+  setFor(event: unknown): void {
+    const value: string = fv.str(event);
     this.forWhat.set(value === FOR_MCP || this.projects().some(p => p.id === value) ? value : FOR_MCP);
   }
 
@@ -88,12 +100,12 @@ export class McpAccessComponent implements OnInit {
     }
   }
 
-  setName(event: Event): void {
-    this.name.set(String((event as CustomEvent<string>).detail ?? ''));
+  setName(event: unknown): void {
+    this.name.set(fv.str(event));
   }
 
-  setDays(event: Event): void {
-    const value = Number((event as CustomEvent<string>).detail);
+  setDays(event: unknown): void {
+    const value: number = fv.num(event);
     if (EXPIRY_DAYS.includes(value as (typeof EXPIRY_DAYS)[number])) this.days.set(value);
   }
 
@@ -124,7 +136,7 @@ export class McpAccessComponent implements OnInit {
       await this.api.revoke(key.id);
       this.keys.update(list => list.filter(k => k.id !== key.id));
       if (this.created()?.id === key.id) this.created.set(null);
-      void this.toasts.show({ type: 'success', message: `Revoked "${key.name}".` });
+      this.toasts.show({ type: 'success', message: `Revoked "${key.name}".` });
     } catch (e) {
       this.error.set(message(e, 'The key could not be revoked.'));
     }
@@ -132,23 +144,19 @@ export class McpAccessComponent implements OnInit {
 
   /** Destructive, so it asks first (DESIGN.md → Buttons). */
   confirmRevoke(key: ApiKey): Promise<boolean> {
-    return new Promise(resolve => {
-      void this.messages
-        .danger(
-          'Revoke API key?',
-          `"${key.name}" (${key.prefix}…) stops working at once. Clients using it lose access.`,
-          'Revoke', 'Cancel', 'revoke', 'cancel',
-        )
-        .then(event => event.once(result => resolve(result.payload === 'revoke')));
-    });
+    return this.confirm.danger(
+      'Revoke API key?',
+      `"${key.name}" (${key.prefix}…) stops working at once. Clients using it lose access.`,
+      'Revoke',
+    );
   }
 
   async copy(text: string, what: string): Promise<void> {
     try {
       await navigator.clipboard.writeText(text);
-      void this.toasts.show({ type: 'success', message: `${what} copied.` });
+      this.toasts.show({ type: 'success', message: `${what} copied.` });
     } catch {
-      void this.toasts.show({ type: 'warning', message: `Copy failed; select the ${what.toLowerCase()} and copy it by hand.` });
+      this.toasts.show({ type: 'warning', message: `Copy failed; select the ${what.toLowerCase()} and copy it by hand.` });
     }
   }
 

@@ -23,8 +23,8 @@ import { DrContext } from '../state/dr-context';
     <section class="dr" aria-labelledby="dr-title">
       <header class="dr__head">
         <div>
-          <h1 id="dr-title" class="typography-h2">Business impact analysis</h1>
-          <p class="typography-body-sm dr__sub">
+          <h1 id="dr-title" class="tm-h2">Business impact analysis</h1>
+          <p class="tm-body-sm dr__sub">
             What an outage costs each business process, by how long it lasts. Rating 1 minor to 4 severe.
           </p>
         </div>
@@ -70,7 +70,7 @@ import { DrContext } from '../state/dr-context';
 
           @if (mtpd(); as m) {
             <div class="dr__suggest" role="status">
-              <span class="typography-body">
+              <span class="tm-body">
                 The least tolerant process suffers a high impact after <b>{{ format(m) }}</b>.
                 @if (service()?.mtpdMinutes === m) { That is the MTPD of the IT service. }
                 @else { The MTPD of the IT service is {{ service()?.mtpdMinutes ?? 'not set' }}{{ service()?.mtpdMinutes ? ' min' : '' }}. }
@@ -87,12 +87,12 @@ import { DrContext } from '../state/dr-context';
     </section>
   `,
   styles: `
-    .dr { display: flex; flex-direction: column; gap: var(--si-sys-sizing-spacing-y-60);
-      padding: var(--si-sys-sizing-spacing-y-60) var(--si-sys-sizing-spacing-x-60); }
-    .dr__head { display: flex; align-items: flex-end; flex-wrap: wrap; gap: var(--si-sys-sizing-spacing-x-60); }
-    .dr__head > div { flex: 1; min-width: var(--si-sys-sizing-size-160); }
-    .dr__sub { color: var(--si-sys-color-text-secondary); }
-    .dr__suggest { display: flex; align-items: center; flex-wrap: wrap; gap: var(--si-sys-sizing-spacing-x-40); }
+    .dr { display: flex; flex-direction: column; gap: var(--tm-space-60);
+      padding: var(--tm-space-60) var(--tm-space-60); }
+    .dr__head { display: flex; align-items: flex-end; flex-wrap: wrap; gap: var(--tm-space-60); }
+    .dr__head > div { flex: 1; min-width: var(--tm-size-160); }
+    .dr__sub { color: var(--mat-sys-on-surface-variant); }
+    .dr__suggest { display: flex; align-items: center; flex-wrap: wrap; gap: var(--tm-space-40); }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

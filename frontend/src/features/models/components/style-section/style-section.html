@@ -1,6 +1,6 @@
 <section class="style" aria-label="Style">
   @if (hasLine()) {
-    <span class="typography-body-sm-sbold props__label">Line</span>
+    <span class="tm-body-sm-sbold props__label">Line</span>
     @if (has('dash')) {
       <div class="style__row" role="group" aria-label="Line pattern">
         @for (d of dashes; track d.label) {
@@ -8,7 +8,7 @@
                                  [pressed]="checked('dash', d.value) === 'true'"
                                  [title]="d.label" [attr.aria-label]="d.label" (click)="set('dash', d.value)" />
         }
-        @if (isMixed('dash')) { <span class="typography-body-sm style__mixed">Mixed</span> }
+        @if (isMixed('dash')) { <span class="tm-body-sm style__mixed">Mixed</span> }
       </div>
     }
     @if (has('width')) {
@@ -19,7 +19,7 @@
                             [attr.aria-label]="w.value ? 'Width ' + w.label + ' px' : 'Default width'"
                             (click)="set('width', w.value)">{{ w.label }}</ix-toggle-button>
         }
-        @if (isMixed('width')) { <span class="typography-body-sm style__mixed">Mixed</span> }
+        @if (isMixed('width')) { <span class="tm-body-sm style__mixed">Mixed</span> }
       </div>
     }
     @if (has('stroke')) {
@@ -28,24 +28,24 @@
   }
 
   @if (has('arrow')) {
-    <span class="typography-body-sm-sbold props__label">Arrowhead</span>
+    <span class="tm-body-sm-sbold props__label">Arrowhead</span>
     <div class="style__row" role="group" aria-label="Arrowhead">
       @for (a of arrows; track a.label) {
         <ix-toggle-button variant="secondary" [pressed]="checked('arrow', a.value) === 'true'"
                           [title]="a.label" [attr.aria-label]="a.label"
                           (click)="set('arrow', a.value)">{{ a.label }}</ix-toggle-button>
       }
-      @if (isMixed('arrow')) { <span class="typography-body-sm style__mixed">Mixed</span> }
+      @if (isMixed('arrow')) { <span class="tm-body-sm style__mixed">Mixed</span> }
     </div>
   }
 
   @if (has('fill')) {
-    <span class="typography-body-sm-sbold props__label">Fill</span>
+    <span class="tm-body-sm-sbold props__label">Fill</span>
     <tm-color-control label="Fill colour" [value]="colour('fill')" (pick)="set('fill', $event)" />
   }
 
   @if (hasText()) {
-    <span class="typography-body-sm-sbold props__label">Text</span>
+    <span class="tm-body-sm-sbold props__label">Text</span>
     <div class="style__row">
       @if (has('size')) {
         <div class="style__row" role="group" aria-label="Text size">
@@ -54,7 +54,7 @@
                               [title]="z.name" [attr.aria-label]="z.name + ' text'"
                               (click)="set('size', z.value)">{{ z.label }}</ix-toggle-button>
           }
-          @if (isMixed('size')) { <span class="typography-body-sm style__mixed">Mixed</span> }
+          @if (isMixed('size')) { <span class="tm-body-sm style__mixed">Mixed</span> }
         </div>
       }
       @if (has('bold')) {

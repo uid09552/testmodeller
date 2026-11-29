@@ -1,8 +1,8 @@
 <section class="props" aria-labelledby="props-title">
   <header class="props__head">
     <div>
-      <h1 id="props-title" class="typography-h2">AI proposals</h1>
-      <p class="typography-body-sm props__sub">
+      <h1 id="props-title" class="tm-h2">AI proposals</h1>
+      <p class="tm-body-sm props__sub">
         {{ pendingCount() }} proposal{{ pendingCount() === 1 ? '' : 's' }} awaiting review
       </p>
     </div>
@@ -27,7 +27,7 @@
   }
 
   @if (loading()) {
-    <p class="typography-body-sm props__loading" role="status">
+    <p class="tm-body-sm props__loading" role="status">
       <ix-spinner size="sm" aria-hidden="true" /> Loading proposals…
     </p>
   } @else if (!projects().length) {
@@ -46,18 +46,18 @@
                   <ix-pill [variant]="statusVariant(p.status)" [outline]="p.status !== 'pending'">
                     {{ statusLabel(p.status) }}
                   </ix-pill>
-                  <span class="typography-body-sm prop__kind">{{ kindLabel[p.kind] }}</span>
-                  <span class="typography-body-sm prop__meta">{{ targetOf()(p) }} · {{ p.createdAt.slice(0, 10) }}</span>
+                  <span class="tm-body-sm prop__kind">{{ kindLabel[p.kind] }}</span>
+                  <span class="tm-body-sm prop__meta">{{ targetOf()(p) }} · {{ p.createdAt.slice(0, 10) }}</span>
                 </div>
-                <h2 [id]="'prop-' + p.id" class="typography-h5">{{ summary(p) }}</h2>
+                <h2 [id]="'prop-' + p.id" class="tm-h5">{{ summary(p) }}</h2>
                 @if (p.rationale) {
-                  <p class="typography-body-paragraph">{{ p.rationale }}</p>
+                  <p class="tm-body-paragraph">{{ p.rationale }}</p>
                 }
                 <details class="prop__details">
-                  <summary class="typography-body-sm">
+                  <summary class="tm-body-sm">
                     {{ p.status === 'pending' ? 'What accepting adds' : 'What was proposed' }}
                   </summary>
-                  <ul class="typography-body prop__items">
+                  <ul class="tm-body prop__items">
                     @for (item of details(p); track $index) { <li>{{ item }}</li> }
                   </ul>
                 </details>

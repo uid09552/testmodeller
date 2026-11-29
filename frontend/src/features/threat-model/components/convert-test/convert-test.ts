@@ -27,19 +27,19 @@ export interface ModelTarget {
   imports: [RouterLink, IxModule],
   template: `
     <section class="conv" aria-labelledby="conv-title">
-      <h3 id="conv-title" class="typography-h6">Feature test case</h3>
+      <h3 id="conv-title" class="tm-h6">Feature test case</h3>
       @if (test().convertedToTestCaseId; as tcId) {
-        <p class="typography-body">
+        <p class="tm-body">
           Converted —
           <a [routerLink]="['/test-cases']" [queryParams]="{ open: tcId }">open the feature test case</a>.
           This security test is now obsolete.
         </p>
       } @else if (!targets().length) {
-        <p class="typography-body-sm conv__hint">
+        <p class="tm-body-sm conv__hint">
           Add a model to a feature of this project to turn this check into a model-based test case.
         </p>
       } @else {
-        <p class="typography-body-sm conv__hint">
+        <p class="tm-body-sm conv__hint">
           Copy this test into a feature test case that runs with the model-based tests and covers the
           same threats. This security test then becomes obsolete.
         </p>
@@ -57,11 +57,11 @@ export interface ModelTarget {
     </section>
   `,
   styles: `
-    .conv { display: flex; flex-direction: column; gap: var(--si-sys-sizing-spacing-y-20); }
-    .conv__hint { color: var(--si-sys-color-text-secondary); }
-    .conv__row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--si-sys-sizing-spacing-x-40); }
-    .conv__select { flex: 1; min-width: var(--si-sys-sizing-size-160); }
-    a { color: var(--si-sys-color-text-accent); }
+    .conv { display: flex; flex-direction: column; gap: var(--tm-space-20); }
+    .conv__hint { color: var(--mat-sys-on-surface-variant); }
+    .conv__row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--tm-space-40); }
+    .conv__select { flex: 1; min-width: var(--tm-size-160); }
+    a { color: var(--mat-sys-primary); }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

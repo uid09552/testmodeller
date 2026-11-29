@@ -11,7 +11,7 @@
     <ix-icon-button variant="subtle-tertiary" [icon]="iconZoomOut" aria-label="Zoom out" title="Zoom out (−)" (click)="zoomBy(1 / 1.2)" />
     <ix-button variant="secondary" title="Zoom to fit (Shift+1)" (click)="fit()">Fit</ix-button>
     <ix-checkbox class="dg__toggle" label="Threats" [checked]="overlay()" (checkedChange)="overlay.set(v.bool($event))" />
-    @if (message(); as m) { <span class="dg__msg typography-body-sm" role="status">{{ m }}</span> }
+    @if (message(); as m) { <span class="dg__msg tm-body-sm" role="status">{{ m }}</span> }
   </div>
 
   <div class="dg__body">

@@ -10,10 +10,10 @@
 html,
 body {
   height: 100%;
-  font-family: var(--theme-font-family);
+  font: var(--mat-sys-body-medium);
   font-size: 1rem;
-  color: var(--si-sys-color-text-primary);
-  background: var(--si-sys-color-background-0);
+  color: var(--mat-sys-on-surface);
+  background: var(--mat-sys-surface);
   -webkit-font-smoothing: antialiased;
 }
 

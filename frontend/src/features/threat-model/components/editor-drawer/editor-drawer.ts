@@ -3,8 +3,12 @@ import {
   afterNextRender, ChangeDetectionStrategy, Component, ElementRef, HostListener, inject, input,
   model, output, TemplateRef,
 } from '@angular/core';
-import { IxModule } from '@siemens/ix-angular';
-import { iconClose } from '@siemens/ix-icons/icons';
+import { MatButtonModule } from '@angular/material/button';
+import { MatIconModule } from '@angular/material/icon';
+import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
+import { MatTabsModule } from '@angular/material/tabs';
+import { MatTooltipModule } from '@angular/material/tooltip';
+import { MessageBarComponent } from '../../../../shared/components/message-bar/message-bar';
 
 /**
  * Side panel holding the editor of one entity. Focus moves to its first
@@ -12,7 +16,10 @@ import { iconClose } from '@siemens/ix-icons/icons';
  */
 @Component({
   selector: 'tm-editor-drawer',
-  imports: [NgTemplateOutlet, IxModule],
+  imports: [
+    NgTemplateOutlet, MatButtonModule, MatIconModule, MatProgressSpinnerModule, MatTabsModule,
+    MatTooltipModule, MessageBarComponent,
+  ],
   templateUrl: './editor-drawer.html',
   styleUrl: './editor-drawer.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -20,7 +27,6 @@ import { iconClose } from '@siemens/ix-icons/icons';
 export class EditorDrawerComponent {
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
-  readonly iconClose = iconClose;
   readonly heading = input.required<string>();
   readonly busy = input(false);
   readonly canDelete = input(false);
@@ -34,11 +40,7 @@ export class EditorDrawerComponent {
 
   constructor() {
     afterNextRender(() => {
-      const first = this.host.nativeElement.querySelector<HTMLElement & {
-        getNativeInputElement?: () => Promise<HTMLElement>;
-      }>('ix-input, ix-textarea, ix-select, input, select, textarea');
-      if (first?.getNativeInputElement) void first.getNativeInputElement().then(el => el.focus());
-      else first?.focus();
+      this.host.nativeElement.querySelector<HTMLElement>('input, textarea, mat-select, select')?.focus();
     });
   }
 

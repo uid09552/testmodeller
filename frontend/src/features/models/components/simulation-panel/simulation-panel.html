@@ -1,16 +1,16 @@
 <section class="sim" aria-label="Simulation">
   <header class="sim__head">
-    <h2 class="typography-h6 sim__title">Simulation</h2>
+    <h2 class="tm-h6 sim__title">Simulation</h2>
     @if (current(); as c) {
-      <p class="typography-body sim__state" role="status">
-        <span class="typography-body-sm sim__state-label">Current state</span>
-        <strong class="typography-body-sbold">{{ stateName(c.stateId) }}</strong>
+      <p class="tm-body sim__state" role="status">
+        <span class="tm-body-sm sim__state-label">Current state</span>
+        <strong class="tm-body-sbold">{{ stateName(c.stateId) }}</strong>
         @if (c.final) { <ix-pill variant="success" [icon]="icons.success">Final state, done</ix-pill> }
         @if (stuck()) { <ix-pill variant="warning" [icon]="icons.warning">Stuck: no transition is enabled</ix-pill> }
       </p>
       <span class="sim__spacer"></span>
       @if (savedName(); as n) {
-        <span class="typography-body-sm sim__saved" role="status">Saved “{{ n }}”.</span>
+        <span class="tm-body-sm sim__saved" role="status">Saved “{{ n }}”.</span>
       }
       @if (trail().length) {
         <ix-button variant="secondary" (click)="back()">Step back</ix-button>
@@ -23,7 +23,7 @@
   </header>
 
   @if (error(); as err) {
-    <div class="typography-body-sm sim__error" role="alert">
+    <div class="tm-body-sm sim__error" role="alert">
       {{ err }}
       @if (issues().length) {
         <ul>@for (i of issues(); track $index) { <li>{{ i }}</li> }</ul>
@@ -33,7 +33,7 @@
 
   @if (!current()) {
     <div class="sim__intro">
-      <p class="typography-body-sm sim__hint">
+      <p class="tm-body-sm sim__hint">
         Walk through the model one transition at a time. Guards and actions are
         evaluated as test generation evaluates them, on the model as it is now.
       </p>
@@ -44,9 +44,9 @@
     @let c = current()!;
     <div class="sim__cols">
       <div class="sim__col">
-        <h3 class="typography-body-sbold sim__sub">Variables</h3>
+        <h3 class="tm-body-sbold sim__sub">Variables</h3>
         @if (variables().length) {
-          <table class="typography-code-sm sim__vars" aria-label="Variables">
+          <table class="tm-code-sm sim__vars" aria-label="Variables">
             <tbody>
               @for (v of variables(); track v[0]) {
                 <tr><th scope="row">{{ v[0] }}</th><td>{{ showValue(v[1]) }}</td></tr>
@@ -54,12 +54,12 @@
             </tbody>
           </table>
         } @else {
-          <p class="typography-body-sm sim__none">This model has no variables.</p>
+          <p class="tm-body-sm sim__none">This model has no variables.</p>
         }
       </div>
 
       <div class="sim__col">
-        <h3 class="typography-body-sbold sim__sub">Transitions from here</h3>
+        <h3 class="tm-body-sbold sim__sub">Transitions from here</h3>
         @if (c.transitions.length) {
           <ul class="sim__options" role="list" aria-label="Transitions from here">
             @for (t of c.transitions; track t.transitionId) {
@@ -68,32 +68,32 @@
                   <ix-button class="sim__take" variant="secondary" [icon]="icons.play" [disabled]="busy()"
                              (click)="take(t.transitionId)">
                     {{ edgeLabel(t.transitionId) }}
-                    @if (guard(t.transitionId); as g) { <code class="typography-code-sm">[{{ g }}]</code> }
+                    @if (guard(t.transitionId); as g) { <code class="tm-code-sm">[{{ g }}]</code> }
                   </ix-button>
                 } @else {
-                  <div class="typography-body-sm sim__blocked">
+                  <div class="tm-body-sm sim__blocked">
                     <ix-icon [name]="icons.blocked" size="16" aria-hidden="true" />
                     {{ edgeLabel(t.transitionId) }}
-                    <span class="typography-code-sm sim__reason" [title]="t.reason">blocked: {{ t.reason }}</span>
+                    <span class="tm-code-sm sim__reason" [title]="t.reason">blocked: {{ t.reason }}</span>
                   </div>
                 }
               </li>
             }
           </ul>
         } @else {
-          <p class="typography-body-sm sim__none">None — this state has no outgoing transitions.</p>
+          <p class="tm-body-sm sim__none">None — this state has no outgoing transitions.</p>
         }
       </div>
 
       <div class="sim__col">
-        <h3 class="typography-body-sbold sim__sub">Trail</h3>
+        <h3 class="tm-body-sbold sim__sub">Trail</h3>
         @if (trail().length) {
-          <ol class="typography-body-sm sim__trail">
+          <ol class="tm-body-sm sim__trail">
             <li>{{ stateName(frames()[0].step.stateId) }}</li>
             @for (s of trail(); track $index) { <li>{{ s.event }} → {{ s.state }}</li> }
           </ol>
         } @else {
-          <p class="typography-body-sm sim__none">Take a transition; the path walked so far is listed here.</p>
+          <p class="tm-body-sm sim__none">Take a transition; the path walked so far is listed here.</p>
         }
       </div>
     </div>

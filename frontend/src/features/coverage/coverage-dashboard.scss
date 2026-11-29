@@ -5,50 +5,50 @@
 .cov {
   display: flex;
   flex-direction: column;
-  gap: var(--si-sys-sizing-spacing-y-60);
-  padding: var(--si-sys-sizing-spacing-y-80) var(--si-sys-sizing-spacing-x-80);
+  gap: var(--tm-space-60);
+  padding: var(--tm-space-80) var(--tm-space-80);
 
   &__head {
     display: flex;
     flex-wrap: wrap;
     align-items: flex-end;
     justify-content: space-between;
-    gap: var(--si-sys-sizing-spacing-x-60);
+    gap: var(--tm-space-60);
   }
 
   &__sub,
   &__meta {
-    color: var(--si-sys-color-text-secondary);
+    color: var(--mat-sys-on-surface-variant);
   }
 
   &__project {
-    min-width: var(--si-sys-sizing-size-160);
+    min-width: var(--tm-size-160);
   }
 
   &__kpis {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(var(--si-sys-sizing-size-160), 1fr));
-    gap: var(--si-sys-sizing-spacing-x-40);
+    grid-template-columns: repeat(auto-fit, minmax(var(--tm-size-160), 1fr));
+    gap: var(--tm-space-40);
   }
 
   &__loading {
     display: flex;
     align-items: center;
-    gap: var(--si-sys-sizing-spacing-x-20);
-    color: var(--si-sys-color-text-secondary);
+    gap: var(--tm-space-20);
+    color: var(--mat-sys-on-surface-variant);
   }
 
   &__feature {
     display: flex;
     flex-direction: column;
-    gap: var(--si-sys-sizing-spacing-y-20);
+    gap: var(--tm-space-20);
   }
 
   &__feature-title {
     display: flex;
     flex-wrap: wrap;
     align-items: baseline;
-    gap: var(--si-sys-sizing-spacing-x-30);
+    gap: var(--tm-space-30);
   }
 
   &__table-wrap {
@@ -64,10 +64,10 @@
   }
 
   &__link {
-    color: var(--si-sys-color-text-accent);
+    color: var(--mat-sys-primary);
   }
 
   &__bar {
-    min-width: var(--si-sys-sizing-size-120);
+    min-width: var(--tm-space-120);
   }
 }

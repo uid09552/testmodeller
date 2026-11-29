@@ -1,21 +1,36 @@
 <section class="page">
-  <ix-content-header headerTitle="Profile" headerSubtitle="Your account details" />
+  <tm-page-header title="Profile" subtitle="Your account details" />
 
-  <ix-card class="profile__card"><ix-card-content>
-    <div class="profile-head">
-      <ix-avatar [initials]="initials()" [username]="name()" [extra]="email()" />
-    </div>
-
-    <div class="profile-form">
-      <ix-input label="Display name" [value]="name()" (valueChange)="name.set($any($event).detail)" />
-      <ix-input label="Email" type="email" [value]="email()" (valueChange)="email.set($any($event).detail)" />
-      <ix-input label="Role" [value]="role()" (valueChange)="role.set($any($event).detail)" />
-
-      <div class="profile-form__actions">
-        <ix-button variant="primary" (click)="save()">
-          {{ saved() ? 'Saved' : 'Save changes' }}
-        </ix-button>
+  <mat-card appearance="outlined" class="profile__card">
+    <mat-card-content>
+      <div class="profile-head">
+        <span class="profile-head__avatar tm-body-sbold" aria-hidden="true">{{ initials() }}</span>
+        <div>
+          <div class="tm-body-sbold">{{ name() }}</div>
+          <div class="tm-body-sm profile-head__extra">{{ email() }}</div>
+        </div>
       </div>
-    </div>
-  </ix-card-content></ix-card>
+
+      <div class="profile-form">
+        <mat-form-field>
+          <mat-label>Display name</mat-label>
+          <input matInput [value]="name()" (input)="name.set(fv.str($event))">
+        </mat-form-field>
+        <mat-form-field>
+          <mat-label>Email</mat-label>
+          <input matInput type="email" [value]="email()" (input)="email.set(fv.str($event))">
+        </mat-form-field>
+        <mat-form-field>
+          <mat-label>Role</mat-label>
+          <input matInput [value]="role()" (input)="role.set(fv.str($event))">
+        </mat-form-field>
+
+        <div class="profile-form__actions">
+          <button matButton="filled" type="button" (click)="save()">
+            {{ saved() ? 'Saved' : 'Save changes' }}
+          </button>
+        </div>
+      </div>
+    </mat-card-content>
+  </mat-card>
 </section>

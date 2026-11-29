@@ -5,9 +5,9 @@
       <ix-message-bar type="danger" [persistent]="true">{{ err }}</ix-message-bar>
     }
     @if (loading()) {
-      <p class="typography-body-sm" role="status"><ix-spinner size="sm" aria-hidden="true" /> Loading…</p>
+      <p class="tm-body-sm" role="status"><ix-spinner size="sm" aria-hidden="true" /> Loading…</p>
     } @else if (versions().length === 0) {
-      <p class="typography-body">This model has no earlier versions yet.</p>
+      <p class="tm-body">This model has no earlier versions yet.</p>
     } @else {
       <table class="ix-table hist__table" aria-label="Versions">
         <thead><tr><th>Version</th><th>When</th><th>Change</th><th><span class="hist__sr">Actions</span></th></tr></thead>
@@ -31,19 +31,19 @@
 
     @if (comparing() !== null) {
       <section aria-labelledby="hist-cmp">
-        <h3 id="hist-cmp" class="typography-h6">Version {{ comparing() }} compared with the current model</h3>
+        <h3 id="hist-cmp" class="tm-h6">Version {{ comparing() }} compared with the current model</h3>
         @if (lines(); as ls) {
           @if (ls.length === 0) {
-            <p class="typography-body">No differences.</p>
+            <p class="tm-body">No differences.</p>
           } @else {
-            <ul class="typography-body hist__list">
+            <ul class="tm-body hist__list">
               @for (l of ls; track $index) {
                 <li><ix-pill [variant]="l.kind === 'added' ? 'success' : l.kind === 'removed' ? 'danger' : 'warning'">{{ l.kind }}</ix-pill> {{ l.text }}</li>
               }
             </ul>
           }
         } @else if (!error()) {
-          <p class="typography-body-sm" role="status"><ix-spinner size="sm" aria-hidden="true" /> Comparing…</p>
+          <p class="tm-body-sm" role="status"><ix-spinner size="sm" aria-hidden="true" /> Comparing…</p>
         }
       </section>
     }

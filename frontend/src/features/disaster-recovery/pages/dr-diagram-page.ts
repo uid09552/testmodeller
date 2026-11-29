@@ -43,8 +43,8 @@ const NEW_DEPENDENCY: Field[] = [
     <section class="dg" aria-labelledby="dr-title">
       <header class="dg__head">
         <div>
-          <h1 id="dr-title" class="typography-h2">Deployment diagram</h1>
-          <p class="typography-body-sm dg__sub">
+          <h1 id="dr-title" class="tm-h2">Deployment diagram</h1>
+          <p class="tm-body-sm dg__sub">
             What the IT service runs on. An arrow points from an element to what it depends on.
           </p>
         </div>
@@ -60,18 +60,18 @@ const NEW_DEPENDENCY: Field[] = [
       @if (ctx.selectedId() && loaded()) {
         <div class="dg__body">
           <aside class="dg__palette" aria-label="Palette">
-            <p class="typography-body-sm">Drag onto the canvas</p>
+            <p class="tm-body-sm">Drag onto the canvas</p>
             <div class="dg__tile" draggable="true" (dragstart)="dragStart($event)"
                  role="note" aria-label="Element tile: drag it onto the canvas, or use Add element">
-              <span class="typography-body-sbold">Element</span>
-              <span class="typography-body-sm">A part of the service</span>
+              <span class="tm-body-sbold">Element</span>
+              <span class="tm-body-sm">A part of the service</span>
             </div>
-            <p class="typography-body-sm">
+            <p class="tm-body-sm">
               To connect, drag the round handle at the bottom of an element onto another node. Drop it on empty
               space to add an outside dependency.
             </p>
-            <h2 class="typography-h6">Legend</h2>
-            <ul class="dg__legend typography-body-sm">
+            <h2 class="tm-h6">Legend</h2>
+            <ul class="dg__legend tm-body-sm">
               <li><svg width="40" height="8" aria-hidden="true"><line x1="0" y1="4" x2="40" y2="4" class="dg__edge"/></svg> Critical</li>
               <li><svg width="40" height="8" aria-hidden="true"><line x1="0" y1="4" x2="40" y2="4" class="dg__edge dg__edge--degradable"/></svg> Degradable</li>
               <li><svg width="40" height="8" aria-hidden="true"><line x1="0" y1="4" x2="40" y2="4" class="dg__edge dg__edge--optional"/></svg> Optional</li>
@@ -144,15 +144,15 @@ const NEW_DEPENDENCY: Field[] = [
 
           <aside class="dg__panel" aria-label="Details" aria-live="polite">
             @if (selectedNode(); as n) {
-              <h2 class="typography-h5">{{ n.label }}</h2>
-              <p class="typography-body-sm">
+              <h2 class="tm-h5">{{ n.label }}</h2>
+              <p class="tm-body-sm">
                 {{ n.type === 'element' ? 'Element' : 'Outside dependency' }}, {{ n.sub }}
               </p>
               @if (spof().has(n.key)) {
-                <p class="typography-body"><ix-pill variant="danger">Single point of failure</ix-pill></p>
+                <p class="tm-body"><ix-pill variant="danger">Single point of failure</ix-pill></p>
               }
               @if (dependents(n.key).length) {
-                <p class="typography-body-sm">Needed by: {{ dependents(n.key).join(', ') }}</p>
+                <p class="tm-body-sm">Needed by: {{ dependents(n.key).join(', ') }}</p>
               }
               @if (n.type === 'element') {
                 <div class="dg__actions">
@@ -162,18 +162,18 @@ const NEW_DEPENDENCY: Field[] = [
                 </div>
               }
             } @else if (selectedEdge(); as e) {
-              <h2 class="typography-h5">Dependency</h2>
-              <p class="typography-body">{{ edgeLabel(e) }}</p>
+              <h2 class="tm-h5">Dependency</h2>
+              <p class="tm-body">{{ edgeLabel(e) }}</p>
               @if (conflicts().has(e.id)) {
-                <p class="typography-body"><ix-pill variant="warning">RTO conflict</ix-pill></p>
+                <p class="tm-body"><ix-pill variant="warning">RTO conflict</ix-pill></p>
               }
               <div class="dg__actions">
                 <ix-button variant="secondary" (click)="editEdge(e.id)">Edit</ix-button>
                 <ix-button variant="danger-secondary" (click)="removeEdge(e.id)">Remove</ix-button>
               </div>
             } @else {
-              <p class="typography-body-sm">Select a node or an arrow to see its details.</p>
-              <p class="typography-body-sm">
+              <p class="tm-body-sm">Select a node or an arrow to see its details.</p>
+              <p class="tm-body-sm">
                 Keyboard: Tab to a node, arrow keys move it (Shift for bigger steps), Delete removes it.
               </p>
             }

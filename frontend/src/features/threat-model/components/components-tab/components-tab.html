@@ -11,7 +11,7 @@
   <tm-editor-drawer [properties]="propertiesTpl()" [(tab)]="drawerTab" [heading]="e.item ? 'Component ' + e.item.name : 'New component'" [busy]="editor.busy()"
                     [canDelete]="!!e.item" [error]="editor.error()"
                     (save)="editor.save()" (closed)="editor.close()" (remove)="editor.remove(deleteText(e.item))">
-    @if (e.item?.origin === 'ai') { <p class="typography-body"><tm-ai-badge origin="ai" [source]="e.item!.source" /> Created from an AI proposal.</p> }
+    @if (e.item?.origin === 'ai') { <p class="tm-body"><tm-ai-badge origin="ai" [source]="e.item!.source" /> Created from an AI proposal.</p> }
     <ix-input label="Name" required invalidText="Enter a name for the component."
               [class.ix-invalid]="editor.attempted() && !e.draft.name.trim()"
               [value]="e.draft.name" (valueChange)="e.draft.name = v.str($event)" />
@@ -37,8 +37,8 @@
     <tm-multi-pick legend="Assets it handles" [options]="assetOptions()" [(value)]="e.draft.assetIds"
                    emptyText="No assets registered yet." />
     <fieldset class="tm-fieldset tm-stack">
-      <legend class="typography-body-sbold">Mapped to the test model</legend>
-      <p class="tm-hint typography-body-sm">Optional: map it to a feature created in the project tree.</p>
+      <legend class="tm-body-sbold">Mapped to the test model</legend>
+      <p class="tm-hint tm-body-sm">Optional: map it to a feature created in the project tree.</p>
       <ix-select label="Feature" [value]="v.sel(e.draft.linkedFeatureId)"
                  (valueChange)="pickFeature(e.draft, v.nul($event))">
         <ix-select-item [value]="v.none" label="Not mapped" />
@@ -52,13 +52,13 @@
         @for (c of projectComponents(); track c.id) { <ix-select-item [value]="c.id" [label]="c.name" /> }
       </ix-select>
       @if (!projectComponents().length) {
-        <p class="tm-hint typography-body-sm">The project has no components or features yet. Create them in the project tree.</p>
+        <p class="tm-hint tm-body-sm">The project has no components or features yet. Create them in the project tree.</p>
       }
     </fieldset>
     <ix-textarea label="Description" helperText="Optional" textareaRows="3"
                  [value]="e.draft.description ?? ''" (valueChange)="e.draft.description = v.str($event)" />
     @if (e.item?.warnings?.length) {
-      <ul class="tm-hint typography-body-sm">
+      <ul class="tm-hint tm-body-sm">
         @for (w of e.item!.warnings; track w.code) { <li>Warning: {{ w.message }}</li> }
       </ul>
     }

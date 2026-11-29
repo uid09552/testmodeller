@@ -50,8 +50,8 @@ const PILL: Record<StepState, 'neutral' | 'information' | 'success' | 'danger' |
     <section class="dr" aria-labelledby="dr-title">
       <header class="dr__head">
         <div>
-          <h1 id="dr-title" class="typography-h2">Recovery runs</h1>
-          <p class="typography-body-sm dr__sub">
+          <h1 id="dr-title" class="tm-h2">Recovery runs</h1>
+          <p class="tm-body-sm dr__sub">
             Work through a declared recovery step by step. Declare one from a runbook.
           </p>
         </div>
@@ -74,11 +74,11 @@ const PILL: Record<StepState, 'neutral' | 'information' | 'success' | 'danger' |
         @if (run(); as r) {
           <section class="dr__run" [attr.aria-label]="'Recovery run ' + r.runbookName">
             <div class="dr__run-head">
-              <h2 class="typography-h4">{{ r.runbookName }}</h2>
+              <h2 class="tm-h4">{{ r.runbookName }}</h2>
               <ix-pill [variant]="r.status === 'active' ? 'information' : r.outcome === 'completed' ? 'success' : 'warning'">
                 {{ r.status === 'active' ? 'Active' : r.outcome === 'completed' ? 'Closed, completed' : 'Closed, aborted' }}
               </ix-pill>
-              <span class="typography-body-sm">{{ progress(r) }}</span>
+              <span class="tm-body-sm">{{ progress(r) }}</span>
               @if (r.status === 'active') {
                 <ix-button variant="secondary" (click)="close(r)">Close recovery</ix-button>
               }
@@ -93,9 +93,9 @@ const PILL: Record<StepState, 'neutral' | 'information' | 'success' | 'danger' |
                   <tr>
                     <td>{{ humanize(s.phase) }}</td>
                     <td>
-                      <span class="typography-body-sbold">{{ s.title }}</span>
-                      @if (s.instructions) { <p class="typography-body-sm">{{ s.instructions }}</p> }
-                      @if (s.note) { <p class="typography-body-sm">Note: {{ s.note }}</p> }
+                      <span class="tm-body-sbold">{{ s.title }}</span>
+                      @if (s.instructions) { <p class="tm-body-sm">{{ s.instructions }}</p> }
+                      @if (s.note) { <p class="tm-body-sm">Note: {{ s.note }}</p> }
                     </td>
                     <td>{{ s.ownerRole || '–' }}</td>
                     <td><ix-pill [variant]="pill[s.state]">{{ humanize(s.state) }}</ix-pill></td>
@@ -113,8 +113,8 @@ const PILL: Record<StepState, 'neutral' | 'information' | 'success' | 'danger' |
               </tbody>
             </table>
             @if (r.lessonsLearned) {
-              <h3 class="typography-h5">Lessons learned</h3>
-              <p class="typography-body-paragraph">{{ r.lessonsLearned }}</p>
+              <h3 class="tm-h5">Lessons learned</h3>
+              <p class="tm-body-paragraph">{{ r.lessonsLearned }}</p>
             }
           </section>
         }
@@ -122,16 +122,16 @@ const PILL: Record<StepState, 'neutral' | 'information' | 'success' | 'danger' |
     </section>
   `,
   styles: `
-    .dr { display: flex; flex-direction: column; gap: var(--si-sys-sizing-spacing-y-60);
-      padding: var(--si-sys-sizing-spacing-y-60) var(--si-sys-sizing-spacing-x-60); }
+    .dr { display: flex; flex-direction: column; gap: var(--tm-space-60);
+      padding: var(--tm-space-60) var(--tm-space-60); }
     .dr__head { display: flex; align-items: flex-end; flex-wrap: wrap;
-      gap: var(--si-sys-sizing-spacing-x-60); }
-    .dr__head > div { flex: 1; min-width: var(--si-sys-sizing-size-160); }
-    .dr__sub { color: var(--si-sys-color-text-secondary); }
-    .dr__run { display: flex; flex-direction: column; gap: var(--si-sys-sizing-spacing-y-40); }
+      gap: var(--tm-space-60); }
+    .dr__head > div { flex: 1; min-width: var(--tm-size-160); }
+    .dr__sub { color: var(--mat-sys-on-surface-variant); }
+    .dr__run { display: flex; flex-direction: column; gap: var(--tm-space-40); }
     .dr__run-head { display: flex; align-items: center; flex-wrap: wrap;
-      gap: var(--si-sys-sizing-spacing-x-40); }
-    .dr__actions { display: flex; gap: var(--si-sys-sizing-spacing-x-20); }
+      gap: var(--tm-space-40); }
+    .dr__actions { display: flex; gap: var(--tm-space-20); }
     .dr__sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,

@@ -1,6 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
-import { IxModule } from '@siemens/ix-angular';
-import { iconAi } from '@siemens/ix-icons/icons';
+import { StatusPillComponent } from '../../../../shared/components/status-pill/status-pill';
 
 /**
  * Marks an entity that came from an accepted AI proposal, with the model id
@@ -8,15 +7,14 @@ import { iconAi } from '@siemens/ix-icons/icons';
  */
 @Component({
   selector: 'tm-ai-badge',
-  imports: [IxModule],
+  imports: [StatusPillComponent],
   template: `@if (origin() === 'ai') {
-    <ix-pill class="ai-badge" variant="information" [outline]="true" [icon]="icon" [attr.title]="tip()">AI</ix-pill>
+    <tm-pill class="ai-badge" variant="information" [outline]="true" icon="auto_awesome" [attr.title]="tip()">AI</tm-pill>
   }`,
-  styles: `.ai-badge { margin-inline-start: var(--si-sys-sizing-spacing-x-20); }`,
+  styles: `.ai-badge { margin-inline-start: var(--tm-space-20); }`,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AiBadgeComponent {
-  readonly icon = iconAi;
   readonly origin = input<string | null | undefined>(null);
   readonly source = input<string | null | undefined>(null);
   readonly tip = computed(() => `Proposed by ${this.source() || 'the AI assistant'}; accepted by an analyst`);

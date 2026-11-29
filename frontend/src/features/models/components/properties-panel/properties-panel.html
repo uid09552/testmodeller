@@ -4,13 +4,13 @@
   @if (store.hasMultiSelection()) {
     <header class="props__head">
       <ix-pill variant="neutral" [outline]="true">{{ store.selectionCount() }}</ix-pill>
-      <h2 class="typography-h5 props__title">Selection</h2>
+      <h2 class="tm-h5 props__title">Selection</h2>
       <ix-icon-button variant="danger-tertiary" size="16" [icon]="icons.trash"
                       aria-label="Delete selection" title="Delete selection (Del)"
                       (click)="store.deleteSelection()" />
     </header>
     <div class="props__body">
-      <p class="typography-body-sm props__empty-hint">
+      <p class="tm-body-sm props__empty-hint">
         {{ store.selectionCount() }} elements selected. Style changes apply to
         all of them; align and group work on the states.
       </p>
@@ -19,7 +19,7 @@
         <tm-style-section [targets]="styleTargets()" (changed)="applyStyle($event)" />
       }
 
-      <span class="typography-body-sm-sbold props__label" id="align-label">Align</span>
+      <span class="tm-body-sm-sbold props__label" id="align-label">Align</span>
       <div class="align-grid" role="group" aria-labelledby="align-label">
         @for (a of alignActions; track a.mode) {
           <ix-icon-button variant="secondary" size="16" [icon]="a.icon"
@@ -38,7 +38,7 @@
     <header class="props__head">
       <!-- The group's colour is data the user chose; the text names the kind. -->
       <ix-pill variant="custom" [background]="group.color + '33'" [pillColor]="group.color">group</ix-pill>
-      <h2 class="typography-h5 props__title">Group</h2>
+      <h2 class="tm-h5 props__title">Group</h2>
       <ix-icon-button variant="subtle-tertiary" size="16" [icon]="icons.ungroup"
                       aria-label="Ungroup" title="Ungroup (keeps states)"
                       (click)="store.ungroup(group.id)" />
@@ -47,7 +47,7 @@
       <ix-input label="Name" [value]="group.label"
                 (valueChange)="store.updateGroup(group.id, { label: pick($event) })" />
 
-      <span class="typography-body-sm-sbold props__label" id="group-colour-label">Colour</span>
+      <span class="tm-body-sm-sbold props__label" id="group-colour-label">Colour</span>
       <!-- The swatches show the data colour, so they stay native buttons (aria-label, focus ring, ring when on). -->
       <div class="color-row" role="group" aria-labelledby="group-colour-label">
         @for (c of groupColors; track c) {
@@ -64,15 +64,15 @@
                  [value]="group.opacity * 100"
                  helperText="Kept low so the states on top stay readable."
                  (valueChange)="setGroupOpacity(group.id, pick($event))" />
-      <span class="typography-body-sm props__value" role="status">{{ (group.opacity * 100).toFixed(0) }}%</span>
+      <span class="tm-body-sm props__value" role="status">{{ (group.opacity * 100).toFixed(0) }}%</span>
 
       <div class="props__meta">
-        <span class="typography-body-sm-sbold props__meta-label">Size</span>
-        <code class="typography-code-sm props__meta-val">{{ group.w.toFixed(0) }} × {{ group.h.toFixed(0) }}</code>
+        <span class="tm-body-sm-sbold props__meta-label">Size</span>
+        <code class="tm-code-sm props__meta-val">{{ group.w.toFixed(0) }} × {{ group.h.toFixed(0) }}</code>
       </div>
       <div class="props__meta">
-        <span class="typography-body-sm-sbold props__meta-label">States</span>
-        <code class="typography-code-sm props__meta-val">{{ store.groupMemberCount(group) }}</code>
+        <span class="tm-body-sm-sbold props__meta-label">States</span>
+        <code class="tm-code-sm props__meta-val">{{ store.groupMemberCount(group) }}</code>
       </div>
 
       <ix-button variant="secondary" (click)="selectGroupMembers(group)">Select members</ix-button>
@@ -89,7 +89,7 @@
     <header class="props__head">
       <ix-pill [variant]="node.kind === 'initial' ? 'accent' : node.kind === 'final' ? 'success' : 'neutral'"
                [outline]="node.kind !== 'initial' && node.kind !== 'final'">{{ node.kind }}</ix-pill>
-      <h2 class="typography-h5 props__title">State</h2>
+      <h2 class="tm-h5 props__title">State</h2>
       <ix-icon-button variant="danger-tertiary" size="16" [icon]="icons.trash"
                       aria-label="Delete state" title="Delete state (Del)"
                       (click)="store.removeNode(node.id)" />
@@ -132,8 +132,8 @@
                 (valueChange)="setNodeSharedState(node, $event)" />
 
       <div class="props__meta">
-        <span class="typography-body-sm-sbold props__meta-label">ID</span>
-        <code class="typography-code-sm props__meta-val">{{ node.id.slice(0, 8) }}…</code>
+        <span class="tm-body-sm-sbold props__meta-label">ID</span>
+        <code class="tm-code-sm props__meta-val">{{ node.id.slice(0, 8) }}…</code>
       </div>
     </div>
   }
@@ -142,7 +142,7 @@
   @else if (store.selectedEdge(); as edge) {
     <header class="props__head">
       <ix-pill variant="neutral" [outline]="true">transition</ix-pill>
-      <h2 class="typography-h5 props__title">Transition</h2>
+      <h2 class="tm-h5 props__title">Transition</h2>
       <ix-icon-button variant="danger-tertiary" size="16" [icon]="icons.trash"
                       aria-label="Delete transition" title="Delete transition (Del)"
                       (click)="store.removeEdge(edge.id)" />
@@ -150,9 +150,9 @@
 
     <div class="props__body">
       <div class="props__from-to">
-        <span class="typography-body-sm-sbold props__ft-node">{{ nodeName(edge.fromId) }}</span>
+        <span class="tm-body-sm-sbold props__ft-node">{{ nodeName(edge.fromId) }}</span>
         <ix-icon [name]="icons.arrow" size="16" aria-label="to" />
-        <span class="typography-body-sm-sbold props__ft-node">{{ nodeName(edge.toId) }}</span>
+        <span class="tm-body-sm-sbold props__ft-node">{{ nodeName(edge.toId) }}</span>
       </div>
 
       <ix-input label="Event or label" placeholder="Transition name"
@@ -188,8 +188,8 @@
         </ix-select>
       }
       @if (edge.waypoints?.length) {
-        <p class="typography-body-sm-sbold props__label" id="bend-label">Bend points</p>
-        <ul class="typography-body-sm props__waypoints" role="list" aria-labelledby="bend-label">
+        <p class="tm-body-sm-sbold props__label" id="bend-label">Bend points</p>
+        <ul class="tm-body-sm props__waypoints" role="list" aria-labelledby="bend-label">
           @for (w of edge.waypoints; track $index; let i = $index) {
             <li>
               <span>{{ i + 1 }}: {{ w.x }}, {{ w.y }}</span>
@@ -210,8 +210,8 @@
       <tm-style-section [targets]="styleTargets()" (changed)="applyStyle($event)" />
 
       <div class="props__meta">
-        <span class="typography-body-sm-sbold props__meta-label">ID</span>
-        <code class="typography-code-sm props__meta-val">{{ edge.id.slice(0, 8) }}…</code>
+        <span class="tm-body-sm-sbold props__meta-label">ID</span>
+        <code class="tm-code-sm props__meta-val">{{ edge.id.slice(0, 8) }}…</code>
       </div>
     </div>
   }
@@ -220,7 +220,7 @@
   @else if (store.selectedAnnotation(); as note) {
     <header class="props__head">
       <ix-pill variant="neutral" [outline]="true">{{ note.kind === 'note' ? 'note' : 'text' }}</ix-pill>
-      <h2 class="typography-h5 props__title">{{ note.kind === 'note' ? 'Note' : 'Text' }}</h2>
+      <h2 class="tm-h5 props__title">{{ note.kind === 'note' ? 'Note' : 'Text' }}</h2>
       <ix-icon-button variant="danger-tertiary" size="16" [icon]="icons.trash"
                       [attr.aria-label]="'Delete ' + (note.kind === 'note' ? 'note' : 'text')"
                       [title]="'Delete ' + (note.kind === 'note' ? 'note' : 'text') + ' (Del)'"
@@ -239,14 +239,14 @@
   <!-- Model properties (nothing selected) -->
   @else {
     <header class="props__head">
-      <h2 class="typography-h5 props__title">Model</h2>
+      <h2 class="tm-h5 props__title">Model</h2>
       <ix-pill [variant]="store.modelStatus() === 'approved' ? 'success' : store.modelStatus() === 'review' ? 'warning' : 'neutral'"
                [outline]="store.modelStatus() === 'draft'">{{ store.modelStatus() }}</ix-pill>
     </header>
 
     <div class="props__body">
       <!-- Counts first, as a single compact line: they are a glance, not a section of their own. -->
-      <div class="typography-body-sm props__counts">
+      <div class="tm-body-sm props__counts">
         <span class="props__count">
           <b class="props__count-val">{{ store.nodes().length }}</b> states
         </span>
@@ -270,7 +270,7 @@
         }
       </ix-select>
 
-      <p class="typography-body-sm props__tip">Select a state or transition to edit its properties.</p>
+      <p class="tm-body-sm props__tip">Select a state or transition to edit its properties.</p>
     </div>
   }
 

@@ -16,12 +16,12 @@
 
 <ix-blind class="st__generate" label="Generate tests from threats" collapsed>
   <div class="tm-stack">
-    <p class="tm-hint typography-body-paragraph">Drafts are generated from versioned STRIDE templates for open and accepted threats, one per linked control.
+    <p class="tm-hint tm-body-paragraph">Drafts are generated from versioned STRIDE templates for open and accepted threats, one per linked control.
       Choose threats, or none for all of them. Existing tests are never changed.</p>
     <div class="st__pick">
       @for (o of threatOptions(); track o.id) {
         <ix-checkbox [label]="o.label" [checked]="selectedThreats().includes(o.id)" (checkedChange)="toggleThreat(o.id)" />
-      } @empty { <p class="tm-hint typography-body-sm">No open or accepted threats.</p> }
+      } @empty { <p class="tm-hint tm-body-sm">No open or accepted threats.</p> }
     </div>
     <div>
       <ix-button variant="secondary" (click)="generate()">
@@ -31,7 +31,7 @@
   </div>
 </ix-blind>
 
-@if (message(); as m) { <p class="tm-hint typography-body" role="status">{{ m }}</p> }
+@if (message(); as m) { <p class="tm-hint tm-body" role="status">{{ m }}</p> }
 
 <tm-entity-table caption="Security tests" [rows]="rows()" [columns]="columns()" [selectable]="true"
                  [selectedId]="editor.editing()?.item?.id ?? null"
@@ -49,16 +49,16 @@
                     (save)="editor.save()" (closed)="editor.close()"
                     (remove)="editor.remove('Delete security test ' + e.item?.displayId + ' and its results?')">
     @if (e.item?.stale) {
-      <p class="typography-body"><ix-pill variant="warning" [icon]="iconWarning">Stale</ix-pill> {{ e.item!.stale }}</p>
+      <p class="tm-body"><ix-pill variant="warning" [icon]="iconWarning">Stale</ix-pill> {{ e.item!.stale }}</p>
     }
     @if (e.item) {
-      <p class="tm-hint typography-body-sm">Latest result: {{ resultText(e.item) }}{{ e.item.lastResult?.note ? ' — ' + e.item.lastResult!.note : '' }}
+      <p class="tm-hint tm-body-sm">Latest result: {{ resultText(e.item) }}{{ e.item.lastResult?.note ? ' — ' + e.item.lastResult!.note : '' }}
         {{ e.item.lastResult ? '(' + e.item.lastResult.executedAt.slice(0, 10) + ')' : '' }}</p>
       @if (e.item.status === 'ready') {
         <div><ix-button variant="secondary" (click)="startRecording(e.item)">Record result</ix-button></div>
       }
     }
-    @if (e.item?.origin === 'ai') { <p class="typography-body"><tm-ai-badge origin="ai" [source]="e.item!.source" /> Created from an AI proposal.</p> }
+    @if (e.item?.origin === 'ai') { <p class="tm-body"><tm-ai-badge origin="ai" [source]="e.item!.source" /> Created from an AI proposal.</p> }
     <ix-input label="Title" required invalidText="Enter a title for the test."
               [class.ix-invalid]="editor.attempted() && !e.draft.title.trim()"
               [value]="e.draft.title" (valueChange)="e.draft.title = v.str($event)" />
@@ -72,10 +72,10 @@
     <ix-textarea label="Preconditions" helperText="Optional, one per line" textareaRows="2"
                  [value]="e.draft.preconditionsText" (valueChange)="e.draft.preconditionsText = v.str($event)" />
     <fieldset class="tm-fieldset st__steps">
-      <legend class="typography-body-sbold">Steps</legend>
+      <legend class="tm-body-sbold">Steps</legend>
       @for (s of e.draft.steps; track $index; let i = $index) {
         <div class="st__step">
-          <span class="st__no typography-body-sm" aria-hidden="true">{{ i + 1 }}</span>
+          <span class="st__no tm-body-sm" aria-hidden="true">{{ i + 1 }}</span>
           <ix-input [label]="'Step ' + (i + 1) + ' action'" placeholder="Action"
                     [value]="s.action" (valueChange)="s.action = v.str($event)" />
           <ix-input [label]="'Step ' + (i + 1) + ' expected result'" placeholder="Expected result"

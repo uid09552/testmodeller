@@ -6,7 +6,7 @@ Both read this file. It adds principles and a checklist; it does not replace the
 project's rules.
 
 **Precedence when rules disagree:** `AGENTS.md` > `DESIGN.md` > this file.
-`DESIGN.md` (Siemens iX) already exists, so section 2 is about *using* it.
+`DESIGN.md` (Material Design, Angular Material) already exists, so section 2 is about *using* it.
 
 ## How to call it
 
@@ -37,25 +37,25 @@ follow this contract without shortcuts.
    colour tokens, typography scale, spacing scale, radii, elevation, accessibility targets).
 3. It exists: it is the single source of truth for visual tokens and layout rules. Never
    invent hex colours, ad-hoc spacing numbers or unapproved font sizes where a semantic
-   token applies. If `DESIGN.md` and the installed iX packages disagree, the packages win and
-   `DESIGN.md` is fixed in the same change.
+   token applies. If `DESIGN.md` and the installed Angular Material version disagree, the
+   Material docs win and `DESIGN.md` is fixed in the same change.
 
 ### 2.2 Semantic token enforcement
 - **No raw styling.** No hex/RGB/HSL colour literals, arbitrary pixel margins or raw font
-  sizes in component files when a `--si-sys-*` token or an iX `typography-*` class exists.
+  sizes in component files when a `--mat-sys-*` / `--tm-*` token or a `tm-*` type class exists.
   Exempt (see `DESIGN.md`): colours the user picks for a node (data), the print stylesheet,
   and the drawing itself of the model canvas.
 - **Role-based mapping.** Map every visual role to its token:
   - canvas and surface backgrounds, including hover, active, selected and subtle fills;
-  - text hierarchy (`primary`, `secondary`, `disabled`, accent and status text tokens);
-  - borders and dividers (`border-1` strongest to `border-4` subtlest, accent, focus);
-  - status (`success`, `information`, `warning`, `caution`, `critical`, `danger`, `neutral`).
+  - text hierarchy (`on-surface`, `on-surface-variant`, `primary`, `error` and the `--tm-*` status roles);
+  - borders and dividers (`outline` strong, `outline-variant` subtle, `primary` for focus and selection);
+  - status (`--tm-success`, `--tm-warning`, `--tm-caution`, `--mat-sys-error`, the `information` and `neutral` pills).
 - **Status colour restraint.** Never rely on a status colour alone. Pair it with a text label
   and, where it helps, an icon. Do not use low-contrast accent colours for body prose.
 
 ## 3. Design pillars and layout proportions
 
-### 3.1 Pillars (Siemens iX)
+### 3.1 Pillars (Material Design)
 - **Simplify for clarity:** reduce cognitive load, hide non-essential complexity, keep
   information scannable.
 - **Design for flexibility:** responsive viewports (portrait and landscape), both colour
@@ -67,9 +67,9 @@ follow this contract without shortcuts.
 ### 3.2 Proportions
 - **Golden ratio** (φ ≈ 1.618) or harmonic type ratios (1.25 to 1.618) for balanced asymmetric
   layouts (about 61.8 % workspace to 38.2 % supporting panel) and display-to-body steps. This
-  is guidance: the iX type scale and layout components decide where they define a size.
+  is guidance: the Material type scale and layout components decide where they define a size.
 - **8 pt rhythm.** Space on an 8 px (0.5 rem) grid, 4 px for tight micro-spacing such as
-  icon to label. In this repository that means the `--si-sys-sizing-spacing-*` tokens, never
+  icon to label. In this repository that means the `--tm-space-*` tokens, never
   literal numbers.
 - **Law of proximity.** Spacing inside a component is smaller than or equal to the spacing
   between sibling components or groups, so grouping is unambiguous.
@@ -136,8 +136,8 @@ Follow **POUR**:
 2. **Operable**
    - Everything works by keyboard (`Tab`, `Shift+Tab`, `Enter`, `Space`, `Escape`, arrow keys
      where they fit) in a logical order with a visible `:focus-visible` indicator; never remove
-     an outline without a clear, high-contrast replacement (iX focus ring:
-     `--si-sys-color-effects-focus`).
+     an outline without a clear, high-contrast replacement (Material's focus indicator,
+     coloured by `--mat-sys-primary`).
    - Skip link past repeated navigation; semantic landmarks (`header`, `nav`, `main`,
      `footer`).
    - Targets 44 × 44 px recommended, 24 × 24 px minimum; respect `prefers-reduced-motion`.
@@ -151,9 +151,10 @@ Follow **POUR**:
 
 ## 6. Repository specifics
 
-- Use iX components wherever one exists (`IxModule`, lazy-loaded, ADR 0025); overlays through
-  `ModalService`, `ToastService`, `MessageService`; icons from `@siemens/ix-icons`.
-- Dark and light schema both work; density follows `data-ix-density`.
+- Use Angular Material components wherever one exists, each imported as its own module (ADR 0036);
+  overlays through `MatDialog`, `ConfirmService` and `ToastService`; icons are Material Symbols
+  (`<mat-icon>`). Where Material has no component use the shared `tm-*` ones (`DESIGN.md` → Component map).
+- Dark and light scheme both work (`color-scheme: light dark`); density is set once in the theme.
 - Frontend changes also pass the review checklist at the end of `DESIGN.md`, and screenshots in
   `docs/screenshots/` are refreshed when a screen changes.
 - Run `ng lint`, `ng test` and `ng build`; look at the changed screens in both schemas.

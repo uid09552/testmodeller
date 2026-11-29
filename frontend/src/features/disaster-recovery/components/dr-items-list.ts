@@ -2,10 +2,16 @@ import {
   ChangeDetectionStrategy, Component, computed, effect, inject, input, output, signal, untracked,
 } from '@angular/core';
 import { Router } from '@angular/router';
-import { IxModule, ModalService, ToastService } from '@siemens/ix-angular';
-import { iconPen, iconPlay, iconPlus, iconTrashcan } from '@siemens/ix-icons/icons';
+import { MatButtonModule } from '@angular/material/button';
+import { MatDialog } from '@angular/material/dialog';
+import { MatIconModule } from '@angular/material/icon';
+import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
+import { MatTableModule } from '@angular/material/table';
+import { firstValueFrom } from 'rxjs';
 import { DrApi, DrItem, ItemKind } from '../../../core/api/dr-api';
 import { ConfirmService } from '../../../core/ui/confirm';
+import { ToastService } from '../../../core/ui/toast';
+import { EmptyStateComponent, MessageBarComponent } from '../../../shared/components';
 import { errorMessage } from '../../threat-model/state/threat-model.store';
 import { DrFormData, DrFormDialogComponent } from './dr-form-dialog';
 import { humanize, itemName, KindConfig, KINDS, Option, riskScore, toFormValues } from '../state/dr-config';
@@ -31,94 +37,93 @@ const COLUMN_LABEL: Record<string, string> = {
  */
 @Component({
   selector: 'tm-dr-items-list',
-  imports: [IxModule],
+  imports: [EmptyStateComponent, MatButtonModule, MatIconModule, MatProgressSpinnerModule, MatTableModule, MessageBarComponent],
   template: `
     <div class="dr">
       <header class="dr__head">
         @if (heading()) {
-          <h3 class="typography-h5">{{ cfg().title }}</h3>
+          <h3 class="tm-h5">{{ cfg().title }}</h3>
         }
-        <ix-button [variant]="primary() ? 'primary' : 'secondary'" [icon]="plus"
-                   [disabled]="!serviceId()" (click)="edit(null)">
-          Create {{ cfg().singular }}
-        </ix-button>
+        <button type="button" [matButton]="primary() ? 'filled' : 'outlined'" [disabled]="!serviceId()" (click)="edit(null)">
+          <mat-icon>add</mat-icon>Create {{ cfg().singular }}
+        </button>
       </header>
 
       @if (error(); as err) {
-        <ix-message-bar type="danger" [persistent]="true" role="alert">
+        <tm-message-bar type="danger" role="alert">
           {{ err }}
-          <ix-button variant="secondary" (click)="retry()">Retry</ix-button>
-        </ix-message-bar>
+          <button matButton="outlined" type="button" (click)="retry()">Retry</button>
+        </tm-message-bar>
       } @else if (serviceId() && !loaded()) {
-        <p class="typography-body-sm" role="status">
-          <ix-spinner size="sm" aria-hidden="true" /> Loading {{ cfg().title.toLowerCase() }}…
+        <p class="tm-body-sm dr__loading" role="status">
+          <mat-spinner diameter="18" aria-hidden="true" /> Loading {{ cfg().title.toLowerCase() }}…
         </p>
       }
       @if (serviceId() && loaded()) {
         @if (items().length === 0) {
-          <ix-empty-state [header]="'No ' + cfg().title.toLowerCase() + ' yet'"
+          <tm-empty-state [header]="'No ' + cfg().title.toLowerCase() + ' yet'"
                           [description]="'Add the first ' + cfg().singular + ' of this IT service.'" />
         } @else {
           <div class="dr__scroll" role="region" tabindex="0" [attr.aria-label]="cfg().title + ' table'">
-          <table class="ix-table ix-table-striped" [attr.aria-label]="cfg().title">
-            <thead>
-              <tr>
-                <th scope="col">Name</th>
-                @for (c of cfg().columns; track c) { <th scope="col">{{ label(c) }}</th> }
-                <th scope="col"><span class="dr__sr">Actions</span></th>
-              </tr>
-            </thead>
-            <tbody>
-              @for (i of items(); track i.id) {
-                <tr>
-                  <td>{{ name(i) }}</td>
-                  @for (c of cfg().columns; track c) { <td>{{ cell(i, c) }}</td> }
-                  <td class="dr__actions">
-                    @if (cfg().kind === 'runbooks') {
-                      @if (hasSteps(i)) {
-                        <ix-icon-button [icon]="play" variant="tertiary" size="24"
-                                        [attr.aria-label]="'Declare a recovery with ' + name(i)"
-                                        (click)="declare(i)" />
-                      } @else {
-                        <span class="typography-body-sm dr__hint">Add steps to declare a recovery</span>
-                      }
-                    }
-                    <ix-icon-button [icon]="pen" variant="tertiary" size="24"
-                                    [attr.aria-label]="'Edit ' + name(i)" (click)="edit(i)" />
-                    <ix-icon-button [icon]="trash" variant="danger-tertiary" size="24"
-                                    [attr.aria-label]="'Delete ' + name(i)" (click)="remove(i)" />
-                  </td>
-                </tr>
+            <table mat-table [dataSource]="items()" [attr.aria-label]="cfg().title">
+              <ng-container matColumnDef="name">
+                <th mat-header-cell *matHeaderCellDef scope="col">Name</th>
+                <td mat-cell *matCellDef="let i">{{ name(i) }}</td>
+              </ng-container>
+              @for (c of cfg().columns; track c) {
+                <ng-container [matColumnDef]="c">
+                  <th mat-header-cell *matHeaderCellDef scope="col">{{ label(c) }}</th>
+                  <td mat-cell *matCellDef="let i">{{ cell(i, c) }}</td>
+                </ng-container>
               }
-            </tbody>
-          </table>
+              <ng-container matColumnDef="actions">
+                <th mat-header-cell *matHeaderCellDef scope="col"><span class="dr__sr">Actions</span></th>
+                <td mat-cell *matCellDef="let i" class="dr__actions">
+                  @if (cfg().kind === 'runbooks') {
+                    @if (hasSteps(i)) {
+                      <button matIconButton type="button" [attr.aria-label]="'Declare a recovery with ' + name(i)"
+                              (click)="declare(i)">
+                        <mat-icon>play_arrow</mat-icon>
+                      </button>
+                    } @else {
+                      <span class="tm-body-sm dr__hint">Add steps to declare a recovery</span>
+                    }
+                  }
+                  <button matIconButton type="button" [attr.aria-label]="'Edit ' + name(i)" (click)="edit(i)">
+                    <mat-icon>edit</mat-icon>
+                  </button>
+                  <button matIconButton type="button" [attr.aria-label]="'Delete ' + name(i)" (click)="remove(i)">
+                    <mat-icon>delete</mat-icon>
+                  </button>
+                </td>
+              </ng-container>
+              <tr mat-header-row *matHeaderRowDef="columns()"></tr>
+              <tr mat-row *matRowDef="let row; columns: columns()"></tr>
+            </table>
           </div>
         }
       }
     </div>
   `,
   styles: `
-    .dr { display: flex; flex-direction: column; gap: var(--si-sys-sizing-spacing-y-40); }
+    .dr { display: flex; flex-direction: column; gap: var(--tm-space-40); }
     .dr__head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap;
-      gap: var(--si-sys-sizing-spacing-x-40); }
-    .dr__actions { white-space: nowrap; }
+      gap: var(--tm-space-40); }
+    .dr__actions { white-space: nowrap; text-align: end; }
+    .dr__loading { display: flex; align-items: center; gap: var(--tm-space-20); }
     .dr__scroll { overflow-x: auto; }
-    .dr__hint { color: var(--si-sys-color-text-secondary); }
-    .dr__sr { position: absolute; width: var(--si-sys-sizing-size-10); height: var(--si-sys-sizing-size-10); overflow: hidden; clip-path: inset(50%); }
+    .dr__hint { color: var(--mat-sys-on-surface-variant); }
+    .dr__sr { position: absolute; width: var(--tm-space-10); height: var(--tm-space-10); overflow: hidden; clip-path: inset(50%); }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class DrItemsListComponent {
   private readonly api = inject(DrApi);
   private readonly router = inject(Router);
-  private readonly modals = inject(ModalService);
+  private readonly dialog = inject(MatDialog);
   private readonly toasts = inject(ToastService);
   private readonly confirm = inject(ConfirmService);
 
-  readonly plus = iconPlus;
-  readonly pen = iconPen;
-  readonly trash = iconTrashcan;
-  readonly play = iconPlay;
 
   /** Key of the kind in `KINDS` (the path segment, e.g. `action-items`). */
   readonly kind = input.required<string>();
@@ -131,6 +136,7 @@ export class DrItemsListComponent {
   readonly changed = output<void>();
 
   readonly cfg = computed<KindConfig>(() => KINDS[this.kind()] ?? KINDS['elements']);
+  readonly columns = computed(() => ['name', ...this.cfg().columns, 'actions']);
   readonly items = signal<DrItem[]>([]);
   /** Names of disruptions and elements, for `ref` cells and selects. */
   readonly refs = signal<Record<string, Option[]>>({});
@@ -218,15 +224,14 @@ export class DrItemsListComponent {
         ? this.api.replaceItem(service, cfg.kind, item.id, body)
         : this.api.createItem(service, cfg.kind, body),
     };
-    const modal = await this.modals.open<DrFormData, boolean>({
-      content: DrFormDialogComponent, data, size: cfg.kind === 'runbooks' ? '720' : '480',
+    const ref = this.dialog.open<DrFormDialogComponent, DrFormData, boolean>(DrFormDialogComponent, {
+      data, width: cfg.kind === 'runbooks' ? '45rem' : '30rem', maxWidth: '95vw',
     });
-    modal.onClose.once(async saved => {
-      if (!saved) return;
-      await this.reload(service);
-      this.changed.emit();
-      this.toasts.show({ message: `${cfg.singular} saved`, type: 'success' });
-    });
+    const saved = await firstValueFrom(ref.afterClosed());
+    if (!saved) return;
+    await this.reload(service);
+    this.changed.emit();
+    this.toasts.show({ message: `${cfg.singular} saved`, type: 'success' });
   }
 
   async remove(item: DrItem): Promise<void> {

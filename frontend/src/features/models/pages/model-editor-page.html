@@ -13,7 +13,7 @@
   @if (mode() !== 'present') {
 
   @if (saveError(); as err) {
-    <span class="typography-body-sm editor-breadcrumb__error" role="alert">
+    <span class="tm-body-sm editor-breadcrumb__error" role="alert">
       <ix-icon [name]="icons.error" size="16" aria-hidden="true" />{{ err }}
     </span>
     @if (saveState() === 'conflict') {

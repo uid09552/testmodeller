@@ -1,9 +1,13 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
-import { IxModule } from '@siemens/ix-angular';
-import {
-  iconClipboard, iconCode, iconDocument, iconDownload, iconError, iconPen, iconPlay, iconSearch, iconSuccess,
-  iconTicket, iconTrashcan, iconWarning,
-} from '@siemens/ix-icons/icons';
+import { MatButtonModule } from '@angular/material/button';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatIconModule } from '@angular/material/icon';
+import { MatInputModule } from '@angular/material/input';
+import { MatRadioChange, MatRadioModule } from '@angular/material/radio';
+import { MatTabsModule } from '@angular/material/tabs';
+import { fv } from '../../../../core/ui/form-events';
+import { EmptyStateComponent } from '../../../../shared/components/empty-state/empty-state';
+import { StatusPillComponent } from '../../../../shared/components/status-pill/status-pill';
 import {
   BottomTab, ModelEditorStore, StateTest, TestCategory, gherkinClause, safeExternalUrl,
 } from '../../state/model-editor.store';
@@ -14,7 +18,10 @@ type CategoryFilter = 'all' | TestCategory;
 
 @Component({
   selector: 'tm-bottom-panel',
-  imports: [IxModule, TestCaseDialogComponent, SimulationPanelComponent],
+  imports: [
+    MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule, MatRadioModule, MatTabsModule,
+    EmptyStateComponent, StatusPillComponent, TestCaseDialogComponent, SimulationPanelComponent,
+  ],
   templateUrl: './bottom-panel.html',
   styleUrl: './bottom-panel.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -27,19 +34,16 @@ export class BottomPanelComponent {
   readonly modelId = input<string | null>(null);
   readonly featureId = input<string | null>(null);
 
-  readonly icons = {
-    document: iconDocument, clipboard: iconClipboard, warning: iconWarning, play: iconPlay,
-    download: iconDownload, success: iconSuccess, error: iconError, code: iconCode, ticket: iconTicket,
-    pen: iconPen, trash: iconTrashcan, search: iconSearch,
-  };
+  readonly fv = fv;
 
-  /** The text or key of an iX `valueChange` / `tabChange` event. */
-  pick(e: Event): string {
-    const v = (e as CustomEvent<string | string[] | null>).detail;
-    return String((Array.isArray(v) ? v[0] : v) ?? '');
-  }
+  setTab(key: BottomTab): void { this.activeTab.set(key); }
 
-  setTab(e: Event): void { this.activeTab.set(this.pick(e) as BottomTab); }
+  readonly tabs = computed<{ key: BottomTab; label: string; icon: string }[]>(() => [
+    { key: 'scenario', label: 'Scenario description', icon: 'description' },
+    { key: 'testcases', label: 'Test cases', icon: 'assignment' },
+    { key: 'validation', label: this.validationLabel(), icon: 'warning' },
+    { key: 'simulate', label: this.store.simulation() ? 'Simulate (running)' : 'Simulate', icon: 'play_arrow' },
+  ]);
 
   /** The tab says how many issues there are; the counter alone would not say which kind. */
   readonly validationLabel = computed(() => {
@@ -54,8 +58,8 @@ export class BottomPanelComponent {
   readonly categoryFilters: CategoryFilter[] = ['all', 'unit', 'integration', 'feature'];
   readonly categoryFilter = signal<CategoryFilter>('all');
 
-  setCategoryFilter(e: Event): void {
-    const v = this.pick(e);
+  setCategoryFilter(e: MatRadioChange): void {
+    const v = String(e.value);
     if (this.categoryFilters.includes(v as CategoryFilter)) this.categoryFilter.set(v as CategoryFilter);
   }
 

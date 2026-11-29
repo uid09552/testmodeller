@@ -1,42 +1,45 @@
 <div class="rt">
   <div class="rt__matrix">
-    <div class="tm-row" role="group" aria-label="Rating shown">
+    <mat-button-toggle-group aria-label="Rating shown" [value]="basis()" (change)="setBasis(v.str($event))">
       @for (b of bases; track b) {
-        <ix-toggle-button [pressed]="basis() === b" [attr.aria-pressed]="basis() === b"
-                          (click)="setBasis(b)">{{ basisText[b] }}</ix-toggle-button>
+        <mat-button-toggle [value]="b">{{ basisText[b] }}</mat-button-toggle>
       }
-    </div>
+    </mat-button-toggle-group>
     <tm-risk-matrix [cells]="cells()" [thresholds]="store.model()!.thresholds" [selected]="cell()"
                     [caption]="basisText[basis()] + ' risk of open and accepted threats'"
                     (pick)="pick($event)" />
     @if (cell(); as c) {
-      <p class="tm-hint typography-body-sm">Showing threats rated {{ c.likelihood }} × {{ c.impact }}.
-        <ix-button variant="secondary" (click)="cell.set(null)">Show all</ix-button></p>
+      <p class="tm-hint tm-body-sm">Showing threats rated {{ c.likelihood }} × {{ c.impact }}.
+        <button matButton="outlined" (click)="cell.set(null)">Show all</button></p>
     }
 
     <section class="rt__thresholds" aria-label="Risk level thresholds">
-      <h3 class="typography-h6">Levels</h3>
+      <h3 class="tm-h6">Levels</h3>
       @if (editingThresholds(); as ts) {
         @for (t of ts; track t.level) {
           <div class="rt__th-row">
-            <span class="typography-body">{{ label(t.level) }}</span>
-            <ix-number-input [label]="label(t.level) + ' from'" min="1" max="25"
-                             [value]="t.min" (valueChange)="t.min = v.num($event)" />
+            <span class="tm-body">{{ label(t.level) }}</span>
+            <mat-form-field>
+              <mat-label>{{ label(t.level) }} from</mat-label>
+              <input matInput type="number" min="1" max="25" [value]="t.min" (input)="t.min = v.num($event)">
+            </mat-form-field>
             <span aria-hidden="true">–</span>
-            <ix-number-input [label]="label(t.level) + ' to'" min="1" max="25"
-                             [value]="t.max" (valueChange)="t.max = v.num($event)" />
+            <mat-form-field>
+              <mat-label>{{ label(t.level) }} to</mat-label>
+              <input matInput type="number" min="1" max="25" [value]="t.max" (input)="t.max = v.num($event)">
+            </mat-form-field>
           </div>
         }
-        @if (thresholdError(); as err) { <ix-message-bar class="rt__error" type="danger" [persistent]="true" role="alert">{{ err }}</ix-message-bar> }
+        @if (thresholdError(); as err) { <tm-message-bar class="rt__error" type="danger" role="alert">{{ err }}</tm-message-bar> }
         <div class="tm-row">
-          <ix-button variant="secondary" (click)="editingThresholds.set(null)">Cancel</ix-button>
-          <ix-button variant="secondary" (click)="saveThresholds()">Save levels</ix-button>
+          <button matButton="outlined" (click)="editingThresholds.set(null)">Cancel</button>
+          <button matButton="outlined" (click)="saveThresholds()">Save levels</button>
         </div>
       } @else {
-        <ul class="typography-body">
+        <ul class="tm-body">
           @for (t of store.model()!.thresholds; track t.level) { <li>{{ label(t.level) }}: {{ t.min }}–{{ t.max }}</li> }
         </ul>
-        <ix-button variant="secondary" (click)="editThresholds()">Change levels</ix-button>
+        <button matButton="outlined" (click)="editThresholds()">Change levels</button>
       }
     </section>
   </div>
@@ -45,7 +48,7 @@
     <tm-entity-table caption="Risk register" [rows]="rows()" [columns]="columns()"
                      [selectedId]="editor.editing()?.item?.id ?? null"
                      emptyText="No open threats to assess yet." (open)="edit($event)">
-      <ix-button toolbar variant="secondary" [disabled]="!rows().length" (click)="exportCsv()">Export CSV</ix-button>
+      <button toolbar matButton="outlined" [disabled]="!rows().length" (click)="exportCsv()">Export CSV</button>
     </tm-entity-table>
   </div>
 </div>
@@ -54,63 +57,99 @@
   <tm-editor-drawer [heading]="'Risk of ' + e.item?.displayId + ' ' + e.item?.title" [busy]="editor.busy()"
                     [error]="editor.error()" (save)="editor.save()" (closed)="editor.close()">
     <fieldset class="tm-fieldset rt__rating">
-      <legend class="typography-body-sbold">Inherent risk (before controls)</legend>
-      <ix-select label="Inherent likelihood" [value]="v.sel(e.draft.il)" (valueChange)="e.draft.il = v.numNul($event)">
-        <ix-select-item [value]="v.none" label="Likelihood: not assessed" />
-        @for (n of scale; track n) { <ix-select-item [value]="'' + n" [label]="n + ' ' + likelihoodNames[n - 1]" /> }
-      </ix-select>
-      <ix-select label="Inherent impact" [value]="v.sel(e.draft.ii)" (valueChange)="e.draft.ii = v.numNul($event)">
-        <ix-select-item [value]="v.none" label="Impact: not assessed" />
-        @for (n of scale; track n) { <ix-select-item [value]="'' + n" [label]="n + ' ' + impactNames[n - 1]" /> }
-      </ix-select>
+      <legend class="tm-body-sbold">Inherent risk (before controls)</legend>
+      <mat-form-field>
+        <mat-label>Inherent likelihood</mat-label>
+        <mat-select [value]="v.sel(e.draft.il)" (selectionChange)="e.draft.il = v.numNul($event)">
+          <mat-option [value]="v.none">Likelihood: not assessed</mat-option>
+          @for (n of scale; track n) { <mat-option [value]="'' + n">{{ n }} {{ likelihoodNames[n - 1] }}</mat-option> }
+        </mat-select>
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label>Inherent impact</mat-label>
+        <mat-select [value]="v.sel(e.draft.ii)" (selectionChange)="e.draft.ii = v.numNul($event)">
+          <mat-option [value]="v.none">Impact: not assessed</mat-option>
+          @for (n of scale; track n) { <mat-option [value]="'' + n">{{ n }} {{ impactNames[n - 1] }}</mat-option> }
+        </mat-select>
+      </mat-form-field>
     </fieldset>
     <fieldset class="tm-fieldset rt__rating">
-      <legend class="typography-body-sbold">Current risk (with the controls that exist)</legend>
-      <ix-select label="Current likelihood" [value]="v.sel(e.draft.cl)" (valueChange)="e.draft.cl = v.numNul($event)">
-        <ix-select-item [value]="v.none" label="Likelihood: not assessed" />
-        @for (n of scale; track n) { <ix-select-item [value]="'' + n" [label]="n + ' ' + likelihoodNames[n - 1]" /> }
-      </ix-select>
-      <ix-select label="Current impact" [value]="v.sel(e.draft.ci)" (valueChange)="e.draft.ci = v.numNul($event)">
-        <ix-select-item [value]="v.none" label="Impact: not assessed" />
-        @for (n of scale; track n) { <ix-select-item [value]="'' + n" [label]="n + ' ' + impactNames[n - 1]" /> }
-      </ix-select>
-      <p class="tm-hint typography-body-sm">Your judgement: linking controls never lowers a rating by itself.</p>
+      <legend class="tm-body-sbold">Current risk (with the controls that exist)</legend>
+      <mat-form-field>
+        <mat-label>Current likelihood</mat-label>
+        <mat-select [value]="v.sel(e.draft.cl)" (selectionChange)="e.draft.cl = v.numNul($event)">
+          <mat-option [value]="v.none">Likelihood: not assessed</mat-option>
+          @for (n of scale; track n) { <mat-option [value]="'' + n">{{ n }} {{ likelihoodNames[n - 1] }}</mat-option> }
+        </mat-select>
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label>Current impact</mat-label>
+        <mat-select [value]="v.sel(e.draft.ci)" (selectionChange)="e.draft.ci = v.numNul($event)">
+          <mat-option [value]="v.none">Impact: not assessed</mat-option>
+          @for (n of scale; track n) { <mat-option [value]="'' + n">{{ n }} {{ impactNames[n - 1] }}</mat-option> }
+        </mat-select>
+      </mat-form-field>
+      <p class="tm-hint tm-body-sm">Your judgement: linking controls never lowers a rating by itself.</p>
     </fieldset>
     <fieldset class="tm-fieldset rt__rating">
-      <legend class="typography-body-sbold">Residual risk (once planned measures are verified)</legend>
-      <ix-select label="Residual likelihood" [value]="v.sel(e.draft.rl)" (valueChange)="e.draft.rl = v.numNul($event)">
-        <ix-select-item [value]="v.none" label="Likelihood: not assessed" />
-        @for (n of scale; track n) { <ix-select-item [value]="'' + n" [label]="n + ' ' + likelihoodNames[n - 1]" /> }
-      </ix-select>
-      <ix-select label="Residual impact" [value]="v.sel(e.draft.ri)" (valueChange)="e.draft.ri = v.numNul($event)">
-        <ix-select-item [value]="v.none" label="Impact: not assessed" />
-        @for (n of scale; track n) { <ix-select-item [value]="'' + n" [label]="n + ' ' + impactNames[n - 1]" /> }
-      </ix-select>
-      <p class="tm-hint typography-body-sm">Also your judgement: it is never derived from controls.</p>
+      <legend class="tm-body-sbold">Residual risk (once planned measures are verified)</legend>
+      <mat-form-field>
+        <mat-label>Residual likelihood</mat-label>
+        <mat-select [value]="v.sel(e.draft.rl)" (selectionChange)="e.draft.rl = v.numNul($event)">
+          <mat-option [value]="v.none">Likelihood: not assessed</mat-option>
+          @for (n of scale; track n) { <mat-option [value]="'' + n">{{ n }} {{ likelihoodNames[n - 1] }}</mat-option> }
+        </mat-select>
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label>Residual impact</mat-label>
+        <mat-select [value]="v.sel(e.draft.ri)" (selectionChange)="e.draft.ri = v.numNul($event)">
+          <mat-option [value]="v.none">Impact: not assessed</mat-option>
+          @for (n of scale; track n) { <mat-option [value]="'' + n">{{ n }} {{ impactNames[n - 1] }}</mat-option> }
+        </mat-select>
+      </mat-form-field>
+      <p class="tm-hint tm-body-sm">Also your judgement: it is never derived from controls.</p>
     </fieldset>
     @for (f of e.item?.flags ?? []; track f) {
-      @if (isRiskFlag(f)) { <p class="tm-hint typography-body-sm">Warning: {{ flagText[f] }}</p> }
+      @if (isRiskFlag(f)) { <p class="tm-hint tm-body-sm">Warning: {{ flagText[f] }}</p> }
     }
-    @for (fact of e.item?.residualFacts ?? []; track fact) { <p class="tm-hint typography-body-sm">{{ fact }}</p> }
-    <ix-select label="Treatment" [value]="e.draft.treatment" (valueChange)="e.draft.treatment = v.str($event)">
-      @for (t of treatments; track t) { <ix-select-item [value]="t" [label]="label(t)" /> }
-    </ix-select>
+    @for (fact of e.item?.residualFacts ?? []; track fact) { <p class="tm-hint tm-body-sm">{{ fact }}</p> }
+    <mat-form-field>
+      <mat-label>Treatment</mat-label>
+      <mat-select [value]="e.draft.treatment" (selectionChange)="e.draft.treatment = v.str($event)">
+        @for (t of treatments; track t) { <mat-option [value]="t">{{ label(t) }}</mat-option> }
+      </mat-select>
+    </mat-form-field>
     @if (e.draft.treatment === 'accept') {
-      <ix-textarea label="Why the risk is accepted" required textareaRows="2" invalidText="Say why the risk is accepted."
-                   [class.ix-invalid]="editor.attempted() && !(e.draft.acceptanceRationale).trim()"
-                   [value]="e.draft.acceptanceRationale" (valueChange)="e.draft.acceptanceRationale = v.str($event)" />
-      <ix-input label="Accepted by" required invalidText="Enter who accepts the risk."
-                [class.ix-invalid]="editor.attempted() && !(e.draft.acceptedBy).trim()"
-                [value]="e.draft.acceptedBy" (valueChange)="e.draft.acceptedBy = v.str($event)" />
-      <ix-date-input label="Acceptance expires" required format="yyyy-LL-dd" [minDate]="minExpiry"
-                     helperText="At most 3 years ahead. After this date the threat is open again and must be reviewed."
-                     invalidText="Choose the date the acceptance expires."
-                     [class.ix-invalid]="editor.attempted() && !e.draft.acceptanceExpires"
-                     [value]="e.draft.acceptanceExpires" (valueChange)="e.draft.acceptanceExpires = v.str($event)" />
-      @if (e.item?.acceptedOn) { <p class="tm-hint typography-body-sm">Accepted on {{ e.item!.acceptedOn }}.</p> }
+      <mat-form-field>
+        <mat-label>Why the risk is accepted</mat-label>
+        <textarea matInput required rows="2" [tmInvalid]="editor.attempted() && !e.draft.acceptanceRationale.trim()"
+                  [value]="e.draft.acceptanceRationale" (input)="e.draft.acceptanceRationale = v.str($event)"></textarea>
+        <mat-error>Say why the risk is accepted.</mat-error>
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label>Accepted by</mat-label>
+        <input matInput required [tmInvalid]="editor.attempted() && !e.draft.acceptedBy.trim()"
+               [value]="e.draft.acceptedBy" (input)="e.draft.acceptedBy = v.str($event)">
+        <mat-error>Enter who accepts the risk.</mat-error>
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label>Acceptance expires</mat-label>
+        <input matInput type="date" required [min]="minExpiry" [tmInvalid]="editor.attempted() && !e.draft.acceptanceExpires"
+               [value]="e.draft.acceptanceExpires" (input)="e.draft.acceptanceExpires = v.str($event)">
+        <mat-hint>At most 3 years ahead. After this date the threat is open again and must be reviewed.</mat-hint>
+        <mat-error>Choose the date the acceptance expires.</mat-error>
+      </mat-form-field>
+      @if (e.item?.acceptedOn) { <p class="tm-hint tm-body-sm">Accepted on {{ e.item!.acceptedOn }}.</p> }
     }
-    <ix-input label="Risk owner" helperText="Optional" [value]="e.draft.riskOwner" (valueChange)="e.draft.riskOwner = v.str($event)" />
-    <ix-date-input label="Due date" helperText="Optional" format="yyyy-LL-dd"
-                   [value]="e.draft.dueDate" (valueChange)="e.draft.dueDate = v.str($event)" />
+    <mat-form-field>
+      <mat-label>Risk owner</mat-label>
+      <input matInput [value]="e.draft.riskOwner" (input)="e.draft.riskOwner = v.str($event)">
+      <mat-hint>Optional</mat-hint>
+    </mat-form-field>
+    <mat-form-field>
+      <mat-label>Due date</mat-label>
+      <input matInput type="date" [value]="e.draft.dueDate" (input)="e.draft.dueDate = v.str($event)">
+      <mat-hint>Optional</mat-hint>
+    </mat-form-field>
   </tm-editor-drawer>
 }

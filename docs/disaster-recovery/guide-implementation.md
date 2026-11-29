@@ -92,7 +92,7 @@ Use the `ux` agent for UI work and reviews ([UX_AGENT.md](../../UX_AGENT.md)): l
 populated states, validation per field, focus management, verb-object labels, sentence case.
 
 
-iX components and tokens only; both colour schemas; status is a pill with text, never colour alone; one
+Angular Material components and tokens only; both colour schemas; status is a pill with text, never colour alone; one
 primary button per view (embedded lists use secondary *New …* buttons); the project tree and the grouped
 nav bar are the navigation, so a page does not carry its own project picker; every stage and page is a
 route so it can be linked and the back button works.

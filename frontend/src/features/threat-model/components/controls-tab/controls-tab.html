@@ -22,7 +22,7 @@
                     [canDelete]="!!e.item" [error]="editor.error()"
                     (save)="editor.save()" (closed)="editor.close()"
                     (remove)="editor.remove('Delete control ' + e.item?.displayId + '? Its threats stay, with their ratings.')">
-    @if (e.item?.origin === 'ai') { <p class="typography-body"><tm-ai-badge origin="ai" [source]="e.item!.source" /> Created from an AI proposal.</p> }
+    @if (e.item?.origin === 'ai') { <p class="tm-body"><tm-ai-badge origin="ai" [source]="e.item!.source" /> Created from an AI proposal.</p> }
     <ix-input label="Name" required invalidText="Enter a name for the control."
               [class.ix-invalid]="editor.attempted() && !e.draft.name.trim()"
               [value]="e.draft.name" (valueChange)="e.draft.name = v.str($event)" />
@@ -37,11 +37,11 @@
         <ix-select-item [value]="s" [label]="label(s)" [disabled]="s === 'verified' && !canVerify(e.item)" />
       }
     </ix-select>
-    @if (!canVerify(e.item)) { <p class="tm-hint typography-body-sm">A control can be verified once it has evidence.</p> }
-    @for (f of e.item?.flags ?? []; track f) { <p class="tm-hint typography-body-sm">Warning: {{ flagText[f] }}</p> }
+    @if (!canVerify(e.item)) { <p class="tm-hint tm-body-sm">A control can be verified once it has evidence.</p> }
+    @for (f of e.item?.flags ?? []; track f) { <p class="tm-hint tm-body-sm">Warning: {{ flagText[f] }}</p> }
     <ix-date-input label="Review by" helperText="Optional" format="yyyy-LL-dd"
                    [value]="e.draft.reviewBy ?? ''" (valueChange)="e.draft.reviewBy = v.str($event)" />
-    @if (e.item?.verifiedAt) { <p class="tm-hint typography-body-sm">Verified on {{ e.item!.verifiedAt!.slice(0, 10) }}</p> }
+    @if (e.item?.verifiedAt) { <p class="tm-hint tm-body-sm">Verified on {{ e.item!.verifiedAt!.slice(0, 10) }}</p> }
     <ix-input label="Owner" helperText="Optional" [value]="e.draft.owner ?? ''" (valueChange)="e.draft.owner = v.str($event)" />
     <ix-textarea label="Acceptance criteria" helperText="Optional" textareaRows="2"
                  [value]="e.draft.acceptanceCriteria ?? ''" (valueChange)="e.draft.acceptanceCriteria = v.str($event)" />
@@ -50,27 +50,27 @@
     <tm-multi-pick legend="Applies to components" [options]="componentOptions()" [(value)]="e.draft.componentIds" />
     @if (e.item) {
       <section aria-label="Security tests">
-        <h3 class="typography-body-sbold">Security tests</h3>
-        <ul class="typography-body">
+        <h3 class="tm-body-sbold">Security tests</h3>
+        <ul class="tm-body">
           @for (t of testsOf(e.item); track t.id) {
             <li><ix-button variant="subtle-primary" (click)="nav.go('security-tests', { select: t.id })">{{ t.displayId }} {{ t.title }}</ix-button></li>
-          } @empty { <li class="tm-hint typography-body-sm">No security test verifies this control yet.</li> }
+          } @empty { <li class="tm-hint tm-body-sm">No security test verifies this control yet.</li> }
         </ul>
       </section>
     }
     @if (e.item; as c) {
       <section class="ctl__evidence tm-stack" aria-label="Evidence">
-        <h3 class="typography-body-sbold">Evidence</h3>
+        <h3 class="tm-body-sbold">Evidence</h3>
         @if (evidenceError(); as err) { <ix-message-bar type="danger" [persistent]="true" role="alert">{{ err }}</ix-message-bar> }
-        <ul class="typography-body">
+        <ul class="tm-body">
           @for (ev of evidence(); track ev.id) {
             <li>
               <strong>{{ label(ev.kind) }}:</strong> {{ ev.title }} ({{ ev.evidenceDate }}{{ ev.reviewer ? ', ' + ev.reviewer : '' }})
               @if (ev.link) { <a [href]="ev.link" target="_blank" rel="noopener noreferrer">link</a> }
-              @if (ev.note) { <span class="tm-hint typography-body-sm"> {{ ev.note }}</span> }
+              @if (ev.note) { <span class="tm-hint tm-body-sm"> {{ ev.note }}</span> }
               <ix-button variant="secondary" [attr.aria-label]="'Delete evidence ' + ev.title" (click)="removeEvidence(c, ev)">Delete</ix-button>
             </li>
-          } @empty { <li class="tm-hint typography-body-sm">No evidence yet.</li> }
+          } @empty { <li class="tm-hint tm-body-sm">No evidence yet.</li> }
         </ul>
         <ix-select label="Kind" [value]="newEvidence().kind" (valueChange)="patchEvidence({ kind: v.str($event) })">
           @for (k of evidenceKinds; track k) { <ix-select-item [value]="k" [label]="label(k)" /> }

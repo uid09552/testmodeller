@@ -5,7 +5,7 @@
             (keydown)="onKeydown($event)">
     <ix-icon slot="start" [name]="icons.search" size="16" aria-hidden="true" />
   </ix-input>
-  <span class="typography-body-sm search-box__status" role="status">{{ status() }}</span>
+  <span class="tm-body-sm search-box__status" role="status">{{ status() }}</span>
   <ix-icon-button variant="subtle-tertiary" size="16" [icon]="icons.previous" aria-label="Previous match"
                   [disabled]="!hits().length" (click)="step(-1)" />
   <ix-icon-button variant="subtle-tertiary" size="16" [icon]="icons.next" aria-label="Next match"

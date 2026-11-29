@@ -23,7 +23,7 @@
   </ix-select>
 </div>
 
-@if (message(); as m) { <p class="tt__message typography-body" role="status">{{ m }}</p> }
+@if (message(); as m) { <p class="tt__message tm-body" role="status">{{ m }}</p> }
 
 <tm-entity-table caption="Threats" [rows]="rows()" [columns]="columns()" [selectable]="true"
                  [selectedId]="editor.editing()?.item?.id ?? null"
@@ -40,7 +40,7 @@
                     [busy]="editor.busy()" [canDelete]="!!e.item" [error]="editor.error()"
                     (save)="editor.save()" (closed)="editor.close()"
                     (remove)="editor.remove('Delete threat ' + e.item?.displayId + '?')">
-    @if (e.item?.origin === 'ai') { <p class="typography-body"><tm-ai-badge origin="ai" [source]="e.item!.source" /> Created from an AI proposal.</p> }
+    @if (e.item?.origin === 'ai') { <p class="tm-body"><tm-ai-badge origin="ai" [source]="e.item!.source" /> Created from an AI proposal.</p> }
     @if (e.item?.status === 'candidate') {
       <ix-message-bar type="information" [persistent]="true" class="tt__candidate">
         <ix-pill variant="information" [icon]="iconInfo">Candidate</ix-pill>
@@ -48,24 +48,24 @@
       </ix-message-bar>
     }
     @if (e.item?.explanation; as x) {
-      <section class="tt__why typography-body" aria-label="Why this was suggested">
-        <h3 class="typography-h6">Why: {{ x.ruleName }} <span class="typography-code-sm">({{ x.ruleId }} v{{ x.ruleVersion }})</span></h3>
+      <section class="tt__why tm-body" aria-label="Why this was suggested">
+        <h3 class="tm-h6">Why: {{ x.ruleName }} <span class="tm-code-sm">({{ x.ruleId }} v{{ x.ruleVersion }})</span></h3>
         <ul>@for (f of x.facts; track f) { <li>{{ f }}</li> }</ul>
-        <h4 class="typography-body-sbold">To confirm or dismiss</h4>
+        <h4 class="tm-body-sbold">To confirm or dismiss</h4>
         <ul>@for (m of x.missing; track m) { <li>{{ m }}</li> }</ul>
-        <h4 class="typography-body-sbold">Recommended controls</h4>
+        <h4 class="tm-body-sbold">Recommended controls</h4>
         <ul>
           @for (r of x.recommendations; track r) {
             <li>{{ r }}
               @if (!hasControlNamed(e.item!, r)) {
                 <ix-button variant="secondary" (click)="addControl(e.item!, r)">Add as control</ix-button>
-              } @else { <span class="tm-hint typography-body-sm">(linked)</span> }
+              } @else { <span class="tm-hint tm-body-sm">(linked)</span> }
             </li>
           }
         </ul>
       </section>
     }
-    @for (f of e.item?.flags ?? []; track f) { <p class="tm-hint typography-body-sm">Warning: {{ flagText[f] }}</p> }
+    @for (f of e.item?.flags ?? []; track f) { <p class="tm-hint tm-body-sm">Warning: {{ flagText[f] }}</p> }
     <ix-input label="Title" required invalidText="Enter a title for the threat."
               [class.ix-invalid]="editor.attempted() && !e.draft.title.trim()"
               [value]="e.draft.title" (valueChange)="e.draft.title = v.str($event)" />
@@ -103,8 +103,8 @@
     </ix-select>
     @if (e.item?.affectedBoundaries?.length) {
       <section aria-label="Affected trust boundaries">
-        <h3 class="typography-body-sbold">Affected trust boundaries</h3>
-        <ul class="typography-body">
+        <h3 class="tm-body-sbold">Affected trust boundaries</h3>
+        <ul class="tm-body">
           @for (b of e.item!.affectedBoundaries; track $index) {
             <li>Trust {{ b.fromTrust ?? 'no zone' }} to {{ b.toTrust ?? 'no zone' }} ({{ label(b.direction) }})</li>
           }
@@ -115,6 +115,6 @@
     <tm-multi-pick legend="Addressed by controls" [options]="controlOptions()" [(value)]="e.draft.controlIds"
                    emptyText="No controls yet." />
     @if (e.item) { <tm-covering-tests [testCaseIds]="e.item.testCaseIds ?? []" /> }
-    <p class="tm-hint typography-body-sm">Rate the risk and decide its treatment on the Risks tab.</p>
+    <p class="tm-hint tm-body-sm">Rate the risk and decide its treatment on the Risks tab.</p>
   </tm-editor-drawer>
 }

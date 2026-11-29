@@ -28,7 +28,7 @@
   <div class="toolbar__group" role="group" aria-label="View">
     <ix-icon-button variant="subtle-tertiary" size="16" [icon]="icons.zoomOut" title="Zoom out" aria-label="Zoom out"
                     (click)="zoomOut.emit()" />
-    <span class="typography-body-sm tb-zoom-label">{{ (zoom() * 100).toFixed(0) }}%</span>
+    <span class="tm-body-sm tb-zoom-label">{{ (zoom() * 100).toFixed(0) }}%</span>
     <ix-icon-button variant="subtle-tertiary" size="16" [icon]="icons.zoomIn" title="Zoom in" aria-label="Zoom in"
                     (click)="zoomIn.emit()" />
     <ix-icon-button variant="subtle-tertiary" size="16" [icon]="icons.centre"
@@ -89,7 +89,7 @@
         <ix-select-item value="states" label="States" />
         <ix-select-item value="transitions" label="Transitions" />
       </ix-select>
-      <span class="typography-body-sm tb-coverage__counts" role="status">{{ coverageSummary() }}</span>
+      <span class="tm-body-sm tb-coverage__counts" role="status">{{ coverageSummary() }}</span>
     }
   </div>
 

@@ -1,23 +1,23 @@
 .import {
   display: flex;
   flex-direction: column;
-  gap: var(--si-sys-sizing-spacing-y-40);
+  gap: var(--tm-space-40);
 
-  &__hint { margin: 0; color: var(--si-sys-color-text-secondary); }
+  &__hint { margin: 0; color: var(--mat-sys-on-surface-variant); }
 
   &__report {
     display: flex;
     flex-direction: column;
-    gap: var(--si-sys-sizing-spacing-y-20);
-    padding: var(--si-sys-sizing-spacing-y-40) var(--si-sys-sizing-spacing-x-40);
-    border: var(--si-sys-sizing-border-width-default) solid var(--si-sys-color-border-3);
-    border-radius: var(--si-sys-sizing-border-radius-sm);
+    gap: var(--tm-space-20);
+    padding: var(--tm-space-40) var(--tm-space-40);
+    border: var(--tm-border-default) solid var(--mat-sys-outline-variant);
+    border-radius: var(--mat-sys-corner-extra-small);
   }
 
   &__list {
     margin: 0;
-    padding-inline-start: var(--si-sys-sizing-spacing-x-60);
-    max-height: var(--si-sys-sizing-size-200);
+    padding-inline-start: var(--tm-space-60);
+    max-height: var(--tm-size-200);
     overflow-y: auto;
   }
 }

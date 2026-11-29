@@ -5,30 +5,30 @@
 .props {
   display: flex;
   flex-direction: column;
-  gap: var(--si-sys-sizing-spacing-y-60);
-  padding: var(--si-sys-sizing-spacing-y-80) var(--si-sys-sizing-spacing-x-80);
+  gap: var(--tm-space-60);
+  padding: var(--tm-space-80) var(--tm-space-80);
 
   &__head {
     display: flex;
     flex-wrap: wrap;
     align-items: flex-end;
     justify-content: space-between;
-    gap: var(--si-sys-sizing-spacing-x-60);
+    gap: var(--tm-space-60);
   }
 
-  &__sub { color: var(--si-sys-color-text-secondary); }
+  &__sub { color: var(--mat-sys-on-surface-variant); }
 
   &__filters {
     display: flex;
     flex-wrap: wrap;
-    gap: var(--si-sys-sizing-spacing-x-40);
+    gap: var(--tm-space-40);
   }
 
   &__loading {
     display: flex;
     align-items: center;
-    gap: var(--si-sys-sizing-spacing-x-20);
-    color: var(--si-sys-color-text-secondary);
+    gap: var(--tm-space-20);
+    color: var(--mat-sys-on-surface-variant);
   }
 
   &__list {
@@ -37,7 +37,7 @@
     padding: 0;
     display: flex;
     flex-direction: column;
-    gap: var(--si-sys-sizing-spacing-y-40);
+    gap: var(--tm-space-40);
   }
 }
 
@@ -49,23 +49,23 @@
     width: 100%;
     display: flex;
     flex-direction: column;
-    gap: var(--si-sys-sizing-spacing-y-30);
-    padding: var(--si-sys-sizing-spacing-y-40) var(--si-sys-sizing-spacing-x-40);
+    gap: var(--tm-space-30);
+    padding: var(--tm-space-40) var(--tm-space-40);
   }
 
   &__head {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: var(--si-sys-sizing-spacing-x-30);
+    gap: var(--tm-space-30);
   }
 
-  &__kind { color: var(--si-sys-color-text-primary); }
-  &__meta { color: var(--si-sys-color-text-secondary); }
+  &__kind { color: var(--mat-sys-on-surface); }
+  &__meta { color: var(--mat-sys-on-surface-variant); }
 
   &__items {
-    margin: var(--si-sys-sizing-spacing-y-20) 0 0;
-    padding-inline-start: var(--si-sys-sizing-spacing-x-60);
+    margin: var(--tm-space-20) 0 0;
+    padding-inline-start: var(--tm-space-60);
   }
 
   // Dialog footer order (DESIGN.md): secondary left, primary right.
@@ -73,6 +73,6 @@
     align-self: flex-end;
     display: flex;
     justify-content: flex-end;
-    gap: var(--si-sys-sizing-spacing-x-30);
+    gap: var(--tm-space-30);
   }
 }

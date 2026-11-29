@@ -9,18 +9,20 @@
            title="Drag to resize" aria-hidden="true"></div>
     }
     <header class="ai-window__bar">
-      <ix-icon [name]="icon()" size="16" aria-hidden="true" />
-      <h2 class="typography-body-sbold ai-window__title">AI assistant</h2>
+      <mat-icon aria-hidden="true">{{ icon() }}</mat-icon>
+      <h2 class="tm-body-sbold ai-window__title">AI assistant</h2>
       @if (pending(); as n) {
-        <ix-pill variant="information" title="Proposals waiting for a decision">{{ n }} to decide</ix-pill>
+        <tm-pill variant="information" title="Proposals waiting for a decision">{{ n }} to decide</tm-pill>
       }
-      <ix-icon-button variant="subtle-tertiary" size="16"
-                      [icon]="minimised() ? icons.expand : icons.minimise"
-                      [attr.aria-label]="minimised() ? 'Expand chat' : 'Minimise chat'"
-                      [attr.aria-expanded]="!minimised()"
-                      (click)="minimised.set(!minimised())" />
-      <ix-icon-button variant="subtle-tertiary" size="16" [icon]="icons.close"
-                      aria-label="Close chat (the conversation is kept)" (click)="toggle()" />
+      <button matIconButton type="button"
+              [attr.aria-label]="minimised() ? 'Expand chat' : 'Minimise chat'"
+              [attr.aria-expanded]="!minimised()"
+              (click)="minimised.set(!minimised())">
+        <mat-icon>{{ minimised() ? 'expand_less' : 'remove' }}</mat-icon>
+      </button>
+      <button matIconButton type="button" aria-label="Close chat (the conversation is kept)" (click)="toggle()">
+        <mat-icon>close</mat-icon>
+      </button>
     </header>
     <!-- Kept while minimised, so a draft is not lost. -->
     <div class="ai-window__body" [class.ai-window__body--hidden]="minimised()">
@@ -28,13 +30,13 @@
     </div>
   </section>
 }
-<ix-button class="ai-launcher" [class.ai-launcher--left]="anchor() === 'bottom-left'"
-           variant="secondary" [icon]="icon()"
-           [attr.aria-expanded]="open()" aria-label="AI assistant"
-           [title]="open() ? 'Close AI assistant' : 'Open AI assistant'"
-           (click)="toggle()">
+<button matButton="tonal" type="button" class="ai-launcher" [class.ai-launcher--left]="anchor() === 'bottom-left'"
+        [attr.aria-expanded]="open()" aria-label="AI assistant"
+        [title]="open() ? 'Close AI assistant' : 'Open AI assistant'"
+        (click)="toggle()">
+  <mat-icon>{{ icon() }}</mat-icon>
   AI
   @if (pending(); as n) {
-    <ix-pill class="ai-badge" variant="information" [attr.aria-label]="n + ' proposals to decide'">{{ n }}</ix-pill>
+    <tm-pill class="ai-badge" variant="information" [attr.aria-label]="n + ' proposals to decide'">{{ n }}</tm-pill>
   }
-</ix-button>
+</button>

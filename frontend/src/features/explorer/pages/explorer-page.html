@@ -21,7 +21,7 @@
     </ix-content-header>
     <section class="detail-body" [attr.aria-label]="'Feature ' + feat.name">
       <ix-pill variant="success" [icon]="icons.document">Feature</ix-pill>
-      <p class="detail-meta typography-body-sm">{{ feat.models.length }} model{{ feat.models.length !== 1 ? 's' : '' }}</p>
+      <p class="detail-meta tm-body-sm">{{ feat.models.length }} model{{ feat.models.length !== 1 ? 's' : '' }}</p>
 
       @if (feat.models.length === 0) {
         <ix-empty-state header="No models yet"
@@ -52,7 +52,7 @@
     </ix-content-header>
     <section class="detail-body" [attr.aria-label]="'Component ' + comp.name">
       <ix-pill variant="neutral" [icon]="icons.apps">Component</ix-pill>
-      <p class="detail-meta typography-body-sm">{{ comp.features.length }} feature{{ comp.features.length !== 1 ? 's' : '' }}</p>
+      <p class="detail-meta tm-body-sm">{{ comp.features.length }} feature{{ comp.features.length !== 1 ? 's' : '' }}</p>
       @if (comp.features.length === 0) {
         <ix-empty-state header="No features yet"
                         description="Add a feature to this component with New feature." />
@@ -79,7 +79,7 @@
     </ix-content-header>
     <section class="detail-body" [attr.aria-label]="'Project ' + proj.name">
       <ix-pill variant="information" [icon]="icons.project">Project</ix-pill>
-      <p class="detail-meta typography-body-sm">{{ proj.components.length }} component{{ proj.components.length !== 1 ? 's' : '' }}</p>
+      <p class="detail-meta tm-body-sm">{{ proj.components.length }} component{{ proj.components.length !== 1 ? 's' : '' }}</p>
       @if (proj.components.length === 0) {
         <ix-empty-state header="No components yet"
                         description="Add a component to this project with New component." />

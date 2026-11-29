@@ -1,0 +1,48 @@
+// Angular Material (Material Design 3) theme. System colour scheme by default;
+// `data-color-scheme="light|dark"` on <html> forces one (DESIGN.md → Setup).
+@use '@angular/material' as mat;
+
+html {
+  color-scheme: light dark;
+  @include mat.theme((
+    color: (
+      theme-type: color-scheme,
+      primary: mat.$azure-palette,
+      tertiary: mat.$blue-palette,
+    ),
+    typography: (
+      plain-family: (system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif),
+      brand-family: (system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif),
+      bold-weight: 700,
+      medium-weight: 500,
+      regular-weight: 400,
+    ),
+    density: -1,
+  ));
+}
+
+html[data-color-scheme='light'] { color-scheme: light; }
+html[data-color-scheme='dark'] { color-scheme: dark; }
+
+// Material Symbols (ligature icon font, bundled via @fontsource).
+.material-symbols-outlined {
+  font-family: 'Material Symbols Outlined';
+  font-weight: normal;
+  font-style: normal;
+  line-height: 1;
+  letter-spacing: normal;
+  text-transform: none;
+  white-space: nowrap;
+  word-wrap: normal;
+  direction: ltr;
+  -webkit-font-smoothing: antialiased;
+  font-feature-settings: 'liga';
+}
+
+// Compact the form fields so dense editors stay usable.
+html {
+  @include mat.form-field-overrides((
+    container-vertical-padding: 8px,
+    container-height: 40px,
+  ));
+}

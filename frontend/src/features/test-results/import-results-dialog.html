@@ -1,7 +1,7 @@
 <ix-modal-header>Import test results</ix-modal-header>
 <ix-modal-content>
   <div class="import">
-    <p class="typography-body-sm import__hint">
+    <p class="tm-body-sm import__hint">
       JUnit XML or Cucumber JSON, up to 10 MB. Results are matched by the <code>&#64;tm-…</code>
       tag from the exports, otherwise by exact test case name.
     </p>
@@ -13,7 +13,7 @@
     <ix-upload accept=".xml,.json,application/xml,application/json" selectFileText="Choose a file"
                (filesChanged)="pickFiles($event)" />
     @if (file(); as f) {
-      <p class="typography-body-sm" role="status">{{ f.name }}</p>
+      <p class="tm-body-sm" role="status">{{ f.name }}</p>
     }
 
     <ix-select label="Format" [value]="format()" (valueChange)="setFormat($event)">
@@ -27,7 +27,7 @@
 
     @if (report(); as r) {
       <section class="import__report" aria-live="polite">
-        <p class="typography-body">
+        <p class="tm-body">
           @if (r.dryRun) { <strong>Preview:</strong> }
           {{ r.total }} result{{ r.total === 1 ? '' : 's' }} in the file,
           {{ r.matched }} matched,
@@ -39,14 +39,14 @@
           {{ r.duplicates }} already imported.
         </p>
         @if (r.unmatched.length) {
-          <p class="typography-body-sm-sbold">Unmatched ({{ r.unmatched.length }})</p>
-          <ul class="typography-body-sm import__list">
+          <p class="tm-body-sm-sbold">Unmatched ({{ r.unmatched.length }})</p>
+          <ul class="tm-body-sm import__list">
             @for (n of r.unmatched; track $index) { <li>{{ n || '(no name)' }}</li> }
           </ul>
         }
         @if (r.ambiguous.length) {
-          <p class="typography-body-sm-sbold">Ambiguous: several test cases have this name ({{ r.ambiguous.length }})</p>
-          <ul class="typography-body-sm import__list">
+          <p class="tm-body-sm-sbold">Ambiguous: several test cases have this name ({{ r.ambiguous.length }})</p>
+          <ul class="tm-body-sm import__list">
             @for (n of r.ambiguous; track $index) { <li>{{ n }}</li> }
           </ul>
         }

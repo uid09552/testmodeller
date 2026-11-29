@@ -49,7 +49,7 @@ verified. See [ADR 0032](adr/0032-disaster-recovery-module.md) for the design.
 - [x] **6. Frontend API client and navigation:** `core/api/dr-api.ts`, menu item
       *Disaster recovery* with sub-entries (Cockpit, Services, Scenarios,
       Runbooks, Recovery runs, Tests, Action items).
-- [x] **7. Frontend pages** (iX components, tokens only, dark and light):
+- [x] **7. Frontend pages** (Angular Material components, tokens only, light and dark):
       cockpit, services, generic item pages, recovery run execution.
 - [x] **8. Quality gates:** `cargo fmt`, `cargo clippy -D warnings`, `cargo test`
       (domain + DB-backed), `ng lint`, `ng test`, `ng build`, DESIGN.md checklist.

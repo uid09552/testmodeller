@@ -41,7 +41,7 @@
     }
 
     <ix-checkbox label="Include linked models" [checked]="compose()" (checkedChange)="setCompose($event)" />
-    <p class="typography-body-sm gen__muted">
+    <p class="tm-body-sm gen__muted">
       Also walks the other models of this feature that share a state key with this one (Properties of a state).
     </p>
 
@@ -54,27 +54,27 @@
     }
 
     @if (busy() === 'preview') {
-      <p class="typography-body-sm gen__muted" role="status"><ix-spinner size="sm" aria-hidden="true" /> Generating…</p>
+      <p class="tm-body-sm gen__muted" role="status"><ix-spinner size="sm" aria-hidden="true" /> Generating…</p>
     }
 
     @if (result(); as r) {
       <section class="gen__result" aria-labelledby="gen-result-title">
-        <h3 id="gen-result-title" class="typography-h6">
+        <h3 id="gen-result-title" class="tm-h6">
           {{ r.testCases.length }} test case{{ r.testCases.length === 1 ? '' : 's' }}
-          @if (r.seed !== undefined) { <span class="typography-body-sm gen__muted">(seed {{ r.seed }})</span> }
+          @if (r.seed !== undefined) { <span class="tm-body-sm gen__muted">(seed {{ r.seed }})</span> }
         </h3>
-        <p class="typography-body">
+        <p class="tm-body">
           Covers {{ r.coverage.states.covered }} of {{ r.coverage.states.total }} states ({{ pct(r.coverage.states) }} %)
           and {{ r.coverage.transitions.covered }} of {{ r.coverage.transitions.total }} transitions
           ({{ pct(r.coverage.transitions) }} %).
         </p>
         @if (r.skippedPaths?.length) {
-          <p class="typography-body-sm">⚠ {{ r.skippedPaths!.length }} path(s) skipped: {{ r.skippedPaths![0].reason }}</p>
+          <p class="tm-body-sm">⚠ {{ r.skippedPaths!.length }} path(s) skipped: {{ r.skippedPaths![0].reason }}</p>
         }
 
         @if (diff(); as d) {
           @if (existing().length) {
-            <p class="typography-body-sm" role="status">
+            <p class="tm-body-sm" role="status">
               Compared with the {{ existing().length }} generated test case{{ existing().length === 1 ? '' : 's' }} this model has:
               {{ d.added.length }} new, {{ d.changed.length }} changed, {{ d.unchanged.length }} unchanged,
               {{ d.dropped.length }} no longer generated.
@@ -86,11 +86,11 @@
               </ix-message-bar>
             }
           }
-          <ul class="typography-body gen__list">
+          <ul class="tm-body gen__list">
             @for (tc of r.testCases; track $index) {
               <li>
                 {{ tc.name }}
-                <span class="typography-body-sm gen__muted">
+                <span class="tm-body-sm gen__muted">
                   — {{ tc.steps.length }} step{{ tc.steps.length === 1 ? '' : 's' }}
                   @if (d.added.includes(tc.name)) { · new } @else if (d.changed.includes(tc.name)) { · changed }
                 </span>
@@ -98,7 +98,7 @@
             }
           </ul>
           @if (d.dropped.length) {
-            <p class="typography-body-sm gen__muted">No longer generated: {{ d.dropped.join(', ') }}</p>
+            <p class="tm-body-sm gen__muted">No longer generated: {{ d.dropped.join(', ') }}</p>
           }
         }
       </section>

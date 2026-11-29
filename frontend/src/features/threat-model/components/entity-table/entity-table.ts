@@ -1,8 +1,13 @@
 import {
   ChangeDetectionStrategy, Component, computed, ElementRef, input, output, signal, viewChild,
 } from '@angular/core';
-import { IxModule } from '@siemens/ix-angular';
-import { iconSearch, iconSortAscending, iconSortDescending } from '@siemens/ix-icons/icons';
+import { MatButtonModule } from '@angular/material/button';
+import { MatCheckboxModule } from '@angular/material/checkbox';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatIconModule } from '@angular/material/icon';
+import { MatInputModule } from '@angular/material/input';
+import { EmptyStateComponent } from '../../../../shared/components/empty-state/empty-state';
+import { fv } from '../../../../core/ui/form-events';
 
 /** A column: what it shows, and how it sorts (defaults to the text). */
 export interface Column<T> {
@@ -19,7 +24,7 @@ export interface Column<T> {
  */
 @Component({
   selector: 'tm-entity-table',
-  imports: [IxModule],
+  imports: [MatButtonModule, MatCheckboxModule, MatFormFieldModule, MatIconModule, MatInputModule, EmptyStateComponent],
   templateUrl: './entity-table.html',
   styleUrl: './entity-table.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -35,9 +40,7 @@ export class EntityTableComponent<T extends { id: string }> {
   readonly open = output<T>();
   readonly checkedChange = output<string[]>();
 
-  readonly iconSearch = iconSearch;
-  readonly iconSortAscending = iconSortAscending;
-  readonly iconSortDescending = iconSortDescending;
+  readonly fv = fv;
   readonly filter = signal('');
   readonly sortKey = signal<string | null>(null);
   readonly sortDir = signal<1 | -1>(1);

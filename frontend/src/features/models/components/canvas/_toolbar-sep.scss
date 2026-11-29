@@ -2,10 +2,10 @@
 // A mixin, not plain rules: `@use` would otherwise inline them into every consumer.
 @mixin toolbar-sep {
   .toolbar__sep {
-    width: var(--si-sys-sizing-border-width-default);
-    height: var(--si-sys-sizing-size-60);
-    background: var(--si-sys-color-border-3);
-    margin: 0 var(--si-sys-sizing-spacing-x-20);
+    width: var(--tm-border-default);
+    height: var(--tm-space-60);
+    background: var(--mat-sys-outline-variant);
+    margin: 0 var(--tm-space-20);
     flex-shrink: 0;
   }
 }

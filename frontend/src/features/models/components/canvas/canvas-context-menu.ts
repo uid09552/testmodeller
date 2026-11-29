@@ -1,5 +1,7 @@
-import { ChangeDetectionStrategy, Component, inject, input, output } from '@angular/core';
-import { IxModule } from '@siemens/ix-angular';
+import { AfterViewInit, ChangeDetectionStrategy, Component, inject, input, output, viewChild } from '@angular/core';
+import { MatDividerModule } from '@angular/material/divider';
+import { MatIconModule } from '@angular/material/icon';
+import { MatMenuModule, MatMenuTrigger } from '@angular/material/menu';
 import { ModelEditorStore } from '../../state/model-editor.store';
 import { ALL_SHAPES } from '../../state/node-shapes';
 import { CANVAS_ICONS, SHAPE_ICONS } from './canvas-icons';
@@ -11,13 +13,19 @@ import type { ContextMenu } from './canvas-types';
  */
 @Component({
   selector: 'tm-canvas-menu',
-  imports: [IxModule],
+  imports: [MatDividerModule, MatIconModule, MatMenuModule],
   templateUrl: './canvas-context-menu.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  // The dropdown positions itself at the pointer; the host adds no box.
-  styles: ':host { display: contents; }',
+  // The menu opens at the pointer from a zero-size anchor; the host adds no box.
+  styles: `
+    :host { display: contents; }
+    .menu-anchor { position: fixed; width: 0; height: 0; }
+    .menu-heading { padding: var(--tm-space-30) var(--tm-space-50); color: var(--mat-sys-on-surface-variant); }
+    .menu-check { margin-inline: auto 0; }
+  `,
 })
-export class CanvasContextMenuComponent {
+export class CanvasContextMenuComponent implements AfterViewInit {
+  private readonly trigger = viewChild.required(MatMenuTrigger);
   readonly store = inject(ModelEditorStore);
   readonly menu = input.required<ContextMenu>();
 
@@ -25,12 +33,14 @@ export class CanvasContextMenuComponent {
   readonly action = output<string>();
   /** "Select all" was chosen. */
   readonly selectAll = output<void>();
-  /** The dropdown opened or closed itself (Escape, outside click). */
+  /** The menu closed itself (Escape, outside click). */
   readonly showChange = output<boolean>();
 
   readonly icons = CANVAS_ICONS;
   readonly shapeIcons = SHAPE_ICONS;
   readonly shapes = ALL_SHAPES;
+
+  ngAfterViewInit(): void { this.trigger().openMenu(); }
 
   nodeFromLabel(id: string): string { return this.store.nodeById(id)?.label ?? id; }
 }

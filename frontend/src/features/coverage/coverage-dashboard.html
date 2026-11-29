@@ -1,8 +1,8 @@
 <section class="cov" aria-labelledby="cov-title">
   <header class="cov__head">
     <div>
-      <h1 id="cov-title" class="typography-h2">Coverage</h1>
-      <p class="typography-body-sm cov__sub">
+      <h1 id="cov-title" class="tm-h2">Coverage</h1>
+      <p class="tm-body-sm cov__sub">
         How many states and transitions each model's assigned test cases cover
       </p>
     </div>
@@ -37,7 +37,7 @@
     </div>
 
     @if (loading()) {
-      <p class="cov__loading typography-body-sm" role="status">
+      <p class="cov__loading tm-body-sm" role="status">
         <ix-spinner size="sm" aria-hidden="true" /> Loading coverage…
       </p>
     }
@@ -50,9 +50,9 @@
 
     @for (g of groups(); track g.featureId) {
       <section class="cov__feature" [attr.aria-labelledby]="'cov-f-' + g.featureId">
-        <h2 [id]="'cov-f-' + g.featureId" class="typography-h5 cov__feature-title">
+        <h2 [id]="'cov-f-' + g.featureId" class="tm-h5 cov__feature-title">
           {{ g.feature }}
-          <span class="typography-body-sm cov__meta">{{ g.component }} ·
+          <span class="tm-body-sm cov__meta">{{ g.component }} ·
             states {{ pct(g.totals.states) }}%, transitions {{ pct(g.totals.transitions) }}%</span>
         </h2>
         <div class="cov__table-wrap">
@@ -73,7 +73,7 @@
                     <a class="cov__link" [routerLink]="['/models', r.modelId]">{{ r.model }}</a>
                   </th>
                   @if (r.error) {
-                    <td colspan="4" class="typography-body-sm">{{ r.error }}</td>
+                    <td colspan="4" class="tm-body-sm">{{ r.error }}</td>
                   } @else if (r.states && r.transitions) {
                     <td>
                       @let l = levelOf(r)!;
@@ -89,9 +89,9 @@
                                              [label]="r.transitions.covered + ' / ' + r.transitions.total"
                                              [attr.aria-label]="'Transitions covered: ' + r.transitions.covered + ' of ' + r.transitions.total" />
                     </td>
-                    <td class="typography-body-sm">{{ uncovered(r) }}</td>
+                    <td class="tm-body-sm">{{ uncovered(r) }}</td>
                   } @else {
-                    <td colspan="4" class="typography-body-sm cov__meta">Loading…</td>
+                    <td colspan="4" class="tm-body-sm cov__meta">Loading…</td>
                   }
                 </tr>
               }

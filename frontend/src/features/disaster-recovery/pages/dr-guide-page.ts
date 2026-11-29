@@ -28,8 +28,8 @@ const STEP_STATUS = { done: 'success', warning: 'warning', open: 'open' } as con
     <section class="gd" aria-labelledby="dr-title">
       <header class="gd__head">
         <div>
-          <h1 id="dr-title" class="typography-h2">Guide{{ ctx.selected() ? ": " + ctx.selected()!.name : "" }}</h1>
-          <p class="typography-body-sm gd__sub">Plan the recovery of an IT service, one stage at a time.</p>
+          <h1 id="dr-title" class="tm-h2">Guide{{ ctx.selected() ? ": " + ctx.selected()!.name : "" }}</h1>
+          <p class="tm-body-sm gd__sub">Plan the recovery of an IT service, one stage at a time.</p>
         </div>
       </header>
 
@@ -43,12 +43,12 @@ const STEP_STATUS = { done: 'success', warning: 'warning', open: 'open' } as con
       @if (ctx.selected(); as service) {
         @if (facts(); as f) {
           <div class="gd__ready">
-            <span class="typography-body-sbold">Readiness</span>
+            <span class="tm-body-sbold">Readiness</span>
             @if (readiness(); as r) {
               <ix-pill [variant]="variant(r.score)">{{ r.score }} %</ix-pill>
-              <span class="typography-body-sm">{{ doneCount() }} of {{ stages.length }} stages done</span>
+              <span class="tm-body-sm">{{ doneCount() }} of {{ stages.length }} stages done</span>
               @if (r.gaps.length) {
-                <span class="typography-body-sm">Next gap: {{ r.gaps[0].message }}</span>
+                <span class="tm-body-sm">Next gap: {{ r.gaps[0].message }}</span>
               }
             }
           </div>
@@ -66,18 +66,18 @@ const STEP_STATUS = { done: 'success', warning: 'warning', open: 'open' } as con
           @let stage = current();
           <ix-card class="gd__stage" variant="outline" role="group" [attr.aria-label]="stage.title"><ix-card-content class="gd__stage-body">
             <header class="gd__stage-head">
-              <h2 #stageHeading tabindex="-1" class="typography-h4">{{ index() + 1 }}. {{ stage.title }}</h2>
+              <h2 #stageHeading tabindex="-1" class="tm-h4">{{ index() + 1 }}. {{ stage.title }}</h2>
               <ix-pill [variant]="stage.state(f) === 'done' ? 'success' : stage.state(f) === 'warning' ? 'caution' : 'neutral'">
                 {{ stage.state(f) === 'done' ? 'Done' : stage.state(f) === 'warning' ? 'Started' : 'Open' }}
               </ix-pill>
-              @if (stage.required) { <span class="typography-body-sm gd__sub">Required</span> }
+              @if (stage.required) { <span class="tm-body-sm gd__sub">Required</span> }
             </header>
-            <p class="typography-body-paragraph">{{ stage.intro }}</p>
-            <ul class="typography-body gd__questions" aria-label="Questions to answer">
+            <p class="tm-body-paragraph">{{ stage.intro }}</p>
+            <ul class="tm-body gd__questions" aria-label="Questions to answer">
               @for (q of stage.questions; track q) { <li>{{ q }}</li> }
             </ul>
             @if (stage.link; as l) {
-              <p class="typography-body-sm">
+              <p class="tm-body-sm">
                 <a [routerLink]="['/disaster-recovery', service.id, l.page]">{{ l.label }}</a>
               </p>
             }
@@ -91,7 +91,7 @@ const STEP_STATUS = { done: 'success', warning: 'warning', open: 'open' } as con
                 <ix-key-value label="RTO" [value]="min(service.rtoMinutes)" />
                 <ix-key-value label="RPO" [value]="min(service.rpoMinutes)" />
               </ix-key-value-list>
-              <p class="typography-body-sm gd__sub">
+              <p class="tm-body-sm gd__sub">
                 The IT service is the project: rename it or change its description in the project tree.
               </p>
               <div><ix-button variant="secondary" (click)="editService()">Edit owner and objectives</ix-button></div>
@@ -114,10 +114,10 @@ const STEP_STATUS = { done: 'success', warning: 'warning', open: 'open' } as con
             }
           </nav>
         } @else if (!error()) {
-          <p class="typography-body-sm" role="status"><ix-spinner size="sm" aria-hidden="true" /> Loading the guide…</p>
+          <p class="tm-body-sm" role="status"><ix-spinner size="sm" aria-hidden="true" /> Loading the guide…</p>
         }
       } @else if (!ctx.loaded()) {
-        <p class="typography-body-sm" role="status"><ix-spinner size="sm" aria-hidden="true" /> Loading the IT service…</p>
+        <p class="tm-body-sm" role="status"><ix-spinner size="sm" aria-hidden="true" /> Loading the IT service…</p>
       } @else if (!error()) {
         <ix-empty-state header="IT service not found"
                         description="This project does not exist or is not in your tenant. Pick a project in the tree." />
@@ -125,21 +125,21 @@ const STEP_STATUS = { done: 'success', warning: 'warning', open: 'open' } as con
     </section>
   `,
   styles: `
-    .gd { display: flex; flex-direction: column; gap: var(--si-sys-sizing-spacing-y-60);
-      padding: var(--si-sys-sizing-spacing-y-60) var(--si-sys-sizing-spacing-x-60); }
-    .gd__head { display: flex; align-items: flex-end; flex-wrap: wrap; gap: var(--si-sys-sizing-spacing-x-60); }
-    .gd__head > div { flex: 1; min-width: var(--si-sys-sizing-size-160); }
-    .gd__sub { color: var(--si-sys-color-text-secondary); }
-    .gd__ready { display: flex; align-items: center; flex-wrap: wrap; gap: var(--si-sys-sizing-spacing-x-40); }
+    .gd { display: flex; flex-direction: column; gap: var(--tm-space-60);
+      padding: var(--tm-space-60) var(--tm-space-60); }
+    .gd__head { display: flex; align-items: flex-end; flex-wrap: wrap; gap: var(--tm-space-60); }
+    .gd__head > div { flex: 1; min-width: var(--tm-size-160); }
+    .gd__sub { color: var(--mat-sys-on-surface-variant); }
+    .gd__ready { display: flex; align-items: center; flex-wrap: wrap; gap: var(--tm-space-40); }
     .gd__stage { display: block; width: 100%; --ix-card-width: 100%; }
-    .gd__stage-body { display: flex; flex-direction: column; gap: var(--si-sys-sizing-spacing-y-40);
-      padding: var(--si-sys-sizing-spacing-y-60) var(--si-sys-sizing-spacing-x-60); }
-    .gd__stage-head { display: flex; align-items: center; flex-wrap: wrap; gap: var(--si-sys-sizing-spacing-x-40); }
-    .gd__questions { margin: 0; padding-left: var(--si-sys-sizing-spacing-x-60); list-style: disc; }
+    .gd__stage-body { display: flex; flex-direction: column; gap: var(--tm-space-40);
+      padding: var(--tm-space-60) var(--tm-space-60); }
+    .gd__stage-head { display: flex; align-items: center; flex-wrap: wrap; gap: var(--tm-space-40); }
+    .gd__questions { margin: 0; padding-left: var(--tm-space-60); list-style: disc; }
     .gd__steps { overflow-x: auto; }
-    .gd__nav { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--si-sys-sizing-spacing-x-40); }
-    .gd__sr { position: absolute; width: var(--si-sys-sizing-size-10); height: var(--si-sys-sizing-size-10); overflow: hidden; clip-path: inset(50%); }
-    a { color: var(--si-sys-color-text-accent); text-decoration: underline; }
+    .gd__nav { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--tm-space-40); }
+    .gd__sr { position: absolute; width: var(--tm-space-10); height: var(--tm-space-10); overflow: hidden; clip-path: inset(50%); }
+    a { color: var(--mat-sys-primary); text-decoration: underline; }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

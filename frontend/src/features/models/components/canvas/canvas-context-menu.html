@@ -1,85 +1,82 @@
-<!-- ix-dropdown opens at the pointer (anchorPosition), moves focus into the menu and handles arrow
-     keys, Home/End and Escape. Shortcuts sit in the label, as in the threat model diagram. -->
-<ix-dropdown class="canvas-menu" [show]="true" [anchorPosition]="menu().pos" aria-label="Actions"
-             (showChange)="showChange.emit($any($event).detail)">
+<!-- A mat-menu opened from a zero-size anchor placed at the pointer: it moves focus into the menu and handles
+     arrow keys, Home/End and Escape. Shortcuts sit in the label, as in the threat model diagram. -->
+<span class="menu-anchor" aria-hidden="true" [style.left.px]="menu().pos.x" [style.top.px]="menu().pos.y"
+      [matMenuTriggerFor]="canvasMenu"></span>
+<mat-menu #canvasMenu="matMenu" class="canvas-menu" aria-label="Actions" (closed)="showChange.emit(false)">
   @switch (menu().type) {
     @case ('node') {
       @let node = store.nodeById(menu().targetId!);
-      <ix-dropdown-header [label]="(node?.label ?? 'State') + ' (' + (node?.kind ?? 'state') + ')'" />
-      <ix-dropdown-item label="Rename (F2)" [icon]="icons.rename" (click)="action.emit('rename-node')" />
-      <ix-divider />
-      <ix-dropdown-item label="Set as initial" [icon]="icons.initial" [checked]="node?.kind === 'initial'"
-                        (click)="action.emit('set-initial')" />
-      <ix-dropdown-item label="Set as regular" [icon]="icons.regular" [checked]="node?.kind === 'regular'"
-                        (click)="action.emit('set-regular')" />
-      <ix-dropdown-item label="Set as final" [icon]="icons.final" [checked]="node?.kind === 'final'"
-                        (click)="action.emit('set-final')" />
-      <ix-divider />
-      <ix-dropdown-item label="Add transition" [icon]="icons.arrow" (click)="action.emit('add-transition')" />
+      <div class="menu-heading tm-body-sm-sbold">{{ (node?.label ?? 'State') + ' (' + (node?.kind ?? 'state') + ')' }}</div>
+      <button mat-menu-item (click)="action.emit('rename-node')"><mat-icon>{{ icons.rename }}</mat-icon><span>Rename (F2)</span></button>
+      <mat-divider />
+      <button mat-menu-item role="menuitemradio" [attr.aria-checked]="node?.kind === 'initial'" (click)="action.emit('set-initial')"><mat-icon>{{ icons.initial }}</mat-icon><span>Set as initial</span>@if (node?.kind === 'initial') { <mat-icon class="menu-check">{{ icons.check }}</mat-icon> }</button>
+      <button mat-menu-item role="menuitemradio" [attr.aria-checked]="node?.kind === 'regular'" (click)="action.emit('set-regular')"><mat-icon>{{ icons.regular }}</mat-icon><span>Set as regular</span>@if (node?.kind === 'regular') { <mat-icon class="menu-check">{{ icons.check }}</mat-icon> }</button>
+      <button mat-menu-item role="menuitemradio" [attr.aria-checked]="node?.kind === 'final'" (click)="action.emit('set-final')"><mat-icon>{{ icons.final }}</mat-icon><span>Set as final</span>@if (node?.kind === 'final') { <mat-icon class="menu-check">{{ icons.check }}</mat-icon> }</button>
+      <mat-divider />
+      <button mat-menu-item (click)="action.emit('add-transition')"><mat-icon>{{ icons.arrow }}</mat-icon><span>Add transition</span></button>
       @for (sh of shapes; track sh.value) {
-        <ix-dropdown-item [label]="'Make ' + sh.label.toLowerCase()" [icon]="shapeIcons[sh.value]"
-                          [checked]="node?.shape === sh.value" (click)="action.emit('shape-' + sh.value)" />
+        <button mat-menu-item role="menuitemradio" [attr.aria-checked]="node?.shape === sh.value" (click)="action.emit('shape-' + sh.value)"><mat-icon>{{ shapeIcons[sh.value] }}</mat-icon><span>{{ 'Make ' + sh.label.toLowerCase() }}</span>@if (node?.shape === sh.value) { <mat-icon class="menu-check">{{ icons.check }}</mat-icon> }</button>
       }
-      <ix-divider />
-      <ix-dropdown-item label="Add test case" [icon]="icons.addTest" (click)="action.emit('add-test')" />
-      <ix-dropdown-item label="Duplicate (Ctrl+D)" [icon]="icons.duplicate" (click)="action.emit('duplicate-node')" />
-      <ix-divider />
-      <ix-dropdown-item label="Delete state (Del)" [icon]="icons.delete" (click)="action.emit('delete-node')" />
+      <mat-divider />
+      <button mat-menu-item (click)="action.emit('add-test')"><mat-icon>{{ icons.addTest }}</mat-icon><span>Add test case</span></button>
+      <button mat-menu-item (click)="action.emit('duplicate-node')"><mat-icon>{{ icons.duplicate }}</mat-icon><span>Duplicate (Ctrl+D)</span></button>
+      <mat-divider />
+      <button mat-menu-item (click)="action.emit('delete-node')"><mat-icon>{{ icons.delete }}</mat-icon><span>Delete state (Del)</span></button>
     }
 
     @case ('edge') {
       @let me = store.edgeById(menu().targetId!);
-      <ix-dropdown-header [label]="nodeFromLabel(me?.fromId ?? '') + ' to ' + nodeFromLabel(me?.toId ?? '')" />
-      <ix-dropdown-item label="Edit label and guard" [icon]="icons.rename" (click)="action.emit('rename-edge')" />
-      <ix-dropdown-item label="Reverse direction" [icon]="icons.reverse" (click)="action.emit('reverse-edge')" />
-      <ix-divider />
+      <div class="menu-heading tm-body-sm-sbold">{{ nodeFromLabel(me?.fromId ?? '') + ' to ' + nodeFromLabel(me?.toId ?? '') }}</div>
+      <button mat-menu-item (click)="action.emit('rename-edge')"><mat-icon>{{ icons.rename }}</mat-icon><span>Edit label and guard</span></button>
+      <button mat-menu-item (click)="action.emit('reverse-edge')"><mat-icon>{{ icons.reverse }}</mat-icon><span>Reverse direction</span></button>
+      <mat-divider />
       @if (me) {
         @if (me.fromId !== me.toId) {
-          <ix-dropdown-item label="Add bend point (Alt+click)" [icon]="icons.bend" (click)="action.emit('add-bend-point')" />
+          <button mat-menu-item (click)="action.emit('add-bend-point')"><mat-icon>{{ icons.bend }}</mat-icon><span>Add bend point (Alt+click)</span></button>
         }
         @if (me.routing === 'orthogonal') {
-          <ix-dropdown-item label="Curved routing" [icon]="icons.curved" (click)="action.emit('routing-curved')" />
+          <button mat-menu-item (click)="action.emit('routing-curved')"><mat-icon>{{ icons.curved }}</mat-icon><span>Curved routing</span></button>
         } @else if (me.fromId !== me.toId) {
-          <ix-dropdown-item label="Right-angle routing" [icon]="icons.orthogonal" (click)="action.emit('routing-orthogonal')" />
+          <button mat-menu-item (click)="action.emit('routing-orthogonal')"><mat-icon>{{ icons.orthogonal }}</mat-icon><span>Right-angle routing</span></button>
         }
         @if (me.curve || me.waypoints?.length) {
-          <ix-dropdown-item label="Straighten" [icon]="icons.straighten" (click)="action.emit('straighten')" />
+          <button mat-menu-item (click)="action.emit('straighten')"><mat-icon>{{ icons.straighten }}</mat-icon><span>Straighten</span></button>
         }
         @if (me.labelOffset) {
-          <ix-dropdown-item label="Reset label position" [icon]="icons.resetLabel" (click)="action.emit('reset-label')" />
+          <button mat-menu-item (click)="action.emit('reset-label')"><mat-icon>{{ icons.resetLabel }}</mat-icon><span>Reset label position</span></button>
         }
       }
-      <ix-divider />
-      <ix-dropdown-item label="Delete transition (Del)" [icon]="icons.delete" (click)="action.emit('delete-edge')" />
+      <mat-divider />
+      <button mat-menu-item (click)="action.emit('delete-edge')"><mat-icon>{{ icons.delete }}</mat-icon><span>Delete transition (Del)</span></button>
     }
 
     @case ('group') {
-      <ix-dropdown-header [label]="store.groupById(menu().targetId!)?.label ?? 'Group'" />
-      <ix-dropdown-item label="Select members" [icon]="icons.selectMembers" (click)="action.emit('group-select-members')" />
+      <div class="menu-heading tm-body-sm-sbold">{{ store.groupById(menu().targetId!)?.label ?? 'Group' }}</div>
+      <button mat-menu-item (click)="action.emit('group-select-members')"><mat-icon>{{ icons.selectMembers }}</mat-icon><span>Select members</span></button>
       @if (store.groupById(menu().targetId!)?.collapsed) {
-        <ix-dropdown-item label="Expand group" [icon]="icons.expand" (click)="action.emit('group-expand')" />
+        <button mat-menu-item (click)="action.emit('group-expand')"><mat-icon>{{ icons.expand }}</mat-icon><span>Expand group</span></button>
       } @else {
-        <ix-dropdown-item label="Collapse group" [icon]="icons.collapse" (click)="action.emit('group-collapse')" />
+        <button mat-menu-item (click)="action.emit('group-collapse')"><mat-icon>{{ icons.collapse }}</mat-icon><span>Collapse group</span></button>
       }
-      <ix-dropdown-item label="Fit to contents" [icon]="icons.fitGroup" (click)="action.emit('group-fit')" />
-      <ix-dropdown-item label="Next colour" [icon]="icons.recolour" (click)="action.emit('group-recolor')" />
-      <ix-divider />
-      <ix-dropdown-item label="Ungroup (keeps states)" [icon]="icons.ungroup" (click)="action.emit('ungroup')" />
-      <ix-divider />
-      <ix-dropdown-item label="Delete group and states" [icon]="icons.delete" (click)="action.emit('group-delete-all')" />
+      <button mat-menu-item (click)="action.emit('group-fit')"><mat-icon>{{ icons.fitGroup }}</mat-icon><span>Fit to contents</span></button>
+      <button mat-menu-item (click)="action.emit('group-recolor')"><mat-icon>{{ icons.recolour }}</mat-icon><span>Next colour</span></button>
+      <mat-divider />
+      <button mat-menu-item (click)="action.emit('ungroup')"><mat-icon>{{ icons.ungroup }}</mat-icon><span>Ungroup (keeps states)</span></button>
+      <mat-divider />
+      <button mat-menu-item (click)="action.emit('group-delete-all')"><mat-icon>{{ icons.delete }}</mat-icon><span>Delete group and states</span></button>
     }
 
     @default {
-      <ix-dropdown-header label="Canvas" />
+      <div class="menu-heading tm-body-sm-sbold">Canvas</div>
       @if (store.nodes().length > 1) {
-        <ix-dropdown-item label="Select all (Ctrl+A)" [icon]="icons.selectAll" (click)="selectAll.emit()" />
-        <ix-divider />
+        <button mat-menu-item (click)="selectAll.emit()"><mat-icon>{{ icons.selectAll }}</mat-icon><span>Select all (Ctrl+A)</span></button>
+        <mat-divider />
       }
-      <ix-dropdown-item label="Add state here" [icon]="icons.regular" (click)="action.emit('add-state')" />
-      <ix-dropdown-item label="Add initial state here" [icon]="icons.initial" (click)="action.emit('add-initial')" />
-      <ix-dropdown-item label="Add final state here" [icon]="icons.final" (click)="action.emit('add-final')" />
-      <ix-divider />
-      <ix-dropdown-item label="Reset view" [icon]="icons.resetLabel" (click)="action.emit('reset-view')" />
+      <button mat-menu-item (click)="action.emit('add-state')"><mat-icon>{{ icons.regular }}</mat-icon><span>Add state here</span></button>
+      <button mat-menu-item (click)="action.emit('add-initial')"><mat-icon>{{ icons.initial }}</mat-icon><span>Add initial state here</span></button>
+      <button mat-menu-item (click)="action.emit('add-final')"><mat-icon>{{ icons.final }}</mat-icon><span>Add final state here</span></button>
+      <mat-divider />
+      <button mat-menu-item (click)="action.emit('reset-view')"><mat-icon>{{ icons.resetLabel }}</mat-icon><span>Reset view</span></button>
     }
   }
-</ix-dropdown>
+</mat-menu>

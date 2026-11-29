@@ -1,7 +1,7 @@
 <aside class="tests" aria-label="Test cases">
 
   <header class="tests__head">
-    <h2 class="typography-h5 tests__title">Test cases</h2>
+    <h2 class="tm-h5 tests__title">Test cases</h2>
     <ix-pill variant="neutral" [outline]="true" [attr.aria-label]="store.totalTests() + ' test cases in this model'">
       {{ store.totalTests() }}
     </ix-pill>
@@ -19,14 +19,14 @@
         <ix-pill [variant]="n.kind === 'initial' ? 'success' : 'neutral'" [outline]="n.kind !== 'initial'">
           {{ n.kind }}
         </ix-pill>
-        <span class="typography-body-sbold tests__state-name" [title]="n.label">{{ n.label }}</span>
+        <span class="tm-body-sbold tests__state-name" [title]="n.label">{{ n.label }}</span>
         <ix-button variant="secondary" [icon]="icons.plus" (click)="addTest(n)">Add test case</ix-button>
       </div>
 
       <div class="tests__list-wrap" #testsSection
            [class.tests__list-wrap--flash]="testsFlash()">
         @if (n.tests.length === 0) {
-          <p class="typography-body-sm tests__empty">
+          <p class="tm-body-sm tests__empty">
             No test cases on this state yet. Choose <strong>Add test case</strong> above, or
             right-click the state on the canvas.
           </p>
@@ -37,7 +37,7 @@
                   (dblclick)="openEditor(n.id, test.id)"
                   (contextmenu)="openTestCtx($event, n.id, test.id)">
                 <div class="tc-row__top">
-                  <code class="typography-code-sm tc-row__ref">{{ store.testRef(test) }}</code>
+                  <code class="tm-code-sm tc-row__ref">{{ store.testRef(test) }}</code>
                   <ix-pill variant="neutral" [outline]="true">{{ test.category }}</ix-pill>
                   @if (test.polarity === 'positive') {
                     <ix-pill variant="success" [icon]="icons.success">Positive</ix-pill>
@@ -66,10 +66,10 @@
                     </a>
                   }
                 </div>
-                <span class="typography-body-sbold tc-row__name">{{ test.name }}</span>
-                <span class="typography-code-sm tc-row__steps">{{ gherkinSummary(test) }}</span>
+                <span class="tm-body-sbold tc-row__name">{{ test.name }}</span>
+                <span class="tm-code-sm tc-row__steps">{{ gherkinSummary(test) }}</span>
                 @for (r of store.staleReasons(test.id); track $index) {
-                  <span class="typography-body-sm stale-reason">{{ r.message }}</span>
+                  <span class="tm-body-sm stale-reason">{{ r.message }}</span>
                 }
                 <span class="tc-row__actions">
                   <ix-icon-button variant="subtle-tertiary" size="16" [icon]="icons.path"
@@ -89,20 +89,20 @@
     <!-- Nothing selected: show where the coverage is -->
     @else {
       @if (coveredStates().length === 0) {
-        <p class="typography-body-sm tests__empty">
+        <p class="tm-body-sm tests__empty">
           No test cases in this model yet. Select a state on the canvas to add
           one, or ask the AI assistant to propose some.
         </p>
       } @else {
-        <p class="typography-body-sm tests__hint">
+        <p class="tm-body-sm tests__hint">
           Select a state to edit its test cases, or pick one below.
         </p>
         <ix-list class="tests__states" aria-label="States with test cases">
           @for (s of coveredStates(); track s.id) {
             <ix-list-item (itemClick)="focusState(s.id)">
               <span class="tests__state-row">
-                <span class="typography-body tests__state-name" [title]="s.label">{{ s.label }}</span>
-                <span class="typography-body-sm tests__state-count">
+                <span class="tm-body tests__state-name" [title]="s.label">{{ s.label }}</span>
+                <span class="tm-body-sm tests__state-count">
                   {{ s.tests.length }} test case{{ s.tests.length === 1 ? '' : 's' }}
                 </span>
               </span>

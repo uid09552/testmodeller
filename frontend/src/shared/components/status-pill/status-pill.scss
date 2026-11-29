@@ -1,0 +1,24 @@
+:host {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--tm-space-20);
+  padding: 0 var(--tm-space-30);
+  min-height: 1.5rem;
+  border-radius: var(--mat-sys-corner-full);
+  border: var(--tm-border-default) solid transparent;
+  font: var(--mat-sys-label-medium);
+  white-space: nowrap;
+  background: var(--mat-sys-surface-container-highest);
+  color: var(--mat-sys-on-surface-variant);
+}
+
+mat-icon { font-size: 1rem; width: 1rem; height: 1rem; }
+
+:host(.pill--success)     { background: var(--tm-success-container); color: var(--tm-success); }
+:host(.pill--danger)      { background: var(--mat-sys-error-container); color: var(--mat-sys-on-error-container); }
+:host(.pill--warning)     { background: var(--tm-warning-container); color: var(--tm-warning); }
+:host(.pill--caution)     { background: var(--tm-caution-container); color: var(--tm-caution); }
+:host(.pill--information),
+:host(.pill--accent)      { background: var(--mat-sys-secondary-container); color: var(--mat-sys-on-secondary-container); }
+
+:host(.pill--outline) { background: transparent; border-color: currentColor; }

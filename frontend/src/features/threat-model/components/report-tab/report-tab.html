@@ -11,7 +11,7 @@
   @if (error(); as err) {
     <ix-message-bar type="danger" [persistent]="true">{{ err }}</ix-message-bar>
   } @else if (!report()) {
-    <p class="typography-body" role="status"><ix-spinner size="sm" aria-hidden="true" /> Loading the report…</p>
+    <p class="tm-body" role="status"><ix-spinner size="sm" aria-hidden="true" /> Loading the report…</p>
   }
 
   @if (report(); as r) {
@@ -23,7 +23,7 @@
         @if (b.note) { <br />{{ b.note }} }
       </p>
     } @else {
-      <p class="typography-body-sm tra-report__meta">Live model, generated {{ r.generatedOn }}.</p>
+      <p class="tm-body-sm tra-report__meta">Live model, generated {{ r.generatedOn }}.</p>
     }
 
     <h2>{{ sections[0] }}</h2>

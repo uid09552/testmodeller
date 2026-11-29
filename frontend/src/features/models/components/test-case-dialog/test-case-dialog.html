@@ -1,13 +1,13 @@
 <ix-modal #modal size="600" [closeOnBackdropClick]="false" [beforeDismiss]="keepOpen">
   <ix-modal-header [hideClose]="true">
     Edit test case
-    @if (ref()) { <code class="tcd__ref typography-code-sm">{{ ref() }}</code> }
+    @if (ref()) { <code class="tcd__ref tm-code-sm">{{ ref() }}</code> }
   </ix-modal-header>
 
   <ix-modal-content>
     <form class="tcd" (submit)="$event.preventDefault(); onSave()">
       @if (stateName()) {
-        <p class="typography-body-sm tcd__sub">Attached to state &ldquo;{{ stateName() }}&rdquo;</p>
+        <p class="tm-body-sm tcd__sub">Attached to state &ldquo;{{ stateName() }}&rdquo;</p>
       }
 
       <ix-input class="tcd__name" label="Scenario name" placeholder="e.g. User submits valid credentials"
@@ -32,8 +32,8 @@
       </ix-radio-group>
 
       <fieldset class="tcd__steps">
-        <legend class="typography-body-sm-sbold">Gherkin steps</legend>
-        <p class="typography-body-sm tcd__hint">One step per line. Extra lines become <code class="typography-code-sm">And</code>.</p>
+        <legend class="tm-body-sm-sbold">Gherkin steps</legend>
+        <p class="tm-body-sm tcd__hint">One step per line. Extra lines become <code class="tm-code-sm">And</code>.</p>
         <ix-textarea label="Given" textareaRows="2" placeholder="the precondition"
                      [value]="given()" (valueChange)="setGiven(pick($event))" />
         <ix-textarea label="When" textareaRows="2" placeholder="the action taken"
@@ -43,7 +43,7 @@
       </fieldset>
 
       <fieldset class="tcd__links">
-        <legend class="typography-body-sm-sbold">Links (optional)</legend>
+        <legend class="tm-body-sm-sbold">Links (optional)</legend>
 
         <div class="tcd__link">
           <ix-input class="tcd__link-input" type="url" label="Implementation"
@@ -93,14 +93,14 @@
         </ix-select>
       }
       @if (threatsError(); as err) {
-        <p class="typography-body-sm tcd__error" role="alert">
+        <p class="tm-body-sm tcd__error" role="alert">
           <ix-icon [name]="icons.error" size="16" aria-hidden="true" />{{ err }}
         </p>
       }
 
       <div>
-        <span class="typography-body-sm-sbold">Preview</span>
-        <pre class="typography-code-sm tcd__preview">{{ preview() }}</pre>
+        <span class="tm-body-sm-sbold">Preview</span>
+        <pre class="tm-code-sm tcd__preview">{{ preview() }}</pre>
       </div>
     </form>
   </ix-modal-content>

@@ -1,13 +1,13 @@
 <ix-modal-header>Variables and test data</ix-modal-header>
 <ix-modal-content>
   <div class="vars">
-    <p class="typography-body-sm vars__muted">
+    <p class="tm-body-sm vars__muted">
       A variable with partitions is a test parameter: <em>Test data</em> in the generate dialog repeats
       each test case for its boundary values or pairwise combinations.
     </p>
 
     @if (drafts().length === 0) {
-      <p class="typography-body">This model has no variables.</p>
+      <p class="tm-body">This model has no variables.</p>
     }
 
     @for (v of drafts(); track $index; let i = $index) {

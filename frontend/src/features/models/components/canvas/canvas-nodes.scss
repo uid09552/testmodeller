@@ -6,37 +6,37 @@
   &:active { cursor: grabbing; }
   &:focus { outline: none; }
 
-  &--selected .node-bg { filter: drop-shadow(0 0 0 var(--si-sys-sizing-border-width-selected) var(--si-sys-color-text-accent)); }
-  &--issue    .node-bg { filter: drop-shadow(0 0 var(--si-sys-sizing-size-30) var(--si-sys-color-border-danger)); }
+  &--selected .node-bg { filter: drop-shadow(0 0 0 var(--tm-border-selected) var(--mat-sys-primary)); }
+  &--issue    .node-bg { filter: drop-shadow(0 0 var(--tm-space-30) var(--mat-sys-error)); }
 }
 
 .node-bg {
-  fill: var(--si-sys-color-background-1);
-  stroke: var(--si-sys-color-border-3);
+  fill: var(--mat-sys-surface-container-low);
+  stroke: var(--mat-sys-outline-variant);
   stroke-width: 1.5;
-  transition: stroke var(--theme-default-time) ease, fill var(--theme-default-time) ease;
+  transition: stroke var(--tm-motion-fast) ease, fill var(--tm-motion-fast) ease;
 
-  .node-group:hover & { stroke: var(--si-sys-color-border-accent-hover); }
+  .node-group:hover & { stroke: var(--mat-sys-primary); }
 
   &--initial {
-    fill: var(--si-sys-color-background-accent);
-    stroke: var(--si-sys-color-border-accent-active);
-    .node-group:hover & { fill: var(--si-sys-color-background-accent-hover); }
+    fill: var(--mat-sys-primary);
+    stroke: var(--mat-sys-primary);
+    .node-group:hover & { fill: var(--tm-primary-hover); }
   }
 
   &--final {
-    fill: var(--si-sys-color-background-1);
-    stroke: var(--si-sys-color-border-success);
+    fill: var(--mat-sys-surface-container-low);
+    stroke: var(--tm-success);
     stroke-width: 2.5;
-    .node-group:hover & { fill: var(--si-sys-color-background-success-subtle); }
+    .node-group:hover & { fill: var(--tm-success-container); }
   }
 
   // Decision (diamond)
   &--decision {
-    fill: var(--si-sys-color-background-warning-subtle);
-    stroke: var(--si-sys-color-border-warning);
+    fill: var(--tm-warning-container);
+    stroke: var(--tm-warning);
     stroke-width: 1.75;
-    .node-group:hover & { fill: var(--si-sys-color-background-warning-subtle); }
+    .node-group:hover & { fill: var(--tm-warning-container); }
   }
 
   // A custom border colour: the fill stays the kind default and only the
@@ -48,42 +48,42 @@
 
 .node-ring {
   fill: none;
-  stroke: var(--si-sys-color-border-accent);
+  stroke: var(--mat-sys-primary);
   stroke-width: 1.5;
   opacity: 0.5;
 }
 
 .node-final-inner {
   fill: none;
-  stroke: var(--si-sys-color-border-success);
+  stroke: var(--tm-success);
   stroke-width: 1.5;
   opacity: 0.6;
 }
 
 .node-label {
-  font: var(--si-sys-typography-body-sm);
+  font: var(--mat-sys-body-small);
   // The size is set inline from LABEL_FONT_PX: node-fit measures labels with the same number.
   font-weight: 500;
-  fill: var(--si-sys-color-background-inverse);
+  fill: var(--mat-sys-inverse-surface);
   text-anchor: middle;
   dominant-baseline: auto;
   pointer-events: none;
 
-  &--light { fill: var(--si-sys-color-background-1); }
+  &--light { fill: var(--mat-sys-surface-container-low); }
 }
 
 .node-kind-badge {
-  font: var(--si-sys-typography-body-sm);
+  font: var(--mat-sys-body-small);
   text-anchor: end;
   pointer-events: none;
-  fill: var(--si-sys-color-text-on-accent);          // on the filled initial state
+  fill: var(--mat-sys-on-primary);          // on the filled initial state
 
-  &--final { fill: var(--si-sys-color-background-success); }           // on the white final state
+  &--final { fill: var(--tm-success); }           // on the white final state
 }
 
 .node-sel-ring {
   fill: none;
-  stroke: var(--si-sys-color-border-accent);
+  stroke: var(--mat-sys-primary);
   stroke-width: 2;
   stroke-dasharray: none;
   pointer-events: none;
@@ -91,19 +91,19 @@
 }
 
 .connector-dot {
-  fill: var(--si-sys-color-background-accent);
-  stroke: var(--si-sys-color-border-4);
+  fill: var(--mat-sys-primary);
+  stroke: var(--mat-sys-outline-variant);
   stroke-width: 2;
   cursor: crosshair;
   animation: connector-appear .1s ease forwards;
-  transition: r var(--theme-default-time) ease;
+  transition: r var(--tm-motion-fast) ease;
 
   // The dot a drop would snap to.
   &--target {
-    fill: var(--si-sys-color-background-success);
+    fill: var(--tm-success);
     r: 7;
     stroke-width: 2.5;
-    filter: drop-shadow(0 0 var(--si-sys-sizing-size-20) var(--si-sys-color-border-success));
+    filter: drop-shadow(0 0 var(--tm-space-20) var(--tm-success));
   }
 }
 
@@ -117,8 +117,8 @@
   height: 100%;
   border: none;
   outline: none;
-  background: var(--si-sys-color-background-1);
-  font: var(--si-sys-typography-body-sm);
+  background: var(--mat-sys-surface-container-low);
+  font: var(--mat-sys-body-small);
   // font-size is set inline (LABEL_FONT_PX), like the label it replaces.
   font-weight: 500;
   text-align: center;
@@ -126,10 +126,10 @@
   resize: none;
   overflow: hidden;
   box-sizing: border-box;
-  color: var(--si-sys-color-text-primary);
-  border-radius: var(--si-sys-sizing-border-radius-sm);
-  padding: var(--si-sys-sizing-spacing-y-10) var(--si-sys-sizing-spacing-x-20);
-  box-shadow: 0 0 0 var(--si-sys-sizing-border-width-selected) var(--si-sys-color-background-accent);
+  color: var(--mat-sys-on-surface);
+  border-radius: var(--mat-sys-corner-extra-small);
+  padding: var(--tm-space-10) var(--tm-space-20);
+  box-shadow: 0 0 0 var(--tm-border-selected) var(--mat-sys-primary);
 }
 
 // ── Per-category test indicators on a state ───────────────────────────────────
@@ -140,9 +140,9 @@
   cursor: pointer;
 
   &:focus-visible {
-    outline: var(--si-sys-sizing-border-width-selected) solid var(--si-sys-color-border-accent);
-    outline-offset: var(--si-sys-sizing-spacing-x-10);
-    border-radius: var(--si-sys-sizing-border-radius-sm);
+    outline: var(--tm-border-selected) solid var(--mat-sys-primary);
+    outline-offset: var(--tm-space-10);
+    border-radius: var(--mat-sys-corner-extra-small);
   }
 
   // Transparent, but a hit target: `fill: none` would not be.
@@ -150,33 +150,33 @@
 
   &__chip {
     stroke-width: 1.5;
-    stroke: var(--si-sys-color-border-4);
-    filter: drop-shadow(0 var(--si-sys-sizing-size-10) var(--si-sys-sizing-size-10) var(--si-sys-color-effects-backdrop));
-    transition: filter var(--theme-default-time) ease;
+    stroke: var(--mat-sys-outline-variant);
+    filter: drop-shadow(0 var(--tm-space-10) var(--tm-space-10) var(--tm-backdrop));
+    transition: filter var(--tm-motion-fast) ease;
 
-    &--unit        { fill: var(--si-sys-color-data-categorical-7); }
-    &--integration { fill: var(--si-sys-color-background-warning); }
-    &--feature     { fill: var(--si-sys-color-background-accent); }
+    &--unit        { fill: var(--mat-sys-tertiary); }
+    &--integration { fill: var(--tm-warning); }
+    &--feature     { fill: var(--mat-sys-primary); }
   }
 
-  &:hover &__chip { filter: drop-shadow(0 var(--si-sys-sizing-size-10) var(--si-sys-sizing-size-20) var(--si-sys-color-effects-backdrop)); }
+  &:hover &__chip { filter: drop-shadow(0 var(--tm-space-10) var(--tm-space-20) var(--tm-backdrop)); }
 
   &__txt {
-    font: var(--si-sys-typography-body-sm-sbold);
-    fill: var(--si-sys-color-text-on-accent);
+    font: var(--mat-sys-label-medium);
+    fill: var(--mat-sys-on-primary);
     pointer-events: none;
   }
 
   // Marks that the category contains at least one negative case.
   &__neg {
-    fill: var(--si-sys-color-background-danger);
-    stroke: var(--si-sys-color-border-4);
+    fill: var(--mat-sys-error);
+    stroke: var(--mat-sys-outline-variant);
     stroke-width: 1.5;
   }
 
   &__neg-txt {
-    font: var(--si-sys-typography-body-sm-sbold);
-    fill: var(--si-sys-color-text-on-accent);
+    font: var(--mat-sys-label-medium);
+    fill: var(--mat-sys-on-primary);
     text-anchor: middle;
     pointer-events: none;
   }
@@ -184,25 +184,25 @@
 
 // Highlighted test path (see canvas-edges for transitions). Cues beat the
 // user's inline style with !important, as in canvas-edges.
-.node-group--on-path .node-bg { stroke: var(--si-sys-color-border-accent-active) !important; stroke-width: 3 !important; stroke-dasharray: none !important; }
+.node-group--on-path .node-bg { stroke: var(--mat-sys-primary) !important; stroke-width: 3 !important; stroke-dasharray: none !important; }
 .node-group--dimmed { opacity: .3; .node-bg { stroke-dasharray: 3 4 !important; } }
-.path-badge { rect { fill: var(--si-sys-color-background-accent-active); } text { fill: var(--si-sys-color-text-on-accent); font: var(--si-sys-typography-body-sm-sbold); } }
+.path-badge { rect { fill: var(--tm-primary-active); } text { fill: var(--mat-sys-on-primary); font: var(--mat-sys-label-medium); } }
 
-.node-group--sim-current .node-bg { stroke: var(--si-sys-color-border-success) !important; stroke-width: 3 !important; stroke-dasharray: none !important; }
-.sim-badge { rect { fill: var(--si-sys-color-background-success); } text { fill: var(--si-sys-color-text-on-accent); font: var(--si-sys-typography-body-sm-sbold); text-anchor: middle; } }
+.node-group--sim-current .node-bg { stroke: var(--tm-success) !important; stroke-width: 3 !important; stroke-dasharray: none !important; }
+.sim-badge { rect { fill: var(--tm-success); } text { fill: var(--mat-sys-on-primary); font: var(--mat-sys-label-medium); text-anchor: middle; } }
 
 // Coverage overlay: dashed amber outline plus a "0" marker (not colour alone).
-.node-gap-outline { fill: none; stroke: var(--si-sys-color-border-warning); stroke-width: 2; stroke-dasharray: 6 4; pointer-events: none; }
+.node-gap-outline { fill: none; stroke: var(--tm-warning); stroke-width: 2; stroke-dasharray: 6 4; pointer-events: none; }
 .node-gap-marker {
   pointer-events: none;
-  circle { fill: var(--si-sys-color-background-warning); }
-  text { fill: var(--si-sys-color-text-on-accent); font: var(--si-sys-typography-body-sm-sbold); text-anchor: middle; }
+  circle { fill: var(--tm-warning); }
+  text { fill: var(--mat-sys-on-primary); font: var(--mat-sys-label-medium); text-anchor: middle; }
 }
 .node-tests__stale {
-  rect { fill: var(--si-sys-color-background-warning-subtle); stroke: var(--si-sys-color-border-warning); }
-  text { fill: var(--si-sys-color-background-warning); font: var(--si-sys-typography-body-sm-sbold); text-anchor: middle; }
+  rect { fill: var(--tm-warning-container); stroke: var(--tm-warning); }
+  text { fill: var(--tm-warning); font: var(--mat-sys-label-medium); text-anchor: middle; }
 }
 .node-tests__failing {
-  rect { fill: var(--si-sys-color-background-danger-subtle); stroke: var(--si-sys-color-border-danger); }
-  text { fill: var(--si-sys-color-background-danger); font: var(--si-sys-typography-body-sm-sbold); text-anchor: middle; }
+  rect { fill: var(--mat-sys-error-container); stroke: var(--mat-sys-error); }
+  text { fill: var(--mat-sys-error); font: var(--mat-sys-label-medium); text-anchor: middle; }
 }

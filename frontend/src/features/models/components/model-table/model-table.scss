@@ -2,22 +2,22 @@
   display: block;
   height: 100%;
   overflow: auto;
-  background: var(--si-sys-color-background-1);
+  background: var(--mat-sys-surface-container-low);
 }
 
 .mt {
-  padding: var(--si-sys-sizing-spacing-y-40) var(--si-sys-sizing-spacing-x-60);
+  padding: var(--tm-space-40) var(--tm-space-60);
 
-  &__section { margin-bottom: var(--si-sys-sizing-spacing-y-80); }
+  &__section { margin-bottom: var(--tm-space-80); }
   &__head {
     display: flex;
     align-items: center;
-    gap: var(--si-sys-sizing-spacing-x-40);
-    margin-bottom: var(--si-sys-sizing-spacing-y-30);
+    gap: var(--tm-space-40);
+    margin-bottom: var(--tm-space-30);
   }
   &__title { margin: 0; }
   &__empty,
-  &__help { color: var(--si-sys-color-text-secondary); }
+  &__help { color: var(--mat-sys-on-surface-variant); }
 
   // The grid is a keyboard-operated table with editors inside its cells. iX has no
   // grid with in-cell editing, so the cell editors stay native elements.
@@ -26,27 +26,27 @@
     border-collapse: collapse;
 
     th, td {
-      border: var(--si-sys-sizing-border-width-default) solid var(--si-sys-color-border-3);
-      padding: var(--si-sys-sizing-spacing-y-20) var(--si-sys-sizing-spacing-x-40);
+      border: var(--tm-border-default) solid var(--mat-sys-outline-variant);
+      padding: var(--tm-space-20) var(--tm-space-40);
       text-align: left;
     }
     th {
-      background: var(--si-sys-color-background-0);
-      font: var(--si-sys-typography-body-sbold);
+      background: var(--mat-sys-surface);
+      font: var(--mat-sys-label-large);
     }
     td:focus-visible {
-      outline: var(--si-sys-sizing-border-width-emphasis) solid var(--si-sys-color-effects-focus);
-      outline-offset: calc(-1 * var(--si-sys-sizing-border-width-emphasis));
+      outline: var(--tm-border-emphasis) solid var(--mat-sys-primary);
+      outline-offset: calc(-1 * var(--tm-border-emphasis));
     }
   }
   &__cell--editable { cursor: text; }
   &__editor {
     width: 100%;
     font: inherit;
-    color: var(--si-sys-color-text-primary);
-    background: var(--si-sys-color-background-1);
-    padding: var(--si-sys-sizing-spacing-y-10) var(--si-sys-sizing-spacing-x-20);
+    color: var(--mat-sys-on-surface);
+    background: var(--mat-sys-surface-container-low);
+    padding: var(--tm-space-10) var(--tm-space-20);
   }
-  &__issue { color: var(--si-sys-color-text-warning); }
-  &__row--pending { background: var(--si-sys-color-background-danger-subtle); }
+  &__issue { color: var(--tm-warning); }
+  &__row--pending { background: var(--mat-sys-error-container); }
 }

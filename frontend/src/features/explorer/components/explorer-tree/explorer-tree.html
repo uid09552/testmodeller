@@ -1,7 +1,7 @@
 <div class="tree-head">
-  <span class="tree-head__title typography-body-sm-sbold" title="A project is an IT service">Projects · IT services</span>
-  <ix-icon-button variant="subtle-tertiary" size="16" [icon]="icons.plus" title="New project"
-                  aria-label="New project" (click)="openNewPrompt('project')" />
+  <span class="tree-head__title tm-body-sm-sbold" title="A project is an IT service">Projects · IT services</span>
+  <button matIconButton class="tree-head__add" matTooltip="New project" aria-label="New project"
+          (click)="openNewPrompt('project')"><mat-icon>add</mat-icon></button>
 </div>
 
 <div class="tree-scroll" role="tree" aria-label="Projects">
@@ -17,9 +17,9 @@
          [attr.aria-expanded]="project.expanded"
          [attr.aria-label]="'Project ' + project.name">
       <span class="tree-item__chevron" [class.tree-item__chevron--open]="project.expanded">
-        <ix-icon [name]="icons.chevron" size="12" aria-hidden="true" />
+        <mat-icon aria-hidden="true">chevron_right</mat-icon>
       </span>
-      <ix-icon class="tree-item__icon tree-item__icon--project" [name]="icons.project" size="16" aria-hidden="true" />
+      <mat-icon class="tree-item__icon tree-item__icon--project" aria-hidden="true">folder</mat-icon>
       @if (isEditing(project.id)) {
         <input class="tree-item__edit" [value]="editValue()"
                (input)="editValue.set($any($event.target).value)"
@@ -29,8 +29,8 @@
       } @else {
         <span class="tree-item__label">{{ project.name }}</span>
       }
-      <ix-icon-button class="tree-item__add" variant="subtle-tertiary" size="12" [icon]="icons.plus" title="Add component" aria-label="Add component"
-                      (click)="$event.stopPropagation(); openNewPrompt('component', project.id)" />
+      <button matIconButton class="tree-item__add" matTooltip="Add component" aria-label="Add component"
+              (click)="$event.stopPropagation(); openNewPrompt('component', project.id)"><mat-icon>add</mat-icon></button>
     </div>
 
     @if (project.expanded) {
@@ -45,7 +45,7 @@
              role="treeitem" tabindex="0"
              [attr.aria-label]="'Threat model ' + tm.name">
           <span class="tree-item__chevron"></span>
-          <ix-icon class="tree-item__icon tree-item__icon--threat" [name]="icons.shield" size="16" aria-hidden="true" />
+          <mat-icon class="tree-item__icon tree-item__icon--threat" aria-hidden="true">shield</mat-icon>
           <span class="tree-item__label">{{ tm.name }}</span>
         </div>
       }
@@ -58,9 +58,9 @@
            [attr.aria-expanded]="isDrExpanded(project.id)"
            [attr.aria-label]="'Disaster recovery of ' + project.name">
         <span class="tree-item__chevron" [class.tree-item__chevron--open]="isDrExpanded(project.id)">
-          <ix-icon [name]="icons.chevron" size="12" aria-hidden="true"></ix-icon>
+          <mat-icon aria-hidden="true">chevron_right</mat-icon>
         </span>
-        <ix-icon class="tree-item__icon tree-item__icon--dr" [name]="icons.dr" size="16" aria-hidden="true"></ix-icon>
+        <mat-icon class="tree-item__icon tree-item__icon--dr" aria-hidden="true">health_and_safety</mat-icon>
         <span class="tree-item__label">Disaster recovery</span>
       </div>
       @if (isDrExpanded(project.id)) {
@@ -87,9 +87,9 @@
              [attr.aria-expanded]="comp.expanded"
              [attr.aria-label]="'Component ' + comp.name">
           <span class="tree-item__chevron" [class.tree-item__chevron--open]="comp.expanded">
-            <ix-icon [name]="icons.chevron" size="12" aria-hidden="true" />
+            <mat-icon aria-hidden="true">chevron_right</mat-icon>
           </span>
-          <ix-icon class="tree-item__icon tree-item__icon--component" [name]="icons.component" size="16" aria-hidden="true" />
+          <mat-icon class="tree-item__icon tree-item__icon--component" aria-hidden="true">apps</mat-icon>
           @if (isEditing(comp.id)) {
             <input class="tree-item__edit" [value]="editValue()"
                    (input)="editValue.set($any($event.target).value)"
@@ -99,8 +99,8 @@
           } @else {
             <span class="tree-item__label">{{ comp.name }}</span>
           }
-          <ix-icon-button class="tree-item__add" variant="subtle-tertiary" size="12" [icon]="icons.plus" title="Add feature" aria-label="Add feature"
-                      (click)="$event.stopPropagation(); openNewPrompt('feature', project.id, comp.id)" />
+          <button matIconButton class="tree-item__add" matTooltip="Add feature" aria-label="Add feature"
+              (click)="$event.stopPropagation(); openNewPrompt('feature', project.id, comp.id)"><mat-icon>add</mat-icon></button>
         </div>
 
         @if (comp.expanded) {
@@ -117,10 +117,10 @@
                  [attr.aria-label]="'Feature ' + feat.name">
               <span class="tree-item__chevron" [class.tree-item__chevron--open]="feat.expanded">
                 @if (feat.models.length) {
-                  <ix-icon [name]="icons.chevron" size="12" aria-hidden="true" />
+                  <mat-icon aria-hidden="true">chevron_right</mat-icon>
                 }
               </span>
-              <ix-icon class="tree-item__icon tree-item__icon--feature" [name]="icons.feature" size="16" aria-hidden="true" />
+              <mat-icon class="tree-item__icon tree-item__icon--feature" aria-hidden="true">description</mat-icon>
               @if (isEditing(feat.id)) {
                 <input class="tree-item__edit" [value]="editValue()"
                        (input)="editValue.set($any($event.target).value)"
@@ -131,8 +131,8 @@
                 <span class="tree-item__label">{{ feat.name }}</span>
               }
               <!-- + on the feature row creates a new model -->
-              <ix-icon-button class="tree-item__add" variant="subtle-tertiary" size="12" [icon]="icons.plus" title="New model" aria-label="New model"
-                      (click)="$event.stopPropagation(); createModel(project, comp, feat)" />
+              <button matIconButton class="tree-item__add" matTooltip="New model" aria-label="New model"
+              (click)="$event.stopPropagation(); createModel(project, comp, feat)"><mat-icon>add</mat-icon></button>
             </div>
 
             @if (feat.expanded) {
@@ -146,7 +146,7 @@
                      (contextmenu)="openCtx($event, { kind: 'model', project, component: comp, feature: feat, model })"
                      role="treeitem" tabindex="0"
                      [attr.aria-label]="'Open model ' + model.name">
-                  <ix-icon class="tree-item__icon tree-item__icon--model" [name]="icons.model" size="16" aria-hidden="true" />
+                  <mat-icon class="tree-item__icon tree-item__icon--model" aria-hidden="true">schema</mat-icon>
                   @if (isEditing(model.id)) {
                     <input class="tree-item__edit" [value]="editValue()"
                            (input)="editValue.set($any($event.target).value)"
@@ -169,83 +169,74 @@
 
   @if (store.projects().length === 0) {
     <div class="tree-empty">
-      <p class="typography-body-sm">No projects yet. Create a project to start modelling.</p>
-      <ix-button variant="secondary" [icon]="icons.plus" (click)="openNewPrompt('project')">Create a project</ix-button>
+      <p class="tm-body-sm">No projects yet. Create a project to start modelling.</p>
+      <button matButton="outlined" (click)="openNewPrompt('project')"><mat-icon>add</mat-icon>Create a project</button>
     </div>
   }
 </div>
 
-<!-- ── Context menu ──────────────────────────────────────────────────────────── -->
-@if (ctxMenu(); as menu) {
-  <div class="ctx-menu" role="menu" [style.left.px]="menu.x" [style.top.px]="menu.y">
-    <div class="ctx-header">
-      {{ ctxTitle(menu.target) }}
-      <span class="ctx-kind-chip">{{ ctxKind(menu.target) }}</span>
+<!-- ── Context menu: a Material menu opened at the pointer ─────────────────────── -->
+<div #ctxAnchor class="ctx-anchor" aria-hidden="true" [matMenuTriggerFor]="ctx"></div>
+<mat-menu #ctx="matMenu">
+  @if (ctxMenu(); as menu) {
+    <div class="ctx-header" role="presentation">
+      <span class="tm-body-sm-sbold">{{ ctxTitle(menu.target) }}</span>
+      <span class="tm-body-sm ctx-kind">{{ ctxKind(menu.target) }}</span>
     </div>
-    <div class="ctx-sep"></div>
+    <mat-divider />
 
     @if (menu.target.kind === 'threat-model') {
-      <button class="ctx-item" role="menuitem" (mousedown)="runCtxAction('open-threat-model')">
-        <ix-icon [name]="icons.shield" size="12" aria-hidden="true" />
-        Open threat model
+      <button mat-menu-item (click)="runCtxAction('open-threat-model')">
+        <mat-icon>shield</mat-icon><span class="ctx-label">Open threat model</span>
       </button>
-      <div class="ctx-sep"></div>
-      <button class="ctx-item ctx-item--danger" role="menuitem" (mousedown)="runCtxAction('delete-threat-model')">
-        <ix-icon [name]="icons.trash" size="12" aria-hidden="true" />
-        Delete threat model
+      <mat-divider />
+      <button mat-menu-item class="ctx-danger" (click)="runCtxAction('delete-threat-model')">
+        <mat-icon>delete</mat-icon><span class="ctx-label">Delete threat model</span>
       </button>
     }
 
     @if (menu.target.kind === 'model') {
-      <button class="ctx-item" role="menuitem" (mousedown)="runCtxAction('open-model')">
-        <ix-icon [name]="icons.model" size="12" aria-hidden="true" />
-        Open in editor
+      <button mat-menu-item (click)="runCtxAction('open-model')">
+        <mat-icon>schema</mat-icon><span class="ctx-label">Open in editor</span>
       </button>
     }
 
     @if (menu.target.kind !== 'threat-model') {
-    <button class="ctx-item" role="menuitem" (mousedown)="runCtxAction('rename')">
-      <ix-icon [name]="icons.rename" size="12" aria-hidden="true" />
-      Rename
-    </button>
+      <button mat-menu-item (click)="runCtxAction('rename')">
+        <mat-icon>edit</mat-icon><span class="ctx-label">Rename</span>
+      </button>
     }
 
     @if (menu.target.kind === 'project') {
-      <button class="ctx-item" role="menuitem" (mousedown)="runCtxAction('add-component')">
-        <ix-icon [name]="icons.plus" size="12" aria-hidden="true" />
-        Add component
+      <button mat-menu-item (click)="runCtxAction('add-component')">
+        <mat-icon>add</mat-icon><span class="ctx-label">Add component</span>
       </button>
       @if (threatModels.of(menu.target.project.id)) {
-        <button class="ctx-item" role="menuitem" (mousedown)="runCtxAction('open-threat-model')">
-          <ix-icon [name]="icons.shield" size="12" aria-hidden="true" />
-          Open threat model
+        <button mat-menu-item (click)="runCtxAction('open-threat-model')">
+          <mat-icon>shield</mat-icon><span class="ctx-label">Open threat model</span>
         </button>
       } @else {
-        <button class="ctx-item" role="menuitem" (mousedown)="runCtxAction('new-threat-model')">
-          <ix-icon [name]="icons.shield" size="12" aria-hidden="true" />
-          New threat model
+        <button mat-menu-item (click)="runCtxAction('new-threat-model')">
+          <mat-icon>shield</mat-icon><span class="ctx-label">New threat model</span>
         </button>
       }
     }
     @if (menu.target.kind === 'component') {
-      <button class="ctx-item" role="menuitem" (mousedown)="runCtxAction('add-feature')">
-        <ix-icon [name]="icons.plus" size="12" aria-hidden="true" />
-        Add feature
+      <button mat-menu-item (click)="runCtxAction('add-feature')">
+        <mat-icon>add</mat-icon><span class="ctx-label">Add feature</span>
       </button>
     }
     @if (menu.target.kind === 'feature') {
-      <button class="ctx-item" role="menuitem" (mousedown)="runCtxAction('add-model')">
-        <ix-icon [name]="icons.plus" size="12" aria-hidden="true" />
-        New model
+      <button mat-menu-item (click)="runCtxAction('add-model')">
+        <mat-icon>add</mat-icon><span class="ctx-label">New model</span>
       </button>
     }
 
     @if (menu.target.kind !== 'threat-model') {
-    <div class="ctx-sep"></div>
-    <button class="ctx-item ctx-item--danger" role="menuitem" (mousedown)="runCtxAction('delete')">
-      <ix-icon [name]="icons.trash" size="12" aria-hidden="true" />
-      Delete {{ menu.target.kind }}
-    </button>
+      <mat-divider />
+      <button mat-menu-item class="ctx-danger" (click)="runCtxAction('delete')">
+        <mat-icon>delete</mat-icon><span class="ctx-label">Delete {{ menu.target.kind }}</span>
+      </button>
     }
-  </div>
-}
+  }
+</mat-menu>

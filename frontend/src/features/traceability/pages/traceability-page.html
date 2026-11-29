@@ -75,12 +75,12 @@
           <ix-radio [value]="g.value" [label]="g.label + ' (' + gapCount(g.value) + ')'" />
         }
       </ix-radio-group>
-      <p class="typography-body-sm trace-hint">{{ gapHint(gap()) }}</p>
+      <p class="tm-body-sm trace-hint">{{ gapHint(gap()) }}</p>
     }
 
     <!-- ── Result ────────────────────────────────────────────────────────── -->
     @if (loading()) {
-      <p class="trace-loading typography-body" role="status">
+      <p class="trace-loading tm-body" role="status">
         <ix-spinner size="sm" aria-hidden="true" /> Loading the trace…
       </p>
     } @else if (rows().length === 0) {
@@ -147,7 +147,7 @@
 
     <!-- ── Requirements tagged on model elements (ADR 0021) ───────────────── -->
     @if (requirements().length > 0) {
-      <h2 class="typography-h5 req-title" id="req-title">
+      <h2 class="tm-h5 req-title" id="req-title">
         {{ view() === 'matrix' ? 'Requirements on model elements' : 'Requirements without a test case' }}
       </h2>
       <table class="ix-table" aria-labelledby="req-title">

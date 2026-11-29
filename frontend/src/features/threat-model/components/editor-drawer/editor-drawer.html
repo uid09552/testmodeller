@@ -1,32 +1,49 @@
 <aside class="drawer" role="dialog" aria-modal="false" [attr.aria-label]="heading()">
   <header class="drawer__head">
-    <h2 class="drawer__title typography-h5">{{ heading() }}</h2>
-    <ix-icon-button variant="subtle-tertiary" [icon]="iconClose" aria-label="Close" title="Close" (click)="closed.emit()" />
+    <h2 class="drawer__title tm-h5">{{ heading() }}</h2>
+    <button matIconButton type="button" aria-label="Close" matTooltip="Close" (click)="closed.emit()">
+      <mat-icon>close</mat-icon>
+    </button>
   </header>
-  @if (properties()) {
-    <ix-tabs class="drawer__tabs" aria-label="Detail view" [activeTabKey]="tab()"
-             (tabChange)="tab.set($any($event).detail)">
-      <ix-tab-item tabKey="details" label="Details" />
-      <ix-tab-item tabKey="properties" label="Properties" />
-    </ix-tabs>
-    @if (tab() === 'properties') {
+
+  <ng-template #content>
+    @if (tab() === 'properties' && properties()) {
       <div class="drawer__body" role="region" aria-label="Properties">
         <ng-container [ngTemplateOutlet]="properties()" />
       </div>
     }
-  }
-  <form class="drawer__body" (submit)="$event.preventDefault(); save.emit()" [hidden]="tab() === 'properties' && !!properties()">
-    <ng-content />
-    @if (error(); as err) {
-      <ix-message-bar type="danger" [persistent]="true" role="alert">{{ err }}</ix-message-bar>
-    }
-    <footer class="drawer__foot">
-      @if (canDelete()) {
-        <ix-button variant="danger-secondary" [disabled]="busy()" (click)="remove.emit()">Delete</ix-button>
+    <form class="drawer__body" (submit)="$event.preventDefault(); save.emit()" [hidden]="tab() === 'properties' && !!properties()">
+      <ng-content />
+      @if (error(); as err) {
+        <tm-message-bar type="danger">{{ err }}</tm-message-bar>
       }
-      <span class="drawer__spacer"></span>
-      <ix-button variant="secondary" (click)="closed.emit()">Cancel</ix-button>
-      <ix-button variant="primary" [loading]="busy()" (click)="save.emit()">Save</ix-button>
-    </footer>
-  </form>
+      <footer class="drawer__foot">
+        @if (canDelete()) {
+          <button matButton="outlined" type="button" [disabled]="busy()" (click)="remove.emit()">
+            <mat-icon>delete</mat-icon>Delete
+          </button>
+        }
+        <span class="drawer__spacer"></span>
+        <button matButton="outlined" type="button" (click)="closed.emit()">Cancel</button>
+        <button matButton="filled" type="button" [disabled]="busy()" [attr.aria-busy]="busy()" (click)="save.emit()">
+          @if (busy()) { <mat-spinner diameter="18" aria-label="Saving" /> }
+          Save
+        </button>
+      </footer>
+    </form>
+  </ng-template>
+
+  @if (properties()) {
+    <nav mat-tab-nav-bar class="drawer__tabs" aria-label="Detail view" [tabPanel]="panel">
+      <a mat-tab-link [active]="tab() === 'details'" (click)="tab.set('details')">Details</a>
+      <a mat-tab-link [active]="tab() === 'properties'" (click)="tab.set('properties')">Properties</a>
+    </nav>
+    <mat-tab-nav-panel #panel class="drawer__panel">
+      <ng-container [ngTemplateOutlet]="content" />
+    </mat-tab-nav-panel>
+  } @else {
+    <div class="drawer__panel">
+      <ng-container [ngTemplateOutlet]="content" />
+    </div>
+  }
 </aside>

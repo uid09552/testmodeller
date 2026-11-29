@@ -22,22 +22,22 @@ import { DrContext } from '../state/dr-context';
       }
       @if (ctx.selected(); as s) {
         <div class="shell__bar" role="region" [attr.aria-label]="'IT service ' + s.name">
-          <span class="typography-body-sbold">{{ s.name }}</span>
+          <span class="tm-body-sbold">{{ s.name }}</span>
           <ix-pill variant="neutral">{{ humanize(s.criticality ?? 'tier3') }}</ix-pill>
-          @if (s.owner) { <span class="typography-body-sm shell__sub">Owner: {{ s.owner }}</span> }
-          <a class="typography-body-sm" routerLink="/disaster-recovery/cockpit">All IT services</a>
+          @if (s.owner) { <span class="tm-body-sm shell__sub">Owner: {{ s.owner }}</span> }
+          <a class="tm-body-sm" routerLink="/disaster-recovery/cockpit">All IT services</a>
         </div>
       }
       <router-outlet />
     </div>
   `,
   styles: `
-    .shell__bar { display: flex; align-items: center; flex-wrap: wrap; gap: var(--si-sys-sizing-spacing-x-40);
-      padding: var(--si-sys-sizing-spacing-y-40) var(--si-sys-sizing-spacing-x-60);
-      background: var(--si-sys-color-background-1);
-      border-bottom: var(--si-sys-sizing-border-width-default) solid var(--si-sys-color-border-4); }
-    .shell__sub { color: var(--si-sys-color-text-secondary); }
-    a { color: var(--si-sys-color-text-accent); margin-left: auto; }
+    .shell__bar { display: flex; align-items: center; flex-wrap: wrap; gap: var(--tm-space-40);
+      padding: var(--tm-space-40) var(--tm-space-60);
+      background: var(--mat-sys-surface-container-low);
+      border-bottom: var(--tm-border-default) solid var(--mat-sys-outline-variant); }
+    .shell__sub { color: var(--mat-sys-on-surface-variant); }
+    a { color: var(--mat-sys-primary); margin-left: auto; }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

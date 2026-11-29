@@ -1,15 +1,18 @@
-import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { MatSidenavModule } from '@angular/material/sidenav';
 import { RouterOutlet } from '@angular/router';
-import { IxModule } from '@siemens/ix-angular';
+import { NavState } from './nav-state';
 import { SidenavComponent } from './sidenav/sidenav';
 import { TopbarComponent } from './topbar/topbar';
 
-/** Root shell: the iX application frame with header, menu and the routed page. */
+/** Root shell: top app bar, the navigation drawer with the project tree, and the routed page. */
 @Component({
   selector: 'tm-shell',
-  imports: [RouterOutlet, SidenavComponent, TopbarComponent, IxModule],
+  imports: [RouterOutlet, SidenavComponent, TopbarComponent, MatSidenavModule],
   templateUrl: './shell.html',
   styleUrl: './shell.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class ShellComponent {}
+export class ShellComponent {
+  readonly nav = inject(NavState);
+}
