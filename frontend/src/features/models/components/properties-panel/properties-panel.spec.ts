@@ -1,5 +1,4 @@
 import { TestBed } from '@angular/core/testing';
-import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { inputByLabel, optionsOf, pickOption } from '../../../../core/ui/testing';
 import { ModelEditorStore } from '../../state/model-editor.store';
 import { PropertiesPanelComponent } from './properties-panel';
@@ -12,7 +11,7 @@ describe('PropertiesPanelComponent transition weight (ADR 0017)', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [PropertiesPanelComponent],
-      providers: [ModelEditorStore, provideNoopAnimations()],
+      providers: [ModelEditorStore],
     }).compileComponents();
     fixture = TestBed.createComponent(PropertiesPanelComponent);
     store = TestBed.inject(ModelEditorStore);
@@ -54,7 +53,7 @@ describe('PropertiesPanelComponent transition routing', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [PropertiesPanelComponent],
-      providers: [ModelEditorStore, provideNoopAnimations()],
+      providers: [ModelEditorStore],
     }).compileComponents();
     fixture = TestBed.createComponent(PropertiesPanelComponent);
     store = TestBed.inject(ModelEditorStore);
@@ -105,7 +104,7 @@ describe('PropertiesPanelComponent state shape', () => {
   it('offers all seven shapes and changes the shape, not the kind', async () => {
     await TestBed.configureTestingModule({
       imports: [PropertiesPanelComponent],
-      providers: [ModelEditorStore, provideNoopAnimations()],
+      providers: [ModelEditorStore],
     }).compileComponents();
     const fixture = TestBed.createComponent(PropertiesPanelComponent);
     const store = TestBed.inject(ModelEditorStore);
@@ -131,7 +130,7 @@ describe('PropertiesPanelComponent styling', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [PropertiesPanelComponent],
-      providers: [ModelEditorStore, provideNoopAnimations()],
+      providers: [ModelEditorStore],
     }).compileComponents();
     fixture = TestBed.createComponent(PropertiesPanelComponent);
     store = TestBed.inject(ModelEditorStore);
@@ -194,7 +193,7 @@ describe('PropertiesPanelComponent annotations', () => {
   it('edits a note\'s text and fill, says it is not part of the model, and deletes it', async () => {
     await TestBed.configureTestingModule({
       imports: [PropertiesPanelComponent],
-      providers: [ModelEditorStore, provideNoopAnimations()],
+      providers: [ModelEditorStore],
     }).compileComponents();
     const fixture = TestBed.createComponent(PropertiesPanelComponent);
     const store = TestBed.inject(ModelEditorStore);
@@ -219,7 +218,7 @@ describe('PropertiesPanelComponent annotations', () => {
   it('offers only text style for a text box', async () => {
     await TestBed.configureTestingModule({
       imports: [PropertiesPanelComponent],
-      providers: [ModelEditorStore, provideNoopAnimations()],
+      providers: [ModelEditorStore],
     }).compileComponents();
     const fixture = TestBed.createComponent(PropertiesPanelComponent);
     const store = TestBed.inject(ModelEditorStore);
@@ -237,7 +236,7 @@ describe('PropertiesPanelComponent requirement tags (ADR 0021)', () => {
   it('parses a comma-separated list into trimmed, unique tags and clears when empty', async () => {
     await TestBed.configureTestingModule({
       imports: [PropertiesPanelComponent],
-      providers: [ModelEditorStore, provideNoopAnimations()],
+      providers: [ModelEditorStore],
     }).compileComponents();
     const fixture = TestBed.createComponent(PropertiesPanelComponent);
     const store = TestBed.inject(ModelEditorStore);

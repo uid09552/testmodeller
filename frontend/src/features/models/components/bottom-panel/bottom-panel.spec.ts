@@ -1,6 +1,5 @@
 import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { settle } from '../../../../core/ui/testing';
 import { ModelEditorStore } from '../../state/model-editor.store';
 import { SimulationPanelComponent } from '../simulation-panel/simulation-panel';
@@ -17,7 +16,7 @@ describe('BottomPanelComponent', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [BottomPanelComponent],
-      providers: [ModelEditorStore, provideNoopAnimations()],
+      providers: [ModelEditorStore],
     })
       .overrideComponent(BottomPanelComponent, {
         remove: { imports: [SimulationPanelComponent] },

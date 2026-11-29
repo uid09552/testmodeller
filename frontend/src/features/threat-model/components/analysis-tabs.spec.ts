@@ -3,7 +3,7 @@ import { OverviewTabComponent } from './overview-tab/overview-tab';
 import { RisksTabComponent } from './risks-tab/risks-tab';
 import { ThreatsTabComponent } from './threats-tab/threats-tab';
 import { component, control, summary, threat } from '../testing/fixtures';
-import { byText, ixField, mount, pickOption, setValue, typeInto } from '../testing/setup';
+import { byText, fieldByLabel, mount, pickOption, typeInto } from '../testing/setup';
 
 const candidate = threat('t1', 1, {
   status: 'candidate', origin: 'rule', title: 'Spoofed caller on Web app → Customer API',
@@ -64,13 +64,13 @@ describe('analysis tabs', () => {
       const h = await mount(ThreatsTabComponent, api => {
         api.data.threats = [candidate, threat('t2', 2, { status: 'candidate', origin: 'rule' })];
       });
-      setValue(h.root.querySelector('thead ix-checkbox')!, true);
+      h.root.querySelector<HTMLInputElement>('thead mat-checkbox input')!.click();
       await h.settle();
       byText(h.root, 'button', 'Confirm').click();
       await h.settle();
       expect(h.api.writes('bulkThreatStatus')[0].args).toEqual([['t1', 't2'], 'open', undefined]);
 
-      setValue(h.root.querySelector('thead ix-checkbox')!, true);
+      h.root.querySelector<HTMLInputElement>('thead mat-checkbox input')!.click();
       await h.settle();
       vi.spyOn(window, 'prompt').mockReturnValue('');
       byText(h.root, 'button', 'Dismiss').click();
@@ -124,7 +124,7 @@ describe('analysis tabs', () => {
 
     it('switches the matrix to the inherent rating', async () => {
       const h = await mount(RisksTabComponent, api => { api.data.threats = rated; });
-      byText(h.root, 'ix-toggle-button', 'Inherent').click();
+      byText(h.root, 'mat-button-toggle button', 'Inherent').click();
       await h.settle();
       expect(h.root.querySelector('button[aria-label^="Likelihood 5 Almost certain, impact 5"]')!.getAttribute('aria-label')).toContain('1 threat');
     });
@@ -138,10 +138,10 @@ describe('analysis tabs', () => {
       const h = await mount(RisksTabComponent, api => { api.data.threats = rated; });
       h.root.querySelector<HTMLElement>('.rt__register tbody .et__open')!.click();
       await h.settle();
-      setValue(ixField(h.root, 'Treatment'), 'accept');
+      await pickOption(h.fixture, 'Treatment', 'Accept');
       await h.settle();
-      expect(ixField(h.root, 'Why the risk is accepted')).not.toBeNull();
-      expect(ixField(h.root, 'Accepted by')).not.toBeNull();
+      expect(fieldByLabel(h.root, 'Why the risk is accepted')).not.toBeNull();
+      expect(fieldByLabel(h.root, 'Accepted by')).not.toBeNull();
     });
 
     it('shows why changed levels were rejected', async () => {
@@ -207,21 +207,22 @@ describe('analysis tabs', () => {
         });
       });
       expect(h.root.textContent).toContain('Open threats');
-      expect([...h.root.querySelectorAll<HTMLElement & { value?: string }>('ix-kpi')].find(k => k.getAttribute('label') === 'Controls verified')!.value).toBe('50%');
+      expect(byText(h.root, 'tm-kpi', 'Controls verified').textContent).toContain('50%');
       byText(h.root, 'button', 'THR-9 Unprotected').click();
       expect(h.nav.go).toHaveBeenCalledWith('threats', { select: 't9' });
     });
 
     it('prompts for the first component of an empty model', async () => {
       const h = await mount(OverviewTabComponent);
-      const empty = h.root.querySelector('ix-empty-state')!;
-      expect(empty.getAttribute('action')).toBe('Register the first component');
+      const empty = h.root.querySelector('tm-empty-state')!;
+      expect(empty.textContent).toContain('Nothing modelled yet');
+      expect(byText(empty as HTMLElement, 'button', 'Register the first component')).not.toBeNull();
       expect(h.root.querySelector('[role="alert"]')).toBeNull();
     });
 
     it('saves the scope fields', async () => {
       const h = await mount(OverviewTabComponent);
-      setValue(ixField(h.root, 'Assumptions'), 'TLS everywhere');
+      typeInto(h.root, 'Assumptions', 'TLS everywhere');
       await h.settle();
       byText(h.root, 'button', 'Save scope').click();
       await h.settle();

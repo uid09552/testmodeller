@@ -1,6 +1,5 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { fieldByLabel, openDialog, settle } from '../../../../core/ui/testing';
 import { EDITOR_PROJECT_ID, ProjectThreats } from '../../../threat-model/state/project-threats';
 import { StateTest } from '../../state/model-editor.store';
@@ -17,7 +16,6 @@ describe('TestCaseDialogComponent threats (ADR 0016)', () => {
     TestBed.configureTestingModule({
       imports: [TestCaseDialogComponent],
       providers: [
-        provideNoopAnimations(),
         { provide: ProjectThreats, useValue: threats },
         { provide: EDITOR_PROJECT_ID, useValue: signal(project) },
       ],

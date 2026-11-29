@@ -1,5 +1,4 @@
 import { TestBed } from '@angular/core/testing';
-import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { byText, fieldByLabel, openDialog, settle, typeInto } from '../../../../core/ui/testing';
 import { TestCaseDialogComponent } from './test-case-dialog';
 import { StateTest } from '../../state/model-editor.store';
@@ -17,7 +16,6 @@ describe('TestCaseDialogComponent', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [TestCaseDialogComponent],
-      providers: [provideNoopAnimations()],
     }).compileComponents();
     fixture = TestBed.createComponent(TestCaseDialogComponent);
     fixture.componentRef.setInput('test', TEST);

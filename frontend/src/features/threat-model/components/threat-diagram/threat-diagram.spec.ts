@@ -1,25 +1,11 @@
 import { ThreatDiagramComponent } from './threat-diagram';
 import { component, flow, model, threat, zone } from '../../testing/fixtures';
-import { ixField, mount, setValue } from '../../testing/setup';
+import { byText, fieldByLabel, mount } from '../../testing/setup';
+import { menuItem, menuTexts, pressEscape } from '../../testing/extra';
 import { FakeThreatModelApi } from '../../testing/fixtures';
 
-type DropdownItem = HTMLElement & { label?: string };
-
-/** The items of the open context menu (an `ix-dropdown`), by their label. */
-function menuItems(root: HTMLElement): DropdownItem[] {
-  return [...root.querySelectorAll<DropdownItem>('.ctx-menu ix-dropdown-item')];
-}
-
-/** Static labels are attributes, bound ones are properties. */
-function labelOf(i: DropdownItem): string {
-  return i.label ?? i.getAttribute('label') ?? '';
-}
-
-function menuItem(root: HTMLElement, text: string): DropdownItem {
-  const item = menuItems(root).find(i => labelOf(i).includes(text));
-  if (!item) throw new Error(`no menu item "${text}"`);
-  return item;
-}
+/** Menu items of the diagram's context menu (a `mat-menu` panel with the class `ctx-menu`). */
+const MENU = 'ctx-menu';
 
 /** Web app in Internet (0) → Customer API in Internal (3), plus a database and a user. */
 function architecture(api: FakeThreatModelApi): void {
@@ -85,7 +71,7 @@ describe('ThreatDiagramComponent', () => {
         threat('t2', 2, { targets: [{ kind: 'component', id: 'api' }], currentLevel: 'moderate' }),
       ];
     });
-    setValue(h.root.querySelector('.dg__toggle')!, true);
+    h.root.querySelector<HTMLInputElement>('.dg__toggle input')!.click();
     await h.settle();
     const badge = h.root.querySelector('.dg__badge[aria-label^="2 open threats on Customer API"]')!;
     expect(badge.textContent).toContain('2 · ▆ High');
@@ -141,7 +127,7 @@ describe('ThreatDiagramComponent', () => {
     expect(h.root.querySelector('tm-diagram-properties')).toBeNull();
     node(h.root, 'Customer API').dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, clientX: 400, clientY: 90 }));
     await h.settle();
-    menuItem(h.root, 'Properties').click();
+    menuItem('Properties', MENU).click();
     await h.settle();
     expect(h.root.querySelector('tm-diagram-properties')?.textContent).toContain('2 elements');
     h.fixture.componentInstance.applyStyle({ key: 'fill', value: '#fee2e2' });
@@ -171,23 +157,23 @@ describe('ThreatDiagramComponent', () => {
     const h = await mount(ThreatDiagramComponent, architecture);
     node(h.root, 'Customer API').dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, clientX: 400, clientY: 90 }));
     await h.settle();
-    const items = () => menuItems(h.root).map(labelOf);
+    const items = () => menuTexts(MENU);
     expect(items()).toEqual(expect.arrayContaining(['Make hexagon', 'Move to Internet', 'Show threats']));
-    menuItem(h.root, 'Make hexagon').click();
+    menuItem('Make hexagon', MENU).click();
     await h.settle();
     expect(h.fixture.componentInstance.layout().nodes['api'].shape).toBe('hexagon');
-    expect(h.root.querySelector('.ctx-menu')).toBeNull();
+    expect(document.querySelector('.ctx-menu')).toBeNull();
 
     h.root.querySelector('.dg__edge')!.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, clientX: 260, clientY: 92 }));
     await h.settle();
     expect(items()).toContain('Right-angle routing');
-    menuItem(h.root, 'Right-angle').click();
+    menuItem('Right-angle', MENU).click();
     await h.settle();
     expect(h.fixture.componentInstance.layout().edges['f1'].routing).toBe('orthogonal');
 
     h.root.querySelector('.dg__edge')!.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, clientX: 260, clientY: 92 }));
     await h.settle();
-    menuItem(h.root, 'Reverse').click();
+    menuItem('Reverse', MENU).click();
     await h.settle();
     expect(h.api.writes('updateItem').find(c => c.args[0] === 'flows')!.args[3])
       .toEqual(expect.objectContaining({ sourceId: 'api', targetId: 'web' }));
@@ -197,7 +183,7 @@ describe('ThreatDiagramComponent', () => {
     const h = await mount(ThreatDiagramComponent, architecture);
     h.root.querySelector('svg')!.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, clientX: 700, clientY: 400 }));
     await h.settle();
-    menuItem(h.root, 'here').click();
+    menuItem('here', MENU).click();
     await h.settle();
     expect(h.api.writes('createItem')[0].args[0]).toBe('components');
     const upd = h.api.writes('updateItem').find(c => c.args[0] === 'components')!;
@@ -211,9 +197,9 @@ describe('ThreatDiagramComponent', () => {
     svg.dispatchEvent(pointer('pointerup', 50, 70));
     await h.settle();
     const drawer = h.root.querySelector('tm-editor-drawer')!;
-    expect([...drawer.querySelectorAll('ix-tab-item')].map(t => t.getAttribute('label'))).toEqual(['Details', 'Properties']);
-    expect(ixField(drawer as HTMLElement, 'Name')).not.toBeNull();
-    drawer.querySelector('ix-tabs')!.dispatchEvent(new CustomEvent('tabChange', { detail: 'properties' }));
+    expect([...drawer.querySelectorAll('a[mat-tab-link]')].map(t => t.textContent?.trim())).toEqual(['Details', 'Properties']);
+    expect(fieldByLabel(drawer as HTMLElement, 'Name')).not.toBeNull();
+    byText(drawer as HTMLElement, 'a[mat-tab-link]', 'Properties').click();
     await h.settle();
     expect(drawer.querySelector('tm-diagram-properties')?.textContent).toContain('Line');
     // A drag does not open it.
@@ -236,16 +222,16 @@ describe('ThreatDiagramComponent', () => {
     expect(h.root.querySelector('tm-editor-drawer')?.textContent).toContain('Zone Internet');
     h.root.querySelector('.dg__zone')!.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, clientX: 30, clientY: 30 }));
     await h.settle();
-    menuItem(h.root, 'Properties').click();
+    menuItem('Properties', MENU).click();
     await h.settle();
-    expect((h.root.querySelector('tm-editor-drawer ix-tabs') as HTMLElement & { activeTabKey?: string }).activeTabKey).toBe('properties');
+    expect(h.root.querySelector('tm-editor-drawer a[aria-selected="true"]')?.textContent).toContain('Properties');
   });
 
   it('closes the properties when the selection is cleared', async () => {
     const h = await mount(ThreatDiagramComponent, architecture);
     node(h.root, 'Web app').dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, clientX: 60, clientY: 80 }));
     await h.settle();
-    menuItem(h.root, 'Properties').click();
+    menuItem('Properties', MENU).click();
     await h.settle();
     expect(h.root.querySelector('tm-editor-drawer tm-diagram-properties')).not.toBeNull();
     h.root.querySelector('svg')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
@@ -257,10 +243,11 @@ describe('ThreatDiagramComponent', () => {
     const h = await mount(ThreatDiagramComponent, architecture);
     h.root.querySelector('svg')!.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, clientX: 700, clientY: 400 }));
     await h.settle();
-    // ix-dropdown closes itself on Escape and reports it.
-    h.root.querySelector('.ctx-menu')!.dispatchEvent(new CustomEvent('showChange', { detail: false }));
+    // The menu closes itself on Escape and reports it.
+    pressEscape(document.querySelector('.ctx-menu')!);
     await h.settle();
-    expect(h.root.querySelector('.ctx-menu')).toBeNull();
+    expect(document.querySelector('.ctx-menu')).toBeNull();
+    expect(h.root.querySelector('tm-diagram-menu')).toBeNull();
   });
 
   it('moves a component into a zone region, which changes its zone, and saves the layout', async () => {

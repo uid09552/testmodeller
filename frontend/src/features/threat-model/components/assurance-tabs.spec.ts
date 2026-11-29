@@ -5,7 +5,7 @@ import { ReportTabComponent } from './report-tab/report-tab';
 import { RisksTabComponent } from './risks-tab/risks-tab';
 import { ThreatsTabComponent } from './threats-tab/threats-tab';
 import { component, control, flow, model, summary, threat } from '../testing/fixtures';
-import { byText, fieldByLabel, Harness, ixField, mount, setValue, typeInto } from '../testing/setup';
+import { byText, fieldByLabel, Harness, mount, pickOption, typeInto } from '../testing/setup';
 
 /** Whether the "Verified" option of the control editor's status select is disabled (opens and closes the panel). */
 async function verifiedDisabled(h: Harness<unknown>): Promise<boolean> {
@@ -33,7 +33,7 @@ describe('assurance', () => {
     it('shows the residual score and switches the matrix to residual', async () => {
       const h = await mount(RisksTabComponent, api => { api.data.threats = [t1]; });
       expect(h.root.querySelector('tm-entity-table tbody')!.textContent).toContain('6 ▃ Moderate');
-      byText(h.root, 'ix-toggle-button', 'Residual').click();
+      byText(h.root, 'mat-button-toggle button', 'Residual').click();
       await h.settle();
       const cell = h.root.querySelector('[aria-label^="Likelihood 2 Unlikely, impact 3 Moderate"]')!;
       expect(cell.getAttribute('aria-label')).toContain('1 threat');
@@ -55,10 +55,10 @@ describe('assurance', () => {
       const h = await mount(RisksTabComponent, api => { api.data.threats = [t1]; });
       h.root.querySelector<HTMLElement>('tbody .et__open')!.click();
       await h.settle();
-      expect(() => ixField(h.root, 'Acceptance expires')).toThrow();
-      setValue(ixField(h.root, 'Treatment'), 'accept');
+      expect(() => fieldByLabel(h.root, 'Acceptance expires')).toThrow();
+      await pickOption(h.fixture, 'Treatment', 'Accept');
       await h.settle();
-      expect(ixField(h.root, 'Acceptance expires')).not.toBeNull();
+      expect(fieldByLabel(h.root, 'Acceptance expires')).not.toBeNull();
     });
 
     it('shows why a residual flag is raised', async () => {
@@ -196,7 +196,7 @@ describe('assurance', () => {
         if (tag === 'a') el.click = click;
         return el;
       }) as typeof document.createElement);
-      byText(h.root, 'ix-button', 'Export Markdown').click();
+      byText(h.root, 'button', 'Export Markdown').click();
       expect(click).toHaveBeenCalled();
     });
   });
@@ -213,7 +213,7 @@ describe('assurance', () => {
       const text = h.root.textContent!;
       expect(text).toContain('1 open finding(s)');
       expect(text).toContain('THR-1 Spoofed');
-      byText(h.root, 'ix-button', 'Web has no owner').click();
+      byText(h.root, 'button', 'Web has no owner').click();
       expect(h.nav.go).toHaveBeenCalledWith('components', { select: 'a' });
     });
 
@@ -237,7 +237,7 @@ describe('assurance', () => {
       h.root.querySelector<HTMLElement>('tbody .et__open')!.click();
       await h.settle();
       expect(h.root.querySelector('[aria-label="Affected trust boundaries"]')!.textContent).toContain('Trust 3 to 0');
-      setValue(ixField(h.root, 'Threat source'), 'malicious tenant admin');
+      typeInto(h.root, 'Threat source', 'malicious tenant admin');
       byText(h.root, 'button', 'Save').click();
       await h.settle();
       expect(h.api.writes('updateItem')[0].args[3]).toEqual(expect.objectContaining({

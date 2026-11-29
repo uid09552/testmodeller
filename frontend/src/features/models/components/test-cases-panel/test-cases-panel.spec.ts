@@ -1,12 +1,11 @@
 import { TestBed } from '@angular/core/testing';
-import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { ModelEditorStore } from '../../state/model-editor.store';
 import { TestCasesPanelComponent } from './test-cases-panel';
 
 async function setup() {
   await TestBed.configureTestingModule({
     imports: [TestCasesPanelComponent],
-    providers: [ModelEditorStore, provideNoopAnimations()],
+    providers: [ModelEditorStore],
   }).compileComponents();
   return { fixture: TestBed.createComponent(TestCasesPanelComponent), store: TestBed.inject(ModelEditorStore) };
 }

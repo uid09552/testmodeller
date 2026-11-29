@@ -1,6 +1,6 @@
 import { SecurityTestsTabComponent } from './security-tests-tab';
 import { test as secTest, threat } from '../../testing/fixtures';
-import { byText, ixField, mount, setValue } from '../../testing/setup';
+import { byText, mount, pickOption, typeInto } from '../../testing/setup';
 
 describe('SecurityTestsTabComponent', () => {
   afterEach(() => vi.restoreAllMocks());
@@ -31,7 +31,7 @@ describe('SecurityTestsTabComponent', () => {
     await h.settle();
     expect(h.api.writes('generateTests')[0].args).toEqual([undefined]);
     expect(h.root.textContent).toContain('1 draft test(s) generated, 2 skipped');
-    setValue(ixField(h.root, 'THR-1', true), true);
+    byText(h.root, 'mat-checkbox', 'THR-1').querySelector<HTMLInputElement>('input')!.click();
     await h.settle();
     byText(h.root, 'button', 'Generate tests for 1 threat(s)').click();
     await h.settle();
@@ -40,7 +40,7 @@ describe('SecurityTestsTabComponent', () => {
 
   it('marks drafts ready in bulk', async () => {
     const h = await mount(SecurityTestsTabComponent, api => { api.data['security-tests'] = tests; });
-    setValue(h.root.querySelector('tbody tr ix-checkbox')!, true);
+    h.root.querySelector<HTMLInputElement>('tbody tr mat-checkbox input')!.click();
     await h.settle();
     byText(h.root, 'button', 'Mark ready').click();
     await h.settle();
@@ -53,8 +53,8 @@ describe('SecurityTestsTabComponent', () => {
     await h.settle();
     byText(h.root, 'button', 'Record result').click();
     await h.settle();
-    // The dialog is an iX modal; its own spec covers the form. Here: what it is opened with.
-    const config = h.modals.open.mock.calls[0][0] as {
+    // The dialog is a MatDialog; its own spec covers the form. Here: what it is opened with.
+    const config = h.modals.open.mock.calls[0][1] as {
       data: { heading: string; save: (o: string, n?: string) => Promise<void> };
     };
     expect(config.data.heading).toContain('SEC-2');
@@ -70,17 +70,17 @@ describe('SecurityTestsTabComponent', () => {
     const h = await mount(SecurityTestsTabComponent, api => { api.data['security-tests'] = tests; });
     byText(h.root, 'tbody .et__open', 'SEC-1').click();
     await h.settle();
-    expect([...h.root.querySelectorAll('button, ix-button')].some(b => b.textContent?.includes('Record result'))).toBe(false);
+    expect([...h.root.querySelectorAll('button')].some(b => b.textContent?.includes('Record result'))).toBe(false);
   });
 
   it('requires a threat and saves steps of a manual test', async () => {
     const h = await mount(SecurityTestsTabComponent, api => { api.data.threats = [threat('t1', 1)]; });
     byText(h.root, 'button', 'Add test').click();
     await h.settle();
-    setValue(ixField(h.root, 'Title'), "Access another customer's record");
-    setValue(ixField(h.root, 'Step 1 action'), 'GET /customers/2 as customer 1');
-    setValue(ixField(h.root, 'Step 1 expected result'), '403');
-    setValue(ixField(h.root.querySelector<HTMLElement>('tm-editor-drawer')!, 'THR-1', true), true);
+    typeInto(h.root, 'Title', "Access another customer's record");
+    typeInto(h.root, 'Step 1 action', 'GET /customers/2 as customer 1');
+    typeInto(h.root, 'Step 1 expected result', '403');
+    byText(h.root.querySelector<HTMLElement>('tm-editor-drawer')!, 'mat-checkbox', 'THR-1').querySelector<HTMLInputElement>('input')!.click();
     await h.settle();
     byText(h.root, 'button', 'Save').click();
     await h.settle();
@@ -92,7 +92,7 @@ describe('SecurityTestsTabComponent', () => {
 
   it('exports exactly the filtered tests as Gherkin', async () => {
     const h = await mount(SecurityTestsTabComponent, api => { api.data['security-tests'] = tests; api.data.threats = [threat('t1', 1)]; });
-    setValue(ixField(h.root, 'Latest result'), 'failed');
+    await pickOption(h.fixture, 'Latest result', 'Failed');
     await h.settle();
     const create = vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:x');
     vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => undefined);

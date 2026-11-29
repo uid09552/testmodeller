@@ -2,7 +2,8 @@
 
   <nav mat-tab-nav-bar class="bottom-panel__tabs" aria-label="Editor panels" [tabPanel]="panel">
     @for (t of tabs(); track t.key) {
-      <a mat-tab-link [active]="activeTab() === t.key" (click)="setTab(t.key)">
+      <a mat-tab-link tabindex="0" [active]="activeTab() === t.key" (click)="setTab(t.key)"
+         (keydown.enter)="setTab(t.key)">
         <mat-icon aria-hidden="true">{{ t.icon }}</mat-icon>
         <span class="bp-tab-label">{{ t.label }}</span>
       </a>

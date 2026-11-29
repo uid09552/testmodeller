@@ -1,6 +1,5 @@
 import { TestBed } from '@angular/core/testing';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
-import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { ApiError } from '../../../../core/api/api-error';
 import { ModelComparison, OrgApi } from '../../../../core/api/org-api';
 import { ConfirmService } from '../../../../core/ui/confirm';
@@ -43,7 +42,6 @@ describe('HistoryDialogComponent', () => {
       imports: [HistoryDialogComponent],
       providers: [
         { provide: OrgApi, useValue: api },
-        provideNoopAnimations(),
         { provide: MatDialogRef, useValue: modal },
         { provide: MAT_DIALOG_DATA, useValue: { modelId: 'm1', modelName: 'Login' } },
         { provide: ConfirmService, useValue: confirm },

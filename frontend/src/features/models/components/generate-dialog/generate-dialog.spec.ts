@@ -1,6 +1,5 @@
 import { TestBed } from '@angular/core/testing';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
-import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { ApiError } from '../../../../core/api/api-error';
 import { TestCase } from '../../../../core/api/api.types';
 import { OrgApi } from '../../../../core/api/org-api';
@@ -38,7 +37,6 @@ describe('GenerateDialogComponent', () => {
     TestBed.configureTestingModule({
       imports: [GenerateDialogComponent],
       providers: [
-        provideNoopAnimations(),
         { provide: OrgApi, useValue: api },
         { provide: MatDialogRef, useValue: modal },
         { provide: MAT_DIALOG_DATA, useValue: { modelId: 'm1', modelName: 'Login' } },
