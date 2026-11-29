@@ -42,6 +42,11 @@ const TRACE: Traceability = {
   summary: { backlogItems: 2, testCases: 4, untraced: 1, unimplemented: 2, noElements: 1, untestedRequirements: 1 },
 };
 
+/** What an iX field does when the user changes it: a `valueChange` event with the new value. */
+function change(el: Element, value: string): void {
+  el.dispatchEvent(new CustomEvent('valueChange', { detail: value }));
+}
+
 describe('TraceabilityPageComponent', () => {
   let queries: { projectId: string; query: TraceQuery }[];
   let root: HTMLElement;
@@ -95,7 +100,7 @@ describe('TraceabilityPageComponent', () => {
     expect(cell.rowSpan).toBe(2);
   });
 
-  it('names component and scenario, and flags a missing implementation', () => {
+  it('names component and feature, and flags a missing implementation', () => {
     expect(root.textContent).toContain('Auth › Login');
     expect(root.textContent).toContain('Not implemented');
   });
@@ -124,9 +129,7 @@ describe('TraceabilityPageComponent', () => {
   });
 
   it('narrows by search text', async () => {
-    const input = root.querySelector<HTMLInputElement>('input[aria-label="Search the trace"]')!;
-    input.value = 'wrong';
-    input.dispatchEvent(new Event('input'));
+    change(root.querySelector('ix-input[label="Search"]')!, 'wrong');
     await settle();
     expect(root.textContent).toContain('Wrong password');
     expect(root.textContent).not.toContain('Valid login');
@@ -134,40 +137,32 @@ describe('TraceabilityPageComponent', () => {
   });
 
   it('asks the server for the chosen gap', async () => {
-    const select = root.querySelector<HTMLSelectElement>('select[aria-label="Gap"]')!;
-    select.value = 'unimplemented';
-    select.dispatchEvent(new Event('change'));
+    change(root.querySelector('ix-select[label="Gap"]')!, 'unimplemented');
     await settle();
     expect(queries.at(-1)?.query.gap).toBe('unimplemented');
   });
 
   it('shows the gap counts on the gaps tab and selects a gap', async () => {
-    const tab = [...root.querySelectorAll<HTMLButtonElement>('.tabs .chip')]
-      .find(b => b.textContent?.includes('Gaps'))!;
-    expect(tab.textContent).toContain('5');
-    tab.click();
+    const tab = root.querySelector('ix-tab-item[tabKey="gaps"], ix-tab-item[tabkey="gaps"]') as
+      (HTMLElement & { counter?: number }) | null;
+    expect(tab?.counter).toBe(5);
+    root.querySelector('ix-tabs')!.dispatchEvent(new CustomEvent('tabChange', { detail: 'gaps' }));
     await settle();
     expect(queries.at(-1)?.query.gap).toBe('untraced');
-    const cards = [...root.querySelectorAll<HTMLButtonElement>('.stat--button')];
-    expect(cards.map(c => [
-      c.querySelector('.stat__label')?.textContent, c.querySelector('.stat__value')?.textContent,
-    ])).toEqual([
-      ['No backlog item', '1'], ['No implementation', '2'], ['No model element', '1'],
+    const radios = [...root.querySelectorAll<HTMLElement & { label?: string }>('ix-radio-group ix-radio')];
+    expect(radios.map(r => r.label)).toEqual([
+      'No backlog item (1)', 'No implementation (2)', 'No model element (1)',
     ]);
-    cards[2].click();
+    change(root.querySelector('ix-radio-group')!, 'no-elements');
     await settle();
     expect(queries.at(-1)?.query.gap).toBe('no-elements');
   });
 
-  it('narrows to a component and a scenario', async () => {
-    const component = root.querySelector<HTMLSelectElement>('select[aria-label="Component"]')!;
-    component.value = 'c1';
-    component.dispatchEvent(new Event('change'));
+  it('narrows to a component and a feature', async () => {
+    change(root.querySelector('ix-select[label="Component"]')!, 'c1');
     await settle();
     expect(queries.at(-1)?.query.componentId).toBe('c1');
-    const feature = root.querySelector<HTMLSelectElement>('select[aria-label="Scenario"]')!;
-    feature.value = 'f1';
-    feature.dispatchEvent(new Event('change'));
+    change(root.querySelector('ix-select[label="Feature"]')!, 'f1');
     await settle();
     expect(queries.at(-1)?.query.featureId).toBe('f1');
   });
@@ -179,12 +174,10 @@ describe('TraceabilityPageComponent', () => {
     expect(rows[0].textContent).toContain('REQ-1');
     expect(rows[0].textContent).toContain('Valid login');
     expect(rows[1].querySelector('ix-pill')?.textContent).toContain('No test case');
-    expect(root.textContent).toContain('Requirements without a test');
+    expect(root.querySelector('ix-kpi[label="Requirements without a test"]')).not.toBeNull();
     expect(root.querySelector('a[href="https://jira.example/TM-9"]')).not.toBeNull();
 
-    const input = root.querySelector<HTMLInputElement>('input[aria-label="Search the trace"]')!;
-    input.value = 'req-1';
-    input.dispatchEvent(new Event('input'));
+    change(root.querySelector('ix-input[label="Search"]')!, 'req-1');
     await settle();
     expect(section.querySelectorAll('tbody tr')).toHaveLength(1);
   });

@@ -1,40 +1,21 @@
 <section class="page">
-  <header class="page__head">
-    <div>
-      <h1 class="page__title">Profile</h1>
-      <p class="page__sub">Your account details</p>
-    </div>
-  </header>
+  <ix-content-header headerTitle="Profile" headerSubtitle="Your account details" />
 
   <div class="form-section">
     <div class="profile-head">
-      <div class="profile-avatar">{{ initials() }}</div>
-      <div>
-        <div class="profile-head__name">{{ name() }}</div>
-        <div class="profile-head__email">{{ email() }}</div>
+      <ix-avatar [initials]="initials()" [username]="name()" [extra]="email()" />
+    </div>
+
+    <div class="profile-form">
+      <ix-input label="Display name" [value]="name()" (valueChange)="name.set($any($event).detail)" />
+      <ix-input label="Email" type="email" [value]="email()" (valueChange)="email.set($any($event).detail)" />
+      <ix-input label="Role" [value]="role()" (valueChange)="role.set($any($event).detail)" />
+
+      <div class="profile-form__actions">
+        <ix-button variant="primary" (click)="save()">
+          {{ saved() ? 'Saved' : 'Save changes' }}
+        </ix-button>
       </div>
     </div>
-
-    <div class="field">
-      <label class="field__label" for="pname">Display name</label>
-      <input id="pname" class="input" [value]="name()"
-             (input)="name.set($any($event.target).value)" />
-    </div>
-
-    <div class="field">
-      <label class="field__label" for="pemail">Email</label>
-      <input id="pemail" class="input" type="email" [value]="email()"
-             (input)="email.set($any($event.target).value)" />
-    </div>
-
-    <div class="field">
-      <label class="field__label" for="prole">Role</label>
-      <input id="prole" class="input" [value]="role()"
-             (input)="role.set($any($event.target).value)" />
-    </div>
-
-    <button class="btn btn--primary" (click)="save()">
-      @if (saved()) { Saved } @else { Save Changes }
-    </button>
   </div>
 </section>

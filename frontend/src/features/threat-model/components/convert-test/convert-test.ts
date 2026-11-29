@@ -2,10 +2,11 @@ import {
   ChangeDetectionStrategy, Component, computed, inject, input, output, signal,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { IxModule, MessageService, ToastService } from '@siemens/ix-angular';
+import { IxModule, ToastService } from '@siemens/ix-angular';
 import { ApiError } from '../../../../core/api/api-error';
 import { TestCase } from '../../../../core/api/api.types';
 import { SecurityTest, ThreatModelApi } from '../../../../core/api/threat-model-api';
+import { ConfirmService } from '../../../../core/ui/confirm';
 import { ExplorerStore } from '../../../explorer/state/explorer.store';
 
 /** A model the security test can become a test case of. */
@@ -67,7 +68,7 @@ export interface ModelTarget {
 export class ConvertTestComponent {
   private readonly api = inject(ThreatModelApi);
   private readonly explorer = inject(ExplorerStore);
-  private readonly messages = inject(MessageService);
+  private readonly confirmation = inject(ConfirmService);
   private readonly toasts = inject(ToastService);
 
   readonly threatModelId = input.required<string>();
@@ -117,15 +118,11 @@ export class ConvertTestComponent {
   }
 
   private confirm(target: ModelTarget): Promise<boolean> {
-    return new Promise(resolve => {
-      void this.messages
-        .information(
-          'Convert to feature test case?',
-          `${this.test().displayId} becomes a test case of ${target.label}, assigned to its initial `
-            + 'state and covering the same threats. The security test is then obsolete.',
-          'Convert', 'Cancel', 'convert', 'cancel',
-        )
-        .then(event => event.once(result => resolve(result.payload === 'convert')));
-    });
+    return this.confirmation.ask(
+      'Convert to feature test case?',
+      `${this.test().displayId} becomes a test case of ${target.label}, assigned to its initial `
+        + 'state and covering the same threats. The security test is then obsolete.',
+      'Convert',
+    );
   }
 }

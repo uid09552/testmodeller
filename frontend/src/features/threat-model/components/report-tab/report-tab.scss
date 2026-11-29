@@ -1,6 +1,8 @@
-.tra-report__bar { display: flex; gap: var(--space-2, 8px); flex-wrap: wrap; margin-bottom: var(--space-3, 12px); }
+.tra-report__bar { display: flex; gap: var(--si-sys-sizing-spacing-x-40); flex-wrap: wrap; margin-bottom: var(--si-sys-sizing-spacing-y-60); }
+.tra-report__meta { color: var(--si-sys-color-text-secondary); }
 .tra-report__banner {
-  border: 1px solid currentColor; border-radius: 6px; padding: 8px 12px; margin-bottom: 12px;
+  border: var(--si-sys-sizing-border-width-default) solid currentColor; border-radius: var(--si-sys-sizing-border-radius-sm);
+  padding: var(--si-sys-sizing-spacing-y-40) var(--si-sys-sizing-spacing-x-60); margin-bottom: var(--si-sys-sizing-spacing-y-60);
 }
 .tra-report h2 { margin-top: 24px; }
 .tra-report table { border-collapse: collapse; width: 100%; margin: 8px 0 16px; }

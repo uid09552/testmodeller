@@ -1,45 +1,47 @@
-@use 'styles/tokens' as *;
-@use 'styles/page' as *;
+:host { display: block; flex: 1; min-height: 0; overflow-y: auto; }
 
-:host { @include page-host; }
+.page { max-width: var(--si-sys-sizing-size-200); }
 
-.page { max-width: 1400px; }
+.trace-error {
+  display: flex;
+  align-items: center;
+  gap: var(--si-sys-sizing-spacing-x-60);
+  margin-bottom: var(--si-sys-sizing-spacing-y-60);
+
+  ix-message-bar { flex: 1; }
+}
+
+.trace-loading { display: flex; align-items: center; gap: var(--si-sys-sizing-spacing-x-40); }
 
 .filters {
   display: flex;
-  align-items: center;
-  gap: 10px;
-  margin-bottom: 10px;
+  align-items: flex-end;
+  gap: var(--si-sys-sizing-spacing-x-60);
+  margin-bottom: var(--si-sys-sizing-spacing-y-60);
   flex-wrap: wrap;
 
-  .search { flex: 1; min-width: 220px; }
+  ix-select { min-width: var(--si-sys-sizing-size-150); }
+
+  &__search { flex: 1 1 var(--si-sys-sizing-size-170); }
 }
 
-.filter-select {
-  width: auto;
-  max-width: 220px;
-  padding: 7px 10px;
+.trace-tabs { margin-bottom: var(--si-sys-sizing-spacing-y-60); }
+
+.stat-row {
+  display: flex;
+  gap: var(--si-sys-sizing-spacing-x-80);
+  flex-wrap: wrap;
+  margin-bottom: var(--si-sys-sizing-spacing-y-80);
 }
 
-.tabs { margin-bottom: 14px; }
+.gap-choice { margin-bottom: var(--si-sys-sizing-spacing-y-20); }
+.trace-hint { color: var(--si-sys-color-text-secondary); margin-bottom: var(--si-sys-sizing-spacing-y-80); }
 
-.stat--button {
-  text-align: left;
-  font: inherit;
-  cursor: pointer;
-  color: inherit;
-
-  &:hover { background: var(--si-sys-color-background-0); }
-  &:focus-visible { outline: 2px solid var(--si-sys-color-border-accent); outline-offset: 2px; }
-}
-
-.stat--on { border-color: var(--si-sys-color-border-accent); background: var(--si-sys-color-background-selected); }
-.stat__label, .stat__value { display: block; }
-
-.item { vertical-align: top; border-right: 1px solid var(--si-sys-color-border-4); }
+.item { vertical-align: top; border-right: var(--si-sys-sizing-border-width-default) solid var(--si-sys-color-border-4); }
 .muted { color: var(--si-sys-color-text-secondary); }
 
 a { color: var(--si-sys-color-text-accent); }
-.badge { margin-left: 6px; }
+.pill { margin-left: var(--si-sys-sizing-spacing-x-40); }
+.path-link { margin-left: var(--si-sys-sizing-spacing-x-40); }
 
 .req-title { margin: var(--si-sys-sizing-spacing-y-80) 0 var(--si-sys-sizing-spacing-y-40); }

@@ -66,13 +66,13 @@ describe('ExplorerTreeComponent: threat models', () => {
   const threat = (name: string) => root.querySelector<HTMLElement>(`.tree-item--threat[aria-label="Threat model ${name}"]`);
   const menuItems = () => [...root.querySelectorAll('.ctx-menu [role="menuitem"]')].map(b => b.textContent?.trim());
 
-  it('lists the threat model right under its project, with a shield icon', () => {
+  it('lists the threat model right under its project, with a shield icon from ix-icons', () => {
     const rows = items().map(r => r.getAttribute('aria-label'));
     expect(rows).toEqual([
       'Project Shop', 'Threat model Shop threat model', 'Disaster recovery of Shop',
       'Component Payments', 'Project Blog', 'Disaster recovery of Blog',
     ]);
-    expect(threat('Shop threat model')!.querySelector('svg.tree-item__icon--threat path')!.getAttribute('d')).toContain('M12 3l8 3');
+    expect(threat('Shop threat model')!.querySelector('ix-icon.tree-item__icon--threat')).not.toBeNull();
   });
 
   it('has a collapsed Disaster recovery node under every project, which opens the guide and lists the pages', () => {
@@ -105,13 +105,13 @@ describe('ExplorerTreeComponent: threat models', () => {
     expect(router.navigate).toHaveBeenCalledWith(['/threat-modeling', 'p1', 'overview']);
   });
 
-  it('offers "New Threat Model" on a project without one, and creates and opens it', async () => {
+  it('offers "New threat model" on a project without one, and creates and opens it', async () => {
     const blog = items().find(r => r.getAttribute('aria-label') === 'Project Blog')!;
     blog.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, clientX: 50, clientY: 50 }));
     fixture.detectChanges();
-    expect(menuItems()).toContain('New Threat Model');
-    expect(menuItems()).not.toContain('Open Threat Model');
-    [...root.querySelectorAll<HTMLButtonElement>('.ctx-menu [role="menuitem"]')].find(b => b.textContent?.includes('New Threat Model'))!
+    expect(menuItems()).toContain('New threat model');
+    expect(menuItems()).not.toContain('Open threat model');
+    [...root.querySelectorAll<HTMLButtonElement>('.ctx-menu [role="menuitem"]')].find(b => b.textContent?.includes('New threat model'))!
       .dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
     await settle();
     expect(index.create).toHaveBeenCalledWith('p2', 'Blog threat model');
@@ -119,12 +119,12 @@ describe('ExplorerTreeComponent: threat models', () => {
     expect(threat('Blog threat model')).not.toBeNull();
   });
 
-  it('offers "Open Threat Model" instead on a project that has one', () => {
+  it('offers "Open threat model" instead on a project that has one', () => {
     items().find(r => r.getAttribute('aria-label') === 'Project Shop')!
       .dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, clientX: 50, clientY: 50 }));
     fixture.detectChanges();
-    expect(menuItems()).toContain('Open Threat Model');
-    expect(menuItems()).not.toContain('New Threat Model');
+    expect(menuItems()).toContain('Open threat model');
+    expect(menuItems()).not.toContain('New threat model');
   });
 
   it('deletes a threat model from its own menu, after confirming', async () => {
@@ -134,7 +134,7 @@ describe('ExplorerTreeComponent: threat models', () => {
       fixture.detectChanges();
     };
     open();
-    expect(menuItems()).toEqual(['Open Threat Model', 'Delete Threat Model']);
+    expect(menuItems()).toEqual(['Open threat model', 'Delete threat model']);
     const del = () => [...root.querySelectorAll<HTMLButtonElement>('.ctx-menu [role="menuitem"]')].find(b => b.textContent?.includes('Delete'))!
       .dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
     del();

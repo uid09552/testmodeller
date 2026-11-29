@@ -23,7 +23,7 @@ export interface Harness<T> {
   messages: { information: ReturnType<typeof vi.fn>; answer: string };
   toasts: { show: ReturnType<typeof vi.fn> };
   /** Answers every destructive confirmation with `answer` (default: yes). */
-  confirm: { danger: ReturnType<typeof vi.fn>; answer: boolean };
+  confirm: { danger: ReturnType<typeof vi.fn>; ask: ReturnType<typeof vi.fn>; answer: boolean };
   /** Fake `ModalService`: `open` records its config; `closeWith(v)` fires `onClose`. */
   modals: { open: ReturnType<typeof vi.fn>; closeWith(v: unknown): void };
   settle(): Promise<void>;
@@ -67,7 +67,11 @@ export async function mount<T>(
     })),
   };
   const toasts = { show: vi.fn(async () => undefined) };
-  const confirm = { answer: true, danger: vi.fn(async () => confirm.answer) };
+  const confirm = {
+    answer: true,
+    danger: vi.fn(async () => confirm.answer),
+    ask: vi.fn(async () => messages.answer === 'convert'),
+  };
   let onClose: ((v: unknown) => void) | undefined;
   const modals = {
     open: vi.fn(async () => ({ onClose: { once: (cb: (v: unknown) => void) => { onClose = cb; } } })),

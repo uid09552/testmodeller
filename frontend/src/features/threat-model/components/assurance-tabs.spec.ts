@@ -185,7 +185,7 @@ describe('assurance', () => {
         if (tag === 'a') el.click = click;
         return el;
       }) as typeof document.createElement);
-      byText(h.root, 'button', 'Export Markdown').click();
+      byText(h.root, 'ix-button', 'Export Markdown').click();
       expect(click).toHaveBeenCalled();
     });
   });

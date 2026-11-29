@@ -1,11 +1,15 @@
 import {
-  ChangeDetectionStrategy, Component, computed, effect, HostListener, inject, signal,
+  ChangeDetectionStrategy, Component, effect, HostListener, inject, signal, untracked,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router } from '@angular/router';
-import { IxModule } from '@siemens/ix-angular';
-import { iconChevronRightSmall, iconHealth } from '@siemens/ix-icons/icons';
+import { IxModule, ModalService } from '@siemens/ix-angular';
+import {
+  iconApps, iconChevronRightSmall, iconDiagramModule, iconDocument, iconHealth, iconPen, iconPlus, iconProject,
+  iconShield, iconTrashcan,
+} from '@siemens/ix-icons/icons';
 import { filter, map } from 'rxjs';
+import type { NewItemDialogData } from '../new-item-dialog/new-item-dialog';
 import { AutofocusDirective } from '../../../../shared/components/autofocus';
 import { ConfirmService } from '../../../../core/ui/confirm';
 import { DR_PAGES } from '../../../disaster-recovery/dr.routes';
@@ -43,6 +47,7 @@ export class ExplorerTreeComponent {
   private readonly router = inject(Router);
   readonly threatModels = inject(ThreatModelIndex);
   private readonly confirmer = inject(ConfirmService);
+  private readonly modals = inject(ModalService);
 
   /** The current URL, to show which project's threat model is open. */
   private readonly url = toSignal(
@@ -52,8 +57,11 @@ export class ExplorerTreeComponent {
 
   // ── Disaster recovery of a project (ADR 0033) ─────────────────────────────
   readonly drPages = DR_PAGES;
-  readonly drIcon = iconHealth;
-  readonly chevron = iconChevronRightSmall;
+  /** Chrome icons of the tree, from `@siemens/ix-icons`. */
+  readonly icons = {
+    dr: iconHealth, chevron: iconChevronRightSmall, plus: iconPlus, project: iconProject, shield: iconShield,
+    component: iconApps, feature: iconDocument, model: iconDiagramModule, rename: iconPen, trash: iconTrashcan,
+  };
   private readonly drExpanded = signal<ReadonlySet<string>>(new Set());
 
   /** Open when the user opened it, or when one of the project's disaster recovery pages is showing. */
@@ -89,21 +97,30 @@ export class ExplorerTreeComponent {
 
   // ── New item dialog ────────────────────────────────────────────────────────
   // The request comes from the store, so the Explorer page's buttons open the
-  // same dialog this component renders.
+  // same dialog (an iX modal) that this component hosts.
   readonly newPrompt = this.store.newItemPrompt;
-  readonly newValue = signal('');
-
-  readonly newPromptTitle = computed(() => {
-    const k = this.newPrompt()?.kind;
-    return k ? k.charAt(0).toUpperCase() + k.slice(1) : '';
-  });
+  private dialogOpen = false;
 
   constructor() {
-    // The dialog can be opened from elsewhere (the Explorer page), so the input
-    // is cleared here rather than at every call site.
     effect(() => {
-      if (this.newPrompt()) this.newValue.set('');
+      const prompt = this.newPrompt();
+      if (prompt && !this.dialogOpen) untracked(() => void this.openNewDialog(prompt.kind));
     });
+  }
+
+  private async openNewDialog(kind: NewItemKind): Promise<void> {
+    this.dialogOpen = true;
+    try {
+      const { NewItemDialogComponent } = await import('../new-item-dialog/new-item-dialog');
+      const modal = await this.modals.open<NewItemDialogData, string>({
+        content: NewItemDialogComponent, data: { kind }, size: '480',
+      });
+      modal.onClose.once(name => { this.dialogOpen = false; void this.create(name); });
+      modal.onDismiss.once(() => { this.dialogOpen = false; this.store.closePrompt(); });
+    } catch {
+      this.dialogOpen = false;
+      this.store.closePrompt();
+    }
   }
 
   // ── Tree selection ─────────────────────────────────────────────────────────
@@ -210,7 +227,6 @@ export class ExplorerTreeComponent {
       kind: 'model', projectId: project.id, componentId: component.id,
       featureId: feature.id, featureName: feature.name,
     });
-    this.newValue.set('');
   }
 
   // ── Context menu ──────────────────────────────────────────────────────────
@@ -307,31 +323,25 @@ export class ExplorerTreeComponent {
     if (e.key === 'Escape') { e.preventDefault(); this.editId.set(null); }
   }
 
-  // ── New item dialog ────────────────────────────────────────────────────────
   openNewPrompt(
     kind: NewItemKind, projectId?: string, componentId?: string, featureId?: string,
   ): void {
     this.store.promptNew({ kind, projectId, componentId, featureId });
-    this.newValue.set('');
   }
 
-  confirmNew(): void {
-    void this.create();
-  }
-
-  private async create(): Promise<void> {
+  private async create(name: string): Promise<void> {
     const p = this.newPrompt();
-    const name = this.newValue().trim();
-    if (!p || !name) { this.store.closePrompt(); return; }
+    const trimmed = (name ?? '').trim();
+    if (!p || !trimmed) { this.store.closePrompt(); return; }
     this.store.closePrompt();
 
-    if (p.kind === 'project') await this.store.addProject(name);
+    if (p.kind === 'project') await this.store.addProject(trimmed);
     if (p.kind === 'component' && p.projectId)
-      await this.store.addComponent(p.projectId, name);
+      await this.store.addComponent(p.projectId, trimmed);
     if (p.kind === 'feature' && p.projectId && p.componentId)
-      await this.store.addFeature(p.projectId, p.componentId, name);
+      await this.store.addFeature(p.projectId, p.componentId, trimmed);
     if (p.kind === 'model' && p.projectId && p.componentId && p.featureId) {
-      const model = await this.store.addModel(p.projectId, p.componentId, p.featureId, name);
+      const model = await this.store.addModel(p.projectId, p.componentId, p.featureId, trimmed);
       if (!model) return;
       this.store.select({
         kind: 'model', projectId: p.projectId, componentId: p.componentId,
@@ -340,8 +350,6 @@ export class ExplorerTreeComponent {
       void this.router.navigate(['/models', model.id]);
     }
   }
-
-  cancelNew(): void { this.store.closePrompt(); }
 
   isEditing(id: string): boolean { return this.editId() === id; }
 }

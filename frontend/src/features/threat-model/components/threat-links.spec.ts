@@ -64,7 +64,7 @@ describe('threat links', () => {
     convert.choose(new CustomEvent('valueChange', { detail: 'm1' }));
     await convert.convert();
     await h.settle();
-    expect(h.messages.information).toHaveBeenCalledTimes(1);
+    expect(h.confirm.ask).toHaveBeenCalledTimes(1);
     expect(h.api.writes('convertTest')[0].args).toEqual(['s2', 'f1', 'm1']);
     expect(h.toasts.show).toHaveBeenCalledWith(expect.objectContaining({ type: 'success' }));
     // The editor closes and the list reloads: the test is obsolete now.

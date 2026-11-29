@@ -1,6 +1,8 @@
 import {
   ChangeDetectionStrategy, Component, computed, inject, OnInit, signal,
 } from '@angular/core';
+import { IxModule } from '@siemens/ix-angular';
+import { iconSuccess, iconWarning } from '@siemens/ix-icons/icons';
 import { AiApi } from '../../../core/api/ai-api';
 import { McpAccessComponent } from '../components/mcp-access/mcp-access';
 import { ApiError } from '../../../core/api/api-error';
@@ -11,13 +13,14 @@ import {
 
 @Component({
   selector: 'tm-settings-page',
-  imports: [McpAccessComponent],
+  imports: [IxModule, McpAccessComponent],
   templateUrl: './settings-page.html',
   styleUrl: './settings-page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class SettingsPageComponent implements OnInit {
   private readonly api = inject(AiApi);
+  readonly icons = { ok: iconSuccess, warn: iconWarning };
 
   // ── AI provider ────────────────────────────────────────────────────────────
   // Configured in .env and passed to the backend by compose.yaml, not here

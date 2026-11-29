@@ -1,12 +1,7 @@
 <div class="tree-head">
-  <span class="tree-head__title" title="A project is an IT service">Projects · IT services</span>
-  <button class="tree-head__btn" title="New project" aria-label="New project"
-          (click)="openNewPrompt('project')">
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-         stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-      <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
-    </svg>
-  </button>
+  <span class="tree-head__title typography-body-sm-sbold" title="A project is an IT service">Projects · IT services</span>
+  <ix-icon-button variant="subtle-tertiary" size="16" [icon]="icons.plus" title="New project"
+                  aria-label="New project" (click)="openNewPrompt('project')" />
 </div>
 
 <div class="tree-scroll" role="tree" aria-label="Projects">
@@ -22,16 +17,9 @@
          [attr.aria-expanded]="project.expanded"
          [attr.aria-label]="'Project ' + project.name">
       <span class="tree-item__chevron" [class.tree-item__chevron--open]="project.expanded">
-        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-             stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <polyline points="9 18 15 12 9 6"/>
-        </svg>
+        <ix-icon [name]="icons.chevron" size="12" aria-hidden="true" />
       </span>
-      <svg class="tree-item__icon tree-item__icon--project" width="16" height="16"
-           viewBox="0 0 24 24" fill="none" stroke="currentColor"
-           stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/>
-      </svg>
+      <ix-icon class="tree-item__icon tree-item__icon--project" [name]="icons.project" size="16" aria-hidden="true" />
       @if (isEditing(project.id)) {
         <input class="tree-item__edit" [value]="editValue()"
                (input)="editValue.set($any($event.target).value)"
@@ -41,8 +29,8 @@
       } @else {
         <span class="tree-item__label">{{ project.name }}</span>
       }
-      <button class="tree-item__add" title="Add component" aria-label="Add component"
-              (click)="$event.stopPropagation(); openNewPrompt('component', project.id)">+</button>
+      <ix-icon-button class="tree-item__add" variant="subtle-tertiary" size="12" [icon]="icons.plus" title="Add component" aria-label="Add component"
+                      (click)="$event.stopPropagation(); openNewPrompt('component', project.id)" />
     </div>
 
     @if (project.expanded) {
@@ -57,12 +45,7 @@
              role="treeitem" tabindex="0"
              [attr.aria-label]="'Threat model ' + tm.name">
           <span class="tree-item__chevron"></span>
-          <svg class="tree-item__icon tree-item__icon--threat" width="16" height="16"
-               viewBox="0 0 24 24" fill="none" stroke="currentColor"
-               stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6l8-3z"/>
-            <path d="M9 12l2 2 4-4"/>
-          </svg>
+          <ix-icon class="tree-item__icon tree-item__icon--threat" [name]="icons.shield" size="16" aria-hidden="true" />
           <span class="tree-item__label">{{ tm.name }}</span>
         </div>
       }
@@ -75,9 +58,9 @@
            [attr.aria-expanded]="isDrExpanded(project.id)"
            [attr.aria-label]="'Disaster recovery of ' + project.name">
         <span class="tree-item__chevron" [class.tree-item__chevron--open]="isDrExpanded(project.id)">
-          <ix-icon [name]="chevron" size="12" aria-hidden="true"></ix-icon>
+          <ix-icon [name]="icons.chevron" size="12" aria-hidden="true"></ix-icon>
         </span>
-        <ix-icon class="tree-item__icon tree-item__icon--dr" [name]="drIcon" size="16" aria-hidden="true"></ix-icon>
+        <ix-icon class="tree-item__icon tree-item__icon--dr" [name]="icons.dr" size="16" aria-hidden="true"></ix-icon>
         <span class="tree-item__label">Disaster recovery</span>
       </div>
       @if (isDrExpanded(project.id)) {
@@ -104,17 +87,9 @@
              [attr.aria-expanded]="comp.expanded"
              [attr.aria-label]="'Component ' + comp.name">
           <span class="tree-item__chevron" [class.tree-item__chevron--open]="comp.expanded">
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                 stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <polyline points="9 18 15 12 9 6"/>
-            </svg>
+            <ix-icon [name]="icons.chevron" size="12" aria-hidden="true" />
           </span>
-          <svg class="tree-item__icon tree-item__icon--component" width="16" height="16"
-               viewBox="0 0 24 24" fill="none" stroke="currentColor"
-               stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/>
-            <rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/>
-          </svg>
+          <ix-icon class="tree-item__icon tree-item__icon--component" [name]="icons.component" size="16" aria-hidden="true" />
           @if (isEditing(comp.id)) {
             <input class="tree-item__edit" [value]="editValue()"
                    (input)="editValue.set($any($event.target).value)"
@@ -124,8 +99,8 @@
           } @else {
             <span class="tree-item__label">{{ comp.name }}</span>
           }
-          <button class="tree-item__add" title="Add feature" aria-label="Add feature"
-                  (click)="$event.stopPropagation(); openNewPrompt('feature', project.id, comp.id)">+</button>
+          <ix-icon-button class="tree-item__add" variant="subtle-tertiary" size="12" [icon]="icons.plus" title="Add feature" aria-label="Add feature"
+                      (click)="$event.stopPropagation(); openNewPrompt('feature', project.id, comp.id)" />
         </div>
 
         @if (comp.expanded) {
@@ -142,19 +117,10 @@
                  [attr.aria-label]="'Feature ' + feat.name">
               <span class="tree-item__chevron" [class.tree-item__chevron--open]="feat.expanded">
                 @if (feat.models.length) {
-                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                       stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <polyline points="9 18 15 12 9 6"/>
-                  </svg>
+                  <ix-icon [name]="icons.chevron" size="12" aria-hidden="true" />
                 }
               </span>
-              <svg class="tree-item__icon tree-item__icon--feature" width="14" height="14"
-                   viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                   stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
-                <polyline points="14 2 14 8 20 8"/>
-                <line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/>
-              </svg>
+              <ix-icon class="tree-item__icon tree-item__icon--feature" [name]="icons.feature" size="16" aria-hidden="true" />
               @if (isEditing(feat.id)) {
                 <input class="tree-item__edit" [value]="editValue()"
                        (input)="editValue.set($any($event.target).value)"
@@ -165,8 +131,8 @@
                 <span class="tree-item__label">{{ feat.name }}</span>
               }
               <!-- + on the feature row creates a new model -->
-              <button class="tree-item__add" title="New model" aria-label="New model"
-                      (click)="$event.stopPropagation(); createModel(project, comp, feat)">+</button>
+              <ix-icon-button class="tree-item__add" variant="subtle-tertiary" size="12" [icon]="icons.plus" title="New model" aria-label="New model"
+                      (click)="$event.stopPropagation(); createModel(project, comp, feat)" />
             </div>
 
             @if (feat.expanded) {
@@ -180,12 +146,7 @@
                      (contextmenu)="openCtx($event, { kind: 'model', project, component: comp, feature: feat, model })"
                      role="treeitem" tabindex="0"
                      [attr.aria-label]="'Open model ' + model.name">
-                  <svg class="tree-item__icon tree-item__icon--model" width="13" height="13"
-                       viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                       stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <path d="M4 6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6z"/>
-                    <path d="M8 10h8M8 14h5"/>
-                  </svg>
+                  <ix-icon class="tree-item__icon tree-item__icon--model" [name]="icons.model" size="16" aria-hidden="true" />
                   @if (isEditing(model.id)) {
                     <input class="tree-item__edit" [value]="editValue()"
                            (input)="editValue.set($any($event.target).value)"
@@ -195,8 +156,8 @@
                   } @else {
                     <span class="tree-item__label">{{ model.name }}</span>
                   }
-                  <span class="tree-item__dot tree-item__dot--{{ model.status }}"
-                        [title]="model.status"></span>
+                  <span class="tree-item__dot tree-item__dot--{{ model.status }}" role="img"
+                        [attr.aria-label]="'Status: ' + model.status" [title]="model.status"></span>
                 </div>
               }
             }
@@ -208,8 +169,8 @@
 
   @if (store.projects().length === 0) {
     <div class="tree-empty">
-      <p>No projects yet.</p>
-      <button class="tree-empty__btn" (click)="openNewPrompt('project')">Create a project</button>
+      <p class="typography-body-sm">No projects yet. Create a project to start modelling.</p>
+      <ix-button variant="secondary" [icon]="icons.plus" (click)="openNewPrompt('project')">Create a project</ix-button>
     </div>
   }
 </div>
@@ -225,88 +186,66 @@
 
     @if (menu.target.kind === 'threat-model') {
       <button class="ctx-item" role="menuitem" (mousedown)="runCtxAction('open-threat-model')">
-        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6l8-3z"/><path d="M9 12l2 2 4-4"/></svg>
-        Open Threat Model
+        <ix-icon [name]="icons.shield" size="12" aria-hidden="true" />
+        Open threat model
       </button>
       <div class="ctx-sep"></div>
       <button class="ctx-item ctx-item--danger" role="menuitem" (mousedown)="runCtxAction('delete-threat-model')">
-        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>
-        Delete Threat Model
+        <ix-icon [name]="icons.trash" size="12" aria-hidden="true" />
+        Delete threat model
       </button>
     }
 
     @if (menu.target.kind === 'model') {
       <button class="ctx-item" role="menuitem" (mousedown)="runCtxAction('open-model')">
-        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6z"/><path d="M8 10h8M8 14h5"/></svg>
-        Open in Editor
+        <ix-icon [name]="icons.model" size="12" aria-hidden="true" />
+        Open in editor
       </button>
     }
 
     @if (menu.target.kind !== 'threat-model') {
     <button class="ctx-item" role="menuitem" (mousedown)="runCtxAction('rename')">
-      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+      <ix-icon [name]="icons.rename" size="12" aria-hidden="true" />
       Rename
     </button>
     }
 
     @if (menu.target.kind === 'project') {
       <button class="ctx-item" role="menuitem" (mousedown)="runCtxAction('add-component')">
-        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-        Add Component
+        <ix-icon [name]="icons.plus" size="12" aria-hidden="true" />
+        Add component
       </button>
       @if (threatModels.of(menu.target.project.id)) {
         <button class="ctx-item" role="menuitem" (mousedown)="runCtxAction('open-threat-model')">
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6l8-3z"/><path d="M9 12l2 2 4-4"/></svg>
-          Open Threat Model
+          <ix-icon [name]="icons.shield" size="12" aria-hidden="true" />
+          Open threat model
         </button>
       } @else {
         <button class="ctx-item" role="menuitem" (mousedown)="runCtxAction('new-threat-model')">
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6l8-3z"/><path d="M12 9v6M9 12h6"/></svg>
-          New Threat Model
+          <ix-icon [name]="icons.shield" size="12" aria-hidden="true" />
+          New threat model
         </button>
       }
     }
     @if (menu.target.kind === 'component') {
       <button class="ctx-item" role="menuitem" (mousedown)="runCtxAction('add-feature')">
-        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-        Add Feature
+        <ix-icon [name]="icons.plus" size="12" aria-hidden="true" />
+        Add feature
       </button>
     }
     @if (menu.target.kind === 'feature') {
       <button class="ctx-item" role="menuitem" (mousedown)="runCtxAction('add-model')">
-        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-        New Model
+        <ix-icon [name]="icons.plus" size="12" aria-hidden="true" />
+        New model
       </button>
     }
 
     @if (menu.target.kind !== 'threat-model') {
     <div class="ctx-sep"></div>
     <button class="ctx-item ctx-item--danger" role="menuitem" (mousedown)="runCtxAction('delete')">
-      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>
+      <ix-icon [name]="icons.trash" size="12" aria-hidden="true" />
       Delete {{ menu.target.kind }}
     </button>
     }
-  </div>
-}
-
-<!-- ── New item dialog ───────────────────────────────────────────────────────── -->
-@if (newPrompt(); as prompt) {
-  <div class="dialog-backdrop" role="presentation" (click)="cancelNew()">
-    <div class="dialog" role="presentation" (click)="$event.stopPropagation()">
-      <h3 class="dialog__title">New {{ newPromptTitle() }}</h3>
-      <input class="dialog__input"
-             [placeholder]="'Enter ' + prompt.kind + ' name'"
-             [value]="newValue()"
-             (input)="newValue.set($any($event.target).value)"
-             (keydown.enter)="confirmNew()"
-             (keydown.escape)="cancelNew()" tmAutofocus />
-      @if (prompt.kind === 'model') {
-        <p class="dialog__hint">Opens on an empty canvas — no template is applied.</p>
-      }
-      <div class="dialog__actions">
-        <button class="dialog__btn dialog__btn--cancel" (click)="cancelNew()">Cancel</button>
-        <button class="dialog__btn dialog__btn--confirm" (click)="confirmNew()">Create</button>
-      </div>
-    </div>
   </div>
 }

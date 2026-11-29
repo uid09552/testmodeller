@@ -4,6 +4,7 @@ import {
 import { NgTemplateOutlet } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { IxModule } from '@siemens/ix-angular';
+import { iconExport, iconReload, iconRoute, iconSearch, iconWarning } from '@siemens/ix-icons/icons';
 import { ApiError } from '../../../core/api/api-error';
 import {
   Traceability, TraceabilityApi, TraceGap, TraceItem, TraceTestCase,
@@ -42,6 +43,9 @@ export class TraceabilityPageComponent {
   private readonly explorer = inject(ExplorerStore);
   private readonly api = inject(TraceabilityApi);
 
+  readonly icons = {
+    export: iconExport, retry: iconReload, route: iconRoute, search: iconSearch, warn: iconWarning,
+  };
   readonly gaps = GAPS;
   readonly projects = this.explorer.projects;
 
@@ -122,6 +126,22 @@ export class TraceabilityPageComponent {
     });
   }
 
+  /** Loads the trace again after an error. */
+  retry(): void {
+    void this.load({
+      projectId: this.projectId(),
+      componentId: this.componentId() || undefined,
+      featureId: this.featureId() || undefined,
+      gap: this.gap() ?? undefined,
+    });
+  }
+
+  /** The value an iX select, input or radio group reports. */
+  pick(e: Event): string {
+    const v = (e as CustomEvent<string | string[] | null>).detail;
+    return String((Array.isArray(v) ? v[0] : v) ?? '');
+  }
+
   private async load(q: {
     projectId: string | null; componentId?: string; featureId?: string; gap?: TraceGap;
   }): Promise<void> {
@@ -161,7 +181,8 @@ export class TraceabilityPageComponent {
     this.gap.set(GAPS.some(g => g.value === value) ? (value as TraceGap) : null);
   }
 
-  setView(view: View): void {
+  setView(view: string): void {
+    if (view !== 'matrix' && view !== 'gaps') return;
     this.view.set(view);
     // The gaps tab always shows one gap; the matrix shows whatever was chosen.
     if (view === 'gaps' && !this.gap()) this.gap.set('untraced');
@@ -170,6 +191,20 @@ export class TraceabilityPageComponent {
   gapCount(gap: TraceGap): number {
     const s = this.summary();
     return gap === 'untraced' ? s.untraced : gap === 'unimplemented' ? s.unimplemented : s.noElements;
+  }
+
+  /** All gaps together: the counter of the gaps tab. */
+  gapTotal(): number {
+    const s = this.summary();
+    return s.untraced + s.unimplemented + s.noElements + (s.untestedRequirements ?? 0);
+  }
+
+  gapHint(gap: TraceGap | null): string {
+    return GAPS.find(g => g.value === gap)?.hint ?? '';
+  }
+
+  resultVariant(status: string): 'success' | 'neutral' | 'danger' {
+    return status === 'passed' ? 'success' : status === 'skipped' ? 'neutral' : 'danger';
   }
 
   gapLabel(gap: TraceGap | null): string {

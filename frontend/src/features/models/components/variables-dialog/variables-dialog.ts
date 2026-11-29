@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { IxActiveModal, IxModule } from '@siemens/ix-angular';
+import { iconTrashcan } from '@siemens/ix-icons/icons';
 import { Variable } from '../../../../core/api/api.types';
 import {
   draftProblems, emptyPartition, emptyVariable, fromDrafts, PartitionDraft, toDrafts, VARIABLE_TYPES,
@@ -25,6 +26,7 @@ export class VariablesDialogComponent {
   private readonly modal = inject<IxActiveModal<VariablesDialogData, Variable[] | null>>(IxActiveModal);
 
   readonly types = VARIABLE_TYPES;
+  readonly icons = { trash: iconTrashcan };
   readonly drafts = signal<VariableDraft[]>(toDrafts(this.modal.data?.variables ?? []));
   readonly problems = computed(() => draftProblems(this.drafts()));
 

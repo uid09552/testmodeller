@@ -1,46 +1,40 @@
-<section class="page tmw" [class.tmw--wide]="tab() === 'diagram'">
-  <header class="page__head">
-    <div>
-      <h1 class="page__title">Threat Modeling</h1>
-      <p class="page__sub">What we build, what can go wrong, how serious it is, what we do about it, and whether it worked</p>
-    </div>
+<section class="page tmw" [class.tmw--wide]="tab() === 'diagram'" aria-label="Threat modeling">
+  <ix-content-header headerTitle="Threat modeling"
+                     headerSubtitle="What we build, what can go wrong, how serious it is, what we do about it, and whether it worked">
     @if (projects().length) {
-      <select class="select tmw__project" aria-label="Project" (change)="setProject($any($event.target).value)">
+      <ix-select class="tmw__project" label="Project" [value]="projectId() ?? ''"
+                 (valueChange)="setProject(pick($event))">
         @for (p of projects(); track p.id) {
-          <option [value]="p.id" [selected]="projectId() === p.id">{{ p.name }}</option>
+          <ix-select-item [value]="p.id" [label]="p.name" />
         }
-      </select>
+      </ix-select>
     }
-  </header>
+  </ix-content-header>
 
-  @if (store.error(); as err) { <p class="tmw__error" role="alert">{{ err }}</p> }
+  @if (store.error(); as err) {
+    <ix-message-bar type="danger" [persistent]="true">{{ err }}</ix-message-bar>
+  }
 
   @if (projects().length === 0) {
-    <div class="empty"><p>No projects yet. Create a project first.</p></div>
+    <ix-empty-state header="No projects yet" description="Create a project first, then model its threats." />
   } @else if (store.missing()) {
-    <div class="empty tmw__create">
-      <p>This project has no threat model yet.</p>
-      <label class="field">
-        <span class="field__label">Name<span class="field__opt">optional</span></span>
-        <input class="input" [value]="newName()" (input)="newName.set($any($event.target).value)" />
-      </label>
-      <button class="btn btn--primary" type="button" (click)="create()">Create threat model</button>
+    <ix-empty-state header="This project has no threat model yet"
+                    description="A threat model lists what you build, what can go wrong and what you do about it." />
+    <div class="tmw__create">
+      <ix-input label="Name" helperText="Optional" [value]="newName()" (valueChange)="newName.set(pick($event))" />
+      <ix-button variant="primary" (click)="create()">Create threat model</ix-button>
     </div>
   } @else if (store.model()) {
-    <div class="tmw__tabs" role="tablist" aria-label="Threat model">
-      @for (t of tabs; track t.slug; let i = $index) {
-        <button #tabBtn type="button" role="tab" class="tmw__tab"
-                [class.tmw__tab--active]="tab() === t.slug"
-                [attr.aria-selected]="tab() === t.slug"
-                [attr.tabindex]="focusIndex() === i ? 0 : -1"
-                [attr.id]="'tm-tab-' + t.slug" [attr.aria-controls]="'tm-panel'"
-                (keydown)="onTabKey($event)" (click)="open(t.slug)">{{ t.label }}</button>
+    <ix-tabs class="tmw__tabs" aria-label="Threat model" [activeTabKey]="tab()"
+             (tabChange)="open($any($event).detail)">
+      @for (t of tabs; track t.slug) {
+        <ix-tab-item [tabKey]="t.slug" [label]="t.label" />
       }
-    </div>
+    </ix-tabs>
 
     <tm-ai-chat-window [selectedId]="query().get('select')" />
 
-    <div class="tmw__panel" role="tabpanel" id="tm-panel" [attr.aria-labelledby]="'tm-tab-' + tab()">
+    <div class="tmw__panel" role="region" [attr.aria-label]="tabLabel()">
       @switch (tab()) {
         @case ('overview') { <tm-overview-tab /> }
         @case ('diagram') { <tm-threat-diagram /> }
@@ -57,6 +51,8 @@
       }
     </div>
   } @else if (store.loading()) {
-    <p>Loading…</p>
+    <p class="tmw__loading typography-body" role="status">
+      <ix-spinner size="sm" aria-hidden="true" /> Loading the threat model…
+    </p>
   }
 </section>
