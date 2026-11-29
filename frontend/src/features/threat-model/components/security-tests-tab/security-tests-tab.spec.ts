@@ -1,6 +1,6 @@
 import { SecurityTestsTabComponent } from './security-tests-tab';
 import { test as secTest, threat } from '../../testing/fixtures';
-import { byText, mount, setValue } from '../../testing/setup';
+import { byText, ixField, mount, setValue } from '../../testing/setup';
 
 describe('SecurityTestsTabComponent', () => {
   afterEach(() => vi.restoreAllMocks());
@@ -31,7 +31,7 @@ describe('SecurityTestsTabComponent', () => {
     await h.settle();
     expect(h.api.writes('generateTests')[0].args).toEqual([undefined]);
     expect(h.root.textContent).toContain('1 draft test(s) generated, 2 skipped');
-    byText<HTMLLabelElement>(h.root, '.st__pick label', 'THR-1').querySelector('input')!.click();
+    setValue(ixField(h.root, 'THR-1', true), true);
     await h.settle();
     byText(h.root, 'button', 'Generate tests for 1 threat(s)').click();
     await h.settle();
@@ -40,7 +40,7 @@ describe('SecurityTestsTabComponent', () => {
 
   it('marks drafts ready in bulk', async () => {
     const h = await mount(SecurityTestsTabComponent, api => { api.data['security-tests'] = tests; });
-    h.root.querySelector<HTMLInputElement>('tbody tr input[type="checkbox"]')!.click();
+    setValue(h.root.querySelector('tbody tr ix-checkbox')!, true);
     await h.settle();
     byText(h.root, 'button', 'Mark ready').click();
     await h.settle();
@@ -49,7 +49,7 @@ describe('SecurityTestsTabComponent', () => {
 
   it('records a result of a ready test', async () => {
     const h = await mount(SecurityTestsTabComponent, api => { api.data['security-tests'] = tests; });
-    byText(h.root, 'tbody .link-btn', 'SEC-2').click();
+    byText(h.root, 'tbody .et__open', 'SEC-2').click();
     await h.settle();
     byText(h.root, 'button', 'Record result').click();
     await h.settle();
@@ -68,19 +68,19 @@ describe('SecurityTestsTabComponent', () => {
 
   it('does not offer results for a draft', async () => {
     const h = await mount(SecurityTestsTabComponent, api => { api.data['security-tests'] = tests; });
-    byText(h.root, 'tbody .link-btn', 'SEC-1').click();
+    byText(h.root, 'tbody .et__open', 'SEC-1').click();
     await h.settle();
-    expect([...h.root.querySelectorAll('button')].some(b => b.textContent?.includes('Record result'))).toBe(false);
+    expect([...h.root.querySelectorAll('button, ix-button')].some(b => b.textContent?.includes('Record result'))).toBe(false);
   });
 
   it('requires a threat and saves steps of a manual test', async () => {
     const h = await mount(SecurityTestsTabComponent, api => { api.data.threats = [threat('t1', 1)]; });
     byText(h.root, 'button', 'Add test').click();
     await h.settle();
-    setValue(h.root.querySelector<HTMLInputElement>('input[name="title"]')!, "Access another customer's record");
-    setValue(h.root.querySelector<HTMLInputElement>('input[aria-label="Step 1 action"]')!, 'GET /customers/2 as customer 1');
-    setValue(h.root.querySelector<HTMLInputElement>('input[aria-label="Step 1 expected result"]')!, '403');
-    byText<HTMLLabelElement>(h.root, '.mp label', 'THR-1').querySelector('input')!.click();
+    setValue(ixField(h.root, 'Title'), "Access another customer's record");
+    setValue(ixField(h.root, 'Step 1 action'), 'GET /customers/2 as customer 1');
+    setValue(ixField(h.root, 'Step 1 expected result'), '403');
+    setValue(ixField(h.root.querySelector<HTMLElement>('tm-editor-drawer')!, 'THR-1', true), true);
     await h.settle();
     byText(h.root, 'button', 'Save').click();
     await h.settle();
@@ -92,7 +92,7 @@ describe('SecurityTestsTabComponent', () => {
 
   it('exports exactly the filtered tests as Gherkin', async () => {
     const h = await mount(SecurityTestsTabComponent, api => { api.data['security-tests'] = tests; api.data.threats = [threat('t1', 1)]; });
-    setValue(h.root.querySelector<HTMLSelectElement>('select[aria-label="Latest result"]')!, 'failed');
+    setValue(ixField(h.root, 'Latest result'), 'failed');
     await h.settle();
     const create = vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:x');
     vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => undefined);

@@ -1,9 +1,9 @@
 import {
-  ChangeDetectionStrategy, Component, computed, effect, inject, input, output, signal,
-  untracked,
+  afterNextRender, ChangeDetectionStrategy, Component, computed, effect, ElementRef, inject, input,
+  output, signal, untracked, viewChild,
 } from '@angular/core';
 import { IxModule } from '@siemens/ix-angular';
-import { AutofocusDirective } from '../../../../shared/components/autofocus';
+import { iconCode, iconError, iconTicket, iconOpenExternal } from '@siemens/ix-icons/icons';
 import {
   EDITOR_PROJECT_ID, ProjectThreats, ThreatOption,
 } from '../../../threat-model/state/project-threats';
@@ -15,10 +15,14 @@ import {
 /** The editable fields of a test case (id and seq are not user-editable). */
 export type TestDraft = Omit<StateTest, 'id' | 'seq'>;
 
-/** Overlay editor for a single Gherkin test case attached to a state. */
+/**
+ * Dialog (`ix-modal`) for a single Gherkin test case attached to a state. It opens when it is
+ * rendered and stays open until Save or Cancel: Escape and a click on the backdrop do not
+ * discard the draft.
+ */
 @Component({
   selector: 'tm-test-case-dialog',
-  imports: [AutofocusDirective, IxModule],
+  imports: [IxModule],
   templateUrl: './test-case-dialog.html',
   styleUrl: './test-case-dialog.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -45,7 +49,20 @@ export class TestCaseDialogComponent {
   readonly threatOptions = signal<ThreatOption[]>([]);
   readonly threatsError = signal<string | null>(null);
 
+  readonly icons = { code: iconCode, ticket: iconTicket, open: iconOpenExternal, error: iconError };
+
+  private readonly modal = viewChild<ElementRef<HTMLIxModalElement>>('modal');
+
+  /** `beforeDismiss` of the modal: nothing closes it except the Save and Cancel buttons. */
+  readonly keepOpen = (): boolean => false;
+
+  /** Fields show their error after the first blur or a Save attempt, not while typing. */
+  readonly nameTouched = signal(false);
+  readonly implementationTouched = signal(false);
+  readonly backlogTouched = signal(false);
+
   constructor() {
+    afterNextRender(() => void this.modal()?.nativeElement.showModal());
     effect(() => {
       const project = this.projectId() ?? this.editorProject?.() ?? null;
       untracked(() => void this.loadThreats(project));
@@ -103,13 +120,23 @@ export class TestCaseDialogComponent {
   readonly backlogInvalid = computed(() =>
     this.backlogUrl().trim().length > 0 && !this.backlogHref());
 
+  readonly nameInvalid = computed(() => this.nameTouched() && this.name().trim().length === 0);
+  readonly implementationShown = computed(() => this.implementationTouched() && this.implementationInvalid());
+  readonly backlogShown = computed(() => this.backlogTouched() && this.backlogInvalid());
+
+  /** The text of an iX `valueChange` event. */
+  pick(e: Event): string {
+    const v = (e as CustomEvent<string | string[] | null>).detail;
+    return String((Array.isArray(v) ? v[0] : v) ?? '');
+  }
+
   private patch(changes: Partial<TestDraft>): void {
     this.draft.set({ ...this.current(), ...changes });
   }
 
   setName(v: string):            void { this.patch({ name: v }); }
-  setCategory(v: TestCategory):  void { this.patch({ category: v }); }
-  setPolarity(v: TestPolarity):  void { this.patch({ polarity: v }); }
+  setCategory(v: string):        void { this.patch({ category: v as TestCategory }); }
+  setPolarity(v: string):        void { this.patch({ polarity: v as TestPolarity }); }
   setGiven(v: string):           void { this.patch({ given: v }); }
   setWhen(v: string):            void { this.patch({ when: v }); }
   setThen(v: string):            void { this.patch({ then: v }); }
@@ -132,7 +159,12 @@ export class TestCaseDialogComponent {
     && !this.backlogInvalid());
 
   onSave(): void {
-    if (!this.valid()) return;
+    if (!this.valid()) {
+      this.nameTouched.set(true);
+      this.implementationTouched.set(true);
+      this.backlogTouched.set(true);
+      return;
+    }
     this.save.emit(this.current());
   }
 

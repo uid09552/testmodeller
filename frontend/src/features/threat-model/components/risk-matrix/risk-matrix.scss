@@ -1,31 +1,41 @@
 .rm {
   border-collapse: separate;
-  border-spacing: 3px;
-  font-size: 0.75rem;
+  border-spacing: var(--si-sys-sizing-spacing-x-10);
 
-  th { font-weight: 600; color: var(--si-sys-color-text-secondary); text-align: left; padding: 2px 6px; }
+  th {
+    font: var(--si-sys-typography-body-sm-sbold);
+    color: var(--si-sys-color-text-secondary);
+    text-align: left;
+    padding: var(--si-sys-sizing-spacing-y-10) var(--si-sys-sizing-spacing-x-20);
+  }
 }
 
 .rm__caption {
   text-align: left;
-  font-weight: 600;
-  padding-bottom: 6px;
+  font: var(--si-sys-typography-body-sbold);
+  padding-bottom: var(--si-sys-sizing-spacing-y-20);
 }
 
+// The matrix is a heat map, not a button bar: its cells keep their own fills
+// (iX status tokens). Level name and score are written in every cell.
 .rm__cell {
   all: unset;
   box-sizing: border-box;
   cursor: pointer;
-  width: 64px;
-  height: 44px;
-  border-radius: 6px;
+  width: var(--si-sys-sizing-size-130);
+  min-height: var(--si-sys-sizing-size-110);
+  border-radius: var(--si-sys-sizing-border-radius-sm);
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 4px 8px;
-  border: 2px solid transparent;
+  gap: var(--si-sys-sizing-spacing-x-10);
+  padding: var(--si-sys-sizing-spacing-y-10) var(--si-sys-sizing-spacing-x-20);
+  border: var(--si-sys-sizing-border-width-emphasis) solid transparent;
 
-  &:focus-visible { outline: 2px solid var(--si-sys-color-border-accent); outline-offset: 1px; }
+  &:focus-visible {
+    outline: var(--si-sys-sizing-border-width-emphasis) solid var(--si-sys-color-effects-focus);
+    outline-offset: var(--si-sys-sizing-border-width-emphasis);
+  }
   &--low      { background: var(--si-sys-color-background-success-subtle); }
   &--moderate { background: var(--si-sys-color-background-caution-subtle); }
   &--high     { background: var(--si-sys-color-background-warning-subtle); }
@@ -33,10 +43,6 @@
   &--selected { border-color: var(--si-sys-color-border-1); }
 }
 
-.rm__score { color: var(--si-sys-color-text-secondary); }
+.rm__score { color: var(--si-sys-color-text-primary); }
 
-.rm__count {
-  font-weight: 700;
-  font-size: 0.875rem;
-  color: var(--si-sys-color-text-primary);
-}
+.rm__count { font: var(--si-sys-typography-body-sbold); color: var(--si-sys-color-text-primary); }

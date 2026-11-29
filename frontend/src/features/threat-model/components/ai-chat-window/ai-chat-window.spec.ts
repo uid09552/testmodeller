@@ -6,28 +6,28 @@ describe('AI assistant window', () => {
   it('floats over the page: a launcher opens a window, which closes again', async () => {
     const h = await mount(AiChatWindowComponent);
     expect(h.root.querySelector('.ai-window')).toBeNull();
-    const launcher = h.root.querySelector<HTMLButtonElement>('.ai-launcher')!;
+    const launcher = h.root.querySelector<HTMLElement>('.ai-launcher')!;
     expect(launcher.getAttribute('aria-expanded')).toBe('false');
     launcher.click();
     await h.settle();
     expect(h.root.querySelector('.ai-window')!.getAttribute('aria-label')).toBe('AI assistant');
     expect(h.root.querySelector('tm-ai-chat')).not.toBeNull();
-    h.root.querySelector<HTMLButtonElement>('[aria-label="Close chat"]')!.click();
+    h.root.querySelector<HTMLElement>('[aria-label="Close chat"]')!.click();
     await h.settle();
     expect(h.root.querySelector('.ai-window')).toBeNull();
   });
 
   it('keeps the conversation when it is closed and opened again', async () => {
     const h = await mount(AiChatWindowComponent, api => { api.model = model({ aiEnabled: true }); });
-    h.root.querySelector<HTMLButtonElement>('.ai-launcher')!.click();
+    h.root.querySelector<HTMLElement>('.ai-launcher')!.click();
     await h.settle();
-    setValue(h.root.querySelector<HTMLTextAreaElement>('textarea[name="message"]')!, 'what could go wrong?');
+    setValue(h.root.querySelector<HTMLElement>('ix-textarea[name="message"]')!, 'what could go wrong?');
     await h.settle();
     h.root.querySelector('form')!.dispatchEvent(new Event('submit'));
     await h.settle();
-    h.root.querySelector<HTMLButtonElement>('[aria-label="Close chat"]')!.click();
+    h.root.querySelector<HTMLElement>('[aria-label="Close chat"]')!.click();
     await h.settle();
-    h.root.querySelector<HTMLButtonElement>('.ai-launcher')!.click();
+    h.root.querySelector<HTMLElement>('.ai-launcher')!.click();
     await h.settle();
     expect(h.root.textContent).toContain('what could go wrong?');
   });
@@ -37,9 +37,9 @@ describe('AI assistant window', () => {
       api.proposalList = [proposal('p1', 'tm-threats', {}), proposal('p2', 'tm-ratings', {})];
     });
     expect(h.root.querySelector('.ai-launcher .ai-badge')!.textContent).toContain('2');
-    h.root.querySelector<HTMLButtonElement>('.ai-launcher')!.click();
+    h.root.querySelector<HTMLElement>('.ai-launcher')!.click();
     await h.settle();
-    h.root.querySelector<HTMLButtonElement>('[aria-label="Minimise chat"]')!.click();
+    h.root.querySelector<HTMLElement>('[aria-label="Minimise chat"]')!.click();
     await h.settle();
     expect(h.root.querySelector('.ai-window--min')).not.toBeNull();
     expect(h.root.querySelector('.ai-window__body--hidden')).not.toBeNull();

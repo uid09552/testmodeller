@@ -1,5 +1,3 @@
-@use 'styles/tokens' as *;
-
 :host {
   display: flex;
   flex-direction: column;
@@ -21,352 +19,152 @@
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  padding: 12px;
+  padding: var(--si-sys-sizing-spacing-y-40) var(--si-sys-sizing-spacing-x-40);
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: var(--si-sys-sizing-spacing-y-40);
 }
 
 .chat__intro {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: var(--si-sys-sizing-spacing-y-40);
 }
 
 .chat__intro-text {
-  font-size: 0.75rem;
-  line-height: 1.6;
+  margin: 0;
   color: var(--si-sys-color-text-secondary);
 }
 
 .chat__warn {
-  font-size: 0.75rem;
-  line-height: 1.5;
-  padding: 8px 10px;
+  display: flex;
+  align-items: flex-start;
+  gap: var(--si-sys-sizing-spacing-x-30);
+  margin: 0;
+  padding: var(--si-sys-sizing-spacing-y-30) var(--si-sys-sizing-spacing-x-40);
   border-radius: var(--si-sys-sizing-border-radius-sm);
   color: var(--si-sys-color-text-warning);
   background: var(--si-sys-color-background-warning-subtle);
-  border: 1px solid var(--si-sys-color-border-warning);
+  border: var(--si-sys-sizing-border-width-default) solid var(--si-sys-color-border-warning);
 }
 
 .chat__suggestions {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-}
-
-.chat__suggestion {
-  width: 100%;
-  text-align: left;
-  font-family: inherit;
-  font-size: 0.75rem;
-  color: var(--si-sys-color-text-secondary);
-  padding: 7px 9px;
-  border-radius: var(--si-sys-sizing-border-radius-sm);
-  border: 1px dashed var(--si-sys-color-border-3);
-  background: var(--si-sys-color-background-0);
-  cursor: pointer;
-  transition: border-color var(--theme-default-time) ease, color var(--theme-default-time) ease;
-
-  &:hover { border-color: var(--si-sys-color-border-accent-hover); color: var(--si-sys-color-text-primary); }
-  &:focus-visible { outline: 2px solid var(--si-sys-color-border-accent); outline-offset: 1px; }
+  gap: var(--si-sys-sizing-spacing-y-30);
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
 // ── Messages ──────────────────────────────────────────────────────────────────
 .msg {
   display: flex;
   flex-direction: column;
-  gap: 3px;
-  padding: 8px 10px;
+  gap: var(--si-sys-sizing-spacing-y-10);
+  padding: var(--si-sys-sizing-spacing-y-30) var(--si-sys-sizing-spacing-x-40);
   border-radius: var(--si-sys-sizing-border-radius-sm);
-  font-size: 0.75rem;
-  line-height: 1.55;
 
-  &__who {
-    font-size: 0.625rem;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: .05em;
-    opacity: .65;
-  }
-
+  &__who { color: var(--si-sys-color-text-secondary); }
+  &__text,
+  &__hint { margin: 0; }
   &__text { white-space: pre-wrap; }
-
-  &__hint {
-    margin-top: 2px;
-    opacity: .8;
-    font-style: italic;
-  }
+  &__hint { color: var(--si-sys-color-text-secondary); }
 
   &--user {
     background: var(--si-sys-color-background-selected);
     color: var(--si-sys-color-text-primary);
     align-self: flex-end;
-    max-width: 92%;
+    max-width: 90%;
   }
-
-  &--agent {
-    background: var(--si-sys-color-background-2);
+  &--assistant {
+    background: var(--si-sys-color-background-0);
     color: var(--si-sys-color-text-primary);
+    border: var(--si-sys-sizing-border-width-default) solid var(--si-sys-color-border-4);
   }
-
+  // The word "Failed" is the first line of the message; the colour only supports it.
   &--failure {
     background: var(--si-sys-color-background-danger-subtle);
-    border: 1px solid var(--si-sys-color-border-danger);
     color: var(--si-sys-color-text-danger);
+    border: var(--si-sys-sizing-border-width-default) solid var(--si-sys-color-border-danger);
   }
 }
 
-// ── Proposal cards ────────────────────────────────────────────────────────────
-.card {
-  border: 1px solid var(--si-sys-color-border-3);
-  border-left: 3px solid var(--si-sys-color-border-accent);
-  border-radius: var(--si-sys-sizing-border-radius-sm);
-  padding: 10px;
-  background: var(--si-sys-color-background-1);
-  box-shadow: var(--si-sys-color-effects-shadow-20);
-
-  &--accepted { border-left-color: var(--si-sys-color-border-success); }
-  &--rejected { border-left-color: var(--si-sys-color-border-2); opacity: .6; }
-  &--working  { opacity: .75; }
-
-  &__head {
-    display: flex;
-    align-items: baseline;
-    gap: 6px;
-    flex-wrap: wrap;
-    margin-bottom: 6px;
-  }
-
-  &__kind {
-    font-size: 0.625rem;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: .05em;
-    color: var(--si-sys-color-text-accent-active);
-    background: var(--si-sys-color-background-selected);
-    padding: 2px 7px;
-    border-radius: 8px;
-  }
-
-  &__title {
-    font-size: 0.875rem;
-    font-weight: 600;
-    color: var(--si-sys-color-text-primary);
-  }
-
-  &__lines {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-    font-size: 0.75rem;
-    line-height: 1.5;
-    color: var(--si-sys-color-text-secondary);
-    white-space: pre-wrap;
-  }
-
-  &__rationale {
-    margin-top: 8px;
-    font-size: 0.75rem;
-    line-height: 1.5;
-    color: var(--si-sys-color-text-secondary);
-  }
-
-  &__rationale-label {
-    font-weight: 700;
-    text-transform: uppercase;
-    font-size: 0.625rem;
-    letter-spacing: .05em;
-    margin-right: 4px;
-    color: var(--si-sys-color-text-secondary);
-  }
-
-  &__source {
-    margin-top: 6px;
-    font-size: 0.625rem;
-    color: var(--si-sys-color-text-secondary);
-  }
-
-  &__error {
-    margin-top: 6px;
-    font-size: 0.75rem;
-    color: var(--si-sys-color-text-danger);
-  }
-
-  &__state {
-    margin-top: 8px;
-    font-size: 0.75rem;
-    color: var(--si-sys-color-text-secondary);
-
-    &--ok  { color: var(--si-sys-color-text-success); }
-    &--off { color: var(--si-sys-color-text-secondary); }
-  }
-
-  &__actions {
-    display: flex;
-    gap: 6px;
-    margin-top: 10px;
-  }
-
-  &__btn {
-    flex: 1;
-    padding: 5px 10px;
-    border-radius: var(--si-sys-sizing-border-radius-sm);
-    font-family: inherit;
-    font-size: 0.75rem;
-    font-weight: 600;
-    cursor: pointer;
-    transition: background var(--theme-default-time) ease;
-
-    &:focus-visible { outline: 2px solid var(--si-sys-color-border-accent); outline-offset: 1px; }
-
-    &--accept {
-      color: var(--si-sys-color-text-on-accent);
-      background: var(--si-sys-color-background-accent);
-      border: 1px solid var(--si-sys-color-border-accent-active);
-      &:hover { background: var(--si-sys-color-background-accent-active); }
-    }
-
-    &--reject {
-      color: var(--si-sys-color-text-secondary);
-      background: var(--si-sys-color-background-1);
-      border: 1px solid var(--si-sys-color-border-3);
-      &:hover { background: var(--si-sys-color-background-2); color: var(--si-sys-color-text-primary); }
-    }
-  }
+// ── Proposal cards (not yet accepted data) ───────────────────────────────────
+.card__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--si-sys-sizing-spacing-y-30);
 }
 
-// ── Working indicator ─────────────────────────────────────────────────────────
+.card__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--si-sys-sizing-spacing-x-30);
+}
+
+.card__title { margin: 0; color: var(--si-sys-color-text-primary); }
+
+.card__lines {
+  margin: 0;
+  padding-left: var(--si-sys-sizing-spacing-x-60);
+  color: var(--si-sys-color-text-primary);
+  overflow-wrap: anywhere;
+}
+
+.card__rationale,
+.card__source,
+.card__state { margin: 0; color: var(--si-sys-color-text-secondary); }
+
+.card__state {
+  display: flex;
+  align-items: center;
+  gap: var(--si-sys-sizing-spacing-x-30);
+}
+
+.card__error {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--si-sys-sizing-spacing-x-30);
+  margin: 0;
+  color: var(--si-sys-color-text-danger);
+}
+
+// Secondary on the left, primary on the right.
+.card__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--si-sys-sizing-spacing-x-30);
+}
+
 .chat__working {
   display: flex;
   align-items: center;
-  gap: 7px;
-  font-size: 0.75rem;
+  gap: var(--si-sys-sizing-spacing-x-30);
   color: var(--si-sys-color-text-secondary);
-  padding: 6px 2px;
 }
 
-.chat__cancel {
-  margin-left: auto;
-  font-family: inherit;
-  font-size: 0.75rem;
-  color: var(--si-sys-color-text-secondary);
-  background: none;
-  border: none;
-  text-decoration: underline;
-  cursor: pointer;
-
-  &:hover { color: var(--si-sys-color-text-danger); }
-}
-
-.spin { animation: chat-spin 700ms linear infinite; }
-@keyframes chat-spin { to { transform: rotate(360deg); } }
-
-// ── Composer ──────────────────────────────────────────────────────────────────
+// ── Composer ─────────────────────────────────────────────────────────────────
 .chat__composer {
-  flex-shrink: 0;
-  border-top: 1px solid var(--si-sys-color-border-3);
-  padding: 8px 10px 10px;
-  background: var(--si-sys-color-background-0);
-}
-
-.chat__intents {
   display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-  margin-bottom: 8px;
-}
-
-.chat__intent {
-  font-family: inherit;
-  font-size: 0.625rem;
-  font-weight: 600;
-  padding: 3px 8px;
-  border-radius: 10px;
-  color: var(--si-sys-color-text-secondary);
-  background: var(--si-sys-color-background-1);
-  border: 1px solid var(--si-sys-color-border-3);
-  cursor: pointer;
-  transition: background var(--theme-default-time) ease, color var(--theme-default-time) ease;
-
-  &:hover { border-color: var(--si-sys-color-border-accent-hover); }
-  &:focus-visible { outline: 2px solid var(--si-sys-color-border-accent); outline-offset: 1px; }
-
-  &--on {
-    color: var(--si-sys-color-text-on-accent);
-    background: var(--si-sys-color-background-accent);
-    border-color: var(--si-sys-color-border-accent-active);
-  }
-}
-
-.chat__label {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
-
-.chat__input {
-  width: 100%;
-  resize: vertical;
-  font-family: inherit;
-  font-size: 0.75rem;
-  line-height: 1.5;
-  color: var(--si-sys-color-text-primary);
-  padding: 7px 9px;
-  border-radius: var(--si-sys-sizing-border-radius-sm);
-  border: 1px solid var(--si-sys-color-border-3);
-  background: var(--si-sys-color-background-1);
-
-  &:focus { outline: none; border-color: var(--si-sys-color-border-accent-hover); }
+  flex-direction: column;
+  gap: var(--si-sys-sizing-spacing-y-30);
+  flex-shrink: 0;
+  padding: var(--si-sys-sizing-spacing-y-40) var(--si-sys-sizing-spacing-x-40);
+  border-top: var(--si-sys-sizing-border-width-default) solid var(--si-sys-color-border-3);
+  background: var(--si-sys-color-background-0);
 }
 
 .chat__send-row {
   display: flex;
   align-items: center;
-  gap: 8px;
-  margin-top: 7px;
+  gap: var(--si-sys-sizing-spacing-x-30);
 }
 
 .chat__preview {
   flex: 1;
   min-width: 0;
-  font-size: 0.625rem;
-  color: var(--si-sys-color-text-accent-active);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-
+  color: var(--si-sys-color-text-accent);
   &--muted { color: var(--si-sys-color-text-secondary); }
-}
-
-.chat__clear {
-  font-family: inherit;
-  font-size: 0.75rem;
-  color: var(--si-sys-color-text-secondary);
-  background: none;
-  border: none;
-  text-decoration: underline;
-  cursor: pointer;
-
-  &:hover { color: var(--si-sys-color-text-primary); }
-}
-
-.chat__send {
-  padding: 5px 14px;
-  border-radius: var(--si-sys-sizing-border-radius-sm);
-  font-family: inherit;
-  font-size: 0.75rem;
-  font-weight: 600;
-  color: var(--si-sys-color-text-on-accent);
-  background: var(--si-sys-color-background-accent);
-  border: 1px solid var(--si-sys-color-border-accent-active);
-  cursor: pointer;
-  transition: background var(--theme-default-time) ease, opacity var(--theme-default-time) ease;
-
-  &:hover:not(:disabled) { background: var(--si-sys-color-background-accent-active); }
-  &:disabled { opacity: .45; cursor: not-allowed; }
-  &:focus-visible { outline: 2px solid var(--si-sys-color-border-accent); outline-offset: 2px; }
 }

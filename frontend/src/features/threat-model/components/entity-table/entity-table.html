@@ -1,36 +1,32 @@
 <div class="et">
   <div class="et__tools">
-    <div class="search">
-      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-           stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
-      </svg>
-      <input class="search__input" [attr.aria-label]="'Filter ' + caption()" placeholder="Filter…"
-             [value]="filter()" (input)="filter.set($any($event.target).value)" />
-    </div>
-    <span class="et__count">{{ visible().length }} of {{ rows().length }}</span>
+    <ix-input class="et__filter" [attr.aria-label]="'Filter ' + caption()" placeholder="Filter…"
+              [value]="filter()" (valueChange)="filter.set($any($event).detail ?? '')">
+      <ix-icon slot="start" [name]="iconSearch" size="16" aria-hidden="true" />
+    </ix-input>
+    <span class="et__count typography-body-sm" role="status">{{ visible().length }} of {{ rows().length }}</span>
     <ng-content select="[toolbar]" />
   </div>
 
   @if (rows().length === 0) {
-    <div class="empty"><p>{{ emptyText() }}</p></div>
+    <ix-empty-state class="et__empty" header="Nothing here yet" [description]="emptyText()" />
   } @else {
-    <div class="table-wrap">
-      <table class="table et__table">
-        <caption class="sr-only">{{ caption() }}</caption>
+    <div class="et__wrap">
+      <table class="ix-table et__table typography-body">
+        <caption class="et__sr">{{ caption() }}</caption>
         <thead>
           <tr>
             @if (selectable()) {
               <th class="et__check">
-                <input type="checkbox" aria-label="Select all" [checked]="allChecked()" (change)="toggleAll()" />
+                <ix-checkbox aria-label="Select all" [checked]="allChecked()" (checkedChange)="toggleAll()" />
               </th>
             }
             @for (c of columns(); track c.key) {
               <th [attr.aria-sort]="ariaSort(c.key)">
-                <button class="et__sort" type="button" (click)="sortBy(c.key)">
+                <ix-button class="et__sort" variant="subtle-tertiary" (click)="sortBy(c.key)"
+                           [icon]="sortKey() === c.key ? (sortDir() === 1 ? iconSortAscending : iconSortDescending) : undefined">
                   {{ c.label }}
-                  @if (sortKey() === c.key) { <span aria-hidden="true">{{ sortDir() === 1 ? '▲' : '▼' }}</span> }
-                </button>
+                </ix-button>
               </th>
             }
           </tr>
@@ -42,14 +38,14 @@
                 (keydown)="onRowKey($event, r, i)" (dblclick)="open.emit(r)">
               @if (selectable()) {
                 <td class="et__check">
-                  <input type="checkbox" [attr.aria-label]="'Select ' + columns()[0].text(r)"
-                         [checked]="checked().has(r.id)" (change)="toggle(r.id)" />
+                  <ix-checkbox [attr.aria-label]="'Select ' + columns()[0].text(r)"
+                               [checked]="checked().has(r.id)" (checkedChange)="toggle(r.id)" />
                 </td>
               }
               @for (c of columns(); track c.key; let first = $first) {
                 <td>
                   @if (first) {
-                    <button class="link-btn" type="button" tabindex="-1" (click)="open.emit(r)">{{ c.text(r) }}</button>
+                    <ix-button class="et__open" variant="subtle-primary" (click)="open.emit(r)">{{ c.text(r) }}</ix-button>
                   } @else {
                     {{ c.text(r) }}
                   }
@@ -57,7 +53,7 @@
               }
             </tr>
           } @empty {
-            <tr><td [attr.colspan]="columns().length + (selectable() ? 1 : 0)">No rows match the filter.</td></tr>
+            <tr><td [attr.colspan]="columns().length + (selectable() ? 1 : 0)">No rows match the filter. Clear the filter to see all {{ rows().length }}.</td></tr>
           }
         </tbody>
       </table>

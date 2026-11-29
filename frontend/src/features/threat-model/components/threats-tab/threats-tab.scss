@@ -1,20 +1,13 @@
 .tt__message { color: var(--si-sys-color-text-secondary); }
 
-.tt__candidate {
-  background: var(--si-sys-color-background-selected);
-  padding: 8px 10px;
-  border-radius: 6px;
-  font-size: 0.875rem;
-}
+.tt__candidate { display: block; }
 
 .tt__why {
-  border: 1px dashed var(--si-sys-color-border-3);
-  border-radius: 6px;
-  padding: 8px 12px;
-  font-size: 0.875rem;
+  border: var(--si-sys-sizing-border-width-default) dashed var(--si-sys-color-border-3);
+  border-radius: var(--si-sys-sizing-border-radius-sm);
+  padding: var(--si-sys-sizing-spacing-y-20) var(--si-sys-sizing-spacing-x-30);
 
-  h3 { font-size: 0.875rem; margin: 0 0 4px; }
-  h4 { font-size: 0.75rem; margin: 8px 0 2px; color: var(--si-sys-color-text-secondary); }
-  ul { margin: 0; padding-left: 18px; }
-  li { margin: 2px 0; }
+  h3, h4 { margin: var(--si-sys-sizing-spacing-y-20) 0 var(--si-sys-sizing-spacing-y-10); }
+  ul { margin: 0; padding-left: var(--si-sys-sizing-spacing-x-40); }
+  li { margin: var(--si-sys-sizing-spacing-y-10) 0; }
 }

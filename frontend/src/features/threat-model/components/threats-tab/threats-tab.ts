@@ -1,11 +1,13 @@
 import {
   ChangeDetectionStrategy, Component, computed, effect, inject, input, signal, untracked, viewChild,
 } from '@angular/core';
-import { FormsModule } from '@angular/forms';
+import { IxModule } from '@siemens/ix-angular';
+import { iconInfo } from '@siemens/ix-icons/icons';
 import {
   Confidence, RiskLevel, StrideCategory, Threat, ThreatInput, ThreatStatus,
 } from '../../../../core/api/threat-model-api';
 import { EditorState, orNull } from '../../state/editor-state';
+import { ixValue } from '../../state/ix-form';
 import { threatInput } from '../../state/inputs';
 import { errorMessage, ThreatModelStore } from '../../state/threat-model.store';
 import { FLAG_TEXT, label, levelText, targetName, aiMark } from '../../state/threat-model-view';
@@ -28,14 +30,16 @@ type ThreatDraft = ThreatInput & { targetIds: string[] };
 @Component({
   selector: 'tm-threats-tab',
   imports: [
-    AiBadgeComponent, FormsModule, EntityTableComponent, EditorDrawerComponent, MultiPickComponent,
+    AiBadgeComponent, IxModule, EntityTableComponent, EditorDrawerComponent, MultiPickComponent,
     CoveringTestsComponent,
   ],
   templateUrl: './threats-tab.html',
-  styleUrl: './threats-tab.scss',
+  styleUrls: ['../tm-shared.scss', './threats-tab.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ThreatsTabComponent {
+  readonly v = ixValue;
+  readonly iconInfo = iconInfo;
   readonly store = inject(ThreatModelStore);
   readonly selectId = input<string | null>(null);
   /** Shows only threats on this component or flow (from the diagram). */

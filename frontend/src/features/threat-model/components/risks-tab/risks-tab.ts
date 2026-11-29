@@ -1,7 +1,8 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { FormsModule } from '@angular/forms';
+import { IxModule } from '@siemens/ix-angular';
 import { RiskThreshold, RiskTreatment, Threat, ThreatInput } from '../../../../core/api/threat-model-api';
 import { EditorState, orNull } from '../../state/editor-state';
+import { ixValue } from '../../state/ix-form';
 import { threatInput } from '../../state/inputs';
 import { errorMessage, ThreatModelStore } from '../../state/threat-model.store';
 import {
@@ -28,12 +29,13 @@ const BASIS_TEXT: Record<Basis, string> = {
 /** Likelihood × impact ratings, treatment, matrix and register (FR-070, FR-071). */
 @Component({
   selector: 'tm-risks-tab',
-  imports: [FormsModule, EntityTableComponent, EditorDrawerComponent, RiskMatrixComponent],
+  imports: [IxModule, EntityTableComponent, EditorDrawerComponent, RiskMatrixComponent],
   templateUrl: './risks-tab.html',
-  styleUrl: './risks-tab.scss',
+  styleUrls: ['../tm-shared.scss', './risks-tab.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class RisksTabComponent {
+  readonly v = ixValue;
   readonly store = inject(ThreatModelStore);
   readonly basis = signal<Basis>('current');
   readonly cell = signal<{ likelihood: number; impact: number } | null>(null);

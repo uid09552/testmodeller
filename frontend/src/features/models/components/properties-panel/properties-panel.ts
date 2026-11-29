@@ -1,6 +1,10 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
-import { FormsModule } from '@angular/forms';
 import { IxModule } from '@siemens/ix-angular';
+import {
+  iconAlignCenterHorizontally, iconAlignCenterVertically, iconAlignObjectsBottom, iconAlignObjectsLeft,
+  iconAlignObjectsRight, iconAlignObjectsTop, iconArrowRight, iconClose, iconDistributeObjectsHorizontally,
+  iconDistributeObjectsVertically, iconTrashcan, iconUngroup,
+} from '@siemens/ix-icons/icons';
 import { singleLine } from '../../state/node-fit';
 import { ALL_SHAPES, shapeIcon } from '../../state/node-shapes';
 import { StyleChange, StyleSectionComponent, StyleTarget } from '../style-section/style-section';
@@ -11,13 +15,31 @@ import {
 
 @Component({
   selector: 'tm-properties-panel',
-  imports: [FormsModule, StyleSectionComponent, IxModule],
+  imports: [StyleSectionComponent, IxModule],
   templateUrl: './properties-panel.html',
   styleUrl: './properties-panel.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PropertiesPanelComponent {
   readonly store = inject(ModelEditorStore);
+
+  readonly icons = { trash: iconTrashcan, ungroup: iconUngroup, close: iconClose, arrow: iconArrowRight };
+
+  /** The value of an iX `valueChange` event. */
+  pick(e: Event): string {
+    const v = (e as CustomEvent<string | string[] | number | null>).detail;
+    return String((Array.isArray(v) ? v[0] : v) ?? '');
+  }
+
+  /** The current text of the field that fired an iX `ixChange` (commit on leaving the field). */
+  val(e: Event): string {
+    return String((e.target as { value?: string | null }).value ?? '');
+  }
+
+  setStatus(v: string): void { this.store.setStatus(v as ModelStatus); }
+  setRouting(edgeId: string, v: string): void { this.store.setRouting(edgeId, v === 'orthogonal' ? 'orthogonal' : 'curved'); }
+
+  statusLabel(s: string): string { return s.charAt(0).toUpperCase() + s.slice(1); }
 
   // ── Style ─────────────────────────────────────────────────────────────
   /** The selected states and transitions, as the style section sees them. */
@@ -47,7 +69,7 @@ export class PropertiesPanelComponent {
   setNodeLabel(n: CanvasNode, v: string): void { this.store.updateNode(n.id, { label: v.trim() || 'State' }); }
 
   getNodeKind(n: CanvasNode): StateKind { return n.kind; }
-  setNodeKind(n: CanvasNode, v: StateKind): void { this.store.updateNode(n.id, { kind: v }); }
+  setNodeKind(n: CanvasNode, v: string): void { this.store.updateNode(n.id, { kind: v as StateKind }); }
 
   getNodeDesc(n: CanvasNode): string { return n.description ?? ''; }
   setNodeDesc(n: CanvasNode, v: string): void { this.store.updateNode(n.id, { description: v }); }
@@ -95,15 +117,15 @@ export class PropertiesPanelComponent {
 
   readonly groupColors = GROUP_COLORS;
 
-  readonly alignActions: { mode: AlignMode; label: string; path: string }[] = [
-    { mode: 'left',     label: 'Align left',        path: 'M4 3v18M8 7h12M8 17h8' },
-    { mode: 'center-h', label: 'Align centre',      path: 'M12 3v18M6 7h12M8 17h8' },
-    { mode: 'right',    label: 'Align right',       path: 'M20 3v18M4 7h12M8 17h8' },
-    { mode: 'top',      label: 'Align top',         path: 'M3 4h18M7 8v12M17 8v8' },
-    { mode: 'middle',   label: 'Align middle',      path: 'M3 12h18M7 6v12M17 8v8' },
-    { mode: 'bottom',   label: 'Align bottom',      path: 'M3 20h18M7 4v12M17 8v8' },
-    { mode: 'dist-h',   label: 'Distribute across', path: 'M4 3v18M12 3v18M20 3v18' },
-    { mode: 'dist-v',   label: 'Distribute down',   path: 'M3 4h18M3 12h18M3 20h18' },
+  readonly alignActions: { mode: AlignMode; label: string; icon: string }[] = [
+    { mode: 'left',     label: 'Align left',        icon: iconAlignObjectsLeft },
+    { mode: 'center-h', label: 'Align centre',      icon: iconAlignCenterHorizontally },
+    { mode: 'right',    label: 'Align right',       icon: iconAlignObjectsRight },
+    { mode: 'top',      label: 'Align top',         icon: iconAlignObjectsTop },
+    { mode: 'middle',   label: 'Align middle',      icon: iconAlignCenterVertically },
+    { mode: 'bottom',   label: 'Align bottom',      icon: iconAlignObjectsBottom },
+    { mode: 'dist-h',   label: 'Distribute across', icon: iconDistributeObjectsHorizontally },
+    { mode: 'dist-v',   label: 'Distribute down',   icon: iconDistributeObjectsVertically },
   ];
 
   selectGroupMembers(g: CanvasGroup): void {

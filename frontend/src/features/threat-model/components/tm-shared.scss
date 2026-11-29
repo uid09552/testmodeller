@@ -1,0 +1,37 @@
+// Rules shared by the threat-model tabs and their editors (include through `styleUrls`).
+.tm-hint {
+  margin: 0;
+  color: var(--si-sys-color-text-secondary);
+}
+
+.tm-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--si-sys-sizing-spacing-x-30);
+  margin-bottom: var(--si-sys-sizing-spacing-y-30);
+
+  ix-select { min-width: var(--si-sys-sizing-size-150); }
+}
+
+.tm-stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--si-sys-sizing-spacing-y-30);
+}
+
+.tm-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--si-sys-sizing-spacing-x-20);
+}
+
+fieldset.tm-fieldset {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+
+  legend { padding: 0; margin-bottom: var(--si-sys-sizing-spacing-y-20); }
+}

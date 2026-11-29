@@ -1,5 +1,6 @@
-import { Component, signal } from '@angular/core';
+import { Component, CUSTOM_ELEMENTS_SCHEMA, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { IxModule } from '@siemens/ix-angular';
 import { Column, EntityTableComponent } from './entity-table';
 
 interface Row { id: string; name: string; n: number }
@@ -21,12 +22,26 @@ class HostComponent {
   checked: string[] = [];
 }
 
+// jsdom cannot run the real iX elements (no IntersectionObserver), so the table renders them inert.
+beforeAll(() => {
+  class NoIntersectionObserver {
+    observe(): void { /* jsdom has no layout */ }
+    unobserve(): void { /* nothing observed */ }
+    disconnect(): void { /* nothing observed */ }
+    takeRecords(): [] { return []; }
+  }
+  (globalThis as { IntersectionObserver?: unknown }).IntersectionObserver ??= NoIntersectionObserver;
+});
+
 describe('EntityTableComponent', () => {
   let host: HostComponent;
   let root: HTMLElement;
   let detect: () => void;
 
   beforeEach(() => {
+    TestBed.overrideComponent(EntityTableComponent, {
+      remove: { imports: [IxModule] }, add: { schemas: [CUSTOM_ELEMENTS_SCHEMA] },
+    });
     const f = TestBed.createComponent(HostComponent);
     f.detectChanges();
     host = f.componentInstance;
@@ -37,7 +52,7 @@ describe('EntityTableComponent', () => {
   const names = () => [...root.querySelectorAll('tbody tr')].map(r => r.querySelectorAll('td')[1]?.textContent?.trim());
 
   it('sorts by a column and flips the direction, with aria-sort', () => {
-    const headers = root.querySelectorAll<HTMLButtonElement>('th .et__sort');
+    const headers = root.querySelectorAll<HTMLElement>('th .et__sort');
     headers[1].click();
     detect();
     expect(names()).toEqual(['Cherry', 'Banana', 'Apple']);
@@ -48,9 +63,8 @@ describe('EntityTableComponent', () => {
   });
 
   it('filters by text', () => {
-    const input = root.querySelector<HTMLInputElement>('input[aria-label="Filter Things"]')!;
-    input.value = 'an';
-    input.dispatchEvent(new Event('input'));
+    const input = root.querySelector('ix-input[aria-label="Filter Things"]')!;
+    input.dispatchEvent(new CustomEvent('valueChange', { detail: 'an' }));
     detect();
     expect(names()).toEqual(['Banana']);
     expect(root.textContent).toContain('1 of 3');
@@ -66,7 +80,7 @@ describe('EntityTableComponent', () => {
   });
 
   it('reports checked rows for bulk actions', () => {
-    root.querySelector<HTMLInputElement>('thead input[type="checkbox"]')!.click();
+    root.querySelector('thead ix-checkbox')!.dispatchEvent(new CustomEvent('checkedChange', { detail: true }));
     expect(host.checked).toEqual(['a', 'b', 'c']);
   });
 });

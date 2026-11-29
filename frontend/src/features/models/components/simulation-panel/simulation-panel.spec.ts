@@ -6,6 +6,17 @@ import { ModelEditorStore } from '../../state/model-editor.store';
 import { ModelPersistenceService } from '../../state/model-persistence';
 import { SimulationPanelComponent } from './simulation-panel';
 
+// Importing iX registers its custom elements, which observe visibility, an API jsdom lacks.
+beforeAll(() => {
+  class NoIntersectionObserver {
+    observe(): void { /* jsdom has no layout */ }
+    unobserve(): void { /* nothing observed */ }
+    disconnect(): void { /* nothing observed */ }
+    takeRecords(): [] { return []; }
+  }
+  (globalThis as { IntersectionObserver?: unknown }).IntersectionObserver ??= NoIntersectionObserver;
+});
+
 describe('SimulationPanelComponent', () => {
   let store: ModelEditorStore;
   let fixture: ReturnType<typeof TestBed.createComponent<SimulationPanelComponent>>;
@@ -62,7 +73,7 @@ describe('SimulationPanelComponent', () => {
   });
 
   const click = async (text: string) => {
-    const btn = [...root.querySelectorAll<HTMLButtonElement>('button')].find(b => b.textContent?.includes(text))!;
+    const btn = [...root.querySelectorAll<HTMLElement>('ix-button')].find(b => b.textContent?.includes(text))!;
     btn.click();
     await fixture.whenStable();
     fixture.detectChanges();
@@ -84,7 +95,7 @@ describe('SimulationPanelComponent', () => {
     await click('open → Out');
     expect(requests[1]).toMatchObject({ stateId: ids.start, env: { attempts: 0 }, take: ids.e1 });
     expect(root.querySelector('.sim__blocked')!.textContent).toContain('blocked: guard `attempts < 1` is false');
-    expect(root.textContent).toContain('stuck: no transition is enabled');
+    expect(root.textContent).toContain('Stuck: no transition is enabled');
     expect(store.simulation()?.blocked.has(ids.e2)).toBe(true);
 
     await click('Step back');

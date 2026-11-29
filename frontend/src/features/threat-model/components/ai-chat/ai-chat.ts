@@ -1,11 +1,13 @@
 import {
   ChangeDetectionStrategy, Component, computed, effect, inject, input, signal, untracked,
 } from '@angular/core';
-import { FormsModule } from '@angular/forms';
+import { IxModule } from '@siemens/ix-angular';
+import { iconSuccess } from '@siemens/ix-icons/icons';
 import {
   TmContextPreview, TmProposal, TmProposalKind,
 } from '../../../../core/api/threat-model-api';
 import { idsIn, inferKind, KIND_LABEL, KINDS } from '../../state/ai-intent';
+import { ixValue } from '../../state/ix-form';
 import { AiTranscript } from '../../state/ai-transcript';
 import { errorMessage, ThreatModelStore } from '../../state/threat-model.store';
 import { label, levelText, TabSlug, targetName } from '../../state/threat-model-view';
@@ -26,12 +28,14 @@ type Payload = Record<string, any>; // eslint-disable-line @typescript-eslint/no
  */
 @Component({
   selector: 'tm-ai-chat',
-  imports: [FormsModule],
+  imports: [IxModule],
   templateUrl: './ai-chat.html',
-  styleUrl: './ai-chat.scss',
+  styleUrls: ['../tm-shared.scss', './ai-chat.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AiChatComponent {
+  readonly v = ixValue;
+  readonly iconSuccess = iconSuccess;
   readonly store = inject(ThreatModelStore);
   readonly nav = inject(WorkspaceNav);
   readonly transcript = inject(AiTranscript);

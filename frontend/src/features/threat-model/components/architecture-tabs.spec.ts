@@ -3,7 +3,7 @@ import { ComponentsTabComponent } from './components-tab/components-tab';
 import { FlowsTabComponent } from './flows-tab/flows-tab';
 import { ZonesTabComponent } from './zones-tab/zones-tab';
 import { asset, component, flow, zone } from '../testing/fixtures';
-import { byText, mount, setValue } from '../testing/setup';
+import { byText, itemsOf, ixField, mount, setValue } from '../testing/setup';
 
 describe('architecture tabs', () => {
   describe('Zones', () => {
@@ -11,17 +11,27 @@ describe('architecture tabs', () => {
       const h = await mount(ZonesTabComponent);
       byText(h.root, 'button', 'Add zone').click();
       await h.settle();
-      setValue(h.root.querySelector<HTMLInputElement>('input[name="name"]')!, 'Internet');
+      setValue(ixField(h.root, 'Name'), 'Internet');
       await h.settle();
-      const trust = h.root.querySelector<HTMLSelectElement>('select[name="trust"]')!;
-      trust.selectedIndex = 0;
-      trust.dispatchEvent(new Event('change'));
+      setValue(ixField(h.root, 'Trust level'), '0');
       byText(h.root, 'button', 'Save').click();
       await h.settle();
       const [c] = h.api.writes('createItem');
       expect(c.args[0]).toBe('zones');
       expect(c.args[1]).toEqual(expect.objectContaining({ name: 'Internet', trustLevel: 0 }));
       expect(h.root.textContent).toContain('Internet');
+    });
+
+    it('marks a missing name as invalid after a save attempt and says what to do', async () => {
+      const h = await mount(ZonesTabComponent);
+      byText(h.root, 'button', 'Add zone').click();
+      await h.settle();
+      expect(ixField(h.root, 'Name').classList.contains('ix-invalid')).toBe(false);
+      h.api.failNext = { status: 422, message: 'name must not be empty' };
+      byText(h.root, 'button', 'Save').click();
+      await h.settle();
+      expect(ixField(h.root, 'Name').classList.contains('ix-invalid')).toBe(true);
+      expect(ixField(h.root, 'Name').getAttribute('invalidText')).toBe('Enter a name for the zone.');
     });
 
     it('says that deleting a zone leaves its components without one', async () => {
@@ -39,16 +49,17 @@ describe('architecture tabs', () => {
       const h = await mount(ComponentsTabComponent);
       byText(h.root, 'button', 'Add component').click();
       await h.settle();
-      const groups = [...h.root.querySelectorAll('select[name="type"] optgroup')].map(g => g.getAttribute('label'));
-      expect(groups).toEqual(['Client', 'Integration', 'Logic', 'Data', 'Identity and security', 'Platform', 'External']);
-      expect(h.root.querySelector('select[name="type"] option[value="cicd-pipeline"]')?.textContent).toBe('CI/CD pipeline');
+      const items = itemsOf(ixField(h.root, 'Type'));
+      const layers = items.map(([, l]) => l.split(': ')[0]).filter((l, i, all) => all.indexOf(l) === i);
+      expect(layers).toEqual(['Client', 'Integration', 'Logic', 'Data', 'Identity and security', 'Platform', 'External']);
+      expect(items.find(([v]) => v === 'cicd-pipeline')?.[1]).toContain('CI/CD pipeline');
     });
 
     it('shows the server\'s reason when a name clashes', async () => {
       const h = await mount(ComponentsTabComponent);
       byText(h.root, 'button', 'Add component').click();
       await h.settle();
-      setValue(h.root.querySelector<HTMLInputElement>('input[name="name"]')!, 'Web app');
+      setValue(ixField(h.root, 'Name'), 'Web app');
       h.api.failNext = { status: 409, message: "a component named 'Web app' already exists" };
       byText(h.root, 'button', 'Save').click();
       await h.settle();
@@ -59,11 +70,9 @@ describe('architecture tabs', () => {
       const h = await mount(ComponentsTabComponent, api => { api.data.assets = [asset('r', 'Customer records')]; });
       byText(h.root, 'button', 'Add component').click();
       await h.settle();
-      setValue(h.root.querySelector<HTMLInputElement>('input[name="name"]')!, 'Payments svc');
-      const link = h.root.querySelector<HTMLSelectElement>('select[name="linkedComponent"]')!;
-      link.selectedIndex = 1;
-      link.dispatchEvent(new Event('change'));
-      byText<HTMLLabelElement>(h.root, 'label', 'Customer records').querySelector('input')!.click();
+      setValue(ixField(h.root, 'Name'), 'Payments svc');
+      setValue(ixField(h.root, 'Component'), 'c1');
+      setValue(ixField(h.root, 'Customer records'), true);
       await h.settle();
       byText(h.root, 'button', 'Save').click();
       await h.settle();
@@ -77,12 +86,11 @@ describe('architecture tabs', () => {
         api.data.components = [component('a', 'Payments svc'), component('b', 'Unmapped svc')];
       });
       expect(h.root.querySelectorAll('tbody tr')[1].textContent).toContain('—');
-      byText(h.root, 'tbody .link-btn', 'Payments svc').click();
+      byText(h.root, 'tbody .et__open', 'Payments svc').click();
       await h.settle();
-      const sel = h.root.querySelector<HTMLSelectElement>('select[name="linkedFeature"]')!;
-      expect([...sel.querySelectorAll('optgroup')].map(g => g.label)).toEqual(['Payments']);
-      sel.selectedIndex = 1;
-      sel.dispatchEvent(new Event('change'));
+      const sel = ixField(h.root, 'Feature');
+      expect(itemsOf(sel).map(([, l]) => l)).toEqual(['Not mapped', 'Payments › Pay']);
+      setValue(sel, 'f1');
       await h.settle();
       byText(h.root, 'button', 'Save').click();
       await h.settle();
@@ -114,9 +122,9 @@ describe('architecture tabs', () => {
         api.data.components = [component('a', 'Customer API', { assetIds: ['r'] }), component('b', 'Reporting')];
         api.data.assets = [asset('r', 'Customer records', { componentIds: ['a'] })];
       });
-      h.root.querySelector<HTMLButtonElement>('tbody .link-btn')!.click();
+      h.root.querySelector<HTMLElement>('tbody .et__open')!.click();
       await h.settle();
-      byText<HTMLLabelElement>(h.root, 'label', 'Reporting').querySelector('input')!.click();
+      setValue(ixField(h.root, 'Reporting'), true);
       await h.settle();
       byText(h.root, 'button', 'Save').click();
       await h.settle();
@@ -136,7 +144,7 @@ describe('architecture tabs', () => {
         ];
       });
       expect(h.root.querySelectorAll('tbody tr')).toHaveLength(2);
-      byText<HTMLLabelElement>(h.root, 'label', 'Crosses trust boundary').querySelector('input')!.click();
+      setValue(ixField(h.root, 'Crosses trust boundary'), true);
       await h.settle();
       const rows = h.root.querySelectorAll('tbody tr');
       expect(rows).toHaveLength(1);
@@ -148,9 +156,9 @@ describe('architecture tabs', () => {
       const h = await mount(FlowsTabComponent, api => { api.data.components = [component('a', 'A'), component('b', 'B')]; });
       byText(h.root, 'button', 'Add data flow').click();
       await h.settle();
-      setValue(h.root.querySelector<HTMLSelectElement>('select[name="authMode"]')!, 'method');
+      setValue(ixField(h.root, 'Authentication'), 'method');
       await h.settle();
-      setValue(h.root.querySelector<HTMLInputElement>('input[name="method"]')!, 'mTLS');
+      setValue(ixField(h.root, 'Method'), 'mTLS');
       await h.settle();
       byText(h.root, 'button', 'Save').click();
       await h.settle();

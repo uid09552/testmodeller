@@ -39,6 +39,11 @@ export class RiskMatrixComponent {
     return this.thresholds().find(t => s >= t.min && s <= t.max)?.level ?? 'critical';
   }
 
+  /** The level's name, shown in the cell so the colour is never the only cue. */
+  levelName(l: number, i: number): string {
+    return LEVEL_TEXT[this.level(l, i)].slice(2);
+  }
+
   label(l: number, i: number): string {
     const n = this.count(l, i);
     return `Likelihood ${l} ${LIKELIHOOD[l - 1]}, impact ${i} ${IMPACT[i - 1]}, `

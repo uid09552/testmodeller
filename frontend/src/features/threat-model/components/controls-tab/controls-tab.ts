@@ -1,12 +1,13 @@
 import {
   ChangeDetectionStrategy, Component, computed, effect, inject, input, signal, untracked,
 } from '@angular/core';
-import { FormsModule } from '@angular/forms';
+import { IxModule } from '@siemens/ix-angular';
 import {
   Control, ControlCategory, ControlInput, ControlStatus, ControlType, Evidence, EvidenceInput,
   EvidenceKind,
 } from '../../../../core/api/threat-model-api';
 import { EditorState, orNull } from '../../state/editor-state';
+import { ixValue } from '../../state/ix-form';
 import { controlInput } from '../../state/inputs';
 import { errorMessage, ThreatModelStore } from '../../state/threat-model.store';
 import { CONTROL_FLAG_TEXT, label, aiMark } from '../../state/threat-model-view';
@@ -21,11 +22,13 @@ type Gap = '' | 'no-threats' | 'no-tests';
 /** Security controls and what they cover (FR-072). */
 @Component({
   selector: 'tm-controls-tab',
-  imports: [AiBadgeComponent, FormsModule, EntityTableComponent, EditorDrawerComponent, MultiPickComponent],
+  imports: [AiBadgeComponent, IxModule, EntityTableComponent, EditorDrawerComponent, MultiPickComponent],
   templateUrl: './controls-tab.html',
+  styleUrl: '../tm-shared.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ControlsTabComponent {
+  readonly v = ixValue;
   readonly store = inject(ThreatModelStore);
   readonly nav = inject(WorkspaceNav);
   readonly selectId = input<string | null>(null);

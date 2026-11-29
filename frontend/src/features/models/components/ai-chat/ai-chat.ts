@@ -2,6 +2,8 @@ import {
   ChangeDetectionStrategy, Component, ElementRef, computed, effect, inject,
   signal, viewChild,
 } from '@angular/core';
+import { IxModule } from '@siemens/ix-angular';
+import { iconCancelled, iconError, iconSendRight, iconSuccess, iconWarning } from '@siemens/ix-icons/icons';
 import { ProposalKind } from '../../../../core/api/api.types';
 import { ChatCard, ChatEntry, AiChatStore } from '../../state/ai-chat.store';
 import { ChatIntent, kindLabel } from '../../state/ai-chat.mapping';
@@ -36,12 +38,20 @@ const SUGGESTIONS = [
  */
 @Component({
   selector: 'tm-ai-chat',
+  imports: [IxModule],
   templateUrl: './ai-chat.html',
   styleUrl: './ai-chat.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AiChatComponent {
   readonly store = inject(AiChatStore);
+  readonly icons = { warning: iconWarning, error: iconError, success: iconSuccess, cancelled: iconCancelled, send: iconSendRight };
+
+  /** The value of an iX `valueChange` event. */
+  pick(e: Event): string {
+    const v = (e as CustomEvent<string | string[] | null>).detail;
+    return String((Array.isArray(v) ? v[0] : v) ?? '');
+  }
 
   readonly intents = INTENTS;
   readonly suggestions = SUGGESTIONS;
@@ -72,7 +82,10 @@ export class AiChatComponent {
     });
   }
 
-  setIntent(value: ChatIntent): void { this.store.intent.set(value); }
+  setIntent(value: string): void {
+    const intent = this.intents.find(i => i.value === value);
+    if (intent) this.store.intent.set(intent.value);
+  }
 
   use(suggestion: string): void { this.draft.set(suggestion); }
 

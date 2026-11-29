@@ -2,6 +2,17 @@ import { TestBed } from '@angular/core/testing';
 import { ModelEditorStore } from '../../state/model-editor.store';
 import { ModelTableComponent } from './model-table';
 
+// Importing iX registers its custom elements, which observe visibility, an API jsdom lacks.
+beforeAll(() => {
+  class NoIntersectionObserver {
+    observe(): void { /* jsdom has no layout */ }
+    unobserve(): void { /* nothing observed */ }
+    disconnect(): void { /* nothing observed */ }
+    takeRecords(): [] { return []; }
+  }
+  (globalThis as { IntersectionObserver?: unknown }).IntersectionObserver ??= NoIntersectionObserver;
+});
+
 describe('ModelTableComponent', () => {
   let store: ModelEditorStore;
   let fixture: ReturnType<typeof TestBed.createComponent<ModelTableComponent>>;
@@ -100,7 +111,7 @@ describe('ModelTableComponent', () => {
 
   it('adds a transition and a state, which appear in the model', async () => {
     const add = (text: string) =>
-      [...root.querySelectorAll<HTMLButtonElement>('button')].find(b => b.textContent!.includes(text))!.click();
+      [...root.querySelectorAll<HTMLElement>('ix-button')].find(b => b.textContent!.includes(text))!.click();
     add('Add transition');
     add('Add state');
     fixture.detectChanges();

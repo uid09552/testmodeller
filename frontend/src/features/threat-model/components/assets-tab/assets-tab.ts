@@ -1,9 +1,10 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, untracked } from '@angular/core';
-import { FormsModule } from '@angular/forms';
+import { IxModule } from '@siemens/ix-angular';
 import {
   Asset, AssetCategory, AssetInput, CiaLevel, Classification, TriState,
 } from '../../../../core/api/threat-model-api';
 import { EditorState, orNull } from '../../state/editor-state';
+import { ixValue } from '../../state/ix-form';
 import { componentInput, flowInput } from '../../state/inputs';
 import { ThreatModelStore } from '../../state/threat-model.store';
 import { label, targetName, aiMark } from '../../state/threat-model-view';
@@ -22,11 +23,13 @@ export const ASSET_CATEGORIES: AssetCategory[] = [
 /** Assets: independent, linked to any number of components and flows (FR-063). */
 @Component({
   selector: 'tm-assets-tab',
-  imports: [AiBadgeComponent, FormsModule, EntityTableComponent, EditorDrawerComponent, MultiPickComponent],
+  imports: [AiBadgeComponent, IxModule, EntityTableComponent, EditorDrawerComponent, MultiPickComponent],
   templateUrl: './assets-tab.html',
+  styleUrl: '../tm-shared.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AssetsTabComponent {
+  readonly v = ixValue;
   readonly store = inject(ThreatModelStore);
   readonly selectId = input<string | null>(null);
   readonly categories = ASSET_CATEGORIES;

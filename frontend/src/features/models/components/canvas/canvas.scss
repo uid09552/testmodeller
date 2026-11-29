@@ -357,12 +357,6 @@
 .node-group--on-path .node-bg { stroke: var(--si-sys-color-border-accent-active) !important; stroke-width: 3 !important; stroke-dasharray: none !important; }
 .node-group--dimmed { opacity: .3; .node-bg { stroke-dasharray: 3 4 !important; } }
 .path-badge { rect { fill: var(--si-sys-color-background-accent-active); } text { fill: var(--si-sys-color-text-on-accent); font-size: 0.625rem; font-weight: 700; } }
-.path-banner {
-  position: absolute; z-index: 5; top: 10px; left: 50%; transform: translateX(-50%);
-  padding: 4px 10px; font-size: 0.75rem; background: var(--si-sys-color-background-1);
-  border: 1px solid var(--si-sys-color-border-accent-hover); border-radius: var(--si-sys-sizing-border-radius-sm);
-  button { margin-left: 8px; border: none; background: none; color: var(--si-sys-color-text-accent); cursor: pointer; }
-}
 
 // Present mode (read-only): editing controls are removed, not just disabled.
 :host(.readonly) .edit-only { display: none !important; }

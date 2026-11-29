@@ -1,20 +1,20 @@
-<div class="tm-filters">
-  <select class="select" aria-label="Status" (change)="status.set($any($event.target).value)">
-    <option value="">All statuses</option>
-    @for (s of statuses; track s) { <option [value]="s">{{ label(s) }}</option> }
-  </select>
-  <select class="select" aria-label="Coverage gap" (change)="gap.set($any($event.target).value)">
-    <option value="">Any coverage</option>
-    <option value="no-threats">Without threats</option>
-    <option value="no-tests">Without tests</option>
-  </select>
+<div class="tm-filters" role="group" aria-label="Filter controls">
+  <ix-select label="Status" [value]="status() || v.none" (valueChange)="status.set(v.nul($event) ?? '')">
+    <ix-select-item [value]="v.none" label="All statuses" />
+    @for (s of statuses; track s) { <ix-select-item [value]="s" [label]="label(s)" /> }
+  </ix-select>
+  <ix-select label="Coverage gap" [value]="gap() || v.none" (valueChange)="gap.set(v.nul($event) ?? '')">
+    <ix-select-item [value]="v.none" label="Any coverage" />
+    <ix-select-item value="no-threats" label="Without threats" />
+    <ix-select-item value="no-tests" label="Without tests" />
+  </ix-select>
 </div>
 
 <tm-entity-table caption="Security controls" [rows]="rows()" [columns]="columns()"
                  [selectedId]="editor.editing()?.item?.id ?? null"
                  emptyText="No controls yet. Controls prevent, detect or correct threats."
                  (open)="edit($event)">
-  <button toolbar class="btn btn--primary" type="button" (click)="add()">Add control</button>
+  <ix-button toolbar variant="primary" (click)="add()">Add control</ix-button>
 </tm-entity-table>
 
 @if (editor.editing(); as e) {
@@ -22,75 +22,74 @@
                     [canDelete]="!!e.item" [error]="editor.error()"
                     (save)="editor.save()" (closed)="editor.close()"
                     (remove)="editor.remove('Delete control ' + e.item?.displayId + '? Its threats stay, with their ratings.')">
-    @if (e.item?.origin === 'ai') { <p><tm-ai-badge origin="ai" [source]="e.item!.source" /> Created from an AI proposal.</p> }
-    <label class="field"><span class="field__label">Name</span>
-      <input class="input" name="name" required [(ngModel)]="e.draft.name" /></label>
-    <label class="field"><span class="field__label">Type</span>
-      <select class="select" name="type" [(ngModel)]="e.draft.type">
-        @for (t of types; track t) { <option [value]="t">{{ label(t) }}</option> }
-      </select></label>
-    <label class="field"><span class="field__label">Category</span>
-      <select class="select" name="category" [(ngModel)]="e.draft.category">
-        @for (c of categories; track c) { <option [value]="c">{{ label(c) }}</option> }
-      </select></label>
-    <label class="field"><span class="field__label">Status</span>
-      <select class="select" name="status" [(ngModel)]="e.draft.status">
-        @for (s of statuses; track s) {
-          <option [value]="s" [disabled]="s === 'verified' && !canVerify(e.item)">{{ label(s) }}</option>
-        }
-      </select></label>
-    @if (!canVerify(e.item)) { <p class="field__hint">A control can be verified once it has evidence.</p> }
-    @for (f of e.item?.flags ?? []; track f) { <p class="field__hint">⚠ {{ flagText[f] }}</p> }
-    <label class="field"><span class="field__label">Review by<span class="field__opt">optional</span></span>
-      <input class="input" type="date" name="reviewBy" [(ngModel)]="e.draft.reviewBy" /></label>
-    @if (e.item?.verifiedAt) { <p class="field__hint">Verified on {{ e.item!.verifiedAt!.slice(0, 10) }}</p> }
-    <label class="field"><span class="field__label">Owner<span class="field__opt">optional</span></span>
-      <input class="input" name="owner" [(ngModel)]="e.draft.owner" /></label>
-    <label class="field"><span class="field__label">Acceptance criteria<span class="field__opt">optional</span></span>
-      <textarea class="textarea" name="criteria" rows="2" [(ngModel)]="e.draft.acceptanceCriteria"></textarea></label>
+    @if (e.item?.origin === 'ai') { <p class="typography-body"><tm-ai-badge origin="ai" [source]="e.item!.source" /> Created from an AI proposal.</p> }
+    <ix-input label="Name" required invalidText="Enter a name for the control."
+              [class.ix-invalid]="editor.attempted() && !e.draft.name.trim()"
+              [value]="e.draft.name" (valueChange)="e.draft.name = v.str($event)" />
+    <ix-select label="Type" [value]="e.draft.type" (valueChange)="e.draft.type = v.str($event)">
+      @for (t of types; track t) { <ix-select-item [value]="t" [label]="label(t)" /> }
+    </ix-select>
+    <ix-select label="Category" [value]="e.draft.category" (valueChange)="e.draft.category = v.str($event)">
+      @for (c of categories; track c) { <ix-select-item [value]="c" [label]="label(c)" /> }
+    </ix-select>
+    <ix-select label="Status" [value]="e.draft.status" (valueChange)="e.draft.status = v.str($event)">
+      @for (s of statuses; track s) {
+        <ix-select-item [value]="s" [label]="label(s)" [disabled]="s === 'verified' && !canVerify(e.item)" />
+      }
+    </ix-select>
+    @if (!canVerify(e.item)) { <p class="tm-hint typography-body-sm">A control can be verified once it has evidence.</p> }
+    @for (f of e.item?.flags ?? []; track f) { <p class="tm-hint typography-body-sm">Warning: {{ flagText[f] }}</p> }
+    <ix-date-input label="Review by" helperText="Optional" format="yyyy-LL-dd"
+                   [value]="e.draft.reviewBy ?? ''" (valueChange)="e.draft.reviewBy = v.str($event)" />
+    @if (e.item?.verifiedAt) { <p class="tm-hint typography-body-sm">Verified on {{ e.item!.verifiedAt!.slice(0, 10) }}</p> }
+    <ix-input label="Owner" helperText="Optional" [value]="e.draft.owner ?? ''" (valueChange)="e.draft.owner = v.str($event)" />
+    <ix-textarea label="Acceptance criteria" helperText="Optional" textareaRows="2"
+                 [value]="e.draft.acceptanceCriteria ?? ''" (valueChange)="e.draft.acceptanceCriteria = v.str($event)" />
     <tm-multi-pick legend="Addresses threats" [options]="threatOptions()" [(value)]="e.draft.threatIds"
                    emptyText="No threats yet." />
     <tm-multi-pick legend="Applies to components" [options]="componentOptions()" [(value)]="e.draft.componentIds" />
     @if (e.item) {
-      <h3 class="field__label">Security tests</h3>
-      <ul>
-        @for (t of testsOf(e.item); track t.id) {
-          <li><button class="link-btn" type="button" (click)="nav.go('security-tests', { select: t.id })">{{ t.displayId }} {{ t.title }}</button></li>
-        } @empty { <li class="field__hint">No security test verifies this control yet.</li> }
-      </ul>
+      <section aria-label="Security tests">
+        <h3 class="typography-body-sbold">Security tests</h3>
+        <ul class="typography-body">
+          @for (t of testsOf(e.item); track t.id) {
+            <li><ix-button variant="subtle-primary" (click)="nav.go('security-tests', { select: t.id })">{{ t.displayId }} {{ t.title }}</ix-button></li>
+          } @empty { <li class="tm-hint typography-body-sm">No security test verifies this control yet.</li> }
+        </ul>
+      </section>
     }
     @if (e.item; as c) {
-      <section class="ctl__evidence" aria-label="Evidence">
-        <h3 class="field__label">Evidence</h3>
-        @if (evidenceError(); as err) { <p role="alert">{{ err }}</p> }
-        <ul>
+      <section class="ctl__evidence tm-stack" aria-label="Evidence">
+        <h3 class="typography-body-sbold">Evidence</h3>
+        @if (evidenceError(); as err) { <ix-message-bar type="danger" [persistent]="true" role="alert">{{ err }}</ix-message-bar> }
+        <ul class="typography-body">
           @for (ev of evidence(); track ev.id) {
             <li>
               <strong>{{ label(ev.kind) }}:</strong> {{ ev.title }} ({{ ev.evidenceDate }}{{ ev.reviewer ? ', ' + ev.reviewer : '' }})
               @if (ev.link) { <a [href]="ev.link" target="_blank" rel="noopener noreferrer">link</a> }
-              @if (ev.note) { <span class="field__hint"> {{ ev.note }}</span> }
-              <button class="btn btn--secondary btn--sm" type="button" (click)="removeEvidence(c, ev)">Delete</button>
+              @if (ev.note) { <span class="tm-hint typography-body-sm"> {{ ev.note }}</span> }
+              <ix-button variant="secondary" [attr.aria-label]="'Delete evidence ' + ev.title" (click)="removeEvidence(c, ev)">Delete</ix-button>
             </li>
-          } @empty { <li class="field__hint">No evidence yet.</li> }
+          } @empty { <li class="tm-hint typography-body-sm">No evidence yet.</li> }
         </ul>
-        <label class="field"><span class="field__label">Kind</span>
-          <select class="select" name="evKind" [value]="newEvidence().kind" (change)="patchEvidence({ kind: $any($event.target).value })">
-            @for (k of evidenceKinds; track k) { <option [value]="k">{{ label(k) }}</option> }
-          </select></label>
-        <label class="field"><span class="field__label">Title</span>
-          <input class="input" name="evTitle" [value]="newEvidence().title" (input)="patchEvidence({ title: $any($event.target).value })" /></label>
-        <label class="field"><span class="field__label">Link<span class="field__opt">link or note</span></span>
-          <input class="input" name="evLink" [value]="newEvidence().link ?? ''" (input)="patchEvidence({ link: $any($event.target).value })" /></label>
-        <label class="field"><span class="field__label">Note<span class="field__opt">link or note</span></span>
-          <input class="input" name="evNote" [value]="newEvidence().note ?? ''" (input)="patchEvidence({ note: $any($event.target).value })" /></label>
-        <label class="field"><span class="field__label">Date</span>
-          <input class="input" type="date" name="evDate" [value]="newEvidence().evidenceDate" (input)="patchEvidence({ evidenceDate: $any($event.target).value })" /></label>
-        <label class="field"><span class="field__label">Reviewer<span class="field__opt">optional</span></span>
-          <input class="input" name="evReviewer" [value]="newEvidence().reviewer ?? ''" (input)="patchEvidence({ reviewer: $any($event.target).value })" /></label>
-        <button class="btn btn--secondary" type="button" [disabled]="!newEvidence().title.trim()" (click)="addEvidence(c)">Add evidence</button>
+        <ix-select label="Kind" [value]="newEvidence().kind" (valueChange)="patchEvidence({ kind: v.str($event) })">
+          @for (k of evidenceKinds; track k) { <ix-select-item [value]="k" [label]="label(k)" /> }
+        </ix-select>
+        <ix-input label="Evidence title" [value]="newEvidence().title" (valueChange)="patchEvidence({ title: v.str($event) })" />
+        <ix-input label="Link" helperText="Enter a link, a note, or both" [value]="newEvidence().link ?? ''"
+                  (valueChange)="patchEvidence({ link: v.str($event) })" />
+        <ix-input label="Note" helperText="Enter a link, a note, or both" [value]="newEvidence().note ?? ''"
+                  (valueChange)="patchEvidence({ note: v.str($event) })" />
+        <ix-date-input label="Date" format="yyyy-LL-dd" [value]="newEvidence().evidenceDate"
+                       (valueChange)="patchEvidence({ evidenceDate: v.str($event) })" />
+        <ix-input label="Reviewer" helperText="Optional" [value]="newEvidence().reviewer ?? ''"
+                  (valueChange)="patchEvidence({ reviewer: v.str($event) })" />
+        <div>
+          <ix-button variant="secondary" [disabled]="!newEvidence().title.trim()" (click)="addEvidence(c)">Add evidence</ix-button>
+        </div>
       </section>
     }
-    <label class="field"><span class="field__label">Description<span class="field__opt">optional</span></span>
-      <textarea class="textarea" name="description" rows="3" [(ngModel)]="e.draft.description"></textarea></label>
+    <ix-textarea label="Description" helperText="Optional" textareaRows="3"
+                 [value]="e.draft.description ?? ''" (valueChange)="e.draft.description = v.str($event)" />
   </tm-editor-drawer>
 }

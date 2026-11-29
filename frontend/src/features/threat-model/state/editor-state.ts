@@ -9,6 +9,8 @@ import { errorMessage } from './threat-model.store';
  */
 export class EditorState<T extends { id: string; version: number }, D> {
   readonly editing = signal<{ item: T | null; draft: D } | null>(null);
+  /** True once the user tried to save, so required fields show what is missing. */
+  readonly attempted = signal(false);
   readonly busy = signal(false);
   readonly error = signal<string | null>(null);
   private readonly confirmer = inject(ConfirmService);
@@ -19,6 +21,7 @@ export class EditorState<T extends { id: string; version: number }, D> {
   ) {}
 
   open(item: T | null, draft: D): void {
+    this.attempted.set(false);
     this.error.set(null);
     this.editing.set({ item, draft });
   }
@@ -29,6 +32,7 @@ export class EditorState<T extends { id: string; version: number }, D> {
   }
 
   async save(): Promise<boolean> {
+    this.attempted.set(true);
     const e = this.editing();
     if (!e) return false;
     this.busy.set(true);

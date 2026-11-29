@@ -18,7 +18,7 @@ describe('threat links', () => {
       id, version: 1, featureId: 'f1', name: `Case ${id}`, steps: [], assignments: [],
       ...(id === 'tc1' ? { lastResult: { status: 'failed', executedAt: '2026-11-01T00:00:00Z' } } : {}),
     }));
-    byText(h.root, 'tbody .link-btn', 'THR-1').click();
+    byText(h.root, 'tbody .et__open', 'THR-1').click();
     await h.settle();
     await h.settle();
     const section = h.root.querySelector('tm-covering-tests')!;
@@ -32,7 +32,7 @@ describe('threat links', () => {
 
   it('says when no test case covers a threat', async () => {
     const h = await mount(ThreatsTabComponent, api => { api.data.threats = [threat('t1', 1)]; });
-    byText(h.root, 'tbody .link-btn', 'THR-1').click();
+    byText(h.root, 'tbody .et__open', 'THR-1').click();
     await h.settle();
     expect(h.root.querySelector('tm-covering-tests')!.textContent).toContain('No feature test case covers this threat yet');
     expect(h.org.getTestCase).not.toHaveBeenCalled();
@@ -51,7 +51,7 @@ describe('threat links', () => {
       api.data['security-tests'] = [secTest('s2', 2, { title: 'Lockout', status: 'ready', threatIds: ['t1'] })];
     });
     h.messages.answer = answer;
-    byText(h.root, 'tbody .link-btn', 'SEC-2').click();
+    byText(h.root, 'tbody .et__open', 'SEC-2').click();
     await h.settle();
     const convert = h.fixture.debugElement.query(By.directive(ConvertTestComponent))
       .componentInstance as ConvertTestComponent;
@@ -89,7 +89,7 @@ describe('threat links', () => {
     const h = await mount(SecurityTestsTabComponent, api => {
       api.data['security-tests'] = [secTest('s2', 2, { status: 'obsolete', convertedToTestCaseId: 'tc9' })];
     });
-    byText(h.root, 'tbody .link-btn', 'SEC-2').click();
+    byText(h.root, 'tbody .et__open', 'SEC-2').click();
     await h.settle();
     const section = h.root.querySelector('tm-convert-test')!;
     expect(section.textContent).toContain('Converted');

@@ -8,30 +8,17 @@
            title="Drag to resize" aria-hidden="true"></div>
     }
     <header class="ai-window__bar">
-      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-           stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
-      </svg>
-      <span class="ai-window__title">AI assistant</span>
+      <ix-icon [name]="iconAi" size="16" aria-hidden="true" />
+      <span class="ai-window__title typography-body-sbold">AI assistant</span>
       @if (store.proposals().length; as n) {
-        <span class="ai-badge" title="Proposals waiting for a decision">{{ n }}</span>
+        <ix-pill class="ai-badge" variant="information" title="Proposals waiting for a decision">{{ n }}</ix-pill>
       }
-      <button type="button" class="ai-window__btn" (click)="minimised.set(!minimised())"
-              [attr.aria-label]="minimised() ? 'Expand chat' : 'Minimise chat'"
-              [title]="minimised() ? 'Expand' : 'Minimise'">
-        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-             stroke-width="2.5" stroke-linecap="round" aria-hidden="true">
-          @if (minimised()) { <polyline points="6 15 12 9 18 15"/> }
-          @else { <line x1="5" y1="12" x2="19" y2="12"/> }
-        </svg>
-      </button>
-      <button type="button" class="ai-window__btn" (click)="toggle()"
-              aria-label="Close chat" title="Close (the conversation is kept)">
-        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-             stroke-width="2.5" stroke-linecap="round" aria-hidden="true">
-          <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
-        </svg>
-      </button>
+      <ix-icon-button variant="subtle-tertiary" size="16" (click)="minimised.set(!minimised())"
+                      [icon]="minimised() ? iconExpand : iconMinus"
+                      [attr.aria-label]="minimised() ? 'Expand chat' : 'Minimise chat'"
+                      [title]="minimised() ? 'Expand' : 'Minimise'" />
+      <ix-icon-button variant="subtle-tertiary" size="16" (click)="toggle()" [icon]="iconClose"
+                      aria-label="Close chat" title="Close (the conversation is kept)" />
     </header>
     <!-- Kept while minimised, so a draft is not lost. -->
     <div class="ai-window__body" [class.ai-window__body--hidden]="minimised()">
@@ -39,15 +26,11 @@
     </div>
   </section>
 }
-<button type="button" class="ai-launcher" [class.ai-launcher--on]="open()"
-        (click)="toggle()" [attr.aria-expanded]="open()" aria-label="AI assistant"
-        [title]="open() ? 'Close AI assistant' : 'Open AI assistant'">
-  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-       stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-    <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
-  </svg>
+<ix-button class="ai-launcher" variant="secondary" [icon]="iconAi" (click)="toggle()"
+           [attr.aria-expanded]="open()" aria-label="AI assistant"
+           [title]="open() ? 'Close AI assistant' : 'Open AI assistant'">
   AI
   @if (store.proposals().length; as n) {
-    <span class="ai-badge">{{ n }}</span>
+    <ix-pill class="ai-badge" variant="information">{{ n }}</ix-pill>
   }
-</button>
+</ix-button>

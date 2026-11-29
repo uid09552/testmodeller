@@ -5,7 +5,14 @@ import { ReportTabComponent } from './report-tab/report-tab';
 import { RisksTabComponent } from './risks-tab/risks-tab';
 import { ThreatsTabComponent } from './threats-tab/threats-tab';
 import { component, control, flow, model, summary, threat } from '../testing/fixtures';
-import { byText, mount, setValue } from '../testing/setup';
+import { byText, ixField, mount, setValue } from '../testing/setup';
+
+/** The "Verified" item of the control editor's status select. */
+function verifiedItem(root: HTMLElement): HTMLElement & { disabled?: boolean } {
+  const status = ixField(root.querySelector<HTMLElement>('tm-editor-drawer')!, 'Status');
+  return [...status.querySelectorAll<HTMLElement & { value?: string; disabled?: boolean }>('ix-select-item')]
+    .find(i => i.value === 'verified')!;
+}
 
 describe('assurance', () => {
   afterEach(() => vi.restoreAllMocks());
@@ -21,7 +28,7 @@ describe('assurance', () => {
     it('shows the residual score and switches the matrix to residual', async () => {
       const h = await mount(RisksTabComponent, api => { api.data.threats = [t1]; });
       expect(h.root.querySelector('tm-entity-table tbody')!.textContent).toContain('6 ▃ Moderate');
-      byText(h.root, 'button.chip', 'Residual').click();
+      byText(h.root, 'ix-toggle-button', 'Residual').click();
       await h.settle();
       const cell = h.root.querySelector('[aria-label^="Likelihood 2 Unlikely, impact 3 Moderate"]')!;
       expect(cell.getAttribute('aria-label')).toContain('1 threat');
@@ -30,7 +37,7 @@ describe('assurance', () => {
 
     it('saves the residual rating together with the other fields', async () => {
       const h = await mount(RisksTabComponent, api => { api.data.threats = [t1]; });
-      h.root.querySelector<HTMLButtonElement>('tbody .link-btn')!.click();
+      h.root.querySelector<HTMLElement>('tbody .et__open')!.click();
       await h.settle();
       byText(h.root, 'button', 'Save').click();
       await h.settle();
@@ -41,17 +48,17 @@ describe('assurance', () => {
 
     it('asks for an expiry when a risk is accepted', async () => {
       const h = await mount(RisksTabComponent, api => { api.data.threats = [t1]; });
-      h.root.querySelector<HTMLButtonElement>('tbody .link-btn')!.click();
+      h.root.querySelector<HTMLElement>('tbody .et__open')!.click();
       await h.settle();
-      expect(h.root.querySelector('[name="acceptanceExpires"]')).toBeNull();
-      setValue(h.root.querySelector<HTMLSelectElement>('[name="treatment"]')!, 'accept');
+      expect(() => ixField(h.root, 'Acceptance expires')).toThrow();
+      setValue(ixField(h.root, 'Treatment'), 'accept');
       await h.settle();
-      expect(h.root.querySelector('[name="acceptanceExpires"]')).not.toBeNull();
+      expect(ixField(h.root, 'Acceptance expires')).not.toBeNull();
     });
 
     it('shows why a residual flag is raised', async () => {
       const h = await mount(RisksTabComponent, api => { api.data.threats = [t1]; });
-      h.root.querySelector<HTMLButtonElement>('tbody .link-btn')!.click();
+      h.root.querySelector<HTMLElement>('tbody .et__open')!.click();
       await h.settle();
       expect(h.root.querySelector('tm-editor-drawer')!.textContent).toContain('Residual risk lower than current without a verified control');
       expect(h.root.querySelector('tm-editor-drawer')!.textContent).toContain('CTL-1 is implemented');
@@ -63,10 +70,9 @@ describe('assurance', () => {
       const h = await mount(ControlsTabComponent, api => {
         api.data.controls = [control('c1', 1, { name: 'MFA', status: 'implemented' })];
       });
-      h.root.querySelector<HTMLButtonElement>('tbody .link-btn')!.click();
+      h.root.querySelector<HTMLElement>('tbody .et__open')!.click();
       await h.settle();
-      const verified = h.root.querySelector<HTMLOptionElement>('select[name="status"] option[value="verified"]')!;
-      expect(verified.disabled).toBe(true);
+      expect(verifiedItem(h.root).disabled).toBe(true);
       expect(h.root.querySelector('tm-editor-drawer')!.textContent).toContain('once it has evidence');
     });
 
@@ -74,11 +80,11 @@ describe('assurance', () => {
       const h = await mount(ControlsTabComponent, api => {
         api.data.controls = [control('c1', 1, { name: 'MFA', status: 'implemented' })];
       });
-      h.root.querySelector<HTMLButtonElement>('tbody .link-btn')!.click();
+      h.root.querySelector<HTMLElement>('tbody .et__open')!.click();
       await h.settle();
       expect(h.root.querySelector('tm-editor-drawer')!.textContent).toContain('No evidence yet');
-      setValue(h.root.querySelector<HTMLInputElement>('[name="evTitle"]')!, 'Pen test');
-      setValue(h.root.querySelector<HTMLInputElement>('[name="evLink"]')!, 'https://x/report');
+      setValue(ixField(h.root, 'Evidence title'), 'Pen test');
+      setValue(ixField(h.root, 'Link'), 'https://x/report');
       await h.settle();
       byText(h.root, 'button', 'Add evidence').click();
       await h.settle();
@@ -87,8 +93,8 @@ describe('assurance', () => {
       }));
       expect(h.root.querySelector('tm-editor-drawer')!.textContent).toContain('Pen test');
       // The control the editor was opened with is stale now; verified must be offered anyway.
-      expect(h.root.querySelector<HTMLOptionElement>('select[name="status"] option[value="verified"]')!.disabled).toBe(false);
-      byText(h.root, 'tm-editor-drawer button', 'Delete').click();
+      expect(verifiedItem(h.root).disabled).toBe(false);
+      byText(h.root, 'tm-editor-drawer ix-button[aria-label^="Delete evidence"]', 'Delete').click();
       await h.settle();
       expect(h.api.writes('deleteEvidence')).toHaveLength(1);
       expect(h.root.querySelector('tm-editor-drawer')!.textContent).toContain('No evidence yet');
@@ -113,8 +119,8 @@ describe('assurance', () => {
           levelsBaseline: { high: 1 }, levelsLive: { low: 1 },
         };
       });
-      setValue(h.root.querySelector<HTMLInputElement>('[name="baselineName"]')!, 'Release 2.3 review');
-      h.root.querySelector('form')!.dispatchEvent(new Event('submit'));
+      setValue(ixField(h.root, 'Name'), 'Release 2.3 review');
+      byText(h.root, 'button', 'Create baseline').click();
       await h.settle();
       expect(h.api.writes('createBaseline')[0].args[0]).toEqual({ name: 'Release 2.3 review', note: null });
       expect(h.root.querySelector('table')!.textContent).toContain('Release 2.3 review');
@@ -127,7 +133,7 @@ describe('assurance', () => {
       expect(cmp).toContain('high → low');
       expect(cmp).toContain('CTL-1: Planned → Verified');
 
-      byText(h.root, 'table button', 'Delete').click();
+      byText(h.root, 'table ix-button', 'Delete').click();
       await h.settle();
       expect(h.api.writes('deleteBaseline')).toHaveLength(1);
       expect(h.root.textContent).toContain('No baselines yet');
@@ -202,7 +208,7 @@ describe('assurance', () => {
       const text = h.root.textContent!;
       expect(text).toContain('1 open finding(s)');
       expect(text).toContain('THR-1 Spoofed');
-      byText(h.root, '.link-btn', 'Web has no owner').click();
+      byText(h.root, 'ix-button', 'Web has no owner').click();
       expect(h.nav.go).toHaveBeenCalledWith('components', { select: 'a' });
     });
 
@@ -223,10 +229,10 @@ describe('assurance', () => {
         api.data.flows = [flow('f1', 'a', 'a')];
         api.data.threats = [t];
       });
-      h.root.querySelector<HTMLButtonElement>('tbody .link-btn')!.click();
+      h.root.querySelector<HTMLElement>('tbody .et__open')!.click();
       await h.settle();
-      expect(h.root.querySelector('[aria-label="Affected trust boundaries"]')!.textContent).toContain('trust 3 → 0');
-      setValue(h.root.querySelector<HTMLInputElement>('[name="source"]')!, 'malicious tenant admin');
+      expect(h.root.querySelector('[aria-label="Affected trust boundaries"]')!.textContent).toContain('Trust 3 to 0');
+      setValue(ixField(h.root, 'Threat source'), 'malicious tenant admin');
       byText(h.root, 'button', 'Save').click();
       await h.settle();
       expect(h.api.writes('updateItem')[0].args[3]).toEqual(expect.objectContaining({

@@ -3,6 +3,8 @@ import {
   afterNextRender, ChangeDetectionStrategy, Component, ElementRef, HostListener, inject, input,
   model, output, TemplateRef,
 } from '@angular/core';
+import { IxModule } from '@siemens/ix-angular';
+import { iconClose } from '@siemens/ix-icons/icons';
 
 /**
  * Side panel holding the editor of one entity. Focus moves to its first
@@ -10,7 +12,7 @@ import {
  */
 @Component({
   selector: 'tm-editor-drawer',
-  imports: [NgTemplateOutlet],
+  imports: [NgTemplateOutlet, IxModule],
   templateUrl: './editor-drawer.html',
   styleUrl: './editor-drawer.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -18,6 +20,7 @@ import {
 export class EditorDrawerComponent {
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
+  readonly iconClose = iconClose;
   readonly heading = input.required<string>();
   readonly busy = input(false);
   readonly canDelete = input(false);
@@ -31,9 +34,11 @@ export class EditorDrawerComponent {
 
   constructor() {
     afterNextRender(() => {
-      this.host.nativeElement
-        .querySelector<HTMLElement>('input, select, textarea')
-        ?.focus();
+      const first = this.host.nativeElement.querySelector<HTMLElement & {
+        getNativeInputElement?: () => Promise<HTMLElement>;
+      }>('ix-input, ix-textarea, ix-select, input, select, textarea');
+      if (first?.getNativeInputElement) void first.getNativeInputElement().then(el => el.focus());
+      else first?.focus();
     });
   }
 

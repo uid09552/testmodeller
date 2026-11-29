@@ -1,6 +1,8 @@
 import {
   ChangeDetectionStrategy, Component, HostListener, inject, input, signal,
 } from '@angular/core';
+import { IxModule } from '@siemens/ix-angular';
+import { iconAi, iconClose, iconMinus, iconChevronUpSmall } from '@siemens/ix-icons/icons';
 import { readJson, writeJson } from '../../../../core/persistence/local-store';
 import { ThreatModelStore } from '../../state/threat-model.store';
 import { AiChatComponent } from '../ai-chat/ai-chat';
@@ -23,7 +25,7 @@ function clamp(v: number, [min, max]: readonly [number, number]): number {
  */
 @Component({
   selector: 'tm-ai-chat-window',
-  imports: [AiChatComponent],
+  imports: [IxModule, AiChatComponent],
   templateUrl: './ai-chat-window.html',
   styleUrl: './ai-chat-window.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -33,6 +35,10 @@ export class AiChatWindowComponent {
   /** An entity named in the URL, offered to the chat as its focus. */
   readonly selectedId = input<string | null>(null);
 
+  readonly iconAi = iconAi;
+  readonly iconClose = iconClose;
+  readonly iconMinus = iconMinus;
+  readonly iconExpand = iconChevronUpSmall;
   readonly open = signal(false);
   readonly minimised = signal(false);
   readonly width = signal(400);

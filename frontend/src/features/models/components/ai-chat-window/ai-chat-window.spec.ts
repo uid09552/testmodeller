@@ -1,8 +1,20 @@
-import { Component, signal } from '@angular/core';
+import { Component, CUSTOM_ELEMENTS_SCHEMA, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { IxModule } from '@siemens/ix-angular';
 import { AiChatStore } from '../../state/ai-chat.store';
 import { AiChatComponent } from '../ai-chat/ai-chat';
 import { AiChatWindowComponent } from './ai-chat-window';
+
+// Importing iX registers its custom elements, which observe visibility, an API jsdom lacks.
+beforeAll(() => {
+  class NoIntersectionObserver {
+    observe(): void { /* jsdom has no layout */ }
+    unobserve(): void { /* nothing observed */ }
+    disconnect(): void { /* nothing observed */ }
+    takeRecords(): [] { return []; }
+  }
+  (globalThis as { IntersectionObserver?: unknown }).IntersectionObserver ??= NoIntersectionObserver;
+});
 
 /** Stands in for the chat itself, whose store talks to the API. */
 @Component({ selector: 'tm-ai-chat', template: '<p class="stub-chat">chat</p>' })
@@ -21,8 +33,8 @@ describe('AiChatWindowComponent', () => {
       providers: [{ provide: AiChatStore, useValue: { pendingCount: pending } }],
     })
       .overrideComponent(AiChatWindowComponent, {
-        remove: { imports: [AiChatComponent] },
-        add: { imports: [StubChatComponent] },
+        remove: { imports: [AiChatComponent, IxModule] },
+        add: { imports: [StubChatComponent], schemas: [CUSTOM_ELEMENTS_SCHEMA] },
       })
       .compileComponents();
     fixture = TestBed.createComponent(AiChatWindowComponent);
@@ -30,7 +42,7 @@ describe('AiChatWindowComponent', () => {
     fixture.detectChanges();
   });
 
-  const launcher = () => root.querySelector<HTMLButtonElement>('.ai-launcher')!;
+  const launcher = () => root.querySelector<HTMLElement>('.ai-launcher')!;
   const render = () => { fixture.detectChanges(); };
 
   it('starts closed, with only the launcher shown', () => {
@@ -52,7 +64,7 @@ describe('AiChatWindowComponent', () => {
   it('minimises to the title bar and keeps the chat alive', () => {
     launcher().click();
     render();
-    root.querySelector<HTMLButtonElement>('[aria-label="Minimise chat"]')!.click();
+    root.querySelector<HTMLElement>('[aria-label="Minimise chat"]')!.click();
     render();
     expect(root.querySelector('.ai-window--min')).toBeTruthy();
     expect(root.querySelector('.ai-window__body--hidden .stub-chat')).toBeTruthy();
