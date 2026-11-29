@@ -1,7 +1,9 @@
 import {
   afterNextRender, ChangeDetectionStrategy, Component, computed, DestroyRef, effect, ElementRef,
-  HostListener, inject, signal, untracked, viewChild,
+  inject, signal, untracked, viewChild,
 } from '@angular/core';
+import { IxModule } from '@siemens/ix-angular';
+import { iconPen, iconPlus, iconTrashcan, iconZoomIn, iconZoomOut } from '@siemens/ix-icons/icons';
 import {
   ArchComponent, ArchComponentType, Flow, RiskLevel,
 } from '../../../../core/api/threat-model-api';
@@ -22,6 +24,7 @@ import {
   zoneAt,
 } from '../../state/diagram-layout';
 import { componentInput, flowInput } from '../../state/inputs';
+import { ixValue } from '../../state/ix-form';
 import { errorMessage, ThreatModelStore } from '../../state/threat-model.store';
 import {
   freeSpot, highestLevel, label, layerOf, LEVEL_TEXT, openThreatsOn, Rect, TYPE_GROUPS,
@@ -35,7 +38,13 @@ import { ZonesTabComponent } from '../zones-tab/zones-tab';
 
 type Kind = 'node' | 'edge' | 'zone';
 interface Sel { kind: Kind; id: string }
-interface Menu { kind: Kind | 'bg'; id?: string; sx: number; sy: number; at: { x: number; y: number } }
+interface Menu {
+  kind: Kind | 'bg'; id?: string;
+  /** Where the menu opens, in viewport coordinates. */
+  pos: { x: number; y: number };
+  /** Where "Add here" puts things, in canvas units. */
+  at: { x: number; y: number };
+}
 type Drag =
   | { mode: 'pan'; sx: number; sy: number; view: View }
   | { mode: 'node'; id: string; dx: number; dy: number; moved: boolean; start: DiagramLayout }
@@ -76,7 +85,7 @@ interface Marker { id: string; kind: 'filled' | 'open' | 'line'; colour: string 
 @Component({
   selector: 'tm-threat-diagram',
   imports: [
-    CanvasMinimapComponent, ComponentsTabComponent, FlowsTabComponent, ZonesTabComponent,
+    IxModule, CanvasMinimapComponent, ComponentsTabComponent, FlowsTabComponent, ZonesTabComponent,
     DiagramPropertiesComponent,
   ],
   templateUrl: './threat-diagram.html',
@@ -84,11 +93,16 @@ interface Marker { id: string; kind: 'filled' | 'open' | 'line'; colour: string 
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ThreatDiagramComponent {
+  readonly v = ixValue;
+  readonly iconPen = iconPen;
+  readonly iconPlus = iconPlus;
+  readonly iconTrashcan = iconTrashcan;
+  readonly iconZoomIn = iconZoomIn;
+  readonly iconZoomOut = iconZoomOut;
   readonly store = inject(ThreatModelStore);
   private readonly confirmer = inject(ConfirmService);
   private readonly nav = inject(WorkspaceNav);
   private readonly svg = viewChild.required<ElementRef<SVGSVGElement>>('svg');
-  private readonly menuEl = viewChild<ElementRef<HTMLElement>>('menuEl');
   private readonly componentsEditor = viewChild.required(ComponentsTabComponent);
   private readonly flowsEditor = viewChild.required(FlowsTabComponent);
   private readonly zonesEditor = viewChild.required(ZonesTabComponent);
@@ -228,12 +242,8 @@ export class ThreatDiagramComponent {
       this.store.model();
       untracked(() => { if (!this.saveTimer) this.local.set(null); });
     });
-    // Focus the first menu item when a menu opens.
     effect(() => {
       if (!this.selection().length) untracked(() => { this.showProps.set(false); this.closeDetails(); });
-    });
-    effect(() => {
-      if (this.menu()) queueMicrotask(() => this.menuEl()?.nativeElement.querySelector<HTMLElement>('[role="menuitem"]')?.focus());
     });
   }
 
@@ -803,24 +813,20 @@ export class ThreatDiagramComponent {
     e.stopPropagation();
     if (kind !== 'bg' && id && !this.isSelected(id)) this.selection.set([{ kind, id }]);
     if (kind === 'bg') this.selection.set([]);
-    this.menu.set({ kind, id, sx: e.clientX, sy: e.clientY, at: this.toCanvas(e) });
+    this.menu.set({ kind, id, pos: { x: e.clientX, y: e.clientY }, at: this.toCanvas(e) });
   }
 
   closeMenu(): void {
     this.menu.set(null);
   }
 
-  @HostListener('document:pointerdown', ['$event'])
-  onDocumentDown(e: PointerEvent): void {
-    if (this.menu() && !this.menuEl()?.nativeElement.contains(e.target as Node)) this.closeMenu();
-  }
-
-  onMenuKey(e: KeyboardEvent): void {
-    const items = [...(this.menuEl()?.nativeElement.querySelectorAll<HTMLElement>('[role="menuitem"]') ?? [])];
-    const i = items.indexOf(document.activeElement as HTMLElement);
-    if (e.key === 'Escape') { e.preventDefault(); this.closeMenu(); this.svg().nativeElement.focus(); }
-    else if (e.key === 'ArrowDown') { e.preventDefault(); items[(i + 1) % items.length]?.focus(); }
-    else if (e.key === 'ArrowUp') { e.preventDefault(); items[(i - 1 + items.length) % items.length]?.focus(); }
+  /** The iX dropdown closes itself on Escape or an outside click; focus goes back to the canvas. */
+  onMenuShow(show: boolean): void {
+    if (show || !this.menu()) return;
+    this.closeMenu();
+    queueMicrotask(() => {
+      if (!document.activeElement || document.activeElement === document.body) this.svg().nativeElement.focus();
+    });
   }
 
   /** Runs a menu item; the menu closes first. */

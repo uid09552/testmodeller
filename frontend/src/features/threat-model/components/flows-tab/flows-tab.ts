@@ -1,9 +1,10 @@
 import {
   ChangeDetectionStrategy, Component, computed, effect, inject, input, signal, TemplateRef, untracked,
 } from '@angular/core';
-import { FormsModule } from '@angular/forms';
+import { IxModule } from '@siemens/ix-angular';
 import { Classification, Flow, FlowInput, FlowRelationship, TriState } from '../../../../core/api/threat-model-api';
 import { EditorState, orNull } from '../../state/editor-state';
+import { ixValue } from '../../state/ix-form';
 import { ThreatModelStore } from '../../state/threat-model.store';
 import { label, targetName, aiMark } from '../../state/threat-model-view';
 import { AiBadgeComponent } from '../ai-badge/ai-badge';
@@ -29,11 +30,13 @@ type FlowDraft = FlowInput & { authMode: AuthMode; method: string };
 /** Data flows between components; crossings are computed by the server (FR-064, FR-065). */
 @Component({
   selector: 'tm-flows-tab',
-  imports: [AiBadgeComponent, FormsModule, EntityTableComponent, EditorDrawerComponent, MultiPickComponent],
+  imports: [AiBadgeComponent, IxModule, EntityTableComponent, EditorDrawerComponent, MultiPickComponent],
   templateUrl: './flows-tab.html',
+  styleUrl: '../tm-shared.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class FlowsTabComponent {
+  readonly v = ixValue;
   readonly store = inject(ThreatModelStore);
   readonly selectId = input<string | null>(null);
   /** Only the editor, for the diagram: the table is not shown. */

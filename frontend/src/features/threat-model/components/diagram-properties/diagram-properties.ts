@@ -1,4 +1,6 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
+import { IxModule } from '@siemens/ix-angular';
+import { iconClose } from '@siemens/ix-icons/icons';
 import { NodeShape } from '../../../models/state/model-editor.store';
 import { ALL_SHAPES, shapeIcon } from '../../../models/state/node-shapes';
 import {
@@ -20,7 +22,7 @@ export interface SingleInfo {
  */
 @Component({
   selector: 'tm-diagram-properties',
-  imports: [StyleSectionComponent],
+  imports: [IxModule, StyleSectionComponent],
   templateUrl: './diagram-properties.html',
   styleUrl: './diagram-properties.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -41,6 +43,7 @@ export class DiagramPropertiesComponent {
   readonly edit = output<void>();
   readonly closed = output<void>();
 
+  readonly iconClose = iconClose;
   readonly shapes = ALL_SHAPES;
   readonly shapeIcon = shapeIcon;
 }

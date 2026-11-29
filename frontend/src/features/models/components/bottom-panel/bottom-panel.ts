@@ -1,7 +1,11 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
-import { FormsModule } from '@angular/forms';
+import { IxModule } from '@siemens/ix-angular';
 import {
-  ModelEditorStore, StateTest, TestCategory, gherkinClause, safeExternalUrl,
+  iconClipboard, iconCode, iconDocument, iconDownload, iconError, iconPen, iconPlay, iconSearch, iconSuccess,
+  iconTicket, iconTrashcan, iconWarning,
+} from '@siemens/ix-icons/icons';
+import {
+  BottomTab, ModelEditorStore, StateTest, TestCategory, gherkinClause, safeExternalUrl,
 } from '../../state/model-editor.store';
 import { TestCaseDialogComponent } from '../test-case-dialog/test-case-dialog';
 import { SimulationPanelComponent } from '../simulation-panel/simulation-panel';
@@ -10,7 +14,7 @@ type CategoryFilter = 'all' | TestCategory;
 
 @Component({
   selector: 'tm-bottom-panel',
-  imports: [FormsModule, TestCaseDialogComponent, SimulationPanelComponent],
+  imports: [IxModule, TestCaseDialogComponent, SimulationPanelComponent],
   templateUrl: './bottom-panel.html',
   styleUrl: './bottom-panel.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -23,9 +27,39 @@ export class BottomPanelComponent {
   readonly modelId = input<string | null>(null);
   readonly featureId = input<string | null>(null);
 
+  readonly icons = {
+    document: iconDocument, clipboard: iconClipboard, warning: iconWarning, play: iconPlay,
+    download: iconDownload, success: iconSuccess, error: iconError, code: iconCode, ticket: iconTicket,
+    pen: iconPen, trash: iconTrashcan, search: iconSearch,
+  };
+
+  /** The text or key of an iX `valueChange` / `tabChange` event. */
+  pick(e: Event): string {
+    const v = (e as CustomEvent<string | string[] | null>).detail;
+    return String((Array.isArray(v) ? v[0] : v) ?? '');
+  }
+
+  setTab(e: Event): void { this.activeTab.set(this.pick(e) as BottomTab); }
+
+  /** The tab says how many issues there are; the counter alone would not say which kind. */
+  readonly validationLabel = computed(() => {
+    const errors = this.store.errorCount();
+    const warnings = this.store.warningCount();
+    if (errors > 0) return `Validation (${errors} error${errors === 1 ? '' : 's'})`;
+    if (warnings > 0) return `Validation (${warnings} warning${warnings === 1 ? '' : 's'})`;
+    return 'Validation';
+  });
+
   // ── Test case list ─────────────────────────────────────────────────────────
   readonly categoryFilters: CategoryFilter[] = ['all', 'unit', 'integration', 'feature'];
   readonly categoryFilter = signal<CategoryFilter>('all');
+
+  setCategoryFilter(e: Event): void {
+    const v = this.pick(e);
+    if (this.categoryFilters.includes(v as CategoryFilter)) this.categoryFilter.set(v as CategoryFilter);
+  }
+
+  categoryLabel(c: CategoryFilter): string { return c.charAt(0).toUpperCase() + c.slice(1); }
 
   readonly visibleTests = computed(() => {
     const f = this.categoryFilter();

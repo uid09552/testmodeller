@@ -3,7 +3,7 @@
                  [selectedId]="editor.editing()?.item?.id ?? null"
                  emptyText="No components yet. Register the services, data stores, identity providers and external users of the system."
                  (open)="edit($event)">
-  <button toolbar class="btn btn--primary" type="button" (click)="add()">Add component</button>
+  <ix-button toolbar variant="primary" (click)="add()">Add component</ix-button>
 </tm-entity-table>
 }
 
@@ -11,62 +11,55 @@
   <tm-editor-drawer [properties]="propertiesTpl()" [(tab)]="drawerTab" [heading]="e.item ? 'Component ' + e.item.name : 'New component'" [busy]="editor.busy()"
                     [canDelete]="!!e.item" [error]="editor.error()"
                     (save)="editor.save()" (closed)="editor.close()" (remove)="editor.remove(deleteText(e.item))">
-    @if (e.item?.origin === 'ai') { <p><tm-ai-badge origin="ai" [source]="e.item!.source" /> Created from an AI proposal.</p> }
-    <label class="field"><span class="field__label">Name</span>
-      <input class="input" name="name" required [(ngModel)]="e.draft.name" /></label>
-    <label class="field"><span class="field__label">Type</span>
-      <select class="select" name="type" [(ngModel)]="e.draft.type">
-        @for (g of groups; track g.layer) {
-          <optgroup [label]="label(g.layer)">
-            @for (t of g.types; track t) { <option [value]="t">{{ label(t) }}</option> }
-          </optgroup>
-        }
-      </select></label>
-    <label class="field"><span class="field__label">Zone</span>
-      <select class="select" name="zone" [(ngModel)]="e.draft.zoneId">
-        <option [ngValue]="null">No zone</option>
-        @for (z of store.zones(); track z.id) { <option [ngValue]="z.id">{{ z.name }} (trust {{ z.trustLevel }})</option> }
-      </select></label>
-    <label class="toggle-row"><input type="checkbox" name="internet" [(ngModel)]="e.draft.internetFacing" />
-      Reachable from the internet</label>
-    <label class="field"><span class="field__label">Criticality<span class="field__opt">optional</span></span>
-      <select class="select" name="criticality" [(ngModel)]="e.draft.criticality">
-        <option [ngValue]="null">Not set</option>
-        @for (c of criticalities; track c) { <option [ngValue]="c">{{ label(c) }}</option> }
-      </select></label>
-    <label class="field"><span class="field__label">Owner<span class="field__opt">optional</span></span>
-      <input class="input" name="owner" [(ngModel)]="e.draft.owner" /></label>
-    <label class="field"><span class="field__label">Technology<span class="field__opt">optional</span></span>
-      <input class="input" name="technology" [(ngModel)]="e.draft.technology" /></label>
+    @if (e.item?.origin === 'ai') { <p class="typography-body"><tm-ai-badge origin="ai" [source]="e.item!.source" /> Created from an AI proposal.</p> }
+    <ix-input label="Name" required invalidText="Enter a name for the component."
+              [class.ix-invalid]="editor.attempted() && !e.draft.name.trim()"
+              [value]="e.draft.name" (valueChange)="e.draft.name = v.str($event)" />
+    <ix-select label="Type" [value]="e.draft.type" (valueChange)="e.draft.type = v.str($event)">
+      @for (g of groups; track g.layer) {
+        @for (t of g.types; track t) { <ix-select-item [value]="t" [label]="label(g.layer) + ': ' + label(t)" /> }
+      }
+    </ix-select>
+    <ix-select label="Zone" [value]="v.sel(e.draft.zoneId)" (valueChange)="e.draft.zoneId = v.nul($event)">
+      <ix-select-item [value]="v.none" label="No zone" />
+      @for (z of store.zones(); track z.id) { <ix-select-item [value]="z.id" [label]="z.name + ' (trust ' + z.trustLevel + ')'" /> }
+    </ix-select>
+    <ix-checkbox label="Reachable from the internet" [checked]="e.draft.internetFacing"
+                 (checkedChange)="e.draft.internetFacing = v.bool($event)" />
+    <ix-select label="Criticality" helperText="Optional" [value]="v.sel(e.draft.criticality)"
+               (valueChange)="e.draft.criticality = v.nul($event)">
+      <ix-select-item [value]="v.none" label="Not set" />
+      @for (c of criticalities; track c) { <ix-select-item [value]="c" [label]="label(c)" /> }
+    </ix-select>
+    <ix-input label="Owner" helperText="Optional" [value]="e.draft.owner ?? ''" (valueChange)="e.draft.owner = v.str($event)" />
+    <ix-input label="Technology" helperText="Optional" [value]="e.draft.technology ?? ''"
+              (valueChange)="e.draft.technology = v.str($event)" />
     <tm-multi-pick legend="Assets it handles" [options]="assetOptions()" [(value)]="e.draft.assetIds"
                    emptyText="No assets registered yet." />
-    <fieldset class="field">
-      <legend class="field__label">Mapped to the test model<span class="field__opt">optional</span></legend>
-      <p class="field__hint">Optional: map it to a feature created in the project tree.</p>
-      <label class="field"><span class="field__label">Feature</span>
-        <select class="select" name="linkedFeature" [ngModel]="e.draft.linkedFeatureId"
-                (ngModelChange)="pickFeature(e.draft, $event)">
-          <option [ngValue]="null">Not mapped</option>
-          @for (c of projectComponents(); track c.id) {
-            <optgroup [label]="c.name">
-              @for (f of c.features; track f.id) { <option [ngValue]="f.id">{{ f.name }}</option> }
-            </optgroup>
-          }
-        </select></label>
-      <label class="field"><span class="field__label">Component</span>
-        <select class="select" name="linkedComponent" [(ngModel)]="e.draft.linkedComponentId">
-          <option [ngValue]="null">Not mapped</option>
-          @for (c of projectComponents(); track c.id) { <option [ngValue]="c.id">{{ c.name }}</option> }
-        </select></label>
+    <fieldset class="tm-fieldset tm-stack">
+      <legend class="typography-body-sbold">Mapped to the test model</legend>
+      <p class="tm-hint typography-body-sm">Optional: map it to a feature created in the project tree.</p>
+      <ix-select label="Feature" [value]="v.sel(e.draft.linkedFeatureId)"
+                 (valueChange)="pickFeature(e.draft, v.nul($event))">
+        <ix-select-item [value]="v.none" label="Not mapped" />
+        @for (c of projectComponents(); track c.id) {
+          @for (f of c.features; track f.id) { <ix-select-item [value]="f.id" [label]="c.name + ' › ' + f.name" /> }
+        }
+      </ix-select>
+      <ix-select label="Component" [value]="v.sel(e.draft.linkedComponentId)"
+                 (valueChange)="e.draft.linkedComponentId = v.nul($event)">
+        <ix-select-item [value]="v.none" label="Not mapped" />
+        @for (c of projectComponents(); track c.id) { <ix-select-item [value]="c.id" [label]="c.name" /> }
+      </ix-select>
       @if (!projectComponents().length) {
-        <p class="field__hint">The project has no components or features yet. Create them in the project tree.</p>
+        <p class="tm-hint typography-body-sm">The project has no components or features yet. Create them in the project tree.</p>
       }
     </fieldset>
-    <label class="field"><span class="field__label">Description<span class="field__opt">optional</span></span>
-      <textarea class="textarea" name="description" rows="3" [(ngModel)]="e.draft.description"></textarea></label>
+    <ix-textarea label="Description" helperText="Optional" textareaRows="3"
+                 [value]="e.draft.description ?? ''" (valueChange)="e.draft.description = v.str($event)" />
     @if (e.item?.warnings?.length) {
-      <ul class="field__hint">
-        @for (w of e.item!.warnings; track w.code) { <li>⚠ {{ w.message }}</li> }
+      <ul class="tm-hint typography-body-sm">
+        @for (w of e.item!.warnings; track w.code) { <li>Warning: {{ w.message }}</li> }
       </ul>
     }
   </tm-editor-drawer>

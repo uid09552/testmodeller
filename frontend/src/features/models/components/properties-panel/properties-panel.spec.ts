@@ -87,12 +87,11 @@ describe('PropertiesPanelComponent transition routing', () => {
   });
 
   const button = (text: string) =>
-    [...root.querySelectorAll<HTMLButtonElement>('button')].find(b => b.textContent?.trim() === text);
+    [...root.querySelectorAll<HTMLElement>('ix-button')].find(b => b.textContent?.trim() === text);
 
   it('sets the routing style', () => {
-    const select = root.querySelector<HTMLSelectElement>('#edge-routing')!;
-    select.value = 'orthogonal';
-    select.dispatchEvent(new Event('change'));
+    const select = root.querySelector<HTMLElement>('ix-select.props__routing')!;
+    select.dispatchEvent(new CustomEvent('valueChange', { detail: 'orthogonal' }));
     expect(store.edgeById(edgeId)!.routing).toBe('orthogonal');
   });
 
@@ -109,7 +108,7 @@ describe('PropertiesPanelComponent transition routing', () => {
     store.addWaypoint(edgeId, 0, { x: 100, y: 50 });
     store.addWaypoint(edgeId, 1, { x: 300, y: 50 });
     fixture.detectChanges();
-    const remove = root.querySelector<HTMLButtonElement>('[aria-label="Remove bend point 1"]')!;
+    const remove = root.querySelector<HTMLElement>('ix-icon-button[aria-label="Remove bend point 1"]')!;
     remove.click();
     expect(store.edgeById(edgeId)!.waypoints).toEqual([{ x: 300, y: 50 }]);
   });
@@ -136,7 +135,7 @@ describe('PropertiesPanelComponent state shape', () => {
     fixture.detectChanges();
     const root = fixture.nativeElement as HTMLElement;
 
-    const radios = [...root.querySelectorAll<HTMLButtonElement>('[aria-label="Shape"] [role="radio"]')];
+    const radios = [...root.querySelectorAll<HTMLButtonElement>('.shape-row [role="radio"]')];
     expect(radios.map(r => r.getAttribute('aria-label'))).toEqual([
       'Circle', 'Rectangle', 'Diamond (decision)', 'Hexagon', 'Parallelogram', 'Cylinder', 'Document',
     ]);
@@ -228,15 +227,15 @@ describe('PropertiesPanelComponent annotations', () => {
     const root = fixture.nativeElement as HTMLElement;
 
     expect(root.querySelector('.props__title')!.textContent).toBe('Note');
-    expect(root.textContent).toContain('Not part of the model');
-    const text = root.querySelector<HTMLTextAreaElement>('#note-text')!;
+    const text = root.querySelector<HTMLElement & { value: string; helperText: string }>('ix-textarea')!;
+    expect(text.helperText).toContain('Not part of the model');
     text.value = 'Ask ops\nabout timeouts';
-    text.dispatchEvent(new Event('change'));
+    text.dispatchEvent(new CustomEvent('ixChange'));
     root.querySelector<HTMLButtonElement>('[aria-label="Fill colour: Blue"]')!.click();
     expect(store.annotationById(n.id)).toMatchObject({ text: 'Ask ops\nabout timeouts', style: { fill: '#4f6ef2' } });
     expect(root.querySelector('[aria-label="Arrowhead"]')).toBeNull();
 
-    root.querySelector<HTMLButtonElement>('[aria-label="Delete note"]')!.click();
+    root.querySelector<HTMLElement>('[aria-label="Delete note"]')!.click();
     expect(store.annotations()).toEqual([]);
   });
 

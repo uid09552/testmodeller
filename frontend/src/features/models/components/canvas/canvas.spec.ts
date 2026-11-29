@@ -2,6 +2,17 @@ import { TestBed } from '@angular/core/testing';
 import { CanvasComponent } from './canvas';
 import { anchorPoint, ModelEditorStore } from '../../state/model-editor.store';
 
+// Importing iX registers its custom elements, which observe visibility, an API jsdom lacks.
+beforeAll(() => {
+  class NoIntersectionObserver {
+    observe(): void { /* jsdom has no layout */ }
+    unobserve(): void { /* nothing observed */ }
+    disconnect(): void { /* nothing observed */ }
+    takeRecords(): [] { return []; }
+  }
+  (globalThis as { IntersectionObserver?: unknown }).IntersectionObserver ??= NoIntersectionObserver;
+});
+
 /** A left mouse-down at a screen position. */
 function leftDown(x: number, y: number): MouseEvent {
   return new MouseEvent('mousedown', { button: 0, clientX: x, clientY: y, bubbles: true });
@@ -401,7 +412,7 @@ describe('CanvasComponent coverage overlay', () => {
   let fixture: ReturnType<typeof TestBed.createComponent<CanvasComponent>>;
   let root: HTMLElement;
 
-  const toolbarButton = () => [...root.querySelectorAll<HTMLButtonElement>('.tb-coverage .tb-btn')][0];
+  const toolbarButton = () => [...root.querySelectorAll<HTMLElement>('.tb-coverage ix-toggle-button')][0];
   const counts = () => root.querySelector('.tb-coverage__counts')?.textContent?.replace(/\s+/g, ' ').trim();
   const nodeGroup = (id: string) =>
     [...root.querySelectorAll<SVGGElement>('g.node-group')]
@@ -753,9 +764,9 @@ describe('CanvasComponent navigation', () => {
     focusCanvas();
     key('f', { ctrlKey: true });
     fixture.detectChanges();
-    const input = root.querySelector<HTMLInputElement>('tm-canvas-search input')!;
-    input.value = 'pay';
-    input.dispatchEvent(new Event('input'));
+    const input = root.querySelector<HTMLElement>('tm-canvas-search ix-input')!;
+    const type = (text: string) => input.dispatchEvent(new CustomEvent('valueChange', { detail: text }));
+    type('pay');
     fixture.detectChanges();
     // Reading order: "Pay later" (top-left) first.
     expect(store.selectedNode()?.id).toBe(pay2.id);
@@ -766,8 +777,7 @@ describe('CanvasComponent navigation', () => {
     expect(store.selectedNode()?.id).toBe(pay.id);
     expect(visible(store.nodeById(pay.id)!)).toBe(true);
 
-    input.value = 'zzz';
-    input.dispatchEvent(new Event('input'));
+    type('zzz');
     fixture.detectChanges();
     expect(root.querySelector('tm-canvas-search [role="status"]')!.textContent).toBe('No matches');
     expect(store.selectedNode()?.id).toBe(pay.id);

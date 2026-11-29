@@ -25,6 +25,12 @@ import { CanvasEdgesComponent, EdgeGrab } from '../canvas-edges/canvas-edges';
 import { CanvasSearchComponent } from '../canvas-search/canvas-search';
 import { CanvasMinimapComponent } from '../canvas-minimap/canvas-minimap';
 import { CanvasHelpComponent } from '../canvas-help/canvas-help';
+import { IxModule } from '@siemens/ix-angular';
+import {
+  iconAlignObjects, iconCircleDot, iconEditorGridMagnet, iconError, iconFitToScreen, iconHand, iconMap,
+  iconMove, iconQuestion, iconRedo, iconReset, iconSearch, iconSuccess, iconUndo, iconWarning,
+  iconZoomIn, iconZoomOut, iconZoomSelection,
+} from '@siemens/ix-icons/icons';
 import { readJson, writeJson } from '../../../../core/persistence/local-store';
 import { boundsOf, Box, centreOn, fitTo, isVisible, View } from '../../state/viewport';
 import { GRID, HELP_ROWS, readingOrder, ShortcutId, SHORTCUTS } from '../../state/shortcuts';
@@ -136,7 +142,7 @@ function toCanvas(e: MouseEvent, svg: SVGSVGElement, zoom: number, panX: number,
 @Component({
   selector: 'tm-canvas',
   imports: [
-    FormsModule, CanvasEdgesComponent, CanvasAnnotationsComponent, CanvasSearchComponent,
+    FormsModule, IxModule, CanvasEdgesComponent, CanvasAnnotationsComponent, CanvasSearchComponent,
     CanvasMinimapComponent, CanvasHelpComponent,
   ],
   templateUrl: './canvas.html',
@@ -146,6 +152,22 @@ function toCanvas(e: MouseEvent, svg: SVGSVGElement, zoom: number, panX: number,
 })
 export class CanvasComponent {
   readonly store = inject(ModelEditorStore);
+
+  /** Icons of the toolbar (the drawing's own shapes are not icons). */
+  readonly icons = {
+    undo: iconUndo, redo: iconRedo, zoomIn: iconZoomIn, zoomOut: iconZoomOut, centre: iconCircleDot,
+    reset: iconReset, fit: iconFitToScreen, zoomSelection: iconZoomSelection, search: iconSearch,
+    snap: iconEditorGridMagnet, map: iconMap, help: iconQuestion, select: iconMove, pan: iconHand,
+    tidy: iconAlignObjects, error: iconError, warning: iconWarning, success: iconSuccess,
+  };
+
+  /** The text of an iX field after `ixChange` (committed on leaving it). */
+  fieldValue(e: Event): string { return String((e.target as { value?: string | null }).value ?? ''); }
+  /** The value of an iX `valueChange` event. */
+  fieldPick(e: Event): string {
+    const v = (e as CustomEvent<string | string[] | null>).detail;
+    return String((Array.isArray(v) ? v[0] : v) ?? '');
+  }
   private readonly cdr = inject(ChangeDetectorRef);
 
   constructor() {

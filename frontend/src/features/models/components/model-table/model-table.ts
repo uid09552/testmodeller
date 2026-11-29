@@ -1,4 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, HostListener, inject, signal } from '@angular/core';
+import { IxModule } from '@siemens/ix-angular';
+import { iconPlus } from '@siemens/ix-icons/icons';
 import {
   CanvasEdge, CanvasNode, ModelEditorStore, StateKind,
 } from '../../state/model-editor.store';
@@ -36,12 +38,15 @@ const KINDS: { value: StateKind; label: string }[] = [
  */
 @Component({
   selector: 'tm-model-table',
+  imports: [IxModule],
   templateUrl: './model-table.html',
   styleUrl: './model-table.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ModelTableComponent {
   readonly store = inject(ModelEditorStore);
+
+  readonly icons = { plus: iconPlus };
 
   readonly grids: { key: Grid; title: string }[] = [
     { key: 'states', title: 'States' }, { key: 'transitions', title: 'Transitions' },

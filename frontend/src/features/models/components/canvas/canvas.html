@@ -1,167 +1,126 @@
 <!-- ── Toolbar ──────────────────────────────────────────────────────────── -->
 <div class="canvas-toolbar" role="toolbar" aria-label="Canvas toolbar">
 
-  <input class="toolbar__model-name" [value]="store.name()" [readOnly]="readonly()"
-         (change)="store.setName($any($event.target).value)"
-         aria-label="Model name" placeholder="Model name" />
+  <ix-input class="toolbar__model-name" aria-label="Model name" placeholder="Model name"
+            [value]="store.name()" [readonly]="readonly()"
+            (ixChange)="store.setName(fieldValue($event))" />
 
   <div class="toolbar__sep edit-only" aria-hidden="true"></div>
 
-  <div class="toolbar__group edit-only">
-    <button class="tb-btn" title="Add initial state" (click)="addNode('initial')">
+  <div class="toolbar__group edit-only" role="group" aria-label="Add a state">
+    <ix-button variant="tertiary" title="Add initial state" (click)="addNode('initial')">
       <span class="ctx-dot ctx-dot--initial" aria-hidden="true"></span> Initial
-    </button>
-    <button class="tb-btn" title="Add regular state" (click)="addNode('regular')">
+    </ix-button>
+    <ix-button variant="tertiary" title="Add regular state" (click)="addNode('regular')">
       <span class="ctx-dot ctx-dot--regular" aria-hidden="true"></span> State
-    </button>
-    <button class="tb-btn" title="Add decision" (click)="addNode('decision')">
+    </ix-button>
+    <ix-button variant="tertiary" title="Add decision" (click)="addNode('decision')">
       <span class="ctx-dot ctx-dot--decision" aria-hidden="true"></span> Decision
-    </button>
-    <button class="tb-btn" title="Add final state" (click)="addNode('final')">
+    </ix-button>
+    <ix-button variant="tertiary" title="Add final state" (click)="addNode('final')">
       <span class="ctx-dot ctx-dot--final" aria-hidden="true"></span> Final
-    </button>
+    </ix-button>
   </div>
 
   <div class="toolbar__sep edit-only" aria-hidden="true"></div>
 
-  <div class="toolbar__group edit-only">
-    <button class="tb-btn tb-btn--icon" title="Undo (Ctrl+Z)" [disabled]="!store.canUndo()" (click)="store.undo()" aria-label="Undo">
-      <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/></svg>
-    </button>
-    <button class="tb-btn tb-btn--icon" title="Redo (Ctrl+Y)" [disabled]="!store.canRedo()" (click)="store.redo()" aria-label="Redo">
-      <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 7v6h-6"/><path d="M3 17a9 9 0 0 1 9-9 9 9 0 0 1 6 2.3L21 13"/></svg>
-    </button>
+  <div class="toolbar__group edit-only" role="group" aria-label="History">
+    <ix-icon-button variant="subtle-tertiary" size="16" [icon]="icons.undo" title="Undo (Ctrl+Z)" aria-label="Undo"
+                    [disabled]="!store.canUndo()" (click)="store.undo()" />
+    <ix-icon-button variant="subtle-tertiary" size="16" [icon]="icons.redo" title="Redo (Ctrl+Y)" aria-label="Redo"
+                    [disabled]="!store.canRedo()" (click)="store.redo()" />
   </div>
 
   <div class="toolbar__sep" aria-hidden="true"></div>
 
-  <div class="toolbar__group">
-    <button class="tb-btn tb-btn--icon" title="Zoom out" (click)="zoomOut()" aria-label="Zoom out">
-      <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="8" y1="11" x2="14" y2="11"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-    </button>
-    <span class="tb-zoom-label">{{ (zoom() * 100).toFixed(0) }}%</span>
-    <button class="tb-btn tb-btn--icon" title="Zoom in" (click)="zoomIn()" aria-label="Zoom in">
-      <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="11" y1="8" x2="11" y2="14"/><line x1="8" y1="11" x2="14" y2="11"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-    </button>
-    <button class="tb-btn tb-btn--icon" title="Centre the diagram (or double-click the canvas)"
-            (click)="centerView()" aria-label="Centre the diagram">
-      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg>
-    </button>
-    <button class="tb-btn tb-btn--icon" title="Reset view" (click)="resetView()" aria-label="Reset view">
-      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
-    </button>
-    <button class="tb-btn tb-btn--icon" title="Zoom to fit (Shift+1)" (click)="zoomToFit()" aria-label="Zoom to fit">
-      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
-    </button>
-    <button class="tb-btn tb-btn--icon" title="Zoom to selection (Shift+2)" (click)="zoomToSelection()"
-            [disabled]="store.selectionCount() === 0" aria-label="Zoom to selection">
-      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="1"/><path d="M3 7V3h4M21 7V3h-4M3 17v4h4M21 17v4h-4"/></svg>
-    </button>
+  <div class="toolbar__group" role="group" aria-label="View">
+    <ix-icon-button variant="subtle-tertiary" size="16" [icon]="icons.zoomOut" title="Zoom out" aria-label="Zoom out"
+                    (click)="zoomOut()" />
+    <span class="typography-body-sm tb-zoom-label">{{ (zoom() * 100).toFixed(0) }}%</span>
+    <ix-icon-button variant="subtle-tertiary" size="16" [icon]="icons.zoomIn" title="Zoom in" aria-label="Zoom in"
+                    (click)="zoomIn()" />
+    <ix-icon-button variant="subtle-tertiary" size="16" [icon]="icons.centre"
+                    title="Centre the diagram (or double-click the canvas)" aria-label="Centre the diagram"
+                    (click)="centerView()" />
+    <ix-icon-button variant="subtle-tertiary" size="16" [icon]="icons.reset" title="Reset view" aria-label="Reset view"
+                    (click)="resetView()" />
+    <ix-icon-button variant="subtle-tertiary" size="16" [icon]="icons.fit" title="Zoom to fit (Shift+1)"
+                    aria-label="Zoom to fit" (click)="zoomToFit()" />
+    <ix-icon-button variant="subtle-tertiary" size="16" [icon]="icons.zoomSelection" title="Zoom to selection (Shift+2)"
+                    aria-label="Zoom to selection" [disabled]="store.selectionCount() === 0"
+                    (click)="zoomToSelection()" />
   </div>
 
   <div class="toolbar__sep" aria-hidden="true"></div>
 
-  <div class="toolbar__group">
-    <button class="tb-btn tb-btn--icon" title="Find a state or transition (Ctrl+F)" (click)="openSearch()"
-            [class.tb-btn--on]="searchOpen()" aria-label="Find a state or transition">
-      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
-    </button>
-    <button class="tb-btn tb-btn--icon" title="Snap to grid and to other states (hold Alt to place freely)"
-            (click)="toggleSnap()" [class.tb-btn--on]="snapOn()" [attr.aria-pressed]="snapOn()" aria-label="Snapping">
-      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9h18M3 15h18M9 3v18M15 3v18"/></svg>
-    </button>
-    <button class="tb-btn tb-btn--icon" title="Show or hide the overview map" (click)="toggleMinimap()"
-            [class.tb-btn--on]="minimapOn()" [attr.aria-pressed]="minimapOn()" aria-label="Overview map">
-      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><rect x="12" y="12" width="7" height="7" rx="1"/></svg>
-    </button>
-    <button class="tb-btn tb-btn--icon" title="Keyboard shortcuts (?)" (click)="helpOpen.set(!helpOpen())"
-            [class.tb-btn--on]="helpOpen()" aria-label="Keyboard shortcuts">?</button>
+  <div class="toolbar__group" role="group" aria-label="Helpers">
+    <ix-icon-toggle-button variant="subtle-tertiary" size="16" [icon]="icons.search" [pressed]="searchOpen()"
+                           title="Find a state or transition (Ctrl+F)" aria-label="Find a state or transition"
+                           (click)="openSearch()" />
+    <ix-icon-toggle-button variant="subtle-tertiary" size="16" [icon]="icons.snap" [pressed]="snapOn()"
+                           title="Snap to grid and to other states (hold Alt to place freely)" aria-label="Snapping"
+                           (click)="toggleSnap()" />
+    <ix-icon-toggle-button variant="subtle-tertiary" size="16" [icon]="icons.map" [pressed]="minimapOn()"
+                           title="Show or hide the overview map" aria-label="Overview map"
+                           (click)="toggleMinimap()" />
+    <ix-icon-toggle-button variant="subtle-tertiary" size="16" [icon]="icons.help" [pressed]="helpOpen()"
+                           title="Keyboard shortcuts (?)" aria-label="Keyboard shortcuts"
+                           (click)="helpOpen.set(!helpOpen())" />
   </div>
 
   <div class="toolbar__sep" aria-hidden="true"></div>
 
-  <!-- Select / pan, as a segmented pair: they are modes, not actions, so the
-       active one stays lit. -->
-  <div class="toolbar__group tb-tools edit-only" role="radiogroup" aria-label="Canvas tool">
-    <button class="tb-btn tb-btn--icon" [class.tb-btn--on]="tool() === 'select'"
-            role="radio" [attr.aria-checked]="tool() === 'select'"
-            title="Select and move (V)" aria-label="Select and move"
-            (click)="setTool('select')">
-      <!-- arrow cursor -->
-      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-           stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <path d="M4 3l7.5 17 2.2-6.3 6.3-2.2z"/>
-      </svg>
-    </button>
-    <button class="tb-btn tb-btn--icon" [class.tb-btn--on]="tool() === 'pan'"
-            role="radio" [attr.aria-checked]="tool() === 'pan'"
-            title="Pan the view (H) — or hold Shift while dragging"
-            aria-label="Pan the view"
-            (click)="setTool('pan')">
-      <!-- open hand -->
-      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-           stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <path d="M18 11V6.5a1.5 1.5 0 0 0-3 0V11"/>
-        <path d="M15 10.5V5a1.5 1.5 0 0 0-3 0v6"/>
-        <path d="M12 11V6a1.5 1.5 0 0 0-3 0v7"/>
-        <path d="M9 12.5V9.5a1.5 1.5 0 0 0-3 0V15a6 6 0 0 0 6 6h1a6 6 0 0 0 6-6v-4"/>
-      </svg>
-    </button>
+  <!-- Select and pan are modes, not actions, so the active one stays pressed. -->
+  <div class="toolbar__group tb-tools edit-only" role="group" aria-label="Canvas tool">
+    <ix-icon-toggle-button variant="subtle-tertiary" size="16" [icon]="icons.select" [pressed]="tool() === 'select'"
+                           title="Select and move (V)" aria-label="Select and move" (click)="setTool('select')" />
+    <ix-icon-toggle-button variant="subtle-tertiary" size="16" [icon]="icons.pan" [pressed]="tool() === 'pan'"
+                           title="Pan the view (H), or hold Shift while dragging" aria-label="Pan the view"
+                           (click)="setTool('pan')" />
   </div>
 
   <div class="toolbar__sep" aria-hidden="true"></div>
 
-  <button class="tb-btn edit-only" title="Tidy the diagram into layers"
-          [disabled]="store.nodes().length === 0" (click)="alignDiagram()">
-    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-         stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-      <rect x="2" y="4" width="7" height="6" rx="1"/>
-      <rect x="15" y="14" width="7" height="6" rx="1"/>
-      <path d="M9 7h3a2 2 0 0 1 2 2v6a2 2 0 0 0 1 1"/>
-    </svg>
-    Align
-  </button>
+  <ix-button class="edit-only" variant="tertiary" [icon]="icons.tidy" title="Tidy the diagram into layers"
+             [disabled]="store.nodes().length === 0" (click)="alignDiagram()">Align</ix-button>
 
   <div class="toolbar__sep" aria-hidden="true"></div>
 
   <div class="toolbar__group tb-coverage">
-    <button class="tb-btn" [class.tb-btn--on]="store.coverageView() !== 'off'"
-            [attr.aria-pressed]="store.coverageView() !== 'off'"
-            title="Highlight states and transitions without a test case"
-            (click)="toggleCoverage()">
-      Coverage
-    </button>
+    <ix-toggle-button variant="tertiary" [pressed]="store.coverageView() !== 'off'"
+                      title="Highlight states and transitions without a test case"
+                      (click)="toggleCoverage()">Coverage</ix-toggle-button>
     @if (store.coverageView() !== 'off') {
-      <select class="tb-select" aria-label="Coverage of"
-              (change)="setCoverageView($any($event.target).value)">
-        <option value="both" [selected]="store.coverageView() === 'both'">States and transitions</option>
-        <option value="states" [selected]="store.coverageView() === 'states'">States</option>
-        <option value="transitions" [selected]="store.coverageView() === 'transitions'">Transitions</option>
-      </select>
-      <span class="tb-coverage__counts" role="status">{{ coverageSummary() }}</span>
+      <ix-select class="tb-select" aria-label="Coverage of" [value]="store.coverageView()"
+                 (valueChange)="setCoverageView(fieldPick($event))">
+        <ix-select-item value="both" label="States and transitions" />
+        <ix-select-item value="states" label="States" />
+        <ix-select-item value="transitions" label="Transitions" />
+      </ix-select>
+      <span class="typography-body-sm tb-coverage__counts" role="status">{{ coverageSummary() }}</span>
     }
   </div>
 
   <div class="toolbar__spacer" aria-hidden="true"></div>
 
   @if (store.errorCount() > 0) {
-    <button class="badge badge--status badge--error badge--action" type="button"
-            (click)="store.showValidation()"
-            [attr.aria-label]="store.errorCount() + (store.errorCount() === 1 ? ' error' : ' errors') + ', open validation'">
+    <ix-button class="badge--status" variant="danger-secondary" [icon]="icons.error"
+               [attr.aria-label]="store.errorCount() + (store.errorCount() === 1 ? ' error' : ' errors') + ', open validation'"
+               (click)="store.showValidation()">
       {{ store.errorCount() }} error{{ store.errorCount() === 1 ? '' : 's' }}
-    </button>
+    </ix-button>
   } @else if (store.warningCount() > 0) {
-    <button class="badge badge--status badge--warning badge--action" type="button"
-            (click)="store.showValidation()"
-            [attr.aria-label]="store.warningCount() + (store.warningCount() === 1 ? ' warning' : ' warnings') + ', open validation'">
+    <ix-button class="badge--status" variant="secondary" [icon]="icons.warning"
+               [attr.aria-label]="store.warningCount() + (store.warningCount() === 1 ? ' warning' : ' warnings') + ', open validation'"
+               (click)="store.showValidation()">
       {{ store.warningCount() }} warning{{ store.warningCount() === 1 ? '' : 's' }}
-    </button>
+    </ix-button>
   } @else {
-    <span class="badge badge--status badge--ok" role="status">✓ Valid</span>
+    <ix-pill class="badge--status" variant="success" [icon]="icons.success" role="status">Valid</ix-pill>
   }
 
   @if (store.dirty()) {
-    <span class="tb-dirty-dot" title="Unsaved changes" aria-label="Unsaved changes"></span>
+    <ix-pill variant="caution" [icon]="icons.warning" role="status">Unsaved changes</ix-pill>
   }
 </div>
 
@@ -184,7 +143,7 @@
   @if (store.highlight(); as hl) {
     <div class="path-banner" role="status">
       Path of “{{ hl.name }}”{{ hl.count ? ' — ' + hl.count + (hl.count === 1 ? ' step' : ' steps') : '' }}
-      <button type="button" (click)="store.clearHighlight()">Clear (Esc)</button>
+      <ix-button variant="tertiary" (click)="store.clearHighlight()">Clear (Esc)</ix-button>
     </div>
   }
 

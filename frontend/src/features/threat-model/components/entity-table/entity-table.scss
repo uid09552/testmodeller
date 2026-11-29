@@ -1,33 +1,29 @@
 .et__tools {
   display: flex;
   align-items: center;
-  gap: var(--sp-3, 12px);
+  gap: var(--si-sys-sizing-spacing-x-30);
   flex-wrap: wrap;
-  margin-bottom: var(--sp-3, 12px);
+  margin-bottom: var(--si-sys-sizing-spacing-y-30);
 }
 
-.et__count {
-  color: var(--si-sys-color-text-secondary);
-  font-size: 0.85rem;
-}
+.et__filter { min-width: var(--si-sys-sizing-size-160); }
 
-.et__sort {
-  all: unset;
-  cursor: pointer;
-  font: inherit;
-  font-weight: 600;
-}
+.et__count { color: var(--si-sys-color-text-secondary); }
+
+.et__wrap { overflow-x: auto; }
+
+.et__table { width: 100%; }
 
 .et__check { width: 2rem; }
 
 .et__table tbody tr:focus-visible {
-  outline: 2px solid var(--si-sys-color-border-accent);
-  outline-offset: -2px;
+  outline: var(--si-sys-sizing-border-width-emphasis) solid var(--si-sys-color-effects-focus);
+  outline-offset: calc(-1 * var(--si-sys-sizing-border-width-emphasis));
 }
 
 .et__row--selected { background: var(--si-sys-color-background-selected); }
 
-.sr-only {
+.et__sr {
   position: absolute;
   width: 1px;
   height: 1px;

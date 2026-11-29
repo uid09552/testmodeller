@@ -4,9 +4,9 @@
   top: var(--topbar-height);
   right: 0;
   bottom: 0;
-  width: min(480px, 100vw);
+  width: min(var(--si-sys-sizing-size-180), 100vw);
   background: var(--si-sys-color-background-1);
-  border-left: 1px solid var(--si-sys-color-border-3);
+  border-left: var(--si-sys-sizing-border-width-default) solid var(--si-sys-color-border-3);
   box-shadow: var(--si-sys-color-effects-shadow-30);
   display: flex;
   flex-direction: column;
@@ -17,73 +17,39 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 10px 16px;
-  border-bottom: 1px solid var(--si-sys-color-border-3);
+  padding: var(--si-sys-sizing-spacing-y-20) var(--si-sys-sizing-spacing-x-40);
+  border-bottom: var(--si-sys-sizing-border-width-default) solid var(--si-sys-color-border-3);
 }
 
-.drawer__title {
-  margin: 0;
-  font-size: 1rem;
-}
+.drawer__title { margin: 0; }
 
 .drawer__body {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  padding: 10px 16px 14px;
+  padding: var(--si-sys-sizing-spacing-y-20) var(--si-sys-sizing-spacing-x-40) var(--si-sys-sizing-spacing-y-30);
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--si-sys-sizing-spacing-y-30);
 
   // `display: flex` above would otherwise beat the `hidden` attribute, so the
   // form showed under the Properties tab and pushed it out of view.
   &[hidden] { display: none; }
 }
 
-// Compact fields: the projected forms and the style controls share these rules.
+// Projected forms: fieldsets and helper text follow the drawer's rhythm.
 :host ::ng-deep {
-  .field { margin-bottom: 6px; max-width: none; }
-  .field__label { margin-bottom: 2px; }
-  .field__hint { margin-top: 2px; }
-  .input, .select, .textarea { padding: 4px 8px; font-size: 0.75rem; }
-  .textarea { line-height: 1.4; }
-  .toggle-row { margin: 2px 0; justify-content: flex-start; gap: 6px; }
-  fieldset.field { border: 0; padding: 0; margin: 0 0 6px; min-width: 0; }
-  fieldset .field { margin-bottom: 4px; }
-  .mp { margin-bottom: 4px; max-height: 120px; }
-  .mp__row { padding: 0; }
-  .props__label { margin-top: 4px; }
-  .style { gap: 4px; }
+  fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
+  .tm-hint { margin: 0; color: var(--si-sys-color-text-secondary); }
 }
 
 .drawer__foot {
   display: flex;
-  gap: 8px;
-  padding-top: 6px;
+  gap: var(--si-sys-sizing-spacing-x-20);
+  padding-top: var(--si-sys-sizing-spacing-y-20);
   margin-top: auto;
 }
 
 .drawer__spacer { flex: 1; }
 
-.drawer__error { color: var(--si-sys-color-text-danger); }
-
-.drawer__tabs {
-  display: flex;
-  gap: 2px;
-  padding: 0 16px;
-  border-bottom: 1px solid var(--si-sys-color-border-3);
-}
-
-.drawer__tab {
-  all: unset;
-  cursor: pointer;
-  padding: 6px 12px;
-  font-size: 0.875rem;
-  color: var(--si-sys-color-text-secondary);
-  border-bottom: 2px solid transparent;
-  margin-bottom: -1px;
-
-  &:hover { color: var(--si-sys-color-text-primary); }
-  &:focus-visible { outline: 2px solid var(--si-sys-color-border-accent); outline-offset: -2px; }
-  &--active { color: var(--si-sys-color-text-accent-active); border-bottom-color: var(--si-sys-color-border-accent); font-weight: 600; }
-}
+.drawer__tabs { padding: 0 var(--si-sys-sizing-spacing-x-40); }

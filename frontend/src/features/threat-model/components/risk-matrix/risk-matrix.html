@@ -1,4 +1,4 @@
-<table class="rm">
+<table class="rm typography-body-sm">
   <caption class="rm__caption">{{ caption() }}</caption>
   <thead>
     <tr>
@@ -16,7 +16,7 @@
                     [class.rm__cell--selected]="isSelected(l, i)"
                     [attr.aria-pressed]="isSelected(l, i)" [attr.aria-label]="label(l, i)"
                     (click)="pick.emit({ likelihood: l, impact: i })">
-              <span class="rm__score">{{ l * i }}</span>
+              <span class="rm__score">{{ l * i }} {{ levelName(l, i) }}</span>
               @if (count(l, i)) { <span class="rm__count">{{ count(l, i) }}</span> }
             </button>
           </td>

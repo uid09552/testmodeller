@@ -1,5 +1,3 @@
-@use 'styles/tokens' as *;
-
 // Sits inside the editor's side column under its tab strip, so it takes the
 // leftover height rather than placing itself.
 :host {
@@ -22,105 +20,56 @@
 .tests__head {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 12px 14px 10px;
+  gap: var(--si-sys-sizing-spacing-x-40);
+  padding: var(--si-sys-sizing-spacing-y-40) var(--si-sys-sizing-spacing-x-60);
   flex-shrink: 0;
-  border-bottom: 1px solid var(--si-sys-color-border-4);
+  border-bottom: var(--si-sys-sizing-border-width-default) solid var(--si-sys-color-border-4);
 }
 
 .tests__title {
   flex: 1;
-  font-size: 0.875rem;
-  font-weight: 700;
+  margin: 0;
   color: var(--si-sys-color-text-primary);
-}
-
-// The model's total, so the tab says how much work exists without scrolling.
-.tests__total {
-  font-size: 0.625rem;
-  font-weight: 700;
-  padding: 2px 8px;
-  border-radius: 10px;
-  background: var(--si-sys-color-background-selected);
-  color: var(--si-sys-color-text-accent-active);
-  font-variant-numeric: tabular-nums;
 }
 
 .tests__body {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  padding: 10px 12px 16px;
+  padding: var(--si-sys-sizing-spacing-y-40) var(--si-sys-sizing-spacing-x-60) var(--si-sys-sizing-spacing-y-60);
 }
 
 // Which state is being edited, and the one control that adds to it.
 .tests__state-bar {
   display: flex;
   align-items: center;
-  gap: 6px;
-  margin-bottom: 10px;
-  padding-bottom: 9px;
-  border-bottom: 1px solid var(--si-sys-color-border-4);
-}
-
-.tests__kind-badge {
-  font-size: 0.5625rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: .05em;
-  padding: 2px 6px;
-  border-radius: 8px;
-  background: var(--si-sys-color-background-2);
-  color: var(--si-sys-color-text-secondary);
-  flex-shrink: 0;
-
-  &--initial { background: var(--si-sys-color-background-success-subtle); color: var(--si-sys-color-text-success); }
-  &--final   { background: var(--si-sys-color-background-danger-subtle); color: var(--si-sys-color-text-danger); }
+  gap: var(--si-sys-sizing-spacing-x-30);
+  margin-bottom: var(--si-sys-sizing-spacing-y-40);
+  padding-bottom: var(--si-sys-sizing-spacing-y-40);
+  border-bottom: var(--si-sys-sizing-border-width-default) solid var(--si-sys-color-border-4);
 }
 
 .tests__state-name {
   flex: 1;
   min-width: 0;
-  font-size: 0.75rem;
-  font-weight: 600;
   color: var(--si-sys-color-text-primary);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-.tests__add {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  flex-shrink: 0;
-  padding: 4px 9px;
-  border-radius: var(--si-sys-sizing-border-radius-sm);
-  border: 1px solid var(--si-sys-color-border-accent-hover);
-  background: var(--si-sys-color-background-selected);
-  color: var(--si-sys-color-text-accent-active);
-  font-family: inherit;
-  font-size: 0.75rem;
-  font-weight: 600;
-  cursor: pointer;
-  transition: background var(--theme-default-time) ease, color var(--theme-default-time) ease;
-
-  &:hover { background: var(--si-sys-color-background-accent); color: var(--si-sys-color-text-on-accent); }
-  &:focus-visible { outline: 2px solid var(--si-sys-color-border-accent); outline-offset: 1px; }
-}
-
 // Flashed when the canvas chips ask for it, so the eye lands on the list
 // after it scrolls into view (docs/specification/06-ui.md).
 .tests__list-wrap {
   border-radius: var(--si-sys-sizing-border-radius-sm);
-  scroll-margin-block: 10px;
+  scroll-margin-block: var(--si-sys-sizing-spacing-y-40);
 
   &--flash { animation: tests-flash 1.2s ease-out; }
 }
 
 @keyframes tests-flash {
-  0%   { background: var(--si-sys-color-background-selected); box-shadow: 0 0 0 3px var(--si-sys-color-background-accent-hover); }
-  100% { background: transparent;         box-shadow: 0 0 0 3px transparent; }
+  0%   { background: var(--si-sys-color-background-selected); }
+  100% { background: transparent; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -129,44 +78,92 @@
 
 .tests__empty,
 .tests__hint {
-  font-size: 0.75rem;
+  margin: 0;
   color: var(--si-sys-color-text-secondary);
-  line-height: 1.55;
 }
 
-.tests__hint { margin-bottom: 8px; }
+.tests__hint { margin-bottom: var(--si-sys-sizing-spacing-y-30); }
 
 // ── Overview with nothing selected ───────────────────────────────────────────
-.tests__states {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
 .tests__state-row {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--si-sys-sizing-spacing-x-40);
   width: 100%;
-  padding: 7px 9px;
-  text-align: left;
-  font-family: inherit;
-  background: var(--si-sys-color-background-0);
-  border: 1px solid var(--si-sys-color-border-3);
-  border-radius: var(--si-sys-sizing-border-radius-sm);
-  cursor: pointer;
-  transition: border-color var(--theme-default-time) ease;
-
-  &:hover { border-color: var(--si-sys-color-border-accent-hover); }
-  &:focus-visible { outline: 2px solid var(--si-sys-color-border-accent); outline-offset: 1px; }
 }
 
 .tests__state-count {
   flex-shrink: 0;
-  font-size: 0.625rem;
   color: var(--si-sys-color-text-secondary);
   font-variant-numeric: tabular-nums;
 }
 
-// Context menu and the overlay editor use the global utilities in
-// styles/_ui.scss.
+// ── Test case rows ───────────────────────────────────────────────────────────
+.tc-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--si-sys-sizing-spacing-y-30);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tc-row {
+  display: flex;
+  flex-direction: column;
+  gap: var(--si-sys-sizing-spacing-y-20);
+  padding: var(--si-sys-sizing-spacing-y-30) var(--si-sys-sizing-spacing-x-40);
+  background: var(--si-sys-color-background-0);
+  border: var(--si-sys-sizing-border-width-default) solid var(--si-sys-color-border-3);
+  border-radius: var(--si-sys-sizing-border-radius-sm);
+
+  &:hover { border-color: var(--si-sys-color-border-accent-hover); }
+}
+
+.tc-row__top {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--si-sys-sizing-spacing-x-30);
+}
+
+.tc-row__ref {
+  padding: var(--si-sys-sizing-spacing-y-10) var(--si-sys-sizing-spacing-x-30);
+  border-radius: var(--si-sys-sizing-border-radius-sm);
+  background: var(--si-sys-color-background-2);
+  color: var(--si-sys-color-text-secondary);
+}
+
+.tc-row__name { color: var(--si-sys-color-text-primary); }
+
+.tc-row__steps {
+  color: var(--si-sys-color-text-secondary);
+  overflow-wrap: anywhere;
+}
+
+.stale-reason { color: var(--si-sys-color-text-warning); }
+
+.tc-row__actions {
+  display: flex;
+  gap: var(--si-sys-sizing-spacing-x-20);
+}
+
+.tc-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--si-sys-sizing-size-60);
+  min-height: var(--si-sys-sizing-size-60);
+  border-radius: var(--si-sys-sizing-border-radius-sm);
+  color: var(--si-sys-color-text-accent);
+
+  &:hover { background: var(--si-sys-color-background-hover); }
+  &:focus-visible { outline: var(--si-sys-sizing-border-width-emphasis) solid var(--si-sys-color-effects-focus); }
+}
+
+// The point the context menu opens at.
+.tests__ctx-anchor {
+  position: fixed;
+  width: 0;
+  height: 0;
+}

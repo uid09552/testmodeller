@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
-import { FormsModule } from '@angular/forms';
+import { IxModule } from '@siemens/ix-angular';
 import { CompletenessFinding, ThreatModelInput } from '../../../../core/api/threat-model-api';
+import { ixValue } from '../../state/ix-form';
 import { errorMessage, ThreatModelStore } from '../../state/threat-model.store';
 import { label, LEVEL_ORDER, levelText } from '../../state/threat-model-view';
 import { WorkspaceNav } from '../../state/workspace-nav';
@@ -9,12 +10,13 @@ import { RiskMatrixComponent } from '../risk-matrix/risk-matrix';
 /** Scope of the threat model and a summary of what is in it (FR-076). */
 @Component({
   selector: 'tm-overview-tab',
-  imports: [FormsModule, RiskMatrixComponent],
+  imports: [IxModule, RiskMatrixComponent],
   templateUrl: './overview-tab.html',
-  styleUrl: './overview-tab.scss',
+  styleUrls: ['../tm-shared.scss', './overview-tab.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class OverviewTabComponent {
+  readonly v = ixValue;
   readonly store = inject(ThreatModelStore);
   readonly nav = inject(WorkspaceNav);
   readonly levels = LEVEL_ORDER;
@@ -22,6 +24,7 @@ export class OverviewTabComponent {
   readonly label = label;
 
   readonly draft = signal<ThreatModelInput>({ name: '' });
+  readonly attempted = signal(false);
   readonly saving = signal(false);
   readonly saved = signal(false);
   readonly error = signal<string | null>(null);
@@ -54,6 +57,8 @@ export class OverviewTabComponent {
   async save(): Promise<void> {
     const m = this.store.model();
     if (!m) return;
+    this.attempted.set(true);
+    if (!this.draft().name.trim()) return;
     this.saving.set(true);
     this.error.set(null);
     this.saved.set(false);

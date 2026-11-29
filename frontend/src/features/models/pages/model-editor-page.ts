@@ -17,7 +17,10 @@ import { ModelPersistenceService } from '../state/model-persistence';
 import { ExplorerStore } from '../../explorer/state/explorer.store';
 import { EDITOR_PROJECT_ID } from '../../threat-model/state/project-threats';
 import { IxModule, ModalService, ToastService } from '@siemens/ix-angular';
-import { iconHistory, iconPlay } from '@siemens/ix-icons/icons';
+import {
+  iconError, iconHistory, iconPlay, iconSaveAll, iconSplitHorizontally, iconSplitVertically, iconSuccess,
+  iconTrashcan,
+} from '@siemens/ix-icons/icons';
 import { ConfirmService } from '../../../core/ui/confirm';
 import type { GenerateDialogData, GenerateDialogResult } from '../components/generate-dialog/generate-dialog';
 import type { HistoryDialogData, HistoryDialogResult } from '../components/history-dialog/history-dialog';
@@ -333,6 +336,16 @@ export class ModelEditorPageComponent implements OnInit {
   keepMine(): Promise<void> { return this.remote.keepMine(); }
 
   readonly generateIcon = iconPlay;
+  readonly icons = {
+    error: iconError, success: iconSuccess, save: iconSaveAll, trash: iconTrashcan,
+    bottomPanel: iconSplitHorizontally, sidePanel: iconSplitVertically,
+  };
+
+  /** `ix-tabs` reports the key of the chosen side tab. */
+  onSideTab(e: Event): void {
+    const key = (e as CustomEvent<string>).detail;
+    if (key === 'tests' || key === 'properties') this.showTab(key);
+  }
   private readonly modals = inject(ModalService);
   private readonly toasts = inject(ToastService);
 

@@ -1,21 +1,17 @@
 <div class="dg">
   <div class="dg__toolbar" role="toolbar" aria-label="Diagram">
-    <select class="select" aria-label="Component type" (change)="newType.set($any($event.target).value)">
+    <ix-select class="dg__type-select" label="Component type" [value]="newType()" (valueChange)="newType.set(v.str($event))">
       @for (g of groups; track g.layer) {
-        <optgroup [label]="label(g.layer)">
-          @for (t of g.types; track t) { <option [value]="t" [selected]="newType() === t">{{ label(t) }}</option> }
-        </optgroup>
+        @for (t of g.types; track t) { <ix-select-item [value]="t" [label]="label(g.layer) + ': ' + label(t)" /> }
       }
-    </select>
-    <button class="btn btn--primary" type="button" (click)="addComponent()">Add component</button>
-    <span class="dg__sep"></span>
-    <button class="icon-btn" type="button" aria-label="Zoom in" title="Zoom in (+)" (click)="zoomBy(1.2)">+</button>
-    <button class="icon-btn" type="button" aria-label="Zoom out" title="Zoom out (−)" (click)="zoomBy(1 / 1.2)">−</button>
-    <button class="btn btn--secondary" type="button" title="Zoom to fit (Shift+1)" (click)="fit()">Fit</button>
-    <label class="toggle-row dg__toggle">
-      <input type="checkbox" [checked]="overlay()" (change)="overlay.set($any($event.target).checked)" /> Threats
-    </label>
-    @if (message(); as m) { <span class="dg__msg" role="status">{{ m }}</span> }
+    </ix-select>
+    <ix-button variant="primary" (click)="addComponent()">Add component</ix-button>
+    <span class="dg__sep" aria-hidden="true"></span>
+    <ix-icon-button variant="subtle-tertiary" [icon]="iconZoomIn" aria-label="Zoom in" title="Zoom in (+)" (click)="zoomBy(1.2)" />
+    <ix-icon-button variant="subtle-tertiary" [icon]="iconZoomOut" aria-label="Zoom out" title="Zoom out (−)" (click)="zoomBy(1 / 1.2)" />
+    <ix-button variant="secondary" title="Zoom to fit (Shift+1)" (click)="fit()">Fit</ix-button>
+    <ix-checkbox class="dg__toggle" label="Threats" [checked]="overlay()" (checkedChange)="overlay.set(v.bool($event))" />
+    @if (message(); as m) { <span class="dg__msg typography-body-sm" role="status">{{ m }}</span> }
   </div>
 
   <div class="dg__body">
@@ -178,75 +174,70 @@
 </div>
 
 @if (menu(); as m) {
-  <div #menuEl class="ctx-menu" role="menu" tabindex="-1" [attr.aria-label]="menuTitle(m)"
-       [style.left.px]="m.sx" [style.top.px]="m.sy" (keydown)="onMenuKey($event)">
-    <div class="ctx-header">{{ menuTitle(m) }}</div>
-    <div class="ctx-sep"></div>
+  <!-- ix-dropdown opens at the pointer (anchorPosition), moves focus into the menu, handles arrows and Escape. -->
+  <ix-dropdown #menuEl class="ctx-menu" [show]="true" [anchorPosition]="m.pos" [attr.aria-label]="menuTitle(m)"
+               (showChange)="onMenuShow($any($event).detail)">
+    <ix-dropdown-header [label]="menuTitle(m)" />
 
     @switch (m.kind) {
       @case ('node') {
-        <button class="ctx-item" role="menuitem" (click)="run('edit')">Edit details… <span class="ctx-shortcut">Enter</span></button>
-        <button class="ctx-item" role="menuitem" (click)="run('properties')">Properties…</button>
-        <button class="ctx-item" role="menuitem" (click)="run('add-flow')">Add Data Flow</button>
-        <div class="ctx-sep"></div>
-        <button class="ctx-item" role="menuitem" [class.ctx-item--checked]="!menuNodeShape()" (click)="run('shape')">Shape by Type</button>
+        <ix-dropdown-item label="Edit details… (Enter)" [icon]="iconPen" (click)="run('edit')" />
+        <ix-dropdown-item label="Properties…" (click)="run('properties')" />
+        <ix-dropdown-item label="Add data flow" [icon]="iconPlus" (click)="run('add-flow')" />
+        <ix-divider />
+        <ix-dropdown-item label="Shape by type" [checked]="!menuNodeShape()" (click)="run('shape')" />
         @for (sh of shapes; track sh.value) {
-          <button class="ctx-item" role="menuitem" [class.ctx-item--checked]="menuNodeShape() === sh.value"
-                  (click)="run('shape', sh.value)">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-              <path [attr.d]="shapeIcon(sh.value).d" [attr.transform]="shapeIcon(sh.value).transform" />
-            </svg>
-            Make {{ sh.label.toLowerCase() }}
-          </button>
+          <ix-dropdown-item [label]="'Make ' + sh.label.toLowerCase()" [checked]="menuNodeShape() === sh.value"
+                            (click)="run('shape', sh.value)" />
         }
-        <div class="ctx-sep"></div>
+        <ix-divider />
         @for (z of store.zones(); track z.id) {
           @if (menuNode()?.zoneId !== z.id) {
-            <button class="ctx-item" role="menuitem" (click)="run('zone', z.id)">Move to {{ z.name }}</button>
+            <ix-dropdown-item [label]="'Move to ' + z.name" (click)="run('zone', z.id)" />
           }
         }
         @if (menuNode()?.zoneId) {
-          <button class="ctx-item" role="menuitem" (click)="run('zone')">Remove from zone</button>
+          <ix-dropdown-item label="Remove from zone" (click)="run('zone')" />
         }
-        <div class="ctx-sep"></div>
-        <button class="ctx-item" role="menuitem" (click)="run('threats')">Show threats</button>
-        <div class="ctx-sep"></div>
-        <button class="ctx-item ctx-item--danger" role="menuitem" (click)="run('delete')">Delete component <span class="ctx-shortcut">Del</span></button>
+        <ix-divider />
+        <ix-dropdown-item label="Show threats" (click)="run('threats')" />
+        <ix-divider />
+        <ix-dropdown-item label="Delete component (Del)" [icon]="iconTrashcan" (click)="run('delete')" />
       }
       @case ('edge') {
-        <button class="ctx-item" role="menuitem" (click)="run('edit')">Edit details…</button>
-        <button class="ctx-item" role="menuitem" (click)="run('properties')">Properties…</button>
-        <button class="ctx-item" role="menuitem" (click)="run('reverse')">Reverse direction</button>
-        <div class="ctx-sep"></div>
+        <ix-dropdown-item label="Edit details…" [icon]="iconPen" (click)="run('edit')" />
+        <ix-dropdown-item label="Properties…" (click)="run('properties')" />
+        <ix-dropdown-item label="Reverse direction" (click)="run('reverse')" />
+        <ix-divider />
         @if (menuEdge()?.routing === 'orthogonal') {
-          <button class="ctx-item" role="menuitem" (click)="run('routing', 'curved')">Curved routing</button>
+          <ix-dropdown-item label="Curved routing" (click)="run('routing', 'curved')" />
         } @else {
-          <button class="ctx-item" role="menuitem" (click)="run('routing', 'orthogonal')">Right-angle routing</button>
+          <ix-dropdown-item label="Right-angle routing" (click)="run('routing', 'orthogonal')" />
         }
         @if (menuEdge()?.curve) {
-          <button class="ctx-item" role="menuitem" (click)="run('straighten')">Straighten</button>
+          <ix-dropdown-item label="Straighten" (click)="run('straighten')" />
         }
-        <div class="ctx-sep"></div>
-        <button class="ctx-item" role="menuitem" (click)="run('threats')">Show threats</button>
-        <div class="ctx-sep"></div>
-        <button class="ctx-item ctx-item--danger" role="menuitem" (click)="run('delete')">Delete data flow <span class="ctx-shortcut">Del</span></button>
+        <ix-divider />
+        <ix-dropdown-item label="Show threats" (click)="run('threats')" />
+        <ix-divider />
+        <ix-dropdown-item label="Delete data flow (Del)" [icon]="iconTrashcan" (click)="run('delete')" />
       }
       @case ('zone') {
-        <button class="ctx-item" role="menuitem" (click)="run('edit')">Edit details…</button>
-        <button class="ctx-item" role="menuitem" (click)="run('properties')">Properties…</button>
-        <button class="ctx-item" role="menuitem" (click)="run('fit-zone')">Fit to contents</button>
-        <div class="ctx-sep"></div>
-        <button class="ctx-item ctx-item--danger" role="menuitem" (click)="run('delete')">Delete zone</button>
+        <ix-dropdown-item label="Edit details…" [icon]="iconPen" (click)="run('edit')" />
+        <ix-dropdown-item label="Properties…" (click)="run('properties')" />
+        <ix-dropdown-item label="Fit to contents" (click)="run('fit-zone')" />
+        <ix-divider />
+        <ix-dropdown-item label="Delete zone" [icon]="iconTrashcan" (click)="run('delete')" />
       }
       @default {
-        <button class="ctx-item" role="menuitem" (click)="run('add-here')">Add {{ label(newType()).toLowerCase() }} here</button>
-        <button class="ctx-item" role="menuitem" (click)="run('zone-here')">Add Zone here</button>
-        <div class="ctx-sep"></div>
-        <button class="ctx-item" role="menuitem" (click)="run('fit')">Zoom to fit <span class="ctx-shortcut">Shift+1</span></button>
-        <button class="ctx-item" role="menuitem" [class.ctx-item--checked]="overlay()" (click)="run('overlay')">Show threat badges</button>
+        <ix-dropdown-item [label]="'Add ' + label(newType()).toLowerCase() + ' here'" [icon]="iconPlus" (click)="run('add-here')" />
+        <ix-dropdown-item label="Add zone here" (click)="run('zone-here')" />
+        <ix-divider />
+        <ix-dropdown-item label="Zoom to fit (Shift+1)" (click)="run('fit')" />
+        <ix-dropdown-item label="Show threat badges" [checked]="overlay()" (click)="run('overlay')" />
       }
     }
-  </div>
+  </ix-dropdown>
 }
 
 <!-- The Properties tab of the detail view: shown inside whichever editor is open. -->

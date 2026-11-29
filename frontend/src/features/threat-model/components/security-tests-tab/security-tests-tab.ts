@@ -1,13 +1,15 @@
 import {
   ChangeDetectionStrategy, Component, computed, effect, inject, input, signal, untracked, viewChild,
 } from '@angular/core';
-import { FormsModule } from '@angular/forms';
+import { IxModule } from '@siemens/ix-angular';
+import { iconClose, iconWarning } from '@siemens/ix-icons/icons';
 import { ModalService } from '@siemens/ix-angular';
 import { RecordResultDialogComponent, RecordResultDialogData } from '../record-result-dialog/record-result-dialog';
 import {
   SecurityTest, SecurityTestInput, SecurityTestOutcome, SecurityTestStatus, SecurityTestType,
 } from '../../../../core/api/threat-model-api';
 import { EditorState, orNull } from '../../state/editor-state';
+import { ixValue } from '../../state/ix-form';
 import { testInput } from '../../state/inputs';
 import { errorMessage, ThreatModelStore } from '../../state/threat-model.store';
 import {
@@ -34,14 +36,17 @@ type TestDraft = SecurityTestInput & { preconditionsText: string };
 @Component({
   selector: 'tm-security-tests-tab',
   imports: [
-    AiBadgeComponent, FormsModule, EntityTableComponent, EditorDrawerComponent, MultiPickComponent,
+    AiBadgeComponent, IxModule, EntityTableComponent, EditorDrawerComponent, MultiPickComponent,
     ConvertTestComponent,
   ],
   templateUrl: './security-tests-tab.html',
-  styleUrl: './security-tests-tab.scss',
+  styleUrls: ['../tm-shared.scss', './security-tests-tab.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class SecurityTestsTabComponent {
+  readonly v = ixValue;
+  readonly iconClose = iconClose;
+  readonly iconWarning = iconWarning;
   readonly store = inject(ThreatModelStore);
   private readonly modals = inject(ModalService);
   readonly selectId = input<string | null>(null);

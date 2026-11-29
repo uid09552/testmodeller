@@ -1,0 +1,16 @@
+.bl__create { max-width: var(--si-sys-sizing-size-180); margin-bottom: var(--si-sys-sizing-spacing-y-60); }
+
+.bl__table { width: 100%; margin-bottom: var(--si-sys-sizing-spacing-y-60); }
+
+.bl__actions { white-space: nowrap; }
+
+.bl__compare { display: block; }
+
+.bl__sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}

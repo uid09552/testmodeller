@@ -1,9 +1,10 @@
 import {
   ChangeDetectionStrategy, Component, computed, effect, inject, input, signal, TemplateRef, untracked,
 } from '@angular/core';
-import { FormsModule } from '@angular/forms';
+import { IxModule } from '@siemens/ix-angular';
 import { Zone, ZoneInput, ZoneKind } from '../../../../core/api/threat-model-api';
 import { EditorState, orNull } from '../../state/editor-state';
+import { ixValue } from '../../state/ix-form';
 import { ThreatModelStore } from '../../state/threat-model.store';
 import { label, aiMark } from '../../state/threat-model-view';
 import { AiBadgeComponent } from '../ai-badge/ai-badge';
@@ -18,11 +19,13 @@ export const ZONE_KINDS: ZoneKind[] = [
 /** Exposure zones and their trust level (FR-062). */
 @Component({
   selector: 'tm-zones-tab',
-  imports: [AiBadgeComponent, FormsModule, EntityTableComponent, EditorDrawerComponent],
+  imports: [AiBadgeComponent, IxModule, EntityTableComponent, EditorDrawerComponent],
   templateUrl: './zones-tab.html',
+  styleUrl: '../tm-shared.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ZonesTabComponent {
+  readonly v = ixValue;
   readonly store = inject(ThreatModelStore);
   readonly selectId = input<string | null>(null);
   /** Only the editor, for the diagram. */

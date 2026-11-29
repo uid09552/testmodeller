@@ -1,40 +1,42 @@
 <div class="rt">
   <div class="rt__matrix">
-    <div class="chips" role="group" aria-label="Rating shown">
+    <div class="tm-row" role="group" aria-label="Rating shown">
       @for (b of bases; track b) {
-        <button class="chip" type="button" [class.chip--active]="basis() === b"
-                [attr.aria-pressed]="basis() === b" (click)="setBasis(b)">{{ basisText[b] }}</button>
+        <ix-toggle-button [pressed]="basis() === b" [attr.aria-pressed]="basis() === b"
+                          (click)="setBasis(b)">{{ basisText[b] }}</ix-toggle-button>
       }
     </div>
     <tm-risk-matrix [cells]="cells()" [thresholds]="store.model()!.thresholds" [selected]="cell()"
                     [caption]="basisText[basis()] + ' risk of open and accepted threats'"
                     (pick)="pick($event)" />
     @if (cell(); as c) {
-      <p class="field__hint">Showing threats rated {{ c.likelihood }} × {{ c.impact }}.
-        <button class="btn btn--secondary" type="button" (click)="cell.set(null)">Show all</button></p>
+      <p class="tm-hint typography-body-sm">Showing threats rated {{ c.likelihood }} × {{ c.impact }}.
+        <ix-button variant="secondary" (click)="cell.set(null)">Show all</ix-button></p>
     }
 
     <section class="rt__thresholds" aria-label="Risk level thresholds">
-      <h3>Levels</h3>
+      <h3 class="typography-h6">Levels</h3>
       @if (editingThresholds(); as ts) {
         @for (t of ts; track t.level) {
           <div class="rt__th-row">
-            <span>{{ label(t.level) }}</span>
-            <input class="input" type="number" min="1" max="25" [attr.aria-label]="label(t.level) + ' from'"
-                   [value]="t.min" (input)="t.min = +$any($event.target).value" />
-            <span>–</span>
-            <input class="input" type="number" min="1" max="25" [attr.aria-label]="label(t.level) + ' to'"
-                   [value]="t.max" (input)="t.max = +$any($event.target).value" />
+            <span class="typography-body">{{ label(t.level) }}</span>
+            <ix-number-input [label]="label(t.level) + ' from'" min="1" max="25"
+                             [value]="t.min" (valueChange)="t.min = v.num($event)" />
+            <span aria-hidden="true">–</span>
+            <ix-number-input [label]="label(t.level) + ' to'" min="1" max="25"
+                             [value]="t.max" (valueChange)="t.max = v.num($event)" />
           </div>
         }
-        @if (thresholdError(); as err) { <p class="rt__error" role="alert">{{ err }}</p> }
-        <button class="btn btn--primary" type="button" (click)="saveThresholds()">Save levels</button>
-        <button class="btn btn--secondary" type="button" (click)="editingThresholds.set(null)">Cancel</button>
+        @if (thresholdError(); as err) { <ix-message-bar class="rt__error" type="danger" [persistent]="true" role="alert">{{ err }}</ix-message-bar> }
+        <div class="tm-row">
+          <ix-button variant="secondary" (click)="editingThresholds.set(null)">Cancel</ix-button>
+          <ix-button variant="secondary" (click)="saveThresholds()">Save levels</ix-button>
+        </div>
       } @else {
-        <ul>
+        <ul class="typography-body">
           @for (t of store.model()!.thresholds; track t.level) { <li>{{ label(t.level) }}: {{ t.min }}–{{ t.max }}</li> }
         </ul>
-        <button class="btn btn--secondary" type="button" (click)="editThresholds()">Change levels</button>
+        <ix-button variant="secondary" (click)="editThresholds()">Change levels</ix-button>
       }
     </section>
   </div>
@@ -43,7 +45,7 @@
     <tm-entity-table caption="Risk register" [rows]="rows()" [columns]="columns()"
                      [selectedId]="editor.editing()?.item?.id ?? null"
                      emptyText="No open threats to assess yet." (open)="edit($event)">
-      <button toolbar class="btn btn--secondary" type="button" [disabled]="!rows().length" (click)="exportCsv()">Export CSV</button>
+      <ix-button toolbar variant="secondary" [disabled]="!rows().length" (click)="exportCsv()">Export CSV</ix-button>
     </tm-entity-table>
   </div>
 </div>
@@ -51,63 +53,64 @@
 @if (editor.editing(); as e) {
   <tm-editor-drawer [heading]="'Risk of ' + e.item?.displayId + ' ' + e.item?.title" [busy]="editor.busy()"
                     [error]="editor.error()" (save)="editor.save()" (closed)="editor.close()">
-    <fieldset class="rt__rating">
-      <legend class="field__label">Inherent risk (before controls)</legend>
-      <select class="select" name="il" aria-label="Inherent likelihood" [(ngModel)]="e.draft.il">
-        <option [ngValue]="null">Likelihood: not assessed</option>
-        @for (n of scale; track n) { <option [ngValue]="n">{{ n }} {{ likelihoodNames[n - 1] }}</option> }
-      </select>
-      <select class="select" name="ii" aria-label="Inherent impact" [(ngModel)]="e.draft.ii">
-        <option [ngValue]="null">Impact: not assessed</option>
-        @for (n of scale; track n) { <option [ngValue]="n">{{ n }} {{ impactNames[n - 1] }}</option> }
-      </select>
+    <fieldset class="tm-fieldset rt__rating">
+      <legend class="typography-body-sbold">Inherent risk (before controls)</legend>
+      <ix-select label="Inherent likelihood" [value]="v.sel(e.draft.il)" (valueChange)="e.draft.il = v.numNul($event)">
+        <ix-select-item [value]="v.none" label="Likelihood: not assessed" />
+        @for (n of scale; track n) { <ix-select-item [value]="'' + n" [label]="n + ' ' + likelihoodNames[n - 1]" /> }
+      </ix-select>
+      <ix-select label="Inherent impact" [value]="v.sel(e.draft.ii)" (valueChange)="e.draft.ii = v.numNul($event)">
+        <ix-select-item [value]="v.none" label="Impact: not assessed" />
+        @for (n of scale; track n) { <ix-select-item [value]="'' + n" [label]="n + ' ' + impactNames[n - 1]" /> }
+      </ix-select>
     </fieldset>
-    <fieldset class="rt__rating">
-      <legend class="field__label">Current risk (with the controls that exist)</legend>
-      <select class="select" name="cl" aria-label="Current likelihood" [(ngModel)]="e.draft.cl">
-        <option [ngValue]="null">Likelihood: not assessed</option>
-        @for (n of scale; track n) { <option [ngValue]="n">{{ n }} {{ likelihoodNames[n - 1] }}</option> }
-      </select>
-      <select class="select" name="ci" aria-label="Current impact" [(ngModel)]="e.draft.ci">
-        <option [ngValue]="null">Impact: not assessed</option>
-        @for (n of scale; track n) { <option [ngValue]="n">{{ n }} {{ impactNames[n - 1] }}</option> }
-      </select>
-      <p class="field__hint">Your judgement: linking controls never lowers a rating by itself.</p>
+    <fieldset class="tm-fieldset rt__rating">
+      <legend class="typography-body-sbold">Current risk (with the controls that exist)</legend>
+      <ix-select label="Current likelihood" [value]="v.sel(e.draft.cl)" (valueChange)="e.draft.cl = v.numNul($event)">
+        <ix-select-item [value]="v.none" label="Likelihood: not assessed" />
+        @for (n of scale; track n) { <ix-select-item [value]="'' + n" [label]="n + ' ' + likelihoodNames[n - 1]" /> }
+      </ix-select>
+      <ix-select label="Current impact" [value]="v.sel(e.draft.ci)" (valueChange)="e.draft.ci = v.numNul($event)">
+        <ix-select-item [value]="v.none" label="Impact: not assessed" />
+        @for (n of scale; track n) { <ix-select-item [value]="'' + n" [label]="n + ' ' + impactNames[n - 1]" /> }
+      </ix-select>
+      <p class="tm-hint typography-body-sm">Your judgement: linking controls never lowers a rating by itself.</p>
     </fieldset>
-    <fieldset class="rt__rating">
-      <legend class="field__label">Residual risk (once planned measures are verified)</legend>
-      <select class="select" name="rl" aria-label="Residual likelihood" [(ngModel)]="e.draft.rl">
-        <option [ngValue]="null">Likelihood: not assessed</option>
-        @for (n of scale; track n) { <option [ngValue]="n">{{ n }} {{ likelihoodNames[n - 1] }}</option> }
-      </select>
-      <select class="select" name="ri" aria-label="Residual impact" [(ngModel)]="e.draft.ri">
-        <option [ngValue]="null">Impact: not assessed</option>
-        @for (n of scale; track n) { <option [ngValue]="n">{{ n }} {{ impactNames[n - 1] }}</option> }
-      </select>
-      <p class="field__hint">Also your judgement: it is never derived from controls.</p>
+    <fieldset class="tm-fieldset rt__rating">
+      <legend class="typography-body-sbold">Residual risk (once planned measures are verified)</legend>
+      <ix-select label="Residual likelihood" [value]="v.sel(e.draft.rl)" (valueChange)="e.draft.rl = v.numNul($event)">
+        <ix-select-item [value]="v.none" label="Likelihood: not assessed" />
+        @for (n of scale; track n) { <ix-select-item [value]="'' + n" [label]="n + ' ' + likelihoodNames[n - 1]" /> }
+      </ix-select>
+      <ix-select label="Residual impact" [value]="v.sel(e.draft.ri)" (valueChange)="e.draft.ri = v.numNul($event)">
+        <ix-select-item [value]="v.none" label="Impact: not assessed" />
+        @for (n of scale; track n) { <ix-select-item [value]="'' + n" [label]="n + ' ' + impactNames[n - 1]" /> }
+      </ix-select>
+      <p class="tm-hint typography-body-sm">Also your judgement: it is never derived from controls.</p>
     </fieldset>
     @for (f of e.item?.flags ?? []; track f) {
-      @if (isRiskFlag(f)) { <p class="field__hint">⚠ {{ flagText[f] }}</p> }
+      @if (isRiskFlag(f)) { <p class="tm-hint typography-body-sm">Warning: {{ flagText[f] }}</p> }
     }
-    @for (fact of e.item?.residualFacts ?? []; track fact) { <p class="field__hint">· {{ fact }}</p> }
-    <label class="field"><span class="field__label">Treatment</span>
-      <select class="select" name="treatment" [(ngModel)]="e.draft.treatment">
-        @for (t of treatments; track t) { <option [value]="t">{{ label(t) }}</option> }
-      </select></label>
+    @for (fact of e.item?.residualFacts ?? []; track fact) { <p class="tm-hint typography-body-sm">{{ fact }}</p> }
+    <ix-select label="Treatment" [value]="e.draft.treatment" (valueChange)="e.draft.treatment = v.str($event)">
+      @for (t of treatments; track t) { <ix-select-item [value]="t" [label]="label(t)" /> }
+    </ix-select>
     @if (e.draft.treatment === 'accept') {
-      <label class="field"><span class="field__label">Why the risk is accepted</span>
-        <textarea class="textarea" name="rationale" rows="2" required [(ngModel)]="e.draft.acceptanceRationale"></textarea></label>
-      <label class="field"><span class="field__label">Accepted by</span>
-        <input class="input" name="acceptedBy" required [(ngModel)]="e.draft.acceptedBy" /></label>
-      <label class="field"><span class="field__label">Acceptance expires</span>
-        <input class="input" type="date" name="acceptanceExpires" required [min]="minExpiry"
-               [(ngModel)]="e.draft.acceptanceExpires" /></label>
-      <p class="field__hint">At most 3 years ahead. After this date the threat is open again and must be reviewed.</p>
-      @if (e.item?.acceptedOn) { <p class="field__hint">Accepted on {{ e.item!.acceptedOn }}.</p> }
+      <ix-textarea label="Why the risk is accepted" required textareaRows="2" invalidText="Say why the risk is accepted."
+                   [class.ix-invalid]="editor.attempted() && !(e.draft.acceptanceRationale).trim()"
+                   [value]="e.draft.acceptanceRationale" (valueChange)="e.draft.acceptanceRationale = v.str($event)" />
+      <ix-input label="Accepted by" required invalidText="Enter who accepts the risk."
+                [class.ix-invalid]="editor.attempted() && !(e.draft.acceptedBy).trim()"
+                [value]="e.draft.acceptedBy" (valueChange)="e.draft.acceptedBy = v.str($event)" />
+      <ix-date-input label="Acceptance expires" required format="yyyy-LL-dd" [minDate]="minExpiry"
+                     helperText="At most 3 years ahead. After this date the threat is open again and must be reviewed."
+                     invalidText="Choose the date the acceptance expires."
+                     [class.ix-invalid]="editor.attempted() && !e.draft.acceptanceExpires"
+                     [value]="e.draft.acceptanceExpires" (valueChange)="e.draft.acceptanceExpires = v.str($event)" />
+      @if (e.item?.acceptedOn) { <p class="tm-hint typography-body-sm">Accepted on {{ e.item!.acceptedOn }}.</p> }
     }
-    <label class="field"><span class="field__label">Risk owner<span class="field__opt">optional</span></span>
-      <input class="input" name="owner" [(ngModel)]="e.draft.riskOwner" /></label>
-    <label class="field"><span class="field__label">Due date<span class="field__opt">optional</span></span>
-      <input class="input" type="date" name="due" [(ngModel)]="e.draft.dueDate" /></label>
+    <ix-input label="Risk owner" helperText="Optional" [value]="e.draft.riskOwner" (valueChange)="e.draft.riskOwner = v.str($event)" />
+    <ix-date-input label="Due date" helperText="Optional" format="yyyy-LL-dd"
+                   [value]="e.draft.dueDate" (valueChange)="e.draft.dueDate = v.str($event)" />
   </tm-editor-drawer>
 }

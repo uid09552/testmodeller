@@ -1,8 +1,15 @@
 import {
-  ChangeDetectionStrategy, Component, DestroyRef, ElementRef, HostListener,
+  ChangeDetectionStrategy, Component, DestroyRef, ElementRef,
   computed, effect, inject, signal, viewChild,
 } from '@angular/core';
 import { DatePipe } from '@angular/common';
+import { IxModule } from '@siemens/ix-angular';
+import {
+  iconCode, iconError, iconPen, iconPlus, iconSuccess, iconTicket, iconTrashcan, iconWarning,
+  iconRoute,
+  iconCancelled,
+} from '@siemens/ix-icons/icons';
+import type { ResultStatus } from '../../../../core/api/api.types';
 import {
   CanvasNode, ModelEditorStore, StateTest, resultLabel, safeExternalUrl,
 } from '../../state/model-editor.store';
@@ -18,13 +25,29 @@ import { TestCaseDialogComponent, TestDraft } from '../test-case-dialog/test-cas
  */
 @Component({
   selector: 'tm-test-cases-panel',
-  imports: [DatePipe, TestCaseDialogComponent],
+  imports: [DatePipe, IxModule, TestCaseDialogComponent],
   templateUrl: './test-cases-panel.html',
   styleUrl: './test-cases-panel.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class TestCasesPanelComponent {
   readonly store = inject(ModelEditorStore);
+
+  readonly icons = {
+    plus: iconPlus, pen: iconPen, trash: iconTrashcan, warning: iconWarning, success: iconSuccess,
+    error: iconError, code: iconCode, ticket: iconTicket, path: iconRoute,
+  iconCancelled,
+  };
+
+  /** A result as a pill: variant, icon and word, so it never relies on colour alone. */
+  resultPill(status: ResultStatus): { variant: 'success' | 'danger' | 'warning' | 'neutral'; icon: string; text: string } {
+    switch (status) {
+      case 'passed':  return { variant: 'success', icon: iconSuccess, text: 'Passed' };
+      case 'failed':  return { variant: 'danger',  icon: iconError,   text: 'Failed' };
+      case 'error':   return { variant: 'warning', icon: iconWarning, text: 'Error' };
+      case 'skipped': return { variant: 'neutral', icon: iconCancelled, text: 'Skipped' };
+    }
+  }
 
   /** The state being edited, when one is selected. */
   readonly node = this.store.selectedNode;
@@ -80,13 +103,10 @@ export class TestCasesPanelComponent {
 
   closeTestCtx(): void { this.testCtx.set(null); }
 
-  @HostListener('document:mousedown', ['$event'])
-  onDocMouseDown(e: MouseEvent): void {
-    if (this.testCtx() && !(e.target as Element).closest('.ctx-menu')) this.closeTestCtx();
+  /** `ix-dropdown` closes itself on an outside click, Escape and after a choice. */
+  onCtxShowChange(e: Event): void {
+    if (!(e as CustomEvent<boolean>).detail) this.closeTestCtx();
   }
-
-  @HostListener('document:keydown.escape')
-  onEscape(): void { this.closeTestCtx(); }
 
   editFromCtx(): void {
     const c = this.testCtx();
