@@ -1,174 +1,148 @@
-<section class="page">
-  @if (error(); as err) { <p role="alert">{{ err }}</p> }
-  <header class="page__head">
-    <div>
-      <h1 class="page__title">Traceability</h1>
-      <p class="page__sub">
-        Which test cases, model elements and implementations back each backlog item
-      </p>
+<section class="page" aria-label="Traceability">
+  <ix-content-header headerTitle="Traceability"
+                     headerSubtitle="Which test cases, model elements and implementations back each backlog item">
+    <ix-button variant="primary" [icon]="icons.export" [disabled]="rows().length === 0"
+               (click)="exportCsv()">Export CSV</ix-button>
+  </ix-content-header>
+
+  @if (error(); as err) {
+    <div class="trace-error" role="alert">
+      <ix-message-bar type="danger" [persistent]="true">{{ err }}</ix-message-bar>
+      <ix-button variant="secondary" [icon]="icons.retry" (click)="retry()">Retry</ix-button>
     </div>
-    <button class="btn btn--primary" [disabled]="rows().length === 0" (click)="exportCsv()">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-           stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
-        <polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>
-      </svg>
-      Export CSV
-    </button>
-  </header>
+  }
 
   @if (projects().length === 0) {
-    <div class="empty"><p>No projects yet.</p></div>
+    <ix-empty-state header="No projects yet"
+                    description="Create a project and add test cases to trace them to backlog items." />
   } @else {
     <!-- ── Filters ───────────────────────────────────────────────────────── -->
-    <div class="filters">
-      <select class="select filter-select" aria-label="Project"
-              (change)="setProject($any($event.target).value)">
+    <div class="filters" role="group" aria-label="Filters">
+      <ix-select label="Project" [value]="projectId() ?? ''" (valueChange)="setProject(pick($event))">
         @for (p of projects(); track p.id) {
-          <option [value]="p.id" [selected]="projectId() === p.id">{{ p.name }}</option>
+          <ix-select-item [value]="p.id" [label]="p.name" />
         }
-      </select>
+      </ix-select>
 
-      <select class="select filter-select" aria-label="Component"
-              (change)="setComponent($any($event.target).value)">
-        <option value="">All components</option>
+      <ix-select label="Component" [value]="componentId()" (valueChange)="setComponent(pick($event))">
+        <ix-select-item value="" label="All components" />
         @for (c of components(); track c.id) {
-          <option [value]="c.id" [selected]="componentId() === c.id">{{ c.name }}</option>
+          <ix-select-item [value]="c.id" [label]="c.name" />
         }
-      </select>
+      </ix-select>
 
-      <select class="select filter-select" aria-label="Scenario"
-              (change)="featureId.set($any($event.target).value)">
-        <option value="">All scenarios</option>
+      <ix-select label="Feature" [value]="featureId()" (valueChange)="featureId.set(pick($event))">
+        <ix-select-item value="" label="All features" />
         @for (f of features(); track f.id) {
-          <option [value]="f.id" [selected]="featureId() === f.id">{{ f.name }}</option>
+          <ix-select-item [value]="f.id" [label]="f.name" />
         }
-      </select>
+      </ix-select>
 
       @if (view() === 'matrix') {
-        <select class="select filter-select" aria-label="Gap"
-                (change)="setGap($any($event.target).value)">
-          <option value="">Any trace</option>
+        <ix-select label="Gap" [value]="gap() ?? ''" (valueChange)="setGap(pick($event))">
+          <ix-select-item value="" label="Any trace" />
           @for (g of gaps; track g.value) {
-            <option [value]="g.value" [selected]="gap() === g.value">{{ g.label }}</option>
+            <ix-select-item [value]="g.value" [label]="g.label" />
           }
-        </select>
+        </ix-select>
       }
 
-      <div class="search">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-             stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
-        </svg>
-        <input class="search__input" placeholder="Search backlog URL, test case, implementation…"
-               aria-label="Search the trace"
-               [value]="search()" (input)="search.set($any($event.target).value)" />
-      </div>
+      <ix-input class="filters__search" label="Search" placeholder="Backlog URL, test case or implementation"
+                [value]="search()" (valueChange)="search.set(pick($event))">
+        <ix-icon slot="start" [name]="icons.search" size="16" aria-hidden="true" />
+      </ix-input>
     </div>
 
-    <div class="chips tabs" role="group" aria-label="View">
-      <button class="chip" [class.chip--active]="view() === 'matrix'"
-              [attr.aria-pressed]="view() === 'matrix'" (click)="setView('matrix')">Matrix</button>
-      <button class="chip" [class.chip--active]="view() === 'gaps'"
-              [attr.aria-pressed]="view() === 'gaps'" (click)="setView('gaps')">
-        Gaps ({{ summary().untraced + summary().unimplemented + summary().noElements + (summary().untestedRequirements ?? 0) }})
-      </button>
-    </div>
+    <ix-tabs class="trace-tabs" aria-label="View" [activeTabKey]="view()"
+             (tabChange)="setView($any($event).detail)">
+      <ix-tab-item tabKey="matrix" label="Matrix" />
+      <ix-tab-item tabKey="gaps" label="Gaps" [counter]="gapTotal()" />
+    </ix-tabs>
 
     <!-- ── Summary ───────────────────────────────────────────────────────── -->
     @if (view() === 'matrix') {
-      <div class="stat-row">
-        <div class="stat">
-          <div class="stat__label">Backlog items</div>
-          <div class="stat__value">{{ summary().backlogItems }}</div>
-        </div>
-        <div class="stat">
-          <div class="stat__label">Test cases</div>
-          <div class="stat__value">{{ summary().testCases }}</div>
-        </div>
+      <div class="stat-row" role="group" aria-label="Summary">
+        <ix-kpi label="Backlog items" [value]="summary().backlogItems" />
+        <ix-kpi label="Test cases" [value]="summary().testCases" />
         @if (trace().requirements?.length) {
-          <div class="stat">
-            <div class="stat__label">Requirements without a test</div>
-            <div class="stat__value">{{ summary().untestedRequirements ?? 0 }}</div>
-          </div>
+          <ix-kpi label="Requirements without a test" [value]="summary().untestedRequirements ?? 0" />
         }
       </div>
     } @else {
-      <div class="stat-row" role="group" aria-label="Gap type">
+      <ix-radio-group class="gap-choice" label="Gap type" direction="row" [value]="gap() ?? ''"
+                      (valueChange)="setGap(pick($event))">
         @for (g of gaps; track g.value) {
-          <button class="stat stat--button" [class.stat--on]="gap() === g.value"
-                  [attr.aria-pressed]="gap() === g.value" [title]="g.hint"
-                  (click)="gap.set(g.value)">
-            <span class="stat__label">{{ g.label }}</span>
-            <span class="stat__value">{{ gapCount(g.value) }}</span>
-          </button>
+          <ix-radio [value]="g.value" [label]="g.label + ' (' + gapCount(g.value) + ')'" />
         }
-      </div>
+      </ix-radio-group>
+      <p class="typography-body-sm trace-hint">{{ gapHint(gap()) }}</p>
     }
 
     <!-- ── Result ────────────────────────────────────────────────────────── -->
-    @if (rows().length === 0) {
-      <div class="empty">
-        @if (loading()) {
-          <p>Loading…</p>
-        } @else if (summary().testCases === 0) {
-          <p>No test cases in this project yet.</p>
-        } @else if (gap()) {
-          <p>No gap of type “{{ gapLabel(gap()) }}”.</p>
-        } @else {
-          <p>Nothing matches.</p>
-        }
-      </div>
+    @if (loading()) {
+      <p class="trace-loading typography-body" role="status">
+        <ix-spinner size="sm" aria-hidden="true" /> Loading the trace…
+      </p>
+    } @else if (rows().length === 0) {
+      @if (error()) {
+        <!-- The error above says why; nothing else to show. -->
+      } @else if (summary().testCases === 0) {
+        <ix-empty-state header="No test cases in this project yet"
+                        description="Add test cases to a model and link them to backlog items to see the trace." />
+      } @else if (gap()) {
+        <ix-empty-state [header]="'No gap of type ' + gapLabel(gap()).toLowerCase()"
+                        description="Every test case passes this check." />
+      } @else {
+        <ix-empty-state header="Nothing matches" description="Change the search or the filters." />
+      }
     } @else {
-      <div class="table-wrap">
-        <table class="table">
-          <thead>
-            <tr>
-              <th>Backlog item</th>
-              <th>Test case</th>
-              <th>Component › Scenario</th>
-              <th>Model elements</th>
-              <th>Implementation</th>
-              <th>Latest result</th>
-            </tr>
-          </thead>
-          @for (item of shown().items; track item.backlogUrl) {
-            <tbody>
-              @for (tc of item.testCases; track tc.id; let first = $first) {
-                <tr>
-                  @if (first) {
-                    <td class="item" [attr.rowspan]="item.testCases.length">
-                      @if (href(item.backlogUrl); as h) {
-                        <a [href]="h" target="_blank" rel="noopener noreferrer">{{ label(item.backlogUrl) }}</a>
-                      } @else {
-                        {{ item.backlogUrl }}
-                      }
-                      @if (noElement(item)) {
-                        <span class="badge badge--warning">No model element</span>
-                      }
-                    </td>
-                  }
-                  <ng-container *ngTemplateOutlet="cells; context: { tc: tc }" />
-                </tr>
-              }
-            </tbody>
-          }
-          @if (shown().untraced.length > 0) {
-            <tbody>
-              @for (tc of shown().untraced; track tc.id; let first = $first) {
-                <tr>
-                  @if (first) {
-                    <td class="item" [attr.rowspan]="shown().untraced.length">
-                      <span class="badge badge--warning">No backlog item</span>
-                    </td>
-                  }
-                  <ng-container *ngTemplateOutlet="cells; context: { tc: tc }" />
-                </tr>
-              }
-            </tbody>
-          }
-        </table>
-      </div>
+      <table class="ix-table" aria-label="Traceability matrix">
+        <thead>
+          <tr>
+            <th scope="col">Backlog item</th>
+            <th scope="col">Test case</th>
+            <th scope="col">Component › feature</th>
+            <th scope="col">Model elements</th>
+            <th scope="col">Implementation</th>
+            <th scope="col">Latest result</th>
+          </tr>
+        </thead>
+        @for (item of shown().items; track item.backlogUrl) {
+          <tbody>
+            @for (tc of item.testCases; track tc.id; let first = $first) {
+              <tr>
+                @if (first) {
+                  <td class="item" [attr.rowspan]="item.testCases.length">
+                    @if (href(item.backlogUrl); as h) {
+                      <a [href]="h" target="_blank" rel="noopener noreferrer">{{ label(item.backlogUrl) }}</a>
+                    } @else {
+                      {{ item.backlogUrl }}
+                    }
+                    @if (noElement(item)) {
+                      <ix-pill class="pill" variant="warning" [icon]="icons.warn">No model element</ix-pill>
+                    }
+                  </td>
+                }
+                <ng-container *ngTemplateOutlet="cells; context: { tc: tc }" />
+              </tr>
+            }
+          </tbody>
+        }
+        @if (shown().untraced.length > 0) {
+          <tbody>
+            @for (tc of shown().untraced; track tc.id; let first = $first) {
+              <tr>
+                @if (first) {
+                  <td class="item" [attr.rowspan]="shown().untraced.length">
+                    <ix-pill variant="warning" [icon]="icons.warn">No backlog item</ix-pill>
+                  </td>
+                }
+                <ng-container *ngTemplateOutlet="cells; context: { tc: tc }" />
+              </tr>
+            }
+          </tbody>
+        }
+      </table>
     }
 
     <!-- ── Requirements tagged on model elements (ADR 0021) ───────────────── -->
@@ -176,34 +150,32 @@
       <h2 class="typography-h5 req-title" id="req-title">
         {{ view() === 'matrix' ? 'Requirements on model elements' : 'Requirements without a test case' }}
       </h2>
-      <div class="table-wrap">
-        <table class="table" aria-labelledby="req-title">
-          <thead>
-            <tr><th>Requirement</th><th>Tagged elements</th><th>Test cases</th></tr>
-          </thead>
-          <tbody>
-            @for (r of requirements(); track r.requirement) {
-              <tr>
-                <td class="item">
-                  @if (href(r.requirement); as h) {
-                    <a [href]="h" target="_blank" rel="noopener noreferrer">{{ label(r.requirement) }}</a>
-                  } @else {
-                    {{ r.requirement }}
-                  }
-                </td>
-                <td>{{ r.elements }}</td>
-                <td>
-                  @for (t of r.tests; track t.id; let last = $last) {
-                    <a [routerLink]="['/test-cases']" [queryParams]="{ open: t.id }">{{ t.name }}</a>@if (!last) {, }
-                  } @empty {
-                    <ix-pill variant="warning">No test case</ix-pill>
-                  }
-                </td>
-              </tr>
-            }
-          </tbody>
-        </table>
-      </div>
+      <table class="ix-table" aria-labelledby="req-title">
+        <thead>
+          <tr><th scope="col">Requirement</th><th scope="col">Tagged elements</th><th scope="col">Test cases</th></tr>
+        </thead>
+        <tbody>
+          @for (r of requirements(); track r.requirement) {
+            <tr>
+              <td class="item">
+                @if (href(r.requirement); as h) {
+                  <a [href]="h" target="_blank" rel="noopener noreferrer">{{ label(r.requirement) }}</a>
+                } @else {
+                  {{ r.requirement }}
+                }
+              </td>
+              <td>{{ r.elements }}</td>
+              <td>
+                @for (t of r.tests; track t.id; let last = $last) {
+                  <a [routerLink]="['/test-cases']" [queryParams]="{ open: t.id }">{{ t.name }}</a>@if (!last) {, }
+                } @empty {
+                  <ix-pill variant="warning" [icon]="icons.warn">No test case</ix-pill>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
     }
   }
 </section>
@@ -213,7 +185,7 @@
     <a [routerLink]="['/test-cases']" [queryParams]="{ open: tc.id }">{{ tc.name }}</a>
     @if (tc.elements[0]; as el) {
       <a class="path-link" title="Show path on the model" aria-label="Show path"
-         [routerLink]="['/models', el.modelId]" [queryParams]="{ highlight: tc.id }"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5" cy="19" r="2"/><circle cx="19" cy="5" r="2"/><path d="M7 19h6a4 4 0 0 0 0-8h-2a4 4 0 0 1 0-8h6"/></svg></a>
+         [routerLink]="['/models', el.modelId]" [queryParams]="{ highlight: tc.id }"><ix-icon [name]="icons.route" size="12" aria-hidden="true" /></a>
     }
   </td>
   <td class="muted">{{ names().component(tc.componentId) }} › {{ names().feature(tc.featureId) }}</td>
@@ -230,12 +202,12 @@
     } @else if (tc.implementationUrl) {
       {{ tc.implementationUrl }}
     } @else {
-      <span class="badge badge--warning">Not implemented</span>
+      <ix-pill variant="warning" [icon]="icons.warn">Not implemented</ix-pill>
     }
   </td>
   <td>
     @if (tc.lastResult; as r) {
-      <span class="result-badge result-badge--{{ r.status }}" [title]="r.message ?? ''">{{ resultLabel(r.status) }}</span>
+      <ix-pill [variant]="resultVariant(r.status)" [title]="r.message ?? ''">{{ resultLabel(r.status) }}</ix-pill>
     } @else {
       <span class="muted">none</span>
     }

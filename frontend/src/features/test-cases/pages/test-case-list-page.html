@@ -1,201 +1,125 @@
-<section class="page">
-  @if (error(); as err) { <p role="alert">{{ err }}</p> }
-  <header class="page__head">
-    <div>
-      <h1 class="page__title">Test Cases</h1>
-      <p class="page__sub">
-        Every test case across your models — double-click a row to edit its Gherkin
-      </p>
-    </div>
-    <div class="page__actions">
-    <button class="btn btn--secondary" [disabled]="projects().length === 0" (click)="openImport()">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-           stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
-        <polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>
-      </svg>
-      Import results
-    </button>
-    <button class="btn btn--primary" [disabled]="rows().length === 0" (click)="exportGherkin()">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-           stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
-        <polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>
-      </svg>
-      Export Gherkin
-    </button>
-    </div>
-  </header>
+<section class="page" aria-label="Test cases">
+  <ix-content-header headerTitle="Test cases"
+                     headerSubtitle="Every test case across your models. Double-click a row to edit its Gherkin.">
+    <ix-button variant="secondary" [icon]="icons.import" [disabled]="projects().length === 0"
+               (click)="openImport()">Import results</ix-button>
+    <ix-button variant="primary" [icon]="icons.export" [disabled]="rows().length === 0"
+               (click)="exportGherkin()">Export Gherkin</ix-button>
+  </ix-content-header>
 
-  <!-- ── Project selector (main filter) ──────────────────────────────────── -->
-  <div class="filters">
-    <div class="proj-select">
-      <button class="proj-select__btn" (click)="projectMenuOpen.set(!projectMenuOpen())"
-              [attr.aria-expanded]="projectMenuOpen()" aria-haspopup="listbox">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-             stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/>
-        </svg>
-        <span class="proj-select__label">{{ selectedProjectName() }}</span>
-        <svg class="proj-select__chev" [class.proj-select__chev--open]="projectMenuOpen()"
-             width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-             stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <polyline points="6 9 12 15 18 9"/>
-        </svg>
-      </button>
-
-      @if (projectMenuOpen()) {
-        <ul class="proj-select__menu" role="listbox">
-          <li>
-            <button class="proj-select__opt" [class.proj-select__opt--on]="filters().projectId === 'all'"
-                    role="option" [attr.aria-selected]="filters().projectId === 'all'"
-                    (click)="setProject('all')">
-              All projects
-              <span class="proj-select__count">{{ allRows().length }}</span>
-            </button>
-          </li>
-          @for (p of projects(); track p.id) {
-            <li>
-              <button class="proj-select__opt" [class.proj-select__opt--on]="filters().projectId === p.id"
-                      role="option" [attr.aria-selected]="filters().projectId === p.id"
-                      (click)="setProject(p.id)">
-                {{ p.name }}
-                <span class="proj-select__count">{{ projectCounts().get(p.id) ?? 0 }}</span>
-              </button>
-            </li>
-          }
-        </ul>
-      }
+  @if (error(); as err) {
+    <div class="tc-error" role="alert">
+      <ix-message-bar type="danger" [persistent]="true">{{ err }}</ix-message-bar>
+      <ix-button variant="secondary" [icon]="icons.retry" (click)="retry()">Retry</ix-button>
     </div>
+  }
 
-    <select class="select filter-select" aria-label="Component"
-            [value]="filters().componentId" (change)="setComponent($any($event.target).value)">
-      <option value="all">All components</option>
-      @for (o of facets().components; track o.id) {
-        <option [value]="o.id" [selected]="filters().componentId === o.id">{{ o.name }} ({{ o.count }})</option>
-      }
-    </select>
-
-    <select class="select filter-select" aria-label="Scenario"
-            [value]="filters().featureId" (change)="setFeature($any($event.target).value)">
-      <option value="all">All scenarios</option>
-      @for (o of facets().features; track o.id) {
-        <option [value]="o.id" [selected]="filters().featureId === o.id">{{ o.name }} ({{ o.count }})</option>
-      }
-    </select>
-
-    <select class="select filter-select" aria-label="Model"
-            [value]="filters().modelId" (change)="setModel($any($event.target).value)">
-      <option value="all">All models</option>
-      @for (o of facets().models; track o.id) {
-        <option [value]="o.id" [selected]="filters().modelId === o.id">{{ o.name }} ({{ o.count }})</option>
-      }
-    </select>
-
-    <div class="search">
-      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-           stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
-      </svg>
-      <input class="search__input" placeholder="Search id, scenario, state, steps…"
-             aria-label="Search test cases"
-             [value]="filters().search" (input)="patchFilters({ search: $any($event.target).value })" />
-    </div>
-  </div>
-
-  <div class="filters filters--secondary">
-    <div class="chips" role="group" aria-label="Category">
-      <button class="chip" [class.chip--active]="filters().categories.length === 0"
-              [attr.aria-pressed]="filters().categories.length === 0"
-              (click)="patchFilters({ categories: [] })">all</button>
-      @for (c of categoryFilters; track c) {
-        <button class="chip" [class.chip--active]="filters().categories.includes(c)"
-                [attr.aria-pressed]="filters().categories.includes(c)"
-                (click)="toggleCategory(c)">{{ c }}</button>
-      }
-    </div>
-
-    <div class="chips" role="group" aria-label="Type">
-      @for (p of polarityFilters; track p) {
-        <button class="chip" [class.chip--active]="filters().polarity === p"
-                [attr.aria-pressed]="filters().polarity === p"
-                (click)="patchFilters({ polarity: p })">{{ p }}</button>
-      }
-    </div>
-
-    <select class="select filter-select" aria-label="Links"
-            [value]="filters().links" (change)="patchFilters({ links: $any($event.target).value })">
-      @for (o of linkFilters; track o.value) {
-        <option [value]="o.value" [selected]="filters().links === o.value">{{ o.label }}</option>
-      }
-    </select>
-
-    @if (activeFilters() > 0) {
-      <button class="btn btn--secondary btn--sm" (click)="clearFilters()">
-        Clear filters ({{ activeFilters() }})
-      </button>
-    }
-
-    <div class="view-opts">
-      <label class="view-opts__label" for="tc-group">Group by</label>
-      <select id="tc-group" class="select filter-select"
-              [value]="groupBy()" (change)="setGroupBy($any($event.target).value)">
-        @for (o of groupOptions; track o.value) {
-          <option [value]="o.value" [selected]="groupBy() === o.value">{{ o.label }}</option>
-        }
-      </select>
-      @if (groupBy() !== 'none') {
-        <button class="btn btn--secondary btn--sm" (click)="expandAll()">Expand all</button>
-        <button class="btn btn--secondary btn--sm" (click)="collapseAll()">Collapse all</button>
-      }
-    </div>
-  </div>
-
-  <!-- ── Summary ─────────────────────────────────────────────────────────── -->
-  <div class="stat-row">
-    <div class="stat">
-      <div class="stat__label">Test cases</div>
-      <div class="stat__value">{{ rows().length }}</div>
-    </div>
-    <div class="stat">
-      <div class="stat__label">Positive</div>
-      <div class="stat__value" style="color:var(--si-sys-color-text-success)">{{ positiveCount() }}</div>
-    </div>
-    <div class="stat">
-      <div class="stat__label">Negative</div>
-      <div class="stat__value" style="color:var(--si-sys-color-text-danger)">{{ negativeCount() }}</div>
-    </div>
-    <div class="stat">
-      <div class="stat__label">Models covered</div>
-      <div class="stat__value">{{ modelCount() }}</div>
-    </div>
-    <div class="stat">
-      <div class="stat__label">Implemented</div>
-      <div class="stat__value">{{ implementedCount() }}</div>
-    </div>
-  </div>
-
-  <!-- ── Table ───────────────────────────────────────────────────────────── -->
-  @if (rows().length === 0) {
-    <div class="empty">
-      <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-           stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2M9 5a2 2 0 0 0 2 2h2a2 2 0 0 0 2-2M9 5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2m-6 9 2 2 4-4"/>
-      </svg>
-      @if (allRows().length === 0) {
-        <p>No test cases yet.</p>
-        <p style="font-size:0.75rem;margin-top:4px">
-          Open a model from the Projects tree, right-click a state and choose <strong>Add Test Case</strong>.
-        </p>
-      } @else {
-        <p>No test cases match these filters.</p>
-      }
-    </div>
+  @if (!ready()) {
+    <p class="tc-loading typography-body" role="status">
+      <ix-spinner size="sm" aria-hidden="true" /> Loading test cases…
+    </p>
   } @else {
-    <tm-test-case-grid
-      [lines]="gridLines()" [sort]="sort()" [staleText]="staleTextFn" [summaryOf]="summaryFn"
-      (sortChange)="sortBy($event)" (toggleGroup)="toggleGroup($event)"
-      (edit)="editRow($event)" (remove)="removeRow($event)" (showPath)="showPath($event)" />
+    <!-- ── Filters ───────────────────────────────────────────────────────── -->
+    <div class="filters" role="group" aria-label="Filters">
+      <ix-select label="Project" [value]="filters().projectId" (valueChange)="setProject(pick($event))">
+        <ix-select-item value="all" [label]="'All projects (' + allRows().length + ')'" />
+        @for (p of projects(); track p.id) {
+          <ix-select-item [value]="p.id" [label]="p.name + ' (' + (projectCounts().get(p.id) ?? 0) + ')'" />
+        }
+      </ix-select>
+
+      <ix-select label="Component" [value]="filters().componentId" (valueChange)="setComponent(pick($event))">
+        <ix-select-item value="all" label="All components" />
+        @for (o of facets().components; track o.id) {
+          <ix-select-item [value]="o.id" [label]="o.name + ' (' + o.count + ')'" />
+        }
+      </ix-select>
+
+      <ix-select label="Feature" [value]="filters().featureId" (valueChange)="setFeature(pick($event))">
+        <ix-select-item value="all" label="All features" />
+        @for (o of facets().features; track o.id) {
+          <ix-select-item [value]="o.id" [label]="o.name + ' (' + o.count + ')'" />
+        }
+      </ix-select>
+
+      <ix-select label="Model" [value]="filters().modelId" (valueChange)="setModel(pick($event))">
+        <ix-select-item value="all" label="All models" />
+        @for (o of facets().models; track o.id) {
+          <ix-select-item [value]="o.id" [label]="o.name + ' (' + o.count + ')'" />
+        }
+      </ix-select>
+
+      <ix-input class="filters__search" label="Search" placeholder="Id, feature, state or steps"
+                [value]="filters().search" (valueChange)="patchFilters({ search: pick($event) })">
+        <ix-icon slot="start" [name]="icons.search" size="16" aria-hidden="true" />
+      </ix-input>
+    </div>
+
+    <div class="filters filters--secondary" role="group" aria-label="More filters">
+      <div class="chips" role="group" aria-label="Category (none selected shows all)">
+        @for (c of categoryFilters; track c) {
+          <ix-toggle-button variant="secondary" [pressed]="filters().categories.includes(c)"
+                            (pressedChange)="toggleCategory(c)">{{ cap(c) }}</ix-toggle-button>
+        }
+      </div>
+
+      <ix-radio-group class="filters__type" label="Type" direction="row" [value]="filters().polarity"
+                      (valueChange)="patchFilters({ polarity: polarityOf($event) })">
+        @for (p of polarityFilters; track p) {
+          <ix-radio [value]="p" [label]="cap(p)" />
+        }
+      </ix-radio-group>
+
+      <ix-select label="Links" [value]="filters().links" (valueChange)="patchFilters({ links: linkOf($event) })">
+        @for (o of linkFilters; track o.value) {
+          <ix-select-item [value]="o.value" [label]="o.label" />
+        }
+      </ix-select>
+
+      @if (activeFilters() > 0) {
+        <ix-button variant="tertiary" [icon]="icons.clear" (click)="clearFilters()">
+          Clear filters ({{ activeFilters() }})
+        </ix-button>
+      }
+
+      <div class="view-opts">
+        <ix-select label="Group by" [value]="groupBy()" (valueChange)="setGroupBy(groupOf($event))">
+          @for (o of groupOptions; track o.value) {
+            <ix-select-item [value]="o.value" [label]="o.label" />
+          }
+        </ix-select>
+        @if (groupBy() !== 'none') {
+          <ix-button variant="tertiary" (click)="expandAll()">Expand all</ix-button>
+          <ix-button variant="tertiary" (click)="collapseAll()">Collapse all</ix-button>
+        }
+      </div>
+    </div>
+
+    <!-- ── Summary ─────────────────────────────────────────────────────────── -->
+    <div class="stat-row" role="group" aria-label="Summary">
+      <ix-kpi label="Test cases" [value]="rows().length" />
+      <ix-kpi label="Positive" [value]="positiveCount()" />
+      <ix-kpi label="Negative" [value]="negativeCount()" />
+      <ix-kpi label="Models covered" [value]="modelCount()" />
+      <ix-kpi label="Implemented" [value]="implementedCount()" />
+    </div>
+
+    <!-- ── Table ───────────────────────────────────────────────────────────── -->
+    @if (rows().length === 0) {
+      @if (allRows().length === 0) {
+        <ix-empty-state header="No test cases yet"
+                        description="Open a model from the projects tree, right-click a state and choose Add test case." />
+      } @else {
+        <ix-empty-state header="No test cases match these filters"
+                        description="Change or clear the filters to see more."
+                        action="Clear filters" (actionClick)="clearFilters()" />
+      }
+    } @else {
+      <tm-test-case-grid
+        [lines]="gridLines()" [sort]="sort()" [staleText]="staleTextFn" [summaryOf]="summaryFn"
+        (sortChange)="sortBy($event)" (toggleGroup)="toggleGroup($event)"
+        (edit)="editRow($event)" (remove)="removeRow($event)" (showPath)="showPath($event)" />
+    }
   }
 </section>
 

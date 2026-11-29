@@ -1,8 +1,8 @@
-import { ChangeDetectionStrategy, Component, ElementRef, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, ElementRef, inject, signal } from '@angular/core';
 import { IxActiveModal, IxModule } from '@siemens/ix-angular';
 import { iconArrowDown, iconArrowUp, iconPlus, iconTrashcan } from '@siemens/ix-icons/icons';
 import { errorMessage } from '../../threat-model/state/threat-model.store';
-import { Field, missingRequired, Option, PHASES, toBody } from '../state/dr-config';
+import { Field, invalidValues, missingRequired, Option, PHASES, toBody } from '../state/dr-config';
 
 /** What the dialog is opened with. `save` stores the body and rejects with the reason. */
 export interface DrFormData {
@@ -56,7 +56,9 @@ const choice = (e: Event): string => {
             }
             @case ('number') {
               <ix-number-input [label]="f.label" [min]="0" [value]="str(f.key)"
-                               (valueChange)="set(f.key, text($event))" />
+                               [attr.data-field]="f.key" [invalidText]="problems()[f.key]"
+                               [attr.invalid]="isInvalid(f) ? '' : null"
+                               (valueChange)="set(f.key, text($event))" (focusout)="touch(f.key)" />
             }
             @case ('date') {
               <ix-date-input [label]="f.label" format="yyyy-LL-dd" [value]="str(f.key)"
@@ -103,8 +105,9 @@ const choice = (e: Event): string => {
                   <div class="drf__step" role="group" [attr.aria-label]="'Step ' + (i + 1)">
                     <ix-input [label]="'Step ' + (i + 1) + ' title (required)'" [maxLength]="200"
                               [attr.data-field]="'step-' + i" [invalidText]="'Enter a title for step ' + (i + 1) + '.'"
-                              [attr.invalid]="submitted() && !s.title.trim() ? '' : null"
-                              [value]="s.title" (valueChange)="patch(i, 'title', text($event))" />
+                              [attr.invalid]="(submitted() || touched().has('step-' + i)) && !s.title.trim() ? '' : null"
+                              [value]="s.title" (valueChange)="patch(i, 'title', text($event))"
+                              (focusout)="touch('step-' + i)" />
                     <ix-select label="Phase" [value]="s.phase"
                                (valueChange)="patch(i, 'phase', choice($event))">
                       @for (p of phases; track p.value) {
@@ -175,7 +178,7 @@ export class DrFormDialogComponent {
   readonly error = signal<string | null>(null);
   readonly busy = signal(false);
   /** Fields the user has left; they show their error. After a failed submit all of them do. */
-  private readonly touched = signal<ReadonlySet<string>>(new Set());
+  readonly touched = signal<ReadonlySet<string>>(new Set());
   readonly submitted = signal(false);
   private readonly host = inject(ElementRef<HTMLElement>);
 
@@ -244,9 +247,12 @@ export class DrFormDialogComponent {
     this.touched.update(t => new Set(t).add(key));
   }
 
+  /** Wrong values of number fields, by key; shown once the field was left or after a submit. */
+  readonly problems = computed(() => invalidValues(this.data.fields, this.values()));
+
   /** A required field shows its error once it was left, or after a failed submit. */
   isInvalid(f: Field): boolean {
-    const empty = !!f.required && String(this.values()[f.key] ?? '').trim() === '';
+    const empty = (!!f.required && String(this.values()[f.key] ?? '').trim() === '') || !!this.problems()[f.key];
     return empty && (this.submitted() || this.touched().has(f.key));
   }
 
@@ -275,6 +281,12 @@ export class DrFormDialogComponent {
     this.submitted.set(true);
     if (missing.length) {
       this.error.set(`Fill in the required ${missing.length === 1 ? 'field' : 'fields'}: ${missing.join(', ')}.`);
+      this.focusFirstInvalid();
+      return;
+    }
+    const bad = Object.values(this.problems());
+    if (bad.length) {
+      this.error.set(bad[0]);
       this.focusFirstInvalid();
       return;
     }

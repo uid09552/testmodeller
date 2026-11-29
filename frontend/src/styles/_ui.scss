@@ -7,18 +7,6 @@
   max-width: 1200px;
 }
 
-.page__head {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 16px;
-  margin-bottom: 20px;
-  flex-wrap: wrap;
-}
-
-.page__title { font-size: 1.25rem; font-weight: 700; margin-bottom: 4px; }
-.page__sub   { font-size: 0.875rem; color: var(--si-sys-color-text-secondary); }
-
 // ── Buttons ───────────────────────────────────────────────────────────────────
 .btn {
   display: inline-flex;
@@ -521,17 +509,6 @@
 }
 
 // ── Modal dialog ──────────────────────────────────────────────────────────────
-.dialog-backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 500;
-  background: var(--si-sys-color-effects-backdrop);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 20px;
-}
-
 .dialog {
   width: 100%;
   max-width: 380px;
@@ -539,39 +516,6 @@
   border-radius: var(--si-sys-sizing-border-radius-sm);
   box-shadow: var(--si-sys-color-effects-shadow-40);
   padding: 20px;
-
-  &__title { font-size: 1rem; font-weight: 600; margin-bottom: 14px; }
-  &__hint  { font-size: 0.75rem; color: var(--si-sys-color-text-secondary); margin-top: 8px; }
-  &__text  { font-size: 0.875rem; color: var(--si-sys-color-text-secondary); line-height: 1.6; margin-bottom: 18px; }
-
-  &__input {
-    width: 100%;
-    padding: 9px 12px;
-    font-family: inherit;
-    font-size: 0.875rem;
-    color: var(--si-sys-color-text-primary);
-    background: var(--si-sys-color-background-1);
-    border: 1px solid var(--si-sys-color-border-3);
-    border-radius: var(--si-sys-sizing-border-radius-sm);
-    outline: none;
-    transition: border-color var(--theme-default-time) ease;
-
-    &:focus { border-color: var(--si-sys-color-border-accent); box-shadow: 0 0 0 2px var(--si-sys-color-background-selected); }
-  }
-
-  &__icon {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 44px;
-    height: 44px;
-    margin: 0 auto 12px;
-    border-radius: 50%;
-    background: var(--si-sys-color-background-danger-subtle);
-    color: var(--si-sys-color-text-danger);
-  }
-
-  &__actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
 
   &__btn {
     padding: 8px 16px;
@@ -594,73 +538,13 @@
       color: var(--si-sys-color-text-on-accent);
       &:hover { background: var(--si-sys-color-background-accent-active); }
     }
-
-    &--danger {
-      background: var(--si-sys-color-background-danger);
-      border: 1px solid var(--si-sys-color-border-danger);
-      color: var(--si-sys-color-text-on-accent);
-      &:hover { background: var(--si-sys-color-background-danger); }
-    }
   }
 
-  &--confirm { text-align: center; .dialog__actions { justify-content: stretch; .dialog__btn { flex: 1; } } }
 }
 
-
-// ── Detail-pane presentational pieces ─────────────────────────────────────────
-// Used by the explorer detail panel; generic enough to live globally.
-.status-pill {
-  display: inline-block;
-  font-size: 0.75rem;
-  font-weight: 600;
-  text-transform: capitalize;
-  padding: 3px 10px;
-  border-radius: 10px;
-
-  &--draft    { background: var(--si-sys-color-background-2); color: var(--si-sys-color-text-secondary); }
-  &--review   { background: var(--si-sys-color-background-warning-subtle); color: var(--si-sys-color-text-warning); }
-  &--approved { background: var(--si-sys-color-background-success-subtle); color: var(--si-sys-color-text-success); }
-}
-
-.stat-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(110px, 160px));
-  gap: 10px;
-  margin: 18px 0;
-}
-
-.stat-box {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-  padding: 14px 16px;
-  background: var(--si-sys-color-background-1);
-  border: 1px solid var(--si-sys-color-border-3);
-  border-radius: var(--si-sys-sizing-border-radius-sm);
-
-  &__val {
-    font-size: 1.4rem;
-    font-weight: 700;
-    font-variant-numeric: tabular-nums;
-    line-height: 1.1;
-  }
-
-  &__lbl {
-    font-size: 0.625rem;
-    text-transform: uppercase;
-    letter-spacing: .05em;
-    color: var(--si-sys-color-text-secondary);
-  }
-}
-
-.detail-hint {
-  font-size: 0.75rem;
-  color: var(--si-sys-color-text-secondary);
-}
 
 .detail-title { font-size: 1.25rem; font-weight: 700; margin-bottom: 4px; }
 .detail-meta  { font-size: 0.875rem; color: var(--si-sys-color-text-secondary); margin-bottom: 20px; }
-.detail-desc  { font-size: 0.875rem; color: var(--si-sys-color-text-secondary); line-height: 1.6; margin-bottom: 20px; }
 
 // ── Component list (project view) ─────────────────────────────────────────────
 .detail-comp-list { display: flex; flex-direction: column; gap: 8px; }

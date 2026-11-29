@@ -1,6 +1,7 @@
-import { signal } from '@angular/core';
+import { CUSTOM_ELEMENTS_SCHEMA, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, ParamMap, provideRouter, Router } from '@angular/router';
+import { IxModule } from '@siemens/ix-angular';
 import { BehaviorSubject } from 'rxjs';
 import { ThreatModelApi } from '../../../core/api/threat-model-api';
 import { ExplorerStore } from '../../explorer/state/explorer.store';
@@ -8,6 +9,17 @@ import { FakeThreatModelApi } from '../testing/fixtures';
 import { ThreatModelIndex } from '../state/threat-model-index';
 import { PROJECTS } from '../testing/setup';
 import { WorkspacePageComponent } from './workspace-page';
+
+// jsdom cannot run the real iX elements (no IntersectionObserver), so the page renders them inert.
+beforeAll(() => {
+  class NoIntersectionObserver {
+    observe(): void { /* jsdom has no layout */ }
+    unobserve(): void { /* nothing observed */ }
+    disconnect(): void { /* nothing observed */ }
+    takeRecords(): [] { return []; }
+  }
+  (globalThis as { IntersectionObserver?: unknown }).IntersectionObserver ??= NoIntersectionObserver;
+});
 
 describe('WorkspacePageComponent', () => {
   let api: FakeThreatModelApi;
@@ -17,6 +29,9 @@ describe('WorkspacePageComponent', () => {
   async function render(p: Record<string, string>) {
     api = new FakeThreatModelApi();
     params = new BehaviorSubject(convertToParamMap(p));
+    TestBed.overrideComponent(WorkspacePageComponent, {
+      remove: { imports: [IxModule] }, add: { schemas: [CUSTOM_ELEMENTS_SCHEMA] },
+    });
     TestBed.configureTestingModule({
       imports: [WorkspacePageComponent],
       providers: [
@@ -48,8 +63,8 @@ describe('WorkspacePageComponent', () => {
     await render({ projectId: 'p1', tab: 'zones' });
     const f = await create();
     const root: HTMLElement = f.nativeElement;
-    const active = root.querySelector('[role="tab"][aria-selected="true"]');
-    expect(active?.textContent?.trim()).toBe('Zones');
+    const tabs = root.querySelector('ix-tabs') as HTMLElement & { activeTabKey?: string };
+    expect(tabs.activeTabKey).toBe('zones');
     expect(root.querySelector('tm-zones-tab')).not.toBeNull();
   });
 
@@ -58,24 +73,20 @@ describe('WorkspacePageComponent', () => {
     api.model = null;
     const f = await create();
     const root: HTMLElement = f.nativeElement;
-    expect(root.textContent).toContain('This project has no threat model yet.');
+    expect(root.querySelector('ix-empty-state')?.getAttribute('header')).toBe('This project has no threat model yet');
     expect(api.writes('create')).toEqual([]);
-    [...root.querySelectorAll('button')].find(b => b.textContent?.includes('Create threat model'))!.click();
+    [...root.querySelectorAll('ix-button')].find(b => b.textContent?.includes('Create threat model'))!
+      .dispatchEvent(new MouseEvent('click', { bubbles: true }));
     for (let i = 0; i < 3; i++) { await f.whenStable(); f.detectChanges(); }
     expect(api.writes('create')).toHaveLength(1);
-    expect(root.querySelector('[role="tablist"]')).not.toBeNull();
+    expect(root.querySelector('ix-tabs')).not.toBeNull();
   });
 
-  it('moves focus along the tabs with the arrow keys and opens one with a click or Enter', async () => {
+  it('opens the tab the user picks', async () => {
     await render({ projectId: 'p1', tab: 'overview' });
     const f = await create();
-    const tabs = [...(f.nativeElement as HTMLElement).querySelectorAll<HTMLButtonElement>('[role="tab"]')];
-    tabs[0].focus();
-    tabs[0].dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
-    f.detectChanges();
-    expect(document.activeElement).toBe(tabs[1]);
-    expect(tabs[1].getAttribute('tabindex')).toBe('0');
-    tabs[1].click();
+    (f.nativeElement as HTMLElement).querySelector('ix-tabs')!
+      .dispatchEvent(new CustomEvent('tabChange', { detail: 'diagram' }));
     expect(navigate).toHaveBeenCalledWith(['/threat-modeling', 'p1', 'diagram'], { queryParams: {} });
   });
 });

@@ -1,7 +1,9 @@
 import { ChangeDetectionStrategy, Component, computed, signal } from '@angular/core';
+import { IxModule } from '@siemens/ix-angular';
 
 @Component({
   selector: 'tm-profile-page',
+  imports: [IxModule],
   templateUrl: './profile-page.html',
   styleUrl: './profile-page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

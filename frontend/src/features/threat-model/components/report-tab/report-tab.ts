@@ -1,3 +1,5 @@
+import { IxModule } from '@siemens/ix-angular';
+import { iconChevronLeftSmall, iconExport, iconPrint } from '@siemens/ix-icons/icons';
 import {
   ChangeDetectionStrategy, Component, computed, effect, inject, input, signal, untracked,
   ViewEncapsulation,
@@ -23,7 +25,7 @@ import { RiskMatrixComponent } from '../risk-matrix/risk-matrix';
  */
 @Component({
   selector: 'tm-report-tab',
-  imports: [RiskMatrixComponent],
+  imports: [IxModule, RiskMatrixComponent],
   templateUrl: './report-tab.html',
   styleUrl: './report-tab.scss',
   // The print rules must reach the application chrome around the report.
@@ -36,6 +38,7 @@ export class ReportTabComponent {
   /** Id of a baseline; the live model when null. */
   readonly baselineId = input<string | null>(null);
 
+  readonly icons = { print: iconPrint, export: iconExport, back: iconChevronLeftSmall };
   readonly sections = REPORT_SECTIONS;
   readonly bases = MATRIX_BASES;
   readonly label = label;

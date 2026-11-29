@@ -53,9 +53,8 @@ const STEP_STATUS = { done: 'success', warning: 'warning', open: 'open' } as con
             }
           </div>
 
-          <div class="gd__steps">
-          <ix-workflow-steps clickable [selectedIndex]="index()" (stepSelected)="go($event.detail)"
-                             aria-label="Stages of the plan">
+          <div class="gd__steps" role="region" tabindex="0" aria-label="Stages of the plan, scrollable">
+          <ix-workflow-steps clickable [selectedIndex]="index()" (stepSelected)="go($event.detail)">
             @for (s of stages; track s.key; let i = $index) {
               <ix-workflow-step [status]="status(s)" [selected]="i === index()">
                 {{ s.title }}<span class="gd__sr"> ({{ stateText(s) }})</span>
@@ -65,7 +64,7 @@ const STEP_STATUS = { done: 'success', warning: 'warning', open: 'open' } as con
           </div>
 
           @let stage = current();
-          <article class="gd__stage" [attr.aria-label]="stage.title">
+          <ix-card class="gd__stage" variant="outline" role="group" [attr.aria-label]="stage.title"><ix-card-content class="gd__stage-body">
             <header class="gd__stage-head">
               <h2 #stageHeading tabindex="-1" class="typography-h4">{{ index() + 1 }}. {{ stage.title }}</h2>
               <ix-pill [variant]="stage.state(f) === 'done' ? 'success' : stage.state(f) === 'warning' ? 'caution' : 'neutral'">
@@ -84,14 +83,14 @@ const STEP_STATUS = { done: 'success', warning: 'warning', open: 'open' } as con
             }
 
             @if (stage.key === 'service') {
-              <dl class="gd__facts typography-body">
-                <dt>IT service</dt><dd>{{ service.name }}</dd>
-                <dt>Owner</dt><dd>{{ service.owner || 'Not set' }}</dd>
-                <dt>Criticality</dt><dd>{{ humanize(service.criticality ?? 'tier3') }}</dd>
-                <dt>MTPD</dt><dd>{{ min(service.mtpdMinutes) }}</dd>
-                <dt>RTO</dt><dd>{{ min(service.rtoMinutes) }}</dd>
-                <dt>RPO</dt><dd>{{ min(service.rpoMinutes) }}</dd>
-              </dl>
+              <ix-key-value-list striped>
+                <ix-key-value label="IT service" [value]="service.name" />
+                <ix-key-value label="Owner" [value]="service.owner || 'No owner yet'" />
+                <ix-key-value label="Criticality" [value]="humanize(service.criticality ?? 'tier3')" />
+                <ix-key-value label="MTPD" [value]="min(service.mtpdMinutes)" />
+                <ix-key-value label="RTO" [value]="min(service.rtoMinutes)" />
+                <ix-key-value label="RPO" [value]="min(service.rpoMinutes)" />
+              </ix-key-value-list>
               <p class="typography-body-sm gd__sub">
                 The IT service is the project: rename it or change its description in the project tree.
               </p>
@@ -102,7 +101,7 @@ const STEP_STATUS = { done: 'success', warning: 'warning', open: 'open' } as con
             }
             <tm-dr-assistant [stage]="stage.key" [serviceId]="service.id"
                              (accepted)="ctx.load()" (pending)="aiPending.set($event)" />
-          </article>
+          </ix-card-content></ix-card>
 
           <nav class="gd__nav" aria-label="Stage navigation">
             <ix-button variant="secondary" [disabled]="index() === 0" (click)="go(index() - 1)">Back</ix-button>
@@ -132,19 +131,14 @@ const STEP_STATUS = { done: 'success', warning: 'warning', open: 'open' } as con
     .gd__head > div { flex: 1; min-width: var(--si-sys-sizing-size-160); }
     .gd__sub { color: var(--si-sys-color-text-secondary); }
     .gd__ready { display: flex; align-items: center; flex-wrap: wrap; gap: var(--si-sys-sizing-spacing-x-40); }
-    .gd__stage { display: flex; flex-direction: column; gap: var(--si-sys-sizing-spacing-y-40);
-      padding: var(--si-sys-sizing-spacing-y-60) var(--si-sys-sizing-spacing-x-60);
-      background: var(--si-sys-color-background-1);
-      border: var(--si-sys-sizing-border-width-default) solid var(--si-sys-color-border-4); }
+    .gd__stage { display: block; width: 100%; --ix-card-width: 100%; }
+    .gd__stage-body { display: flex; flex-direction: column; gap: var(--si-sys-sizing-spacing-y-40);
+      padding: var(--si-sys-sizing-spacing-y-60) var(--si-sys-sizing-spacing-x-60); }
     .gd__stage-head { display: flex; align-items: center; flex-wrap: wrap; gap: var(--si-sys-sizing-spacing-x-40); }
     .gd__questions { margin: 0; padding-left: var(--si-sys-sizing-spacing-x-60); list-style: disc; }
     .gd__steps { overflow-x: auto; }
-    .gd__facts { display: grid; grid-template-columns: max-content 1fr;
-      gap: var(--si-sys-sizing-spacing-y-10) var(--si-sys-sizing-spacing-x-60); margin: 0; }
-    .gd__facts dt { color: var(--si-sys-color-text-secondary); }
-    .gd__facts dd { margin: 0; }
     .gd__nav { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--si-sys-sizing-spacing-x-40); }
-    .gd__sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    .gd__sr { position: absolute; width: var(--si-sys-sizing-size-10); height: var(--si-sys-sizing-size-10); overflow: hidden; clip-path: inset(50%); }
     a { color: var(--si-sys-color-text-accent); text-decoration: underline; }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,

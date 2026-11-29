@@ -154,16 +154,16 @@ describe('ThreatDiagramComponent', () => {
     node(h.root, 'Customer API').dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, clientX: 400, clientY: 90 }));
     await h.settle();
     const items = () => [...h.root.querySelectorAll('.ctx-menu [role="menuitem"]')].map(b => b.textContent?.trim());
-    expect(items()).toEqual(expect.arrayContaining(['Make Hexagon', 'Move to Internet', 'Show Threats']));
-    [...h.root.querySelectorAll<HTMLButtonElement>('.ctx-menu [role="menuitem"]')].find(b => b.textContent?.includes('Make Hexagon'))!.click();
+    expect(items()).toEqual(expect.arrayContaining(['Make hexagon', 'Move to Internet', 'Show threats']));
+    [...h.root.querySelectorAll<HTMLButtonElement>('.ctx-menu [role="menuitem"]')].find(b => b.textContent?.includes('Make hexagon'))!.click();
     await h.settle();
     expect(h.fixture.componentInstance.layout().nodes['api'].shape).toBe('hexagon');
     expect(h.root.querySelector('.ctx-menu')).toBeNull();
 
     h.root.querySelector('.dg__edge')!.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, clientX: 260, clientY: 92 }));
     await h.settle();
-    expect(items()).toContain('Right-Angle Routing');
-    [...h.root.querySelectorAll<HTMLButtonElement>('.ctx-menu [role="menuitem"]')].find(b => b.textContent?.includes('Right-Angle'))!.click();
+    expect(items()).toContain('Right-angle routing');
+    [...h.root.querySelectorAll<HTMLButtonElement>('.ctx-menu [role="menuitem"]')].find(b => b.textContent?.includes('Right-angle'))!.click();
     await h.settle();
     expect(h.fixture.componentInstance.layout().edges['f1'].routing).toBe('orthogonal');
 
@@ -179,7 +179,7 @@ describe('ThreatDiagramComponent', () => {
     const h = await mount(ThreatDiagramComponent, architecture);
     h.root.querySelector('svg')!.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, clientX: 700, clientY: 400 }));
     await h.settle();
-    [...h.root.querySelectorAll<HTMLButtonElement>('.ctx-menu [role="menuitem"]')].find(b => b.textContent?.includes('Here'))!.click();
+    [...h.root.querySelectorAll<HTMLButtonElement>('.ctx-menu [role="menuitem"]')].find(b => b.textContent?.includes('here'))!.click();
     await h.settle();
     expect(h.api.writes('createItem')[0].args[0]).toBe('components');
     const upd = h.api.writes('updateItem').find(c => c.args[0] === 'components')!;

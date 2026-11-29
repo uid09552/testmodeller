@@ -185,7 +185,7 @@
 
     @switch (m.kind) {
       @case ('node') {
-        <button class="ctx-item" role="menuitem" (click)="run('edit')">Edit Details… <span class="ctx-shortcut">Enter</span></button>
+        <button class="ctx-item" role="menuitem" (click)="run('edit')">Edit details… <span class="ctx-shortcut">Enter</span></button>
         <button class="ctx-item" role="menuitem" (click)="run('properties')">Properties…</button>
         <button class="ctx-item" role="menuitem" (click)="run('add-flow')">Add Data Flow</button>
         <div class="ctx-sep"></div>
@@ -196,7 +196,7 @@
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
               <path [attr.d]="shapeIcon(sh.value).d" [attr.transform]="shapeIcon(sh.value).transform" />
             </svg>
-            Make {{ sh.label }}
+            Make {{ sh.label.toLowerCase() }}
           </button>
         }
         <div class="ctx-sep"></div>
@@ -206,44 +206,44 @@
           }
         }
         @if (menuNode()?.zoneId) {
-          <button class="ctx-item" role="menuitem" (click)="run('zone')">Remove from Zone</button>
+          <button class="ctx-item" role="menuitem" (click)="run('zone')">Remove from zone</button>
         }
         <div class="ctx-sep"></div>
-        <button class="ctx-item" role="menuitem" (click)="run('threats')">Show Threats</button>
+        <button class="ctx-item" role="menuitem" (click)="run('threats')">Show threats</button>
         <div class="ctx-sep"></div>
-        <button class="ctx-item ctx-item--danger" role="menuitem" (click)="run('delete')">Delete Component <span class="ctx-shortcut">Del</span></button>
+        <button class="ctx-item ctx-item--danger" role="menuitem" (click)="run('delete')">Delete component <span class="ctx-shortcut">Del</span></button>
       }
       @case ('edge') {
-        <button class="ctx-item" role="menuitem" (click)="run('edit')">Edit Details…</button>
+        <button class="ctx-item" role="menuitem" (click)="run('edit')">Edit details…</button>
         <button class="ctx-item" role="menuitem" (click)="run('properties')">Properties…</button>
-        <button class="ctx-item" role="menuitem" (click)="run('reverse')">Reverse Direction</button>
+        <button class="ctx-item" role="menuitem" (click)="run('reverse')">Reverse direction</button>
         <div class="ctx-sep"></div>
         @if (menuEdge()?.routing === 'orthogonal') {
-          <button class="ctx-item" role="menuitem" (click)="run('routing', 'curved')">Curved Routing</button>
+          <button class="ctx-item" role="menuitem" (click)="run('routing', 'curved')">Curved routing</button>
         } @else {
-          <button class="ctx-item" role="menuitem" (click)="run('routing', 'orthogonal')">Right-Angle Routing</button>
+          <button class="ctx-item" role="menuitem" (click)="run('routing', 'orthogonal')">Right-angle routing</button>
         }
         @if (menuEdge()?.curve) {
           <button class="ctx-item" role="menuitem" (click)="run('straighten')">Straighten</button>
         }
         <div class="ctx-sep"></div>
-        <button class="ctx-item" role="menuitem" (click)="run('threats')">Show Threats</button>
+        <button class="ctx-item" role="menuitem" (click)="run('threats')">Show threats</button>
         <div class="ctx-sep"></div>
-        <button class="ctx-item ctx-item--danger" role="menuitem" (click)="run('delete')">Delete Data Flow <span class="ctx-shortcut">Del</span></button>
+        <button class="ctx-item ctx-item--danger" role="menuitem" (click)="run('delete')">Delete data flow <span class="ctx-shortcut">Del</span></button>
       }
       @case ('zone') {
-        <button class="ctx-item" role="menuitem" (click)="run('edit')">Edit Details…</button>
+        <button class="ctx-item" role="menuitem" (click)="run('edit')">Edit details…</button>
         <button class="ctx-item" role="menuitem" (click)="run('properties')">Properties…</button>
-        <button class="ctx-item" role="menuitem" (click)="run('fit-zone')">Fit to Contents</button>
+        <button class="ctx-item" role="menuitem" (click)="run('fit-zone')">Fit to contents</button>
         <div class="ctx-sep"></div>
-        <button class="ctx-item ctx-item--danger" role="menuitem" (click)="run('delete')">Delete Zone</button>
+        <button class="ctx-item ctx-item--danger" role="menuitem" (click)="run('delete')">Delete zone</button>
       }
       @default {
-        <button class="ctx-item" role="menuitem" (click)="run('add-here')">Add {{ label(newType()) }} Here</button>
-        <button class="ctx-item" role="menuitem" (click)="run('zone-here')">Add Zone Here</button>
+        <button class="ctx-item" role="menuitem" (click)="run('add-here')">Add {{ label(newType()).toLowerCase() }} here</button>
+        <button class="ctx-item" role="menuitem" (click)="run('zone-here')">Add Zone here</button>
         <div class="ctx-sep"></div>
-        <button class="ctx-item" role="menuitem" (click)="run('fit')">Zoom to Fit <span class="ctx-shortcut">Shift+1</span></button>
-        <button class="ctx-item" role="menuitem" [class.ctx-item--checked]="overlay()" (click)="run('overlay')">Show Threat Badges</button>
+        <button class="ctx-item" role="menuitem" (click)="run('fit')">Zoom to fit <span class="ctx-shortcut">Shift+1</span></button>
+        <button class="ctx-item" role="menuitem" [class.ctx-item--checked]="overlay()" (click)="run('overlay')">Show threat badges</button>
       }
     }
   </div>

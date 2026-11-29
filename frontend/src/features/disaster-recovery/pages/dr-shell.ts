@@ -16,7 +16,9 @@ import { DrContext } from '../state/dr-context';
   template: `
     <div class="shell">
       @if (ctx.error(); as err) {
-        <ix-message-bar type="danger" [persistent]="true">{{ err }}</ix-message-bar>
+        <ix-message-bar type="danger" [persistent]="true" role="alert">{{ err }}
+          <ix-button variant="secondary" (click)="ctx.load()">Retry</ix-button>
+        </ix-message-bar>
       }
       @if (ctx.selected(); as s) {
         <div class="shell__bar" role="region" [attr.aria-label]="'IT service ' + s.name">

@@ -1,9 +1,9 @@
 import {
-  ChangeDetectionStrategy, Component, computed, effect, ElementRef, inject, signal, untracked,
-  viewChildren,
+  ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
+import { IxModule } from '@siemens/ix-angular';
 import { ExplorerStore } from '../../explorer/state/explorer.store';
 import { AssetsTabComponent } from '../components/assets-tab/assets-tab';
 import { ComponentsTabComponent } from '../components/components-tab/components-tab';
@@ -30,6 +30,7 @@ import { WorkspaceNav } from '../state/workspace-nav';
 @Component({
   selector: 'tm-workspace-page',
   imports: [
+    IxModule,
     OverviewTabComponent, ThreatDiagramComponent, ComponentsTabComponent, FlowsTabComponent,
     ZonesTabComponent, AssetsTabComponent, ThreatsTabComponent, RisksTabComponent,
     ControlsTabComponent, SecurityTestsTabComponent, BaselinesTabComponent, ReportTabComponent, AiChatWindowComponent,
@@ -57,9 +58,7 @@ export class WorkspacePageComponent {
     return isTab(t) ? t : 'overview';
   });
   readonly newName = signal('');
-  /** Tab that has keyboard focus in the tab list. */
-  readonly focusIndex = signal(0);
-  private readonly tabButtons = viewChildren<ElementRef<HTMLButtonElement>>('tabBtn');
+  readonly tabLabel = computed(() => TABS.find(t => t.slug === this.tab())?.label ?? '');
 
   constructor() {
     // No project in the URL: open the first one once the projects are known.
@@ -74,31 +73,21 @@ export class WorkspacePageComponent {
       this.nav.projectId = id;
       if (id) untracked(() => void this.store.load(id));
     });
-    effect(() => {
-      const i = TABS.findIndex(t => t.slug === this.tab());
-      untracked(() => this.focusIndex.set(Math.max(0, i)));
-    });
   }
 
   setProject(id: string): void {
+    if (!id || id === this.projectId()) return;
     void this.router.navigate(['/threat-modeling', id, this.tab()]);
   }
 
-  open(tab: TabSlug): void {
-    this.nav.go(tab);
+  open(tab: string | undefined): void {
+    if (isTab(tab) && tab !== this.tab()) this.nav.go(tab);
   }
 
-  onTabKey(e: KeyboardEvent): void {
-    const n = TABS.length;
-    let i = this.focusIndex();
-    if (e.key === 'ArrowRight') i = (i + 1) % n;
-    else if (e.key === 'ArrowLeft') i = (i - 1 + n) % n;
-    else if (e.key === 'Home') i = 0;
-    else if (e.key === 'End') i = n - 1;
-    else return;
-    e.preventDefault();
-    this.focusIndex.set(i);
-    this.tabButtons()[i]?.nativeElement.focus();
+  /** The value an iX select or input reports. */
+  pick(e: Event): string {
+    const v = (e as CustomEvent<string | string[] | null>).detail;
+    return String((Array.isArray(v) ? v[0] : v) ?? '');
   }
 
   async create(): Promise<void> {

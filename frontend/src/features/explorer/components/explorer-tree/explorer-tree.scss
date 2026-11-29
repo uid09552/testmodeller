@@ -14,58 +14,35 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 10px 8px 8px 12px;
+  padding: var(--si-sys-sizing-spacing-y-40) var(--si-sys-sizing-spacing-x-40) var(--si-sys-sizing-spacing-y-20) var(--si-sys-sizing-spacing-x-60);
   flex-shrink: 0;
 
-  &__title {
-    font-size: 0.75rem;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: .06em;
-    color: var(--si-sys-color-text-secondary);
-  }
-
-  &__btn {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 22px;
-    height: 22px;
-    border-radius: var(--si-sys-sizing-border-radius-sm);
-    border: none;
-    background: none;
-    color: var(--si-sys-color-text-secondary);
-    cursor: pointer;
-    transition: background var(--theme-default-time) ease, color var(--theme-default-time) ease;
-
-    &:hover { background: var(--si-sys-color-background-selected); color: var(--si-sys-color-text-accent); }
-    &:focus-visible { outline: 2px solid var(--si-sys-color-border-accent); outline-offset: 1px; }
-  }
+  &__title { color: var(--si-sys-color-text-secondary); }
 }
 
 .tree-scroll {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  padding-bottom: 8px;
+  padding-bottom: var(--si-sys-sizing-spacing-y-40);
 }
 
 // ── Tree item ─────────────────────────────────────────────────────────────────
 .tree-item {
   display: flex;
   align-items: center;
-  gap: 6px;
-  padding: 4px 8px 4px 6px;
-  font-size: 0.875rem;
+  gap: var(--si-sys-sizing-spacing-x-40);
+  padding: var(--si-sys-sizing-spacing-y-20) var(--si-sys-sizing-spacing-x-40) var(--si-sys-sizing-spacing-y-20) var(--si-sys-sizing-spacing-x-30);
+  font: var(--si-sys-typography-body);
   color: var(--si-sys-color-text-primary);
   cursor: pointer;
   user-select: none;
-  border-left: 2px solid transparent;
+  border-left: var(--si-sys-sizing-border-width-selected) solid transparent;
   transition: background var(--theme-default-time) ease;
 
   &:hover { background: var(--si-sys-color-background-0); }
   &:hover .tree-item__add { opacity: 1; }
-  &:focus-visible { outline: 2px solid var(--si-sys-color-border-accent); outline-offset: -2px; }
+  &:focus-visible { outline: var(--si-sys-sizing-border-width-selected) solid var(--si-sys-color-effects-focus); outline-offset: calc(-1 * var(--si-sys-sizing-border-width-selected)); }
 
   &--selected {
     background: var(--si-sys-color-background-selected);
@@ -75,18 +52,18 @@
   }
 
   // Indents are tighter than on a full-width page: the nav is narrower.
-  &--threat    { padding-left: 18px; }
-  &--dr        { padding-left: 18px; }
-  &--dr-page   { padding-left: 52px; font-size: 0.75rem; }
-  &--component { padding-left: 18px; }
-  &--feature   { padding-left: 32px; }
-  &--model     { padding-left: 52px; font-size: 0.75rem; }
+  &--threat    { padding-left: var(--si-sys-sizing-spacing-x-70); }
+  &--dr        { padding-left: var(--si-sys-sizing-spacing-x-70); }
+  &--dr-page   { padding-left: var(--si-sys-sizing-spacing-x-110); font: var(--si-sys-typography-body-sm); }
+  &--component { padding-left: var(--si-sys-sizing-spacing-x-70); }
+  &--feature   { padding-left: var(--si-sys-sizing-spacing-x-90); }
+  &--model     { padding-left: var(--si-sys-sizing-spacing-x-110); font: var(--si-sys-typography-body-sm); }
 
   &__chevron {
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 14px;
+    width: var(--si-sys-sizing-icon-sm);
     flex-shrink: 0;
     color: var(--si-sys-color-text-secondary);
     transition: transform var(--theme-default-time) ease;
@@ -108,8 +85,8 @@
 
   // Status dot on model rows
   &__dot {
-    width: 7px;
-    height: 7px;
+    width: var(--si-sys-sizing-size-30);
+    height: var(--si-sys-sizing-size-30);
     border-radius: 50%;
     flex-shrink: 0;
 
@@ -128,55 +105,25 @@
   &__edit {
     flex: 1;
     min-width: 0;
-    font-family: inherit;
-    font-size: inherit;
+    font: inherit;
     color: var(--si-sys-color-text-primary);
     background: var(--si-sys-color-background-1);
-    border: 1px solid var(--si-sys-color-border-accent);
+    border: var(--si-sys-sizing-border-width-default) solid var(--si-sys-color-border-accent);
     border-radius: var(--si-sys-sizing-border-radius-sm);
-    padding: 1px 5px;
+    padding: 0 var(--si-sys-sizing-spacing-x-20);
     outline: none;
   }
 
-  &__add {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 18px;
-    height: 18px;
-    flex-shrink: 0;
-    border: none;
-    border-radius: var(--si-sys-sizing-border-radius-sm);
-    background: none;
-    color: var(--si-sys-color-text-secondary);
-    font-size: 0.875rem;
-    line-height: 1;
-    cursor: pointer;
-    opacity: 0;
-    transition: opacity var(--theme-default-time) ease, background var(--theme-default-time) ease;
-
-    &:hover { background: var(--si-sys-color-background-accent); color: var(--si-sys-color-text-on-accent); }
-    &:focus-visible { opacity: 1; outline: 2px solid var(--si-sys-color-border-accent); }
-  }
+  // The add button shows on hover and keyboard focus; the row stays tidy otherwise.
+  &__add { flex-shrink: 0; opacity: 0; transition: opacity var(--theme-default-time) ease; }
+  &:hover .tree-item__add, &:focus-within .tree-item__add { opacity: 1; }
 }
 
 .tree-empty {
-  padding: 16px 12px;
+  padding: var(--si-sys-sizing-spacing-y-80) var(--si-sys-sizing-spacing-x-60);
   text-align: center;
 
-  p { font-size: 0.75rem; color: var(--si-sys-color-text-secondary); margin-bottom: 10px; }
-
-  &__btn {
-    padding: 6px 12px;
-    border-radius: var(--si-sys-sizing-border-radius-sm);
-    font-size: 0.75rem;
-    font-weight: 500;
-    color: var(--si-sys-color-text-accent);
-    background: var(--si-sys-color-background-selected);
-    border: 1px solid var(--si-sys-color-border-accent-hover);
-    cursor: pointer;
-    &:hover { background: var(--si-sys-color-background-2); }
-  }
+  p { color: var(--si-sys-color-text-secondary); margin-bottom: var(--si-sys-sizing-spacing-y-40); }
 }
 
 // Context menu and dialog visuals come from the global utilities in

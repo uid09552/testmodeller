@@ -18,6 +18,7 @@ import { ExplorerStore } from '../../explorer/state/explorer.store';
 import { EDITOR_PROJECT_ID } from '../../threat-model/state/project-threats';
 import { IxModule, ModalService, ToastService } from '@siemens/ix-angular';
 import { iconHistory, iconPlay } from '@siemens/ix-icons/icons';
+import { ConfirmService } from '../../../core/ui/confirm';
 import type { GenerateDialogData, GenerateDialogResult } from '../components/generate-dialog/generate-dialog';
 import type { HistoryDialogData, HistoryDialogResult } from '../components/history-dialog/history-dialog';
 import type { Variable } from '../../../core/api/api.types';
@@ -64,6 +65,7 @@ export class ModelEditorPageComponent implements OnInit {
   private readonly explorer = inject(ExplorerStore);
   private readonly route    = inject(ActivatedRoute);
   private readonly router   = inject(Router);
+  private readonly confirm  = inject(ConfirmService);
 
   // Panel collapse — gives the canvas full width/height on demand.
   readonly propsCollapsed  = signal(false);
@@ -176,7 +178,6 @@ export class ModelEditorPageComponent implements OnInit {
 
   readonly saving        = signal(false);
   readonly savedAt       = signal<Date | null>(null);
-  readonly confirmDelete = signal(false);
 
   /** The feature the open model belongs to, as the database has it. */
   readonly featureId   = this.remote.featureId;
@@ -301,7 +302,6 @@ export class ModelEditorPageComponent implements OnInit {
     this.store.reset();
     this.store.clearDirty();
     this.savedAt.set(null);
-    this.confirmDelete.set(false);
 
     // The transcript goes with the old model: its proposals belong to that feature.
     this.chat.clear();
@@ -414,12 +414,19 @@ export class ModelEditorPageComponent implements OnInit {
   toggleProps():  void { this.propsCollapsed.update(v => !v); }
   toggleBottom(): void { this.bottomCollapsed.update(v => !v); }
 
-  requestDelete(): void { this.confirmDelete.set(true); }
-  cancelDelete():  void { this.confirmDelete.set(false); }
+  /** Asks first (shared confirm helper, danger variant), then deletes the model. */
+  async requestDelete(): Promise<void> {
+    const sure = await this.confirm.danger(
+      'Delete this model?',
+      `"${this.store.name()}" and its ${this.store.nodes().length} states and `
+        + `${this.store.edges().length} transitions will be permanently removed. This cannot be undone.`,
+      'Delete model',
+    );
+    if (sure) await this.deleteModel();
+  }
 
-  async confirmDeleteModel(): Promise<void> {
+  private async deleteModel(): Promise<void> {
     const id = this.modelId();
-    this.confirmDelete.set(false);
     if (id) {
       this.modelId.set(null);   // stop autosave
       const path = this.explorer.modelPaths().find(p => p.model.id === id);

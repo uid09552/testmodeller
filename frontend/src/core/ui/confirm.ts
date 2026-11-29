@@ -10,10 +10,18 @@ import { MessageService } from '@siemens/ix-angular';
 export class ConfirmService {
   private readonly messages = inject(MessageService);
 
+  /** A neutral confirmation (information message): Cancel on the left, the action on the right. */
+  ask(title: string, message: string, action: string): Promise<boolean> {
+    return this.open('information', title, message, action);
+  }
+
   danger(title: string, message: string, action = 'Delete'): Promise<boolean> {
+    return this.open('danger', title, message, action);
+  }
+
+  private open(kind: 'danger' | 'information', title: string, message: string, action: string): Promise<boolean> {
     return new Promise(resolve => {
-      void this.messages
-        .danger(title, message, action, 'Cancel', 'confirm', 'cancel')
+      void this.messages[kind](title, message, action, 'Cancel', 'confirm', 'cancel')
         .then(event => event.once(result => resolve(result.payload === 'confirm')));
     });
   }

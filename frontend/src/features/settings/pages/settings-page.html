@@ -1,49 +1,49 @@
 <section class="page">
-  <header class="page__head">
-    <div>
-      <h1 class="page__title">Settings</h1>
-      <p class="page__sub">Workspace preferences and AI configuration</p>
-    </div>
-  </header>
+  <ix-content-header headerTitle="Settings" headerSubtitle="Workspace preferences and AI configuration" />
 
   <!-- ── AI provider ───────────────────────────────────────────────────────── -->
   <!-- Read-only: the provider is configured in .env and passed to the backend
        by compose.yaml (07-ai-integration.md). -->
   <div class="form-section">
-    <h2 class="form-section__title">AI Integration</h2>
-    <p class="form-section__desc">
+    <h2 class="form-section__title typography-h5">AI integration</h2>
+    <p class="form-section__desc typography-body-sm">
       Used for generating model and test-case proposals. All proposals require your
       approval before anything is saved.
     </p>
 
     @if (loading()) {
-      <p class="field__hint">Loading the current configuration…</p>
+      <div class="settings__state" role="status">
+        <ix-spinner size="sm" aria-hidden="true" />
+        <span class="typography-body-sm">Loading the current configuration…</span>
+      </div>
     } @else if (error(); as err) {
-      <p class="field__hint field__hint--error" role="alert">{{ err }}</p>
+      <ix-message-bar type="danger" [persistent]="true">
+        {{ err }} Reload the page to try again.
+      </ix-message-bar>
     } @else if (settings(); as s) {
-      <dl class="ai-config">
-        <dt>Provider</dt>
+      <dl class="ai-config typography-body">
+        <dt class="typography-body-sm-sbold">Provider</dt>
         <dd>
           {{ providerLabel() }}
           @if (configured()) {
-            <span class="ai-config__state ai-config__state--ok">Ready</span>
+            <ix-pill variant="success" [icon]="icons.ok">Ready</ix-pill>
           } @else if (choice() !== 'none') {
-            <span class="ai-config__state ai-config__state--warn">No API key</span>
+            <ix-pill variant="warning" [icon]="icons.warn">No API key</ix-pill>
           }
         </dd>
 
         @if (choice() !== 'none') {
-          <dt>Model</dt>
-          <dd><code>{{ s.model || 'provider default' }}</code></dd>
+          <dt class="typography-body-sm-sbold">Model</dt>
+          <dd><code class="typography-code-sm">{{ s.model || 'provider default' }}</code></dd>
 
-          <dt>Endpoint</dt>
-          <dd><code>{{ s.baseUrl || 'provider default' }}</code></dd>
+          <dt class="typography-body-sm-sbold">Endpoint</dt>
+          <dd><code class="typography-code-sm">{{ s.baseUrl || 'provider default' }}</code></dd>
 
-          <dt>API key</dt>
+          <dt class="typography-body-sm-sbold">API key</dt>
           <dd>{{ s.secretConfigured ? 'Configured' : 'Not set' }}</dd>
 
           @if (s.maxTokensPerRequest) {
-            <dt>Max output tokens</dt>
+            <dt class="typography-body-sm-sbold">Max output tokens</dt>
             <dd>{{ s.maxTokensPerRequest }}</dd>
           }
         }
@@ -52,14 +52,14 @@
 
     <!-- How to change it: the one thing this section is for now. -->
     <div class="ai-howto">
-      <p class="ai-howto__lead">
-        The provider is configured in <code>.env</code> and passed to the backend by
-        <code>compose.yaml</code>. Change it there, then restart the backend
-        (<code>make up</code>, or <code>make dev</code> locally).
+      <p class="ai-howto__lead typography-body-paragraph">
+        The provider is configured in <code class="typography-code-sm">.env</code> and passed to the backend by
+        <code class="typography-code-sm">compose.yaml</code>. Change it there, then restart the backend
+        (<code class="typography-code-sm">make up</code>, or <code class="typography-code-sm">make dev</code> locally).
       </p>
-      <pre class="ai-howto__code"><code>{{ envExample() }}</code></pre>
-      <p class="field__hint">
-        The key is never shown here and never logged. See <code>.env.example</code>
+      <pre class="ai-howto__code typography-code-sm"><code class="typography-code-sm">{{ envExample() }}</code></pre>
+      <p class="typography-body-sm settings__hint">
+        The key is never shown here and never logged. See <code class="typography-code-sm">.env.example</code>
         for every option.
       </p>
     </div>

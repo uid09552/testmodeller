@@ -18,7 +18,7 @@
             @for (t of types; track t) { <ix-select-item [value]="t" [label]="t" /> }
           </ix-select>
           <ix-input label="Initial value" helperText="Optional" [value]="v.initial" (valueChange)="setInitial(i, $event)" />
-          <ix-icon-button icon="trashcan" variant="tertiary" [attr.aria-label]="'Remove variable ' + (v.name || i + 1)"
+          <ix-icon-button [icon]="icons.trash" variant="tertiary" [attr.aria-label]="'Remove variable ' + (v.name || i + 1)"
                           (click)="remove(i)" />
         </div>
 
@@ -33,7 +33,7 @@
                         [value]="p.values" (valueChange)="setPartitionText(i, j, 'values', $event)" />
             }
             <ix-checkbox label="Valid input" [checked]="p.valid" (checkedChange)="setPartitionValid(i, j, $event)" />
-            <ix-icon-button icon="trashcan" variant="tertiary"
+            <ix-icon-button [icon]="icons.trash" variant="tertiary"
                             [attr.aria-label]="'Remove partition ' + (p.name || j + 1)" (click)="removePartition(i, j)" />
           </div>
         }

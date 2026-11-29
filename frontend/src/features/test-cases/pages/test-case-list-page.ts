@@ -1,5 +1,5 @@
 import {
-  ChangeDetectionStrategy, Component, computed, effect, HostListener, inject, signal, untracked,
+  ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -14,7 +14,10 @@ import {
 import {
   TestCaseDialogComponent, TestDraft,
 } from '../../models/components/test-case-dialog/test-case-dialog';
-import { ModalService } from '@siemens/ix-angular';
+import { IxModule, ModalService, ToastService } from '@siemens/ix-angular';
+import {
+  iconCancel, iconExport, iconImport, iconReload, iconSearch,
+} from '@siemens/ix-icons/icons';
 import type { ImportResultsDialogData } from '../../test-results/import-results-dialog';
 import {
   CATEGORY_ORDER, EMPTY_FILTERS, GroupKey, LinkFilter, SortKey, SortState, TestCaseFilters,
@@ -34,13 +37,17 @@ const DEFAULT_SORT: SortState = { key: 'ref', dir: 'asc' };
 
 @Component({
   selector: 'tm-test-case-list-page',
-  imports: [TestCaseDialogComponent, TestCaseGridComponent],
+  imports: [IxModule, TestCaseDialogComponent, TestCaseGridComponent],
   templateUrl: './test-case-list-page.html',
   styleUrl: './test-case-list-page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class TestCaseListPageComponent {
   private readonly modals   = inject(ModalService);
+  private readonly toasts   = inject(ToastService);
+  readonly icons = {
+    import: iconImport, export: iconExport, retry: iconReload, search: iconSearch, clear: iconCancel,
+  };
   private readonly explorer = inject(ExplorerStore);
   private readonly api      = inject(OrgApi);
   private readonly route    = inject(ActivatedRoute);
@@ -51,6 +58,14 @@ export class TestCaseListPageComponent {
   /** Every model's content, as stored in the database. */
   private readonly stored = signal<Record<string, PersistedModel>>({});
   readonly error = signal<string | null>(null);
+  /** The first load has finished (successfully or not), so the page can show its real state. */
+  private readonly firstLoad = signal(false);
+  readonly ready = computed(() => this.explorer.loaded() && this.firstLoad());
+
+  /** Loads the test cases again after an error. */
+  retry(): void {
+    void this.load(this.explorer.modelPaths().map(p => p.model.id));
+  }
 
   private async load(ids: string[]): Promise<void> {
     try {
@@ -58,7 +73,9 @@ export class TestCaseListPageComponent {
       this.stored.set(Object.fromEntries(entries.map(m => [m.id, m])));
       this.error.set(null);
     } catch {
-      this.error.set('The test cases could not be loaded.');
+      this.error.set('The test cases could not be loaded. Check your connection and retry.');
+    } finally {
+      this.firstLoad.set(true);
     }
   }
 
@@ -103,7 +120,6 @@ export class TestCaseListPageComponent {
   readonly groupBy = signal<GroupKey>(this.saved?.groupBy ?? 'none');
   /** Keys of collapsed groups; reset when the grouping changes. */
   readonly collapsed = signal<ReadonlySet<string>>(new Set());
-  readonly projectMenuOpen = signal(false);
 
   readonly categoryFilters: TestCategory[] = CATEGORY_ORDER;
   readonly polarityFilters: TestCaseFilters['polarity'][] = ['all', 'positive', 'negative'];
@@ -225,7 +241,6 @@ export class TestCaseListPageComponent {
   /** Picking a level clears the levels below it, which may no longer exist under it. */
   setProject(id: string): void {
     this.patchFilters({ projectId: id, componentId: 'all', featureId: 'all', modelId: 'all' });
-    this.projectMenuOpen.set(false);
   }
   setComponent(id: string): void { this.patchFilters({ componentId: id, featureId: 'all', modelId: 'all' }); }
   setFeature(id: string):   void { this.patchFilters({ featureId: id, modelId: 'all' }); }
@@ -271,15 +286,15 @@ export class TestCaseListPageComponent {
   readonly implementedCount = computed(() =>
     this.rows().filter(r => !!r.test.implementationUrl?.trim()).length);
 
-  @HostListener('document:click', ['$event'])
-  onDocClick(e: MouseEvent): void {
-    if (this.projectMenuOpen() && !(e.target as Element).closest('.proj-select')) {
-      this.projectMenuOpen.set(false);
-    }
+  /** The value an iX select, input or radio group reports. */
+  pick(e: Event): string {
+    const v = (e as CustomEvent<string | string[] | null>).detail;
+    return String((Array.isArray(v) ? v[0] : v) ?? '');
   }
-
-  @HostListener('document:keydown.escape')
-  onEscape(): void { this.projectMenuOpen.set(false); }
+  linkOf(e: Event): LinkFilter { return (this.pick(e) || 'all') as LinkFilter; }
+  groupOf(e: Event): GroupKey { return (this.pick(e) || 'none') as GroupKey; }
+  polarityOf(e: Event): TestCaseFilters['polarity'] { return (this.pick(e) || 'all') as TestCaseFilters['polarity']; }
+  cap(text: string): string { return text.charAt(0).toUpperCase() + text.slice(1); }
 
   readonly resultLabel = resultLabel;
   implHref(t: StateTest):    string | null { return safeExternalUrl(t.implementationUrl); }
@@ -334,8 +349,9 @@ export class TestCaseListPageComponent {
       };
       await this.api.replaceTestCase(current.id, current.version, input);
       await this.reloadModel(ids.modelId);
+      void this.toasts.show({ type: 'success', message: 'The test case was saved.' });
     } catch {
-      this.error.set('The test case could not be saved.');
+      void this.toasts.show({ type: 'error', message: 'The test case could not be saved. Try again.' });
     }
   }
 
@@ -343,8 +359,9 @@ export class TestCaseListPageComponent {
     try {
       await this.api.deleteTestCase(row.test.id);
       await this.reloadModel(row.modelId);
+      void this.toasts.show({ type: 'success', message: `Test case ${row.ref} was removed.` });
     } catch {
-      this.error.set('The test case could not be deleted.');
+      void this.toasts.show({ type: 'error', message: `Test case ${row.ref} could not be removed. Try again.` });
     }
   }
 
@@ -372,6 +389,7 @@ export class TestCaseListPageComponent {
   /** New results change the badges: reload what is shown. */
   onImported(): void {
     void this.load(Object.keys(this.stored()));
+    void this.toasts.show({ type: 'success', message: 'Test results were imported.' });
   }
 
   // ── Export ─────────────────────────────────────────────────────────────────
@@ -403,5 +421,6 @@ export class TestCaseListPageComponent {
     a.download = 'test-cases.feature';
     a.click();
     URL.revokeObjectURL(url);
+    void this.toasts.show({ type: 'success', message: `Exported ${rows.length} test cases as test-cases.feature.` });
   }
 }
