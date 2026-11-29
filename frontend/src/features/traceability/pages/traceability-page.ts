@@ -11,7 +11,7 @@ import {
 import { ExplorerStore } from '../../explorer/state/explorer.store';
 import { linkLabel, resultLabel, safeExternalUrl } from '../../models/state/model-editor.store';
 import {
-  coversNoElement, searchTrace, toCsv, toRows, TraceNames,
+  coversNoElement, searchTrace, tagsByTestCase, toCsv, toRows, TraceNames,
 } from '../state/traceability-view';
 
 type View = 'matrix' | 'gaps';
@@ -99,6 +99,7 @@ export class TraceabilityPageComponent {
         elements: r.taggedElements.length,
         tests: r.testCaseIds.map(id => ({ id, name: names.get(id) ?? id })),
       }))
+      .filter(r => this.view() === 'matrix' || r.tests.length === 0)
       .filter(r => !q || r.requirement.toLowerCase().includes(q)
         || r.tests.some(t => t.name.toLowerCase().includes(q)));
   });
@@ -187,7 +188,7 @@ export class TraceabilityPageComponent {
     const rows = this.rows();
     if (!rows.length) return;
     const url = URL.createObjectURL(
-      new Blob([toCsv(rows, this.names())], { type: 'text/csv;charset=utf-8' }));
+      new Blob([toCsv(rows, this.names(), tagsByTestCase(this.trace().requirements))], { type: 'text/csv;charset=utf-8' }));
     const a = document.createElement('a');
     a.href = url;
     a.download = 'traceability.csv';
