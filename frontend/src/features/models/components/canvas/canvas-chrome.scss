@@ -37,15 +37,15 @@
 .node-gap-marker {
   pointer-events: none;
   circle { fill: var(--si-sys-color-background-warning); }
-  text { fill: var(--si-sys-color-text-on-accent); font-size: 0.625rem; font-weight: 700; text-anchor: middle; }
+  text { fill: var(--si-sys-color-text-on-accent); font: var(--si-sys-typography-body-sm-sbold); text-anchor: middle; }
 }
 .node-tests__stale {
   rect { fill: var(--si-sys-color-background-warning-subtle); stroke: var(--si-sys-color-border-warning); }
-  text { fill: var(--si-sys-color-background-warning); font-size: 0.6875rem; font-weight: 800; text-anchor: middle; }
+  text { fill: var(--si-sys-color-background-warning); font: var(--si-sys-typography-body-sm-sbold); text-anchor: middle; }
 }
 .node-tests__failing {
   rect { fill: var(--si-sys-color-background-danger-subtle); stroke: var(--si-sys-color-border-danger); }
-  text { fill: var(--si-sys-color-background-danger); font-size: 0.625rem; font-weight: 800; text-anchor: middle; }
+  text { fill: var(--si-sys-color-background-danger); font: var(--si-sys-typography-body-sm-sbold); text-anchor: middle; }
 }
 
 .tb-zoom-label { color: var(--si-sys-color-text-secondary); min-width: var(--si-sys-sizing-size-80); text-align: center; }

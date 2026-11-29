@@ -1074,7 +1074,7 @@ describe('CanvasComponent context menu from the keyboard', () => {
 
   /** The items of the open context menu (an `ix-dropdown`), by their label. */
   const items = (): (HTMLElement & { label?: string })[] =>
-    [...root.querySelectorAll<HTMLElement & { label?: string }>('.ctx-menu ix-dropdown-item')];
+    [...root.querySelectorAll<HTMLElement & { label?: string }>('.canvas-menu ix-dropdown-item')];
   const labelOf = (i: HTMLElement & { label?: string }): string => i.label ?? i.getAttribute('label') ?? '';
 
   it('opens the menu of the selected state from the keyboard, anchored in the canvas', () => {
@@ -1084,7 +1084,7 @@ describe('CanvasComponent context menu from the keyboard', () => {
     openWithShiftF10();
     expect(fixture.componentInstance.contextMenu()).toMatchObject({ type: 'node', targetId: node.id });
     // ix-dropdown owns focus, arrow keys, Home/End and Escape; the app gives it the anchor.
-    const menu = root.querySelector<HTMLElement & { anchorPosition?: { x: number; y: number } }>('ix-dropdown.ctx-menu')!;
+    const menu = root.querySelector<HTMLElement & { anchorPosition?: { x: number; y: number } }>('ix-dropdown.canvas-menu')!;
     expect(menu).not.toBeNull();
     expect(menu.anchorPosition).toEqual(fixture.componentInstance.contextMenu()!.pos);
     expect(root.querySelector('ix-dropdown-header')).not.toBeNull();
@@ -1117,7 +1117,7 @@ describe('CanvasComponent context menu from the keyboard', () => {
   it('closes when the dropdown reports it is hidden (Escape, outside click) and gives focus back to the canvas', () => {
     openWithShiftF10();
     expect(fixture.componentInstance.contextMenu()?.type).toBe('canvas');
-    root.querySelector('ix-dropdown.ctx-menu')!.dispatchEvent(new CustomEvent('showChange', { detail: false }));
+    root.querySelector('ix-dropdown.canvas-menu')!.dispatchEvent(new CustomEvent('showChange', { detail: false }));
     fixture.detectChanges();
     expect(fixture.componentInstance.contextMenu()).toBeNull();
     expect(document.activeElement).toBe(root.querySelector('.canvas-wrap'));

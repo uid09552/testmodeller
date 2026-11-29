@@ -595,7 +595,7 @@
      ix-dropdown opens at the pointer (anchorPosition), moves focus into the menu and handles arrow
      keys, Home/End and Escape. Shortcuts sit in the label, as in the threat model diagram. -->
 @if (contextMenu(); as menu) {
-  <ix-dropdown class="ctx-menu" [show]="true" [anchorPosition]="menu.pos" aria-label="Actions"
+  <ix-dropdown class="canvas-menu" [show]="true" [anchorPosition]="menu.pos" aria-label="Actions"
                (showChange)="onMenuShow($any($event).detail)">
     @switch (menu.type) {
       @case ('node') {

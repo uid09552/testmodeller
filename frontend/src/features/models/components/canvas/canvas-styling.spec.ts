@@ -246,7 +246,7 @@ describe('CanvasComponent state shapes', () => {
     const n = store.addNode('regular', 0, 0);
     fixture.componentInstance.openContextMenu(new MouseEvent('contextmenu'), 'node', n.id);
     fixture.detectChanges();
-    const items = [...el.querySelectorAll<HTMLElement & { label?: string }>('.ctx-menu ix-dropdown-item')]
+    const items = [...el.querySelectorAll<HTMLElement & { label?: string }>('.canvas-menu ix-dropdown-item')]
       .map(i => i.label ?? i.getAttribute('label'));
     expect(items).toEqual(expect.arrayContaining([
       'Make circle', 'Make rectangle', 'Make diamond (decision)', 'Make hexagon',

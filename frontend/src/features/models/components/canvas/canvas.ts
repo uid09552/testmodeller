@@ -829,7 +829,7 @@ export class CanvasComponent {
       this.finishEdit();
     }
     if (this.contextMenu()) {
-      const menu = (e.target as Element).closest('.ctx-menu');
+      const menu = (e.target as Element).closest('.canvas-menu');
       if (!menu) this.closeContextMenu();
     }
   }
