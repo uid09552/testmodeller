@@ -2,7 +2,7 @@ import {
   ChangeDetectionStrategy, Component, effect, ElementRef, inject, signal, untracked, viewChild,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { NavigationEnd, Router } from '@angular/router';
+import { NavigationEnd, Router, RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
 import { MatDividerModule } from '@angular/material/divider';
@@ -13,7 +13,6 @@ import { filter, firstValueFrom, map } from 'rxjs';
 import type { NewItemDialogData } from '../new-item-dialog/new-item-dialog';
 import { AutofocusDirective } from '../../../../shared/components/autofocus';
 import { ConfirmService } from '../../../../core/ui/confirm';
-import { DR_PAGES } from '../../../disaster-recovery/dr.routes';
 import { ThreatModelIndex } from '../../../threat-model/state/threat-model-index';
 import { errorMessage } from '../../../threat-model/state/threat-model.store';
 import {
@@ -38,7 +37,7 @@ interface ContextMenu { x: number; y: number; target: CtxTarget }
  */
 @Component({
   selector: 'tm-explorer-tree',
-  imports: [AutofocusDirective, MatButtonModule, MatDividerModule, MatIconModule, MatMenuModule, MatTooltipModule],
+  imports: [AutofocusDirective, MatButtonModule, MatDividerModule, MatIconModule, MatMenuModule, MatTooltipModule, RouterLink],
   templateUrl: './explorer-tree.html',
   styleUrl: './explorer-tree.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -57,32 +56,14 @@ export class ExplorerTreeComponent {
   );
 
   // ── Disaster recovery of a project (ADR 0033) ─────────────────────────────
-  readonly drPages = DR_PAGES;
-  private readonly drExpanded = signal<ReadonlySet<string>>(new Set());
-
-  /** Open when the user opened it, or when one of the project's disaster recovery pages is showing. */
-  isDrExpanded(projectId: string): boolean {
-    return this.drExpanded().has(projectId) || this.url().startsWith(`/disaster-recovery/${projectId}`);
+  /** One row per project: it opens the disaster recovery view, whose header menu holds the pages. */
+  isDrOpen(projectId: string): boolean {
+    return this.url().startsWith(`/disaster-recovery/${projectId}`);
   }
 
-  isDrPageOpen(projectId: string, page: string): boolean {
-    return this.url().startsWith(`/disaster-recovery/${projectId}/${page}`);
-  }
-
-  /** Expands or collapses the node; opening it goes to the guide of the IT service. */
-  toggleDr(project: ExplorerProject): void {
-    const open = this.isDrExpanded(project.id);
-    this.drExpanded.update(s => {
-      const next = new Set(s);
-      if (open) next.delete(project.id); else next.add(project.id);
-      return next;
-    });
-    if (!open) this.openDr(project, 'guide');
-  }
-
-  openDr(project: ExplorerProject, page: string): void {
+  openDr(project: ExplorerProject): void {
     this.store.select(null);
-    void this.router.navigate(['/disaster-recovery', project.id, page]);
+    void this.router.navigate(['/disaster-recovery', project.id, 'guide']);
   }
 
   // ── Inline rename ──────────────────────────────────────────────────────────

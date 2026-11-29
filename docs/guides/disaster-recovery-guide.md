@@ -21,8 +21,9 @@ twice, and the plan belongs to your tenant like everything else in the project.
 ## Plan an IT service
 
 1. **Create or pick a project** in the tree. Its name and description are the IT service's.
-2. **Open Disaster recovery → Guide.** The stepper shows eight stages with their state: *open*, *started* or
-   *done*. Each stage has questions to answer and the forms to do it. The guide opens on the first stage that
+2. **Open Disaster recovery** (the row below the project in the tree). The guide opens, with a tab bar
+   holding every page of the plan in the order it is built, each tab with a status circle (green done, yellow started). The tour in one line shows
+   the eight stages with their state: a number for *open*, dots for *started*, a check for *done*. Each stage has questions to answer and the forms to do it. The guide opens on the first stage that
    is not done, every stage has its own address, and *Back* and *Next* move through them.
 
 | Stage | What you do |
@@ -43,8 +44,8 @@ twice, and the plan belongs to your tenant like everything else in the project.
 
 ## Check readiness and standards
 
-- The guide header and the **DR cockpit** (nav bar, *Resilience*) show a readiness score from 0 to 100 and what is
-  missing; the cockpit lists every project of your tenant.
+- The guide header shows a readiness score from 0 to 100 and what is missing. The **Explorer** page (*Explore
+  projects*, top of the tree) shows the score of every project of your tenant as `DR 72 %`.
 - **Analysis** shows the dependency analysis, the strategy check and how far the plan meets 14 requirements of
   NIST SP 800-34 and BSI 200-4. It is a planning aid, not a certification.
 

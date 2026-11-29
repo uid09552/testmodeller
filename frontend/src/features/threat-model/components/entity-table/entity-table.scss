@@ -10,7 +10,11 @@
 
 .et__count { color: var(--mat-sys-on-surface-variant); }
 
-.et__wrap { overflow-x: auto; }
+/* The 48px touch target of a dense button would poke out of the wrapper and add a scrollbar. */
+.et__wrap {
+  --mat-button-text-touch-target-display: none;
+  overflow-x: auto;
+}
 
 .et__table {
   width: 100%;
@@ -26,6 +30,14 @@
 }
 
 .et__sort { white-space: nowrap; }
+
+/* A long title wraps inside its own cell: the button grows with it instead of spilling over the next row. */
+.et__open {
+  --mat-button-text-container-height: auto;
+  padding-block: var(--tm-space-20);
+  white-space: normal;
+  text-align: start;
+}
 
 .et__check { width: 2rem; }
 

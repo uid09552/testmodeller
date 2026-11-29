@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, effect, inject, signal, untracked }
 import { MatButtonModule } from '@angular/material/button';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { ToastService } from '../../../core/ui/toast';
-import { MessageBarComponent } from '../../../shared/components';
+import { MessageBarComponent, PageHeaderComponent } from '../../../shared/components';
 import { DrApi, PlanVersion } from '../../../core/api/dr-api';
 import { errorMessage } from '../../threat-model/state/threat-model.store';
 import { DrContext } from '../state/dr-context';
@@ -14,22 +14,16 @@ import { DrContext } from '../state/dr-context';
  */
 @Component({
   selector: 'tm-dr-plan-page',
-  imports: [MatButtonModule, MatProgressSpinnerModule, MessageBarComponent],
+  imports: [PageHeaderComponent, MatButtonModule, MatProgressSpinnerModule, MessageBarComponent],
   template: `
     <section class="dr" aria-labelledby="dr-title">
-      <header class="dr__head">
-        <div>
-          <h1 id="dr-title" class="tm-h2">Plan</h1>
-          <p class="tm-body-sm dr__sub">
-            The handbook is generated from the data. Approving freezes it as a new version.
-          </p>
-        </div>
+      <tm-page-header title="Plan" subtitle="The handbook is generated from the data. Approving freezes it as a new version." titleId="dr-title">
         <button matButton="filled" type="button" [disabled]="!ctx.selectedId() || busy()"
                 [attr.aria-busy]="busy()" (click)="approve()">
           @if (busy()) { <mat-spinner diameter="18" aria-label="Approving" /> }
           Approve plan
         </button>
-      </header>
+      </tm-page-header>
 
       @if (error(); as err) {
         <tm-message-bar type="danger">{{ err }}</tm-message-bar>
@@ -69,10 +63,8 @@ import { DrContext } from '../state/dr-context';
     </section>
   `,
   styles: `
-    .dr { display: flex; flex-direction: column; gap: var(--tm-space-60);
-      padding: var(--tm-space-60) var(--tm-space-60); }
-    .dr__head { display: flex; align-items: flex-end; flex-wrap: wrap; gap: var(--tm-space-60); }
-    .dr__head > div { flex: 1; min-width: var(--tm-size-160); }
+    .dr { display: flex; flex-direction: column; gap: var(--tm-space-30);
+      padding: var(--tm-space-30) var(--tm-space-50); }
     .dr__sub { color: var(--mat-sys-on-surface-variant); }
     .dr__row { display: flex; align-items: center; justify-content: space-between;
       gap: var(--tm-space-40); padding-block: var(--tm-space-20); }
@@ -151,6 +143,7 @@ export class DrPlanPageComponent {
       const v = await this.api.approvePlan(service);
       this.toasts.show({ message: `Plan approved as version ${v.version}`, type: 'success' });
       await this.reload(service);
+      void this.ctx.reloadFacts();
     } catch (e) {
       this.error.set(errorMessage(e));
     } finally {

@@ -113,7 +113,8 @@
 .dg__edge-line { fill: none; stroke: var(--mat-sys-outline); stroke-width: 1.5; }
 .dg__edge:hover .dg__edge-line { stroke: var(--mat-sys-outline); }
 .dg__edge--selected .dg__edge-line { stroke: var(--mat-sys-primary) !important; stroke-width: 2.5 !important; }
-.dg__edge-label-bg { fill: var(--mat-sys-surface-container-low); stroke: var(--mat-sys-outline-variant); stroke-width: 1; }
+.dg__edge-label-bg { fill: transparent; stroke: transparent; stroke-width: 1; }
+.dg__edge:hover .dg__edge-label-bg { stroke: var(--mat-sys-outline-variant); }
 .dg__edge-label { font: var(--mat-sys-body-small); text-anchor: middle; fill: var(--mat-sys-on-surface-variant); pointer-events: none; }
 .dg__marker-open { fill: var(--mat-sys-surface-container-low); stroke-width: 1.4; }
 .dg__marker-line { fill: none; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }

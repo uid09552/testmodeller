@@ -9,6 +9,7 @@
   @if (selFeature(); as feat) {
     <tm-page-header [title]="feat.name"
                     [subtitle]="selProject()?.name + ' › ' + selComponent()?.name">
+      <a matButton="outlined" routerLink="/test-cases"><mat-icon>fact_check</mat-icon>Test cases</a>
       <button matButton="filled"
                  (click)="store.promptNew({
                    kind: 'model',
@@ -26,9 +27,10 @@
       @if (feat.models.length === 0) {
         <tm-empty-state header="No models yet" description="Create the first model for this feature with New model." />
       } @else {
-        <div class="detail-grid">
+        <div class="row g-2 detail-grid">
           @for (model of feat.models; track model.id) {
-            <mat-card appearance="outlined" class="detail-card" role="button" tabindex="0"
+            <div class="col-12 col-md-6 col-xl-4">
+              <mat-card appearance="outlined" class="detail-card" role="button" tabindex="0"
                       (click)="openModel(model, feat)" (keydown.enter)="openModel(model, feat)">
               <mat-card-content>
                 <mat-icon aria-hidden="true">schema</mat-icon>
@@ -36,6 +38,7 @@
                 <span class="tm-body-sm detail-card__sub">{{ model.states + ' states · ' + model.transitions + ' transitions' }}</span>
               </mat-card-content>
             </mat-card>
+            </div>
           }
         </div>
       }
@@ -45,6 +48,7 @@
   <!-- Component selected -->
   @else if (selComponent(); as comp) {
     <tm-page-header [title]="comp.name" [subtitle]="selProject()?.name ?? ''">
+      <a matButton="outlined" routerLink="/test-cases"><mat-icon>fact_check</mat-icon>Test cases</a>
       <button matButton="outlined"
                  (click)="store.promptNew({
                    kind: 'feature',
@@ -59,9 +63,10 @@
       @if (comp.features.length === 0) {
         <tm-empty-state header="No features yet" description="Add a feature to this component with New feature." />
       } @else {
-        <div class="detail-grid">
+        <div class="row g-2 detail-grid">
           @for (feat of comp.features; track feat.id) {
-            <mat-card appearance="outlined" class="detail-card" role="button" tabindex="0"
+            <div class="col-12 col-md-6 col-xl-4">
+              <mat-card appearance="outlined" class="detail-card" role="button" tabindex="0"
                       (click)="selectFeature(comp, feat)" (keydown.enter)="selectFeature(comp, feat)">
               <mat-card-content>
                 <mat-icon aria-hidden="true">description</mat-icon>
@@ -69,6 +74,7 @@
                 <span class="tm-body-sm detail-card__sub">{{ feat.models.length + ' model' + (feat.models.length !== 1 ? 's' : '') }}</span>
               </mat-card-content>
             </mat-card>
+            </div>
           }
         </div>
       }
@@ -78,6 +84,11 @@
   <!-- Project selected -->
   @else if (selProject(); as proj) {
     <tm-page-header [title]="proj.name">
+      <a matButton="outlined" [routerLink]="['/threat-modeling', proj.id]"><mat-icon>shield</mat-icon>Threat model</a>
+      <a matButton="outlined" [routerLink]="['/disaster-recovery', proj.id, 'guide']"><mat-icon>health_and_safety</mat-icon>Disaster recovery</a>
+      <a matButton="outlined" routerLink="/test-cases"><mat-icon>fact_check</mat-icon>Test cases</a>
+      <a matButton="outlined" routerLink="/coverage"><mat-icon>donut_small</mat-icon>Coverage</a>
+      <a matButton="outlined" routerLink="/traceability"><mat-icon>link</mat-icon>Traceability</a>
       <button matButton="outlined"
                  (click)="store.promptNew({ kind: 'component', projectId: proj.id })">
         <mat-icon>add</mat-icon>New component
@@ -89,9 +100,10 @@
       @if (proj.components.length === 0) {
         <tm-empty-state header="No components yet" description="Add a component to this project with New component." />
       } @else {
-        <div class="detail-list">
+        <div class="row g-2 detail-grid">
           @for (comp of proj.components; track comp.id) {
-            <mat-card appearance="outlined" class="detail-card" role="button" tabindex="0"
+            <div class="col-12 col-md-6 col-xl-4">
+              <mat-card appearance="outlined" class="detail-card" role="button" tabindex="0"
                       (click)="selectComponent(comp)" (keydown.enter)="selectComponent(comp)">
               <mat-card-content>
                 <mat-icon aria-hidden="true">apps</mat-icon>
@@ -99,6 +111,7 @@
                 <span class="tm-body-sm detail-card__sub">{{ comp.features.length + ' feature' + (comp.features.length !== 1 ? 's' : '') }}</span>
               </mat-card-content>
             </mat-card>
+            </div>
           }
         </div>
       }
@@ -106,9 +119,33 @@
   }
 
   @else {
-    <tm-empty-state class="detail-welcome" header="Select a project"
-                    description="Choose a project, component or feature in the tree on the left to see its details. Clicking a model opens it in the editor.">
-      <button matButton="filled" (click)="store.promptNew({ kind: 'project' })"><mat-icon>add</mat-icon>Create project</button>
-    </tm-empty-state>
+    <tm-page-header title="Explorer" subtitle="Every project, with what it holds. Pick one here or in the tree on the left.">
+      <button matButton="filled" (click)="store.promptNew({ kind: 'project' })"><mat-icon>add</mat-icon>New project</button>
+    </tm-page-header>
+    @if (store.projects().length === 0) {
+      <tm-empty-state class="detail-welcome" header="No projects yet"
+                      description="Create a project to start modelling. A project is also an IT service: its threat model and disaster recovery plan sit below it." />
+    } @else {
+      <section class="detail-body" aria-label="Projects">
+        <div class="row g-2 detail-grid">
+          @for (proj of store.projects(); track proj.id) {
+            <div class="col-12 col-md-6 col-xl-4">
+              <mat-card appearance="outlined" class="detail-card" role="button" tabindex="0"
+                        (click)="selectProject(proj)" (keydown.enter)="selectProject(proj)">
+                <mat-card-content>
+                  <mat-icon aria-hidden="true">folder</mat-icon>
+                  <span class="tm-body-sbold">{{ proj.name }}</span>
+                  <span class="tm-body-sm detail-card__sub">{{ proj.components.length + ' component' + (proj.components.length !== 1 ? 's' : '') }}</span>
+                  @if (readiness().get(proj.id); as r) {
+                    <tm-pill [variant]="variant(r.score)" icon="health_and_safety"
+                             [attr.title]="'Disaster recovery readiness, ' + r.gapCount + ' open gaps'">DR {{ r.score }} %</tm-pill>
+                  }
+                </mat-card-content>
+              </mat-card>
+            </div>
+          }
+        </div>
+      </section>
+    }
   }
 </main>

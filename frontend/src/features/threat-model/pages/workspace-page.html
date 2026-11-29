@@ -33,7 +33,10 @@
   } @else if (store.model()) {
     <nav mat-tab-nav-bar class="tmw__tabs" aria-label="Threat model" [tabPanel]="tabPanel">
       @for (t of tabs; track t.slug) {
-        <button mat-tab-link type="button" [active]="tab() === t.slug" (click)="open(t.slug)">{{ t.label }}</button>
+        <button mat-tab-link type="button" [active]="tab() === t.slug" (click)="open(t.slug)">
+          @if (states()[t.slug]; as st) { <tm-state-dot class="tmw__dot" [state]="st" /> }
+          {{ t.label }}
+        </button>
       }
     </nav>
 

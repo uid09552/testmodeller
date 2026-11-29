@@ -43,9 +43,9 @@
       <!-- Drag the label to move it, with its guard, off the line. -->
       <svg:g class="edge-label-group" [class.edge-label-group--fixed]="readonly()"
              (mousedown)="readonly() || press({ kind: 'label', event: $event, edge })">
+        @let box = labelBox(edge, g.label.x, g.label.y);
         <svg:rect class="edge-label-bg"
-                  [attr.x]="g.label.x - 36" [attr.y]="g.label.y - 10"
-                  width="72" height="18" rx="9" />
+                  [attr.x]="box.x" [attr.y]="box.y" [attr.width]="box.w" [attr.height]="box.h" rx="4" />
         <svg:text class="edge-label" [style]="labelPaint(edge)" [attr.x]="g.label.x" [attr.y]="g.label.y + 4">
           {{ edge.label }}
         </svg:text>

@@ -31,7 +31,7 @@
                 "input": "public"
               }
             ],
-            "styles": ["node_modules/@fontsource/material-symbols-outlined/400.css", "src/styles.scss"],
+            "styles": ["node_modules/@fontsource/material-symbols-outlined/400.css", "node_modules/bootstrap/dist/css/bootstrap-grid.min.css", "src/styles.scss"],
             "stylePreprocessorOptions": {
               "includePaths": ["src"]
             }

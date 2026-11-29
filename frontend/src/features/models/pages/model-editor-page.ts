@@ -3,7 +3,7 @@ import {
   inject, OnInit, signal, untracked,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { Router, ActivatedRoute } from '@angular/router';
+import { Router, ActivatedRoute, RouterLink } from '@angular/router';
 import { CanvasComponent } from '../components/canvas/canvas';
 import { PropertiesPanelComponent } from '../components/properties-panel/properties-panel';
 import { TestCasesPanelComponent } from '../components/test-cases-panel/test-cases-panel';
@@ -45,7 +45,7 @@ export type EditorMode = 'edit' | 'present' | 'table';
 @Component({
   selector: 'tm-model-editor-page',
   imports: [CanvasComponent, TestCasesPanelComponent, PropertiesPanelComponent, BottomPanelComponent, ChatWindowComponent, AiChatComponent, ModelTableComponent,
-    MatButtonModule, MatButtonToggleModule, MatIconModule, MatProgressSpinnerModule, MatTabsModule, StatusPillComponent],
+    MatButtonModule, MatButtonToggleModule, MatIconModule, MatProgressSpinnerModule, MatTabsModule, RouterLink, StatusPillComponent],
   // Each editor instance gets its own stores. The chat store is here, not in
   // the chat window, so the transcript survives closing the window.
   providers: [

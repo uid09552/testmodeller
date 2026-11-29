@@ -46,11 +46,17 @@ related: [00-overview.md, 05-api.md, 06-ui.md, 07-ai-integration.md]
 - FR-052 Keep every imported result with its run; the latest by execution time is the test case's result. Re-importing the same file records nothing new.
 - FR-053 Show the latest result on test cases, in lists and on state chips with a text label, and count passing covered elements in coverage. Results never cross tenants or projects.
 
+### Search
+- FR-120 A global search (Ctrl+K, and a button in the top bar) finds pages, projects, components, features, test models, threat models, disaster recovery pages and test cases, ranked, with the matched letters shown.
+- FR-121 The search ignores case and accents, needs every word in any order, and tolerates an abbreviation and one typo.
+- FR-122 A kind prefix (`testcase:`, `model:`, `dr:` …) limits the search to one kind; the search proposes the kinds that have matches, with counts, and completes a started prefix.
+- FR-123 Opening a result goes to it: models in the editor, test cases in their Gherkin editor, projects, components and features selected in the Explorer.
+
 ### AI proposals
 - FR-030 Propose models from a feature's scenario description or a textual requirement.
 - FR-031 Propose missing states/transitions for an existing model.
 - FR-032 Propose additional test cases (edge/negative) for a model.
-- FR-033 Review UI: accept, edit, reject each proposal; accepted ones become entities.
+- FR-033 Review UI: accept, edit, reject each proposal in the cards of the AI chat (model editor, threat model, disaster recovery guide); accepted ones become entities.
 - FR-034 Proposals show rationale and are labelled as AI-origin.
 
 ### Threat modeling
@@ -100,7 +106,7 @@ See [10-disaster-recovery.md](10-disaster-recovery.md) and [openapi-dr.yaml](ope
 - FR-107 Manage runbooks of ordered steps by phase (activation, recovery, reconstitution) with owner role and expected result.
 - FR-108 Declare a recovery run from a runbook on a snapshot of its steps; move steps through the permitted states with a reason for failed and skipped; close it with lessons learned; record who and when; detect concurrent edits.
 - FR-109 Manage DR tests with measured recovery time and data loss, action items with owner and due date, roles with deputies and escalation levels, and communication rules.
-- FR-110 Compute a readiness score and its gaps per IT service, and a cockpit of all projects of the tenant.
+- FR-110 Compute a readiness score and its gaps per IT service, and show the readiness of all projects of the tenant on the Explorer page.
 - FR-111 Map the plan against NIST SP 800-34 Rev. 1 and BSI 200-4 requirements and show met, partial or open.
 - FR-112 Generate the plan as Markdown and freeze it as numbered, approved versions; approval needs objectives and an approved runbook.
 - FR-113 Guide the owner through eight stages with questions, forms, completion from the data and a route per stage.

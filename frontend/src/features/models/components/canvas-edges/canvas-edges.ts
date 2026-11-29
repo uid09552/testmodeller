@@ -9,6 +9,10 @@ export interface ArrowMarker { id: string; kind: 'filled' | 'open' | 'line'; col
 /** Normal sizes of a transition's label and guard text. */
 const LABEL_PX = 11;
 const GUARD_PX = 10;
+/** Average glyph width of the label font in em, and the padding around the text (drawing units). */
+const LABEL_CHAR_EM = 0.58;
+const LABEL_PAD_X = 6;
+const LABEL_PAD_Y = 3;
 const DEFAULT_COLOUR = 'var(--mat-sys-outline)';
 const SELECTED_COLOUR = 'var(--mat-sys-primary)';
 
@@ -87,6 +91,17 @@ export class CanvasEdgesComponent {
       fill: edge.style?.text ?? null,
       'font-size': `${fontPx(edge.style?.size, GUARD_PX)}px`,
     };
+  }
+
+  /**
+   * The box of a label, sized to its text and font so a short event gets a short box and a long one is not
+   * clipped. It is transparent by default and only there to be grabbed; it shows on hover and when selected.
+   */
+  labelBox(edge: CanvasEdge, x: number, y: number): { x: number; y: number; w: number; h: number } {
+    const px = fontPx(edge.style?.size, LABEL_PX);
+    const w = Math.max(24, Math.ceil((edge.label?.length ?? 0) * px * LABEL_CHAR_EM) + 2 * LABEL_PAD_X);
+    const h = px + 2 * LABEL_PAD_Y;
+    return { x: x - w / 2, y: y + 4 - px - LABEL_PAD_Y + 1, w, h };
   }
 
   /** "2, 5" for a transition taken at steps 2 and 5 of the highlighted path. */

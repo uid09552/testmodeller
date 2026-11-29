@@ -4,16 +4,13 @@ import { KINDS } from './state/dr-config';
 const guide = () => import('./pages/dr-guide-page').then(m => m.DrGuidePageComponent);
 
 /**
- * `/disaster-recovery/…` (ADR 0032, 0033). The cockpit lists the projects; everything else is
+ * `/disaster-recovery/…` (ADR 0032, 0033). Everything is
  * below `:projectId`, the IT service, and each guide stage is a route of its own.
  */
 export const drRoutes: Routes = [
-  { path: '', redirectTo: 'cockpit', pathMatch: 'full' },
-  {
-    path: 'cockpit',
-    data: { breadcrumb: 'Cockpit' },
-    loadComponent: () => import('./pages/dr-cockpit-page').then(m => m.DrCockpitPageComponent),
-  },
+  // The list of IT services is the Explorer: a project is an IT service.
+  { path: '', redirectTo: '/explorer', pathMatch: 'full' },
+  { path: 'cockpit', redirectTo: '/explorer', pathMatch: 'full' },
   {
     path: ':projectId',
     data: { breadcrumb: 'IT service' },
@@ -55,23 +52,4 @@ export const drRoutes: Routes = [
       })),
     ],
   },
-];
-
-/** The pages of an IT service, in the order the project tree lists them. */
-export const DR_PAGES: { key: string; label: string }[] = [
-  { key: 'guide', label: 'Guide' },
-  { key: 'business-impacts', label: 'Business impact' },
-  { key: 'elements', label: 'Elements' },
-  { key: 'dependencies', label: 'Dependencies' },
-  { key: 'diagram', label: 'Diagram' },
-  { key: 'disruptions', label: 'Disruptions' },
-  { key: 'strategies', label: 'Strategies' },
-  { key: 'runbooks', label: 'Runbooks' },
-  { key: 'roles', label: 'Roles' },
-  { key: 'communication-rules', label: 'Communication rules' },
-  { key: 'tests', label: 'DR tests' },
-  { key: 'action-items', label: 'Action items' },
-  { key: 'analysis', label: 'Analysis' },
-  { key: 'plan', label: 'Plan' },
-  { key: 'runs', label: 'Recovery runs' },
 ];

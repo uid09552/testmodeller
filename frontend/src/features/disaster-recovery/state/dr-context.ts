@@ -1,10 +1,15 @@
 import { inject, Injectable, signal } from '@angular/core';
-import { DrApi, DrService } from '../../../core/api/dr-api';
+import { DrApi, DrService, Readiness } from '../../../core/api/dr-api';
 import { errorMessage } from '../../threat-model/state/threat-model.store';
+import { Facts, factsOf } from './dr-guide';
+
+/** A reading of the plan younger than this is reused when the user only moves between pages. */
+const FACTS_FRESH_MS = 4000;
 
 /**
  * The IT service the disaster recovery pages work on: the project in the route
- * (`/disaster-recovery/:projectId/…`, ADR 0033). `DrShell` sets it from the URL.
+ * (`/disaster-recovery/:projectId/…`, ADR 0033). `DrShell` sets it from the URL. It also holds what the plan
+ * contains (counts and readiness), which the guide judges its stages by and the tabs show as status circles.
  */
 @Injectable({ providedIn: 'root' })
 export class DrContext {
@@ -17,10 +22,19 @@ export class DrContext {
   readonly loaded = signal(false);
   readonly error = signal<string | null>(null);
 
+  /** What the plan holds, counted from its items; null until read. */
+  readonly facts = signal<Facts | null>(null);
+  readonly readiness = signal<Readiness | null>(null);
+  readonly factsError = signal<string | null>(null);
+  private factsAt = 0;
+
   /** Switches to another project; the pages reload through their `selectedId` effects. */
   setProject(id: string | null): void {
     if (id === this.selectedId()) return;
     this.selected.set(null);
+    this.facts.set(null);
+    this.readiness.set(null);
+    this.factsAt = 0;
     this.loaded.set(false);
     this.selectedId.set(id);
     void this.load();
@@ -39,6 +53,29 @@ export class DrContext {
       this.error.set(errorMessage(e));
     } finally {
       this.loaded.set(true);
+    }
+  }
+
+  /** Counts what the stages and tabs need; `force` after a change, otherwise a recent reading is kept. */
+  async reloadFacts(force = true): Promise<void> {
+    const service = this.selected();
+    if (!service) return;
+    if (!force && this.facts() && Date.now() - this.factsAt < FACTS_FRESH_MS) return;
+    try {
+      const list = (k: Parameters<DrApi['listItems']>[1]) => this.api.listItems(service.id, k);
+      const [impacts, elements, deps, disr, strat, runbooks, roles, rules, tests, versions, readiness] =
+        await Promise.all([
+          list('business-impacts'), list('elements'), list('dependencies'), list('disruptions'),
+          list('strategies'), list('runbooks'), list('roles'), list('communication-rules'), list('tests'),
+          this.api.planVersions(service.id), this.api.readiness(service.id),
+        ]);
+      if (this.selectedId() !== service.id) return;
+      this.readiness.set(readiness);
+      this.facts.set(factsOf(service, { impacts, elements, deps, disr, strat, runbooks, roles, rules, tests, versions }));
+      this.factsAt = Date.now();
+      this.factsError.set(null);
+    } catch (e) {
+      this.factsError.set(errorMessage(e));
     }
   }
 }

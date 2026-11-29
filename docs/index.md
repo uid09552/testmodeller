@@ -213,9 +213,7 @@ owner has not entered, decides nothing, and saves nothing until a proposal is ac
 The *Disaster recovery* menu (merged from the dra-plan project, [ADR 0032](adr/0032-disaster-recovery-module.md),
 [specification](specification/10-disaster-recovery.md)) plans how an IT service is recovered and runs a
 recovery. IT services belong to the caller's tenant. Each has elements, disruptions, runbooks, DR tests and
-action items; the cockpit scores how ready each service is.
-
-![The cockpit](screenshots/19-dr-cockpit.png)
+action items; the Explorer page scores how ready each service is.
 
 ![The Disaster recovery node below a project, with its pages](screenshots/20-dr-project-tree.png)
 

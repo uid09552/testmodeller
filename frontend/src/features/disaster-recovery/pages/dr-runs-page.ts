@@ -10,7 +10,7 @@ import { MatTableModule } from '@angular/material/table';
 import { firstValueFrom } from 'rxjs';
 import { fv } from '../../../core/ui/form-events';
 import { ToastService } from '../../../core/ui/toast';
-import { EmptyStateComponent, MessageBarComponent, StatusPillComponent } from '../../../shared/components';
+import { EmptyStateComponent, MessageBarComponent, StatusPillComponent, PageHeaderComponent } from '../../../shared/components';
 import { DrApi, Run, RunStep, StepState } from '../../../core/api/dr-api';
 import { ApiError } from '../../../core/api/api-error';
 import { errorMessage } from '../../threat-model/state/threat-model.store';
@@ -53,18 +53,11 @@ const PILL: Record<StepState, 'neutral' | 'information' | 'success' | 'danger' |
  */
 @Component({
   selector: 'tm-dr-runs-page',
-  imports: [EmptyStateComponent, MatButtonModule, MatFormFieldModule, MatProgressSpinnerModule, MatSelectModule,
+  imports: [PageHeaderComponent, EmptyStateComponent, MatButtonModule, MatFormFieldModule, MatProgressSpinnerModule, MatSelectModule,
     MatTableModule, MessageBarComponent, StatusPillComponent],
   template: `
     <section class="dr" aria-labelledby="dr-title">
-      <header class="dr__head">
-        <div>
-          <h1 id="dr-title" class="tm-h2">Recovery runs</h1>
-          <p class="tm-body-sm dr__sub">
-            Work through a declared recovery step by step. Declare one from a runbook.
-          </p>
-        </div>
-      </header>
+      <tm-page-header title="Recovery runs" subtitle="Work through a declared recovery step by step. Declare one from a runbook." titleId="dr-title"></tm-page-header>
 
       @if (error(); as err) {
         <tm-message-bar type="danger">{{ err }}</tm-message-bar>
@@ -144,11 +137,8 @@ const PILL: Record<StepState, 'neutral' | 'information' | 'success' | 'danger' |
     </section>
   `,
   styles: `
-    .dr { display: flex; flex-direction: column; gap: var(--tm-space-60);
-      padding: var(--tm-space-60) var(--tm-space-60); }
-    .dr__head { display: flex; align-items: flex-end; flex-wrap: wrap;
-      gap: var(--tm-space-60); }
-    .dr__head > div { flex: 1; min-width: var(--tm-size-160); }
+    .dr { display: flex; flex-direction: column; gap: var(--tm-space-30);
+      padding: var(--tm-space-30) var(--tm-space-50); }
     .dr__sub { color: var(--mat-sys-on-surface-variant); }
     .dr__run { display: flex; flex-direction: column; gap: var(--tm-space-40); }
     .dr__run-head { display: flex; align-items: center; flex-wrap: wrap;

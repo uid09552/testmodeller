@@ -1,7 +1,5 @@
 :host { display: block; flex: 1; min-height: 0; overflow-y: auto; }
 
-.page { max-width: var(--tm-size-200); }
-
 .trace-error {
   display: flex;
   align-items: center;
@@ -28,10 +26,9 @@
 .trace-tabs { margin-bottom: var(--tm-space-60); }
 
 .stat-row {
-  display: flex;
-  gap: var(--tm-space-80);
-  flex-wrap: wrap;
-  margin-bottom: var(--tm-space-80);
+  --bs-gutter-x: var(--tm-space-30);
+  --bs-gutter-y: var(--tm-space-30);
+  margin-bottom: var(--tm-space-40);
 }
 
 .gap-choice { margin-bottom: var(--tm-space-20); }

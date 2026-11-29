@@ -8,11 +8,12 @@ import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatSelectModule } from '@angular/material/select';
 import { ApiError } from '../../core/api/api-error';
 import { OrgApi } from '../../core/api/org-api';
-import { fv } from '../../core/ui/form-events';
 import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state';
 import { KpiComponent } from '../../shared/components/kpi/kpi';
 import { MessageBarComponent } from '../../shared/components/message-bar/message-bar';
+import { PageHeaderComponent } from '../../shared/components/page-header/page-header';
 import { StatusPillComponent } from '../../shared/components/status-pill/status-pill';
+import { ProjectScope } from '../../core/layout/project-scope';
 import { ExplorerStore } from '../explorer/state/explorer.store';
 import {
   byFeature, Count, level, LEVEL_ICON, LEVEL_LABEL, LEVEL_VARIANT, ModelRow, modelRows, percent, totals,
@@ -28,7 +29,7 @@ import {
   selector: 'tm-coverage-dashboard',
   imports: [
     RouterLink, MatFormFieldModule, MatProgressBarModule, MatProgressSpinnerModule, MatSelectModule,
-    EmptyStateComponent, KpiComponent, MessageBarComponent, StatusPillComponent,
+    EmptyStateComponent, KpiComponent, MessageBarComponent, PageHeaderComponent, StatusPillComponent,
   ],
   templateUrl: './coverage-dashboard.html',
   styleUrl: './coverage-dashboard.scss',
@@ -39,7 +40,14 @@ export class CoverageDashboardComponent {
   private readonly api = inject(OrgApi);
 
   readonly projects = this.explorer.projects;
-  readonly projectId = signal<string | null>(null);
+  private readonly scope = inject(ProjectScope);
+  /** The project chosen in the left drawer; the first one while none is (or the chosen one was deleted). */
+  readonly projectId = computed<string | null>(() => {
+    const id = this.scope.projectId();
+    const projects = this.projects();
+    return projects.some(p => p.id === id) ? id : (projects[0]?.id ?? null);
+  });
+  readonly projectName = computed(() => this.projects().find(p => p.id === this.projectId())?.name ?? '');
   readonly rows = signal<ModelRow[]>([]);
   readonly loading = signal(false);
   private requests = 0;
@@ -54,12 +62,6 @@ export class CoverageDashboardComponent {
   readonly icon = LEVEL_ICON;
 
   constructor() {
-    // Open on the first project, and move off one that was deleted.
-    effect(() => {
-      const projects = this.projects();
-      const current = untracked(this.projectId);
-      if (!projects.some(p => p.id === current)) this.projectId.set(projects[0]?.id ?? null);
-    });
     // Reload when the project, or the models in its tree, change.
     effect(() => {
       const project = this.projects().find(p => p.id === this.projectId());
@@ -70,8 +72,8 @@ export class CoverageDashboardComponent {
 
   /** From the project select's `selectionChange`, or a plain id. */
   setProject(value: unknown): void {
-    const id = fv.str(value);
-    if (id && this.projects().some(p => p.id === id)) this.projectId.set(id);
+    const id = typeof value === 'string' ? value : (value as { value?: string })?.value;
+    if (id && this.projects().some(p => p.id === id)) this.scope.projectId.set(id);
   }
 
   private async load(rows: ModelRow[]): Promise<void> {

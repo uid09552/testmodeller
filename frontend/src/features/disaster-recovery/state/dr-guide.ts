@@ -27,6 +27,8 @@ export type StageState = 'done' | 'open' | 'warning';
 export interface Stage {
   key: string;
   title: string;
+  /** Label in the tour, short enough for eight to share one line. */
+  short: string;
   intro: string;
   /** Things to think about; what the stage's data answers. */
   questions: string[];
@@ -43,7 +45,7 @@ const ok = (done: boolean, started: boolean): StageState => (done ? 'done' : sta
 /** The guided workflow, after dra-plan's seven stages (docs/disaster-recovery/workflows). */
 export const STAGES: Stage[] = [
   {
-    key: 'service', title: 'IT service', required: true, kinds: [],
+    key: 'service', title: 'IT service', short: 'IT service', required: true, kinds: [],
     intro: 'Describe what is recovered, who owns it, and how long it may be down.',
     questions: [
       'Who owns the IT service, and who is the deputy?',
@@ -53,7 +55,7 @@ export const STAGES: Stage[] = [
     state: f => ok(f.hasOwner && f.hasObjectives && f.hasMtpd, f.hasOwner || f.hasObjectives || f.hasMtpd),
   },
   {
-    key: 'bia', title: 'Business impact', required: true, kinds: ['business-impacts'],
+    key: 'bia', title: 'Business impact', short: 'Impact', required: true, kinds: ['business-impacts'],
     link: { label: 'Open the BIA matrix', page: 'business-impacts' },
     intro: 'Rate what an outage costs each business process, over time.',
     questions: [
@@ -64,7 +66,7 @@ export const STAGES: Stage[] = [
     state: f => ok(f.impacts >= 2, f.impacts > 0),
   },
   {
-    key: 'elements', title: 'Elements and dependencies', required: true, kinds: ['elements', 'dependencies'],
+    key: 'elements', title: 'Elements and dependencies', short: 'Elements', required: true, kinds: ['elements', 'dependencies'],
     link: { label: 'Open the diagram', page: 'diagram' },
     intro: 'Break the service into parts, and say what each part cannot run without.',
     questions: [
@@ -75,7 +77,7 @@ export const STAGES: Stage[] = [
     state: f => ok(f.elements > 0 && (f.elements === 1 || f.dependencies > 0), f.elements > 0),
   },
   {
-    key: 'disruptions', title: 'Disruptions', required: true, kinds: ['disruptions'],
+    key: 'disruptions', title: 'Disruptions', short: 'Disruptions', required: true, kinds: ['disruptions'],
     link: { label: 'Suggestions from the catalog', page: 'analysis' },
     intro: 'List what can take the service down, rate it, and decide what to do about each.',
     questions: [
@@ -86,7 +88,7 @@ export const STAGES: Stage[] = [
     state: f => ok(f.disruptions > 0 && f.undecided === 0, f.disruptions > 0),
   },
   {
-    key: 'strategies', title: 'Strategies', required: true, kinds: ['strategies'],
+    key: 'strategies', title: 'Strategies', short: 'Strategies', required: true, kinds: ['strategies'],
     link: { label: 'Check against the objectives', page: 'analysis' },
     intro: 'Choose how each disruption that needs DR is met, and what recovery time that achieves.',
     questions: [
@@ -97,7 +99,7 @@ export const STAGES: Stage[] = [
     state: f => ok(f.needing === 0 ? f.disruptions > 0 && f.undecided === 0 : f.withStrategy >= f.needing, f.withStrategy > 0),
   },
   {
-    key: 'runbooks', title: 'Runbooks', required: true, kinds: ['runbooks'],
+    key: 'runbooks', title: 'Runbooks', short: 'Runbooks', required: true, kinds: ['runbooks'],
     intro: 'Write the steps that carry out each strategy, so a tired person can follow them.',
     questions: [
       'What are the steps, in order, per phase: activation, recovery, reconstitution?',
@@ -107,7 +109,7 @@ export const STAGES: Stage[] = [
     state: f => ok(f.needing === 0 ? f.disruptions > 0 && f.undecided === 0 : f.withRunbook >= f.needing, f.withRunbook > 0),
   },
   {
-    key: 'people', title: 'People and communication', required: true, kinds: ['roles', 'communication-rules'],
+    key: 'people', title: 'People and communication', short: 'People', required: true, kinds: ['roles', 'communication-rules'],
     intro: 'Name who does what, and who is told what, when.',
     questions: [
       'Which roles does a recovery need, who holds each, and who is the deputy?',
@@ -117,7 +119,7 @@ export const STAGES: Stage[] = [
     state: f => ok(f.roles > 0 && f.rules > 0, f.roles > 0 || f.rules > 0),
   },
   {
-    key: 'validate', title: 'Test and plan', required: true, kinds: ['tests', 'action-items'],
+    key: 'validate', title: 'Test and plan', short: 'Test & plan', required: true, kinds: ['tests', 'action-items'],
     link: { label: 'Open the plan', page: 'plan' },
     intro: 'Exercise the plan, fix what you find, then approve it.',
     questions: [

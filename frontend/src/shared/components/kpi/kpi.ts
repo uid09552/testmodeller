@@ -12,7 +12,7 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
     :host {
       display: flex; flex-direction: column; gap: var(--tm-space-10);
       padding: var(--tm-space-40) var(--tm-space-50);
-      min-width: 8rem;
+      min-width: 0; height: 100%; box-sizing: border-box;
       background: var(--mat-sys-surface-container-low);
       border: var(--tm-border-default) solid var(--mat-sys-outline-variant);
       border-radius: var(--mat-sys-corner-medium);

@@ -79,25 +79,14 @@ describe('ExplorerTreeComponent: threat models', () => {
     expect(threat('Shop threat model')!.querySelector('mat-icon.tree-item__icon--threat')).not.toBeNull();
   });
 
-  it('has a collapsed Disaster recovery node under every project, which opens the guide and lists the pages', () => {
+  it('has one Disaster recovery row under every project, which opens the guide and lists no pages', () => {
     expect(root.querySelectorAll('.tree-item--dr')).toHaveLength(2);
-    expect(root.querySelectorAll('.tree-item--dr-page')).toHaveLength(0);
     root.querySelector<HTMLElement>('.tree-item--dr[aria-label="Disaster recovery of Shop"]')!.click();
     expect(router.navigate).toHaveBeenCalledWith(['/disaster-recovery', 'p1', 'guide']);
     fixture.detectChanges();
-    const pages = [...root.querySelectorAll('.tree-item--dr-page')].map(e => e.getAttribute('aria-label'));
-    expect(pages[0]).toBe('Guide of Shop');
-    expect(pages).toContain('Diagram of Shop');
-    expect(pages).toHaveLength(15);
-    // only the opened project shows its pages
-    expect(root.querySelector('[aria-label="Guide of Blog"]')).toBeNull();
-  });
-
-  it('opens a page of the IT service in its project', () => {
-    root.querySelector<HTMLElement>('.tree-item--dr')!.click();
-    fixture.detectChanges();
-    root.querySelector<HTMLElement>('[aria-label="Business impact of Shop"]')!.click();
-    expect(router.navigate).toHaveBeenLastCalledWith(['/disaster-recovery', 'p1', 'business-impacts']);
+    // the pages are the header menu of the disaster recovery view, not tree items
+    expect(root.querySelectorAll('.tree-item--dr-page')).toHaveLength(0);
+    expect(root.querySelector('[aria-label="Business impact of Shop"]')).toBeNull();
   });
 
   it('shows no threat model item for a project without one', () => {

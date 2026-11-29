@@ -1,5 +1,5 @@
 <mat-toolbar class="topbar">
-  <button matIconButton type="button" [attr.aria-label]="nav.open() ? 'Collapse navigation' : 'Expand navigation'"
+  <button matIconButton type="button" [attr.aria-label]="nav.open() ? 'Collapse the Explorer' : 'Expand the Explorer'"
           [attr.aria-expanded]="nav.open()" (click)="nav.toggle()">
     <mat-icon>menu</mat-icon>
   </button>
@@ -7,7 +7,7 @@
   <tm-breadcrumb />
   <span class="topbar__spacer"></span>
 
-  <button matIconButton type="button" aria-label="Global search (⌘K)" title="Search (⌘K)">
+  <button matIconButton type="button" aria-label="Search (Ctrl+K)" title="Search (Ctrl+K)" (click)="search.open()">
     <mat-icon>search</mat-icon>
   </button>
   <button matIconButton type="button" aria-label="Colour theme" [matMenuTriggerFor]="themeMenu">

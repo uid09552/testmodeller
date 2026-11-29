@@ -2,7 +2,7 @@ import { flow, test as secTest, threat } from '../testing/fixtures';
 import { component } from '../testing/fixtures';
 import {
   csv, freeSpot, highestLevel, isTab, label, layerOf, levelText, regionAt, riskRegisterCsv,
-  securityTestsCsv, securityTestsGherkin, targetName,
+  securityTestsCsv, securityTestsGherkin, tabState, targetName,
 } from './threat-model-view';
 
 describe('threat-model-view', () => {
@@ -90,5 +90,36 @@ describe('threat-model-view', () => {
     const p = freeSpot(taken, 150, 64);
     const overlaps = p.x < 40 + 150 + 16 && 40 < p.x + 150 + 16 && p.y < 40 + 64 + 16 && 40 < p.y + 64 + 16;
     expect(overlaps).toBe(false);
+  });
+});
+
+describe('tabState (status circle of a threat model tab)', () => {
+  const empty = {
+    components: [], flows: [], zones: [], assets: [], threats: [], controls: [], tests: [], baselines: [], warnings: null,
+  };
+
+  it('is open when a tab has nothing, and none for the report', () => {
+    for (const t of ['overview', 'diagram', 'components', 'data-flows', 'zones', 'assets', 'threats', 'risks', 'controls',
+      'security-tests', 'baselines'] as const) {
+      expect(tabState(t, empty)).toBe('open');
+    }
+    expect(tabState('report', empty)).toBeNull();
+  });
+
+  it('is done when it has content, started while something is left', () => {
+    const base = { ...empty, components: [{}], flows: [{}] };
+    expect(tabState('diagram', base)).toBe('done');
+    expect(tabState('diagram', { ...empty, components: [{}] })).toBe('started');
+    expect(tabState('overview', { ...base, warnings: 0 })).toBe('done');
+    expect(tabState('overview', { ...base, warnings: 3 })).toBe('started');
+    expect(tabState('threats', { ...empty, threats: [{ status: 'open', currentLevel: null }] })).toBe('done');
+    expect(tabState('threats', { ...empty, threats: [{ status: 'candidate', currentLevel: null }] })).toBe('started');
+    expect(tabState('risks', { ...empty, threats: [{ status: 'open', currentLevel: 'high' }, { status: 'open', currentLevel: null }] }))
+      .toBe('started');
+    expect(tabState('risks', { ...empty, threats: [{ status: 'open', currentLevel: 'high' }] })).toBe('done');
+    expect(tabState('controls', { ...empty, controls: [{ status: 'implemented' }, { status: 'planned' }] })).toBe('started');
+    expect(tabState('controls', { ...empty, controls: [{ status: 'verified' }] })).toBe('done');
+    expect(tabState('security-tests', { ...empty, tests: [{ status: 'ready', lastResult: null }] })).toBe('started');
+    expect(tabState('security-tests', { ...empty, tests: [{ status: 'ready', lastResult: {} as never }] })).toBe('done');
   });
 });

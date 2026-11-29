@@ -36,11 +36,13 @@
 .edge-label-group { pointer-events: all; cursor: move; }
 .edge-label-group--fixed { pointer-events: none; }
 
+// Transparent by default (the line shows through, the box only catches the drag); it is outlined on hover.
 .edge-label-bg {
-  fill: var(--mat-sys-surface-container-low);
-  stroke: var(--mat-sys-outline-variant);
+  fill: transparent;
+  stroke: transparent;
   stroke-width: 1;
 }
+.edge-label-group:hover .edge-label-bg { stroke: var(--mat-sys-outline-variant); }
 
 .edge-label, .edge-guard { text-anchor: middle; pointer-events: none; }
 .edge-label { font: var(--mat-sys-body-small); fill: var(--mat-sys-on-surface-variant); }

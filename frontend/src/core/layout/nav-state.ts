@@ -1,6 +1,6 @@
 import { Injectable, signal } from '@angular/core';
 
-/** Whether the side navigation (with the project tree) is open. The top bar toggles it. */
+/** Whether the left drawer (the Explorer tree) is open. The top bar's menu button toggles it. */
 @Injectable({ providedIn: 'root' })
 export class NavState {
   readonly open = signal(true);

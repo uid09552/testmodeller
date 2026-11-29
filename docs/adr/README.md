@@ -47,3 +47,7 @@ Use [0000-template.md](0000-template.md). Number sequentially.
 | [0034](0034-dr-assistant.md) | A stateless AI assistant for the disaster recovery guide | Accepted |
 | [0035](0035-shared-api-client-and-generated-types.md) | A shared API client and types generated from the OpenAPI contract | Accepted |
 | [0036](0036-material-design-system.md) | The UI uses Material Design (Angular Material); supersedes 0014 and 0025 | Accepted |
+| [0037](0037-bootstrap-grid-for-layout.md) | Bootstrap's grid aligns boxes on a page; Material stays the design system | Accepted |
+| [0038](0038-top-bar-sections-and-contextual-drawer.md) | Sections in the top bar, a drawer that follows the section | Superseded by 0039 |
+| [0039](0039-explorer-always-visible-and-global-search.md) | The Explorer is always visible; one global search | Accepted |
+| [0040](0040-dr-header-menu-and-guided-tour.md) | Disaster recovery pages as tabs with status circles; the guide as a one-line tour | Accepted |

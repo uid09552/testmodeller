@@ -6,6 +6,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { OrgApi, StaleReason } from '../../../core/api/org-api';
 import { readJson, writeJson } from '../../../core/persistence/local-store';
 import { singleLine } from '../../models/state/node-fit';
+import { ProjectScope } from '../../../core/layout/project-scope';
 import { ExplorerStore } from '../../explorer/state/explorer.store';
 import { fromRemote, PersistedModel, testToInput } from '../../models/state/model-mapping';
 import {
@@ -64,6 +65,7 @@ export class TestCaseListPageComponent {
   private readonly toasts   = inject(ToastService);
   protected readonly fv = fv;
   private readonly explorer = inject(ExplorerStore);
+  private readonly scope    = inject(ProjectScope);
   private readonly api      = inject(OrgApi);
   private readonly route    = inject(ActivatedRoute);
   private readonly router   = inject(Router);
@@ -166,6 +168,11 @@ export class TestCaseListPageComponent {
   ];
 
   constructor() {
+    // The project is chosen in the left drawer.
+    effect(() => {
+      const id = this.scope.projectId() ?? 'all';
+      untracked(() => { if (this.filters().projectId !== id) this.setProject(id); });
+    });
     effect(() => {
       const ids = this.explorer.modelPaths().map(p => p.model.id);
       untracked(() => void this.load(ids));
@@ -254,6 +261,12 @@ export class TestCaseListPageComponent {
   }
 
   /** Picking a level clears the levels below it, which may no longer exist under it. */
+  /** From the project select: the choice is shared with coverage and traceability. */
+  chooseProject(id: string): void {
+    this.scope.projectId.set(id === 'all' ? null : id);
+    this.setProject(id);
+  }
+
   setProject(id: string): void {
     this.patchFilters({ projectId: id, componentId: 'all', featureId: 'all', modelId: 'all' });
   }

@@ -95,8 +95,8 @@ secrets: plans may reference credentials, they never contain them.
 
 ## UI
 
-The *Disaster recovery* node below each project in the tree lists the pages; the *DR Cockpit* in the nav bar lists
-all projects. See [06-ui.md](06-ui.md#disaster-recovery). The item pages share one layout: a table of the project's
+The *Disaster recovery* row below each project in the tree opens the view, whose tab bar lists the pages; the Explorer page shows the readiness of
+all projects (`GET /dr/cockpit`). See [06-ui.md](06-ui.md#disaster-recovery). The item pages share one layout: a table of the project's
 items, create/edit in a modal, delete with confirmation. The run page is a checklist of the steps with the
 transitions above.
 

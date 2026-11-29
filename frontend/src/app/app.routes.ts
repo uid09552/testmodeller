@@ -53,12 +53,8 @@ export const routes: Routes = [
         loadChildren: () =>
           import('../features/disaster-recovery/dr.routes').then((m) => m.drRoutes),
       },
-      {
-        path: 'proposals',
-        data: { breadcrumb: 'AI Proposals' },
-        loadComponent: () =>
-          import('../features/proposals/proposal-list').then((m) => m.ProposalListComponent),
-      },
+      // The AI proposals page is gone (ADR 0039): proposals are decided in the AI chats.
+      { path: 'proposals', redirectTo: 'explorer', pathMatch: 'full' },
       {
         path: 'settings',
         data: { breadcrumb: 'Settings' },
