@@ -152,6 +152,19 @@ export interface PlanVersion {
   markdown?: string;
 }
 
+/** A draft from the assistant. It is not stored: accepting it creates the item. */
+export interface Draft {
+  kind: ItemKind;
+  data: Record<string, unknown>;
+  rationale?: string;
+}
+
+export interface AssistantAnswer {
+  model: string;
+  promptVersion: string;
+  proposals: Draft[];
+}
+
 /**
  * Disaster recovery API (openapi-dr.yaml, ADR 0032). The tenant is the caller's, decided by
  * the server; no id of a tenant is ever sent.
@@ -256,6 +269,14 @@ export class DrApi {
     return this.call(() =>
       firstValueFrom(
         this.http.post<PlanVersion>(`${PROJECTS}/${enc(service)}/dr/plan-versions`, {})));
+  }
+
+  /** Drafts for one stage of the guide; nothing is stored. */
+  assistant(
+    service: string, body: { stage: string; kind?: string; prompt?: string; count?: number },
+  ): Promise<AssistantAnswer> {
+    return this.call(() =>
+      firstValueFrom(this.http.post<AssistantAnswer>(`${PROJECTS}/${enc(service)}/dr/assistant`, body)));
   }
 
   listRuns(service: string): Promise<Run[]> {

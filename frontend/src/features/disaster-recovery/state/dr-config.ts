@@ -318,3 +318,31 @@ export const SERVICE_FIELDS: Field[] = [
   { key: 'rtoMinutes', label: 'RTO: recovery time objective (minutes)', type: 'number' },
   { key: 'rpoMinutes', label: 'RPO: recovery point objective (minutes)', type: 'number' },
 ];
+
+/** What the assistant may propose in each stage of the guide (mirrors `tm_ai::dr::kinds_of_stage`). */
+export const AI_KINDS: Record<string, ItemKind[]> = {
+  bia: ['business-impacts'],
+  elements: ['elements'],
+  disruptions: ['disruptions'],
+  strategies: ['strategies'],
+  runbooks: ['runbooks'],
+  people: ['roles', 'communication-rules'],
+  validate: ['action-items'],
+};
+
+/** A proposal as lines for a card: the title, then each filled field with its label. */
+export function summarize(kind: string, data: Record<string, unknown>): { title: string; lines: string[] } {
+  const cfg = KINDS[kind];
+  const lines: string[] = [];
+  for (const f of cfg?.fields ?? []) {
+    const v = data[f.key];
+    if (v === undefined || v === null || v === '' || ['name', 'title', 'steps', 'processName', 'roleName'].includes(f.key)) continue;
+    const text = f.type === 'select' ? (f.options?.find(o => o.value === String(v))?.label ?? humanize(String(v))) : String(v);
+    lines.push(`${f.label}: ${text}`);
+  }
+  const steps = data['steps'];
+  if (Array.isArray(steps)) {
+    steps.forEach((s: { title?: string }, i) => lines.push(`${i + 1}. ${s.title ?? ''}`));
+  }
+  return { title: itemName(data) || cfg?.singular || kind, lines };
+}

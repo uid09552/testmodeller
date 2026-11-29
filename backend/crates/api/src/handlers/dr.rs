@@ -873,3 +873,145 @@ pub async fn approve_plan(
     .await;
     Ok((StatusCode::CREATED, Json(version_dto(&created, true)?)))
 }
+
+// ---- AI assistant ---------------------------------------------------------------------------------
+
+/// Body of an assistant request.
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AssistantInput {
+    /// The guide stage the owner is in.
+    stage: String,
+    /// What to propose; the stage's first kind when absent.
+    kind: Option<String>,
+    /// A preference from the owner.
+    prompt: Option<String>,
+    /// How many proposals, 1 to 10; 3 when absent.
+    count: Option<u32>,
+}
+
+/// One draft. It is not stored: accepting it creates the item through the normal route.
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DraftDto {
+    kind: String,
+    data: Value,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    rationale: Option<String>,
+}
+
+/// The assistant's answer.
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AssistantDto {
+    model: String,
+    prompt_version: &'static str,
+    proposals: Vec<DraftDto>,
+}
+
+fn line(name: &str, extra: &str) -> String {
+    if extra.is_empty() {
+        name.to_owned()
+    } else {
+        format!("{name} ({extra})")
+    }
+}
+
+/// `POST /projects/{id}/dr/assistant`: drafts for one stage of the guide, from the standards
+/// knowledge and what the IT service holds. Nothing is stored (AGENTS.md rule 8).
+pub async fn assistant(
+    State(state): State<AppState>,
+    identity: Identity,
+    ApiPath(id): ApiPath<Uuid>,
+    ApiJson(input): ApiJson<AssistantInput>,
+) -> ApiResult<Json<AssistantDto>> {
+    let allowed = tm_ai::dr::kinds_of_stage(&input.stage);
+    if allowed.is_empty() {
+        return Err(ApiError::unprocessable(
+            "stage: the assistant has nothing to propose in this stage",
+        ));
+    }
+    let kind = input.kind.as_deref().unwrap_or(allowed[0]);
+    if !allowed.contains(&kind) {
+        return Err(ApiError::unprocessable(format!(
+            "kind: in this stage choose one of {}",
+            allowed.join(", ")
+        )));
+    }
+    if input
+        .prompt
+        .as_deref()
+        .is_some_and(|p| p.chars().count() > 2000 || p.contains('\0'))
+    {
+        return Err(ApiError::unprocessable("prompt: at most 2000 characters"));
+    }
+    let count = input.count.unwrap_or(3);
+    if !(1..=tm_ai::dr::MAX_COUNT).contains(&count) {
+        return Err(ApiError::unprocessable(format!(
+            "count: between 1 and {}",
+            tm_ai::dr::MAX_COUNT
+        )));
+    }
+
+    let l = Loaded::load(&state, id).await?;
+    let context = tm_ai::dr::DrContextInput {
+        service: Some(l.service.input.clone()),
+        elements: l
+            .elements
+            .iter()
+            .map(|(_, e)| {
+                line(
+                    &e.name,
+                    &format!("RTO {:?}, RPO {:?}", e.rto_minutes, e.rpo_minutes),
+                )
+            })
+            .collect(),
+        disruptions: l
+            .disruptions
+            .iter()
+            .map(|(_, d)| line(&d.name, &format!("{:?}, {:?}", d.category, d.decision)))
+            .collect(),
+        impacts: l
+            .impacts
+            .iter()
+            .map(|(_, i)| {
+                line(
+                    &i.process_name,
+                    &format!("{:?} after {:?}: {}", i.category, i.time_window, i.rating),
+                )
+            })
+            .collect(),
+        strategies: l
+            .strategies
+            .iter()
+            .map(|(_, s)| line(&s.name, &format!("{:?}", s.strategy_type)))
+            .collect(),
+        runbooks: l
+            .runbooks
+            .iter()
+            .map(|(_, r)| line(&r.name, &format!("{} steps", r.steps.len())))
+            .collect(),
+        roles: l.roles.iter().map(|(_, r)| r.role_name.clone()).collect(),
+    };
+    let req = tm_ai::dr::DrRequest {
+        kind,
+        stage: &input.stage,
+        context: &context,
+        prompt: input.prompt.as_deref(),
+        count,
+    };
+    let (drafts, model) = state.ai.suggest_dr(&identity.tenant, id, &req).await?;
+    audit(&state, &identity, id, "ai suggest", "assistant", None).await;
+    Ok(Json(AssistantDto {
+        model,
+        prompt_version: tm_ai::dr::DR_PROMPT_VERSION,
+        proposals: drafts
+            .into_iter()
+            .map(|d| DraftDto {
+                kind: d.kind,
+                data: d.data,
+                rationale: d.rationale,
+            })
+            .collect(),
+    }))
+}

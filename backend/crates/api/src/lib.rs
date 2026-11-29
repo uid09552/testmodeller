@@ -166,6 +166,7 @@ fn api(state: AppState, auth: AuthMode, mcp: Option<mcp_http::McpState>) -> Rout
         )
         .route("/projects/{id}/dr/readiness", get(dr::readiness))
         .route("/projects/{id}/dr/audit", get(dr::audit_log))
+        .route("/projects/{id}/dr/assistant", post(dr::assistant))
         .route("/dr/catalog", get(dr::catalog))
         .route(
             "/projects/{id}/dr/dependency-analysis",

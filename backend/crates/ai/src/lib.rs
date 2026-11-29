@@ -3,6 +3,7 @@
 //! LLM output is parsed into domain types and validated; invalid output is rejected, never
 //! repaired silently (one bounded retry with the validation error).
 
+pub mod dr;
 mod parse;
 mod prompts;
 mod providers;

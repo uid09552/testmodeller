@@ -201,6 +201,11 @@ communication, test and plan), each stage with its questions and forms and its o
 The *business impact* page is a matrix of business processes against outage duration and suggests the MTPD;
 the *diagram* shows the elements and their dependencies on a canvas you can rearrange:
 
+Every stage can ask the AI assistant for drafts. It knows NIST SP 800-34 and BSI 200-4, proposes only what the
+owner has not entered, decides nothing, and saves nothing until a proposal is accepted:
+
+![The AI assistant in the guide](screenshots/28-dr-ai-assistant.png)
+
 ![BIA matrix](screenshots/27-dr-bia.png)
 
 ![Deployment diagram](screenshots/25-dr-diagram.png)

@@ -845,3 +845,114 @@ async fn diagram_layout_is_one_validated_document_per_service() {
     let (s, _) = create(&app, &b, "diagram", layout).await;
     assert_eq!(s, StatusCode::CREATED);
 }
+
+// ---- AI assistant ----------------------------------------------------------------------------------
+
+use common::Stub;
+
+async fn configure_ai(app: &common::App, stub: &Stub) {
+    let (s, v) = app
+        .send(
+            "PUT",
+            "/settings/ai",
+            Some(json!({"provider": "openai-compatible", "baseUrl": stub.base, "model": "fake-model", "apiKey": "sk-secret-key-123"})),
+        )
+        .await;
+    assert_eq!(s, StatusCode::OK, "{v}");
+}
+
+#[tokio::test]
+async fn the_assistant_drafts_without_storing_and_follows_the_rules() {
+    let app = common::app().await;
+    let a = create_service(&app, "ERP").await;
+    let path = format!("/projects/{a}/dr/assistant");
+
+    // no provider yet
+    let (s, _) = app
+        .send("POST", &path, Some(json!({"stage": "disruptions"})))
+        .await;
+    assert_eq!(s, StatusCode::SERVICE_UNAVAILABLE);
+
+    let stub = Stub::start().await;
+    configure_ai(&app, &stub).await;
+
+    // bad requests
+    for bad in [
+        json!({"stage": "service"}),
+        json!({"stage": "nonsense"}),
+        json!({"stage": "disruptions", "kind": "runbooks"}),
+        json!({"stage": "disruptions", "count": 99}),
+        json!({"stage": "disruptions", "extra": 1}),
+        json!({"stage": "disruptions", "prompt": "x".repeat(2001)}),
+    ] {
+        let (s, b) = app.send("POST", &path, Some(bad)).await;
+        assert!(s.is_client_error(), "{s} {b}");
+    }
+
+    create(
+        &app,
+        &a,
+        "disruptions",
+        json!({"name": "Power outage", "category": "power_outage"}),
+    )
+    .await;
+    stub.answer(
+        json!({"proposals": [{"rationale": "likely for ERP", "payload": {
+        "name": "Ransomware", "category": "cyber_attack", "likelihood": 3, "impact": 4}}]}),
+    );
+    let (s, v) = app
+        .send(
+            "POST",
+            &path,
+            Some(json!({"stage": "disruptions", "prompt": "focus on the database"})),
+        )
+        .await;
+    assert_eq!(s, StatusCode::OK, "{v}");
+    assert_eq!(v["proposals"][0]["kind"], "disruptions");
+    assert_eq!(v["proposals"][0]["data"]["name"], "Ransomware");
+    assert_eq!(v["proposals"][0]["data"]["decision"], "undecided");
+    assert_eq!(v["model"], "fake-model");
+
+    // the prompt carried the standards and the plan, and no secrets
+    let sent = stub.requests().join(" ");
+    assert!(sent.contains("NIST SP 800-34") && sent.contains("BSI-Standard 200-4"));
+    assert!(sent.contains("Power outage") && sent.contains("focus on the database"));
+    assert!(!sent.contains("sk-secret-key-123"));
+
+    // nothing was stored; only the existing disruption is there
+    let (_, list) = app
+        .send("GET", &format!("/projects/{a}/dr/disruptions"), None)
+        .await;
+    assert_eq!(list.as_array().unwrap().len(), 1);
+
+    // an answer that decides is retried once, then refused with the reason
+    for _ in 0..2 {
+        stub.answer(json!({"proposals": [{"payload": {"name": "x", "category": "other", "decision": "accepted"}}]}));
+    }
+    let (s, v) = app
+        .send("POST", &path, Some(json!({"stage": "disruptions"})))
+        .await;
+    assert_eq!(s, StatusCode::BAD_GATEWAY, "{v}");
+    assert!(v["detail"].as_str().unwrap().contains("decision"));
+}
+
+#[tokio::test]
+async fn the_assistant_is_not_reachable_across_tenants() {
+    let app = common::app().await;
+    let theirs = foreign_service(&app).await;
+    let stub = Stub::start().await;
+    configure_ai(&app, &stub).await;
+    stub.answer(json!({"proposals": [{"payload": {"name": "x", "category": "other"}}]}));
+    let (s, _) = app
+        .send(
+            "POST",
+            &format!("/projects/{theirs}/dr/assistant"),
+            Some(json!({"stage": "disruptions"})),
+        )
+        .await;
+    assert_eq!(s, StatusCode::NOT_FOUND);
+    assert!(
+        stub.requests().is_empty(),
+        "nothing of theirs was sent to the provider"
+    );
+}

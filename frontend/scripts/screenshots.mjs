@@ -610,6 +610,7 @@ async function main() {
       ['diagram', '25-dr-diagram'],
       ['guide/bia', '26-dr-guide'],
       ['business-impacts', '27-dr-bia'],
+      ['guide/disruptions', '28-dr-ai-assistant'],
     ]) {
       // The cockpit lists the projects; every other page is below one (ADR 0033).
       await page.goto(path === 'cockpit'

@@ -1,4 +1,4 @@
-import { KINDS, missingRequired, riskScore, scoreVariant, toBody, humanize } from './dr-config';
+import { AI_KINDS, KINDS, missingRequired, riskScore, scoreVariant, summarize, toBody, humanize } from './dr-config';
 
 describe('dr-config', () => {
   it('humanizes enum values', () => {
@@ -36,5 +36,16 @@ describe('dr-config', () => {
     expect(scoreVariant(90)).toBe('success');
     expect(scoreVariant(60)).toBe('warning');
     expect(scoreVariant(10)).toBe('danger');
+  });
+
+  it('summarises a proposal for a card', () => {
+    const s = summarize('disruptions', { name: 'Ransomware', category: 'cyber_attack', likelihood: 3, impact: 4, decision: 'undecided' });
+    expect(s.title).toBe('Ransomware');
+    expect(s.lines).toContain('Category: Cyber attack');
+    expect(s.lines).toContain('Likelihood (1 rare – 4 frequent): 3');
+    const rb = summarize('runbooks', { name: 'R', steps: [{ title: 'Isolate' }, { title: 'Restore' }] });
+    expect(rb.lines).toEqual(['1. Isolate', '2. Restore']);
+    expect(AI_KINDS['people']).toEqual(['roles', 'communication-rules']);
+    expect(AI_KINDS['service']).toBeUndefined();
   });
 });

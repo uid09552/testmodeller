@@ -39,15 +39,28 @@ Plan, Recovery runs. The guide walks through the stages; each stage is a route:
 | Tree node | `frontend/src/features/explorer/components/explorer-tree/` |
 | Nav groups | `frontend/src/core/layout/sidenav/` |
 
+## The AI assistant
+
+Each stage can ask the provider for drafts ([ADR 0034](../adr/0034-dr-assistant.md),
+[07-ai-integration.md](../specification/07-ai-integration.md#disaster-recovery-assistant)). The knowledge
+the model gets is `backend/crates/ai/prompts/dr-system.v1.md`, a condensed copy of
+[standards-reference.md](standards-reference.md) ("what good looks like, per stage"). **When you change one,
+change the other** and bump `DR_PROMPT_VERSION`. Code: `backend/crates/ai/src/dr.rs` (context, prompt,
+validation), `api/src/handlers/dr.rs::assistant`, UI `components/dr-assistant.ts`.
+Rules: drafts are never stored by the request; they are validated as the item they would become; a draft
+that decides (decision, approval, result, people) or refers to an id is refused; accepting goes through
+the normal item route.
+
 ## Add a guide stage
 
 1. Add the stage to `STAGES` in `dr-guide.ts` with `intro`, at least three `questions`, the `kinds` it
    edits, an optional `link` to a bigger page (`page` is a route key under the project), and a `state`
    function over `Facts`. Add the counts it needs to `Facts` and `factsOf`.
 2. Cover the state function in `dr-guide.spec.ts` (open, started, done).
-3. Add the standard reference to [standards-reference.md](standards-reference.md) and, when it is a new
+3. Add the stage to `kinds_of_stage` (`ai/src/dr.rs`) and `AI_KINDS` (`dr-config.ts`) if it can propose items, and to the prompt's stage list.
+4. Add the standard reference to [standards-reference.md](standards-reference.md) and, when it is a new
    requirement, to `compliance()` in `dr_plan.rs` (keep the count test in step).
-4. Update the stage list in `docs/specification/10-disaster-recovery.md` and `06-ui.md`.
+5. Update the stage list in `docs/specification/10-disaster-recovery.md` and `06-ui.md`.
 
 ## Add an item kind
 

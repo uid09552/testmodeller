@@ -104,6 +104,15 @@ evidence attachments, notification delivery.
       a `disaster-recovery` skill, a DR agent, AGENTS.md and instructions updated.
 - [x] **28. Gates, screenshots, push.**
 
+## Round 5: the in-app AI assistant
+
+- [x] **29. AI crate:** `dr` module: prompt with NIST/BSI knowledge, bounded context, validation as the item it
+      would become, decisions and ids refused, one retry; unit tests.
+- [x] **30. API:** `POST /projects/{id}/dr/assistant` (stateless, rate limited, tenant-guarded), HTTP tests with
+      the stub provider incl. cross-tenant and "nothing stored".
+- [x] **31. UI:** assistant panel per guide stage with proposal cards (Accept creates through the normal route).
+- [x] **32. Docs:** spec 07, ADR 0034, contract, OKF guide, skill, agents; gates; push.
+
 ## Security review (step 9)
 
 | Area | Result |
@@ -119,4 +128,5 @@ evidence attachments, notification delivery.
 | Round 2 | `plan-versions` ignores the body, so frozen content cannot be forged (test); handbook is `text/markdown` + `nosniff`, table cells escape `|` and newlines, UI renders it as text; analysis endpoints are read-only and tenant-guarded (cross-tenant test for each); every new body id (dependency element ids, strategy disruption/element ids) goes through `require_tenant` with a test; contact fields are references, never secrets (documented in the form and spec); plan versions capped at 50 and the handbook is built from stored, validated data only. |
 | Round 3 | The `diagram` document is validated like every kind (bounded coordinates and count, unknown fields rejected, one per service, test); the canvas only calls the item API, so every rule and tenant check applies to drag, connect and delete; the diagram and guide render user text through Angular interpolation and SVG `<text>` (no `innerHTML`); the BIA "Use as MTPD" goes through the service PATCH with its version and the RTO ≤ MTPD rule. |
 | Round 4 | The IT service is the project, so tenancy is `projects.tenant_id` alone (no second tenant column to drift); the guard resolves the project id and treats ids after `dr` as items (unit test); items are still queried by project id and body ids still go through `require_tenant` + same-project check (all cross-tenant tests ported to the new paths); name and description cannot be set through the profile (PATCH rejects them, test); the profile row is created on first write, and reads of a project without one return defaults without writing; migration keeps earlier standalone services as projects with the same id. |
+| Round 5 | The assistant stores nothing (no proposal table, no job); drafts are normalised by the same domain code as manual input and refused when they decide anything or refer to an id; accepting uses the normal item route (tenant checks, caps, audit); the request is tenant-guarded, Editor-only, rate limited and concurrency capped; the prompt treats plan text as untrusted data with delimiters that cannot be closed, forbids secrets, and logs carry sizes and outcome only; a cross-tenant request never reaches the provider (test). |
 | Not covered | No rate limiting (same as the rest of the API), no MCP tools (so nothing new on `/mcp`). |

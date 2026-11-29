@@ -730,3 +730,47 @@ impl AiService {
         }
     }
 }
+
+impl AiService {
+    /// Asks the provider for drafts for one stage of the disaster recovery guide.
+    ///
+    /// Nothing is stored: the drafts go back to the caller, who creates the accepted ones through
+    /// the normal item API (AGENTS.md rule 8). Rate limited per project and capped per tenant like
+    /// the other assistants.
+    pub async fn suggest_dr(
+        &self,
+        tenant: &str,
+        project: Uuid,
+        req: &tm_ai::dr::DrRequest<'_>,
+    ) -> ApiResult<(Vec<tm_ai::dr::DrDraft>, String)> {
+        let settings = self.store.get_ai_settings().await?;
+        let Some(provider) = self.provider(&settings).await else {
+            return Err(ApiError::new(
+                StatusCode::SERVICE_UNAVAILABLE,
+                "no AI provider configured; see Settings",
+            ));
+        };
+        self.check_rate(project, "project")?;
+        let _slot = self.take_job_slot(tenant)?;
+        let max_tokens = settings
+            .max_tokens_per_request
+            .and_then(|t| u32::try_from(t).ok())
+            .filter(|t| *t > 0)
+            .unwrap_or(DEFAULT_MAX_TOKENS);
+        let model = provider.model_id();
+        tracing::info!(
+            kind = req.kind,
+            stage = req.stage,
+            prompt_version = tm_ai::dr::DR_PROMPT_VERSION,
+            "disaster recovery AI request"
+        );
+        match tm_ai::dr::generate_dr_proposals(provider.as_ref(), req, max_tokens).await {
+            Ok(drafts) => Ok((drafts, model)),
+            Err(e) => {
+                // Sizes and outcome only; the reason can quote names from the model or the plan.
+                tracing::warn!(kind = req.kind, "disaster recovery AI request failed");
+                Err(ApiError::new(StatusCode::BAD_GATEWAY, e.to_string()))
+            }
+        }
+    }
+}

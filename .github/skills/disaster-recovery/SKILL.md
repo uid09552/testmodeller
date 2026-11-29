@@ -12,3 +12,4 @@ description: Disaster recovery planning and the guide in TestModeller (NIST SP 8
 - Every body id is tenant-checked with `require_tenant` (`TenantScope::DrItem`) and cross-tenant tested (AGENTS.md rule 10).
 - AI output about a plan is advisory and never approves, declares or runs anything (AGENTS.md rule 8).
 - Update the spec (`10-disaster-recovery.md`, `06-ui.md`), the OKF bundle and `docs/disaster-recovery/log.md` with behaviour changes.
+- The in-app AI assistant (`ai/src/dr.rs`, prompt `ai/prompts/dr-system.v1.md`, ADR 0034) carries a condensed copy of the NIST/BSI knowledge: change both together and bump `DR_PROMPT_VERSION`. Drafts are never stored by the request, never decide, never refer to ids.

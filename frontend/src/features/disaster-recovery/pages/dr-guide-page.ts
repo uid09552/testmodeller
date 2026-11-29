@@ -7,6 +7,7 @@ import { IxModule, ModalService, ToastService } from '@siemens/ix-angular';
 import { DrApi, Readiness } from '../../../core/api/dr-api';
 import { errorMessage } from '../../threat-model/state/threat-model.store';
 import { DrFormData, DrFormDialogComponent } from '../components/dr-form-dialog';
+import { DrAssistantComponent } from '../components/dr-assistant';
 import { DrItemsListComponent } from '../components/dr-items-list';
 import { humanize, scoreVariant, SERVICE_FIELDS, toFormValues } from '../state/dr-config';
 import { DrContext } from '../state/dr-context';
@@ -21,7 +22,7 @@ const STEP_STATUS = { done: 'success', warning: 'warning', open: 'open' } as con
  */
 @Component({
   selector: 'tm-dr-guide-page',
-  imports: [IxModule, RouterLink, DrItemsListComponent],
+  imports: [IxModule, RouterLink, DrItemsListComponent, DrAssistantComponent],
   template: `
     <section class="gd" aria-labelledby="dr-title">
       <header class="gd__head">
@@ -93,16 +94,18 @@ const STEP_STATUS = { done: 'success', warning: 'warning', open: 'open' } as con
             @for (k of stage.kinds; track k) {
               <tm-dr-items-list [kind]="k" [serviceId]="service.id" (changed)="reload()" />
             }
+            <tm-dr-assistant [stage]="stage.key" [serviceId]="service.id"
+                             (accepted)="reload()" (pending)="aiPending.set($event)" />
           </article>
 
           <footer class="gd__nav">
             <ix-button variant="secondary" [disabled]="index() === 0" (click)="go(index() - 1)">Back</ix-button>
             @if (index() < stages.length - 1) {
-              <ix-button variant="primary" (click)="go(index() + 1)">
+              <ix-button [variant]="aiPending() ? 'secondary' : 'primary'" (click)="go(index() + 1)">
                 Next: {{ stages[index() + 1].title }}
               </ix-button>
             } @else {
-              <ix-button variant="primary" (click)="plan()">Go to the plan</ix-button>
+              <ix-button [variant]="aiPending() ? 'secondary' : 'primary'" (click)="plan()">Go to the plan</ix-button>
             }
           </footer>
         }
@@ -143,6 +146,8 @@ export class DrGuidePageComponent {
   private readonly toasts = inject(ToastService);
 
   readonly stages = STAGES;
+  /** Proposals are waiting: their *Accept* is then the primary button of the view. */
+  readonly aiPending = signal(false);
   readonly humanize = humanize;
   readonly facts = signal<Facts | null>(null);
   readonly readiness = signal<Readiness | null>(null);
