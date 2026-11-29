@@ -3,7 +3,7 @@ import { OverviewTabComponent } from './overview-tab/overview-tab';
 import { RisksTabComponent } from './risks-tab/risks-tab';
 import { ThreatsTabComponent } from './threats-tab/threats-tab';
 import { component, control, summary, threat } from '../testing/fixtures';
-import { byText, ixField, mount, setValue } from '../testing/setup';
+import { byText, ixField, mount, pickOption, setValue, typeInto } from '../testing/setup';
 
 const candidate = threat('t1', 1, {
   status: 'candidate', origin: 'rule', title: 'Spoofed caller on Web app → Customer API',
@@ -176,7 +176,7 @@ describe('analysis tabs', () => {
         ];
       });
       expect(h.root.textContent).toContain('Verified (2026-10-10)');
-      setValue(ixField(h.root, 'Coverage gap'), 'no-tests');
+      await pickOption(h.fixture, 'Coverage gap', 'Without tests');
       await h.settle();
       const rows = h.root.querySelectorAll('tbody tr');
       expect(rows).toHaveLength(1);
@@ -187,8 +187,8 @@ describe('analysis tabs', () => {
       const h = await mount(ControlsTabComponent, api => { api.data.threats = [threat('t1', 1)]; });
       byText(h.root, 'button', 'Add control').click();
       await h.settle();
-      setValue(ixField(h.root, 'Name'), 'Object-level authorization');
-      setValue(ixField(h.root, 'THR-1', true), true);
+      typeInto(h.root, 'Name', 'Object-level authorization');
+      byText(h.root, 'mat-checkbox', 'THR-1').querySelector<HTMLInputElement>('input')!.click();
       await h.settle();
       byText(h.root, 'button', 'Save').click();
       await h.settle();

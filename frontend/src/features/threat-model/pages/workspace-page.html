@@ -1,44 +1,49 @@
 <section class="page tmw" [class.tmw--wide]="tab() === 'diagram'" aria-label="Threat modeling">
-  <ix-content-header headerTitle="Threat modeling"
-                     headerSubtitle="What we build, what can go wrong, how serious it is, what we do about it, and whether it worked">
+  <tm-page-header title="Threat modeling"
+                  subtitle="What we build, what can go wrong, how serious it is, what we do about it, and whether it worked">
     @if (projects().length) {
-      <ix-select class="tmw__project" label="Project" [value]="projectId() ?? ''"
-                 (valueChange)="setProject(pick($event))">
-        @for (p of projects(); track p.id) {
-          <ix-select-item [value]="p.id" [label]="p.name" />
-        }
-      </ix-select>
+      <mat-form-field class="tmw__project">
+        <mat-label>Project</mat-label>
+        <mat-select [value]="projectId() ?? ''" (selectionChange)="setProject(v.str($event))">
+          @for (p of projects(); track p.id) {
+            <mat-option [value]="p.id">{{ p.name }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
     }
-  </ix-content-header>
+  </tm-page-header>
 
   @if (store.error(); as err) {
-    <ix-message-bar type="danger" [persistent]="true">{{ err }}</ix-message-bar>
+    <tm-message-bar type="danger">{{ err }}</tm-message-bar>
   }
 
   @if (projects().length === 0) {
-    <ix-empty-state header="No projects yet" description="Create a project first, then model its threats." />
+    <tm-empty-state icon="account_tree" header="No projects yet" description="Create a project first, then model its threats." />
   } @else if (store.missing()) {
-    <ix-empty-state header="This project has no threat model yet"
+    <tm-empty-state icon="shield" header="This project has no threat model yet"
                     description="A threat model lists what you build, what can go wrong and what you do about it." />
     <div class="tmw__create">
-      <ix-input label="Name" helperText="Optional" [value]="newName()" (valueChange)="newName.set(pick($event))" />
-      <ix-button variant="primary" (click)="create()">Create threat model</ix-button>
+      <mat-form-field>
+        <mat-label>Name</mat-label>
+        <input matInput [value]="newName()" (input)="newName.set(v.str($event))">
+        <mat-hint>Optional</mat-hint>
+      </mat-form-field>
+      <button matButton="filled" (click)="create()">Create threat model</button>
     </div>
   } @else if (store.model()) {
-    <ix-tabs class="tmw__tabs" aria-label="Threat model" [activeTabKey]="tab()"
-             (tabChange)="open($any($event).detail)">
+    <nav mat-tab-nav-bar class="tmw__tabs" aria-label="Threat model" [tabPanel]="tabPanel">
       @for (t of tabs; track t.slug) {
-        <ix-tab-item [tabKey]="t.slug" [label]="t.label" />
+        <a mat-tab-link [active]="tab() === t.slug" (click)="open(t.slug)">{{ t.label }}</a>
       }
-    </ix-tabs>
+    </nav>
 
-    <tm-chat-window [icon]="chatIcon" [pending]="store.proposals().length" anchor="bottom-left"
+    <tm-chat-window icon="auto_awesome" [pending]="store.proposals().length" anchor="bottom-left"
                     storageKey="tm-ai-chat-window" [widthRange]="[320, 760]" [heightRange]="[280, 900]"
                     [initialWidth]="400" [initialHeight]="560">
       <tm-ai-chat [selectedId]="query().get('select')" />
     </tm-chat-window>
 
-    <div class="tmw__panel" role="region" [attr.aria-label]="tabLabel()">
+    <mat-tab-nav-panel #tabPanel class="tmw__panel" [attr.aria-label]="tabLabel()">
       @switch (tab()) {
         @case ('overview') { <tm-overview-tab /> }
         @case ('diagram') { <tm-threat-diagram /> }
@@ -53,10 +58,10 @@
         @case ('baselines') { <tm-baselines-tab /> }
         @case ('report') { <tm-report-tab [baselineId]="query().get('baseline')" /> }
       }
-    </div>
+    </mat-tab-nav-panel>
   } @else if (store.loading()) {
     <p class="tmw__loading tm-body" role="status">
-      <ix-spinner size="sm" aria-hidden="true" /> Loading the threat model…
+      <mat-spinner diameter="16" aria-hidden="true" /> Loading the threat model…
     </p>
   }
 </section>

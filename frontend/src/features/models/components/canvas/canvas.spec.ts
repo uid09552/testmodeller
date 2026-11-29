@@ -4,17 +4,6 @@ import { CanvasComponent } from './canvas';
 import { CanvasNodesComponent } from './canvas-nodes';
 import { anchorPoint, ModelEditorStore } from '../../state/model-editor.store';
 
-// Importing iX registers its custom elements, which observe visibility, an API jsdom lacks.
-beforeAll(() => {
-  class NoIntersectionObserver {
-    observe(): void { /* jsdom has no layout */ }
-    unobserve(): void { /* nothing observed */ }
-    disconnect(): void { /* nothing observed */ }
-    takeRecords(): [] { return []; }
-  }
-  (globalThis as { IntersectionObserver?: unknown }).IntersectionObserver ??= NoIntersectionObserver;
-});
-
 /** A left mouse-down at a screen position. */
 function leftDown(x: number, y: number): MouseEvent {
   return new MouseEvent('mousedown', { button: 0, clientX: x, clientY: y, bubbles: true });
@@ -415,7 +404,7 @@ describe('CanvasComponent coverage overlay', () => {
   let fixture: ReturnType<typeof TestBed.createComponent<CanvasComponent>>;
   let root: HTMLElement;
 
-  const toolbarButton = () => [...root.querySelectorAll<HTMLElement>('.tb-coverage ix-toggle-button')][0];
+  const toolbarButton = () => [...root.querySelectorAll<HTMLElement>('.tb-coverage button.tb-toggle')][0];
   const counts = () => root.querySelector('.tb-coverage__counts')?.textContent?.replace(/\s+/g, ' ').trim();
   const nodeGroup = (id: string) =>
     [...root.querySelectorAll<SVGGElement>('g.node-group')]
@@ -767,8 +756,8 @@ describe('CanvasComponent navigation', () => {
     focusCanvas();
     key('f', { ctrlKey: true });
     fixture.detectChanges();
-    const input = root.querySelector<HTMLElement>('tm-canvas-search ix-input')!;
-    const type = (text: string) => input.dispatchEvent(new CustomEvent('valueChange', { detail: text }));
+    const input = root.querySelector<HTMLInputElement>('tm-canvas-search input')!;
+    const type = (text: string) => { input.value = text; input.dispatchEvent(new Event('input', { bubbles: true })); };
     type('pay');
     fixture.detectChanges();
     // Reading order: "Pay later" (top-left) first.
@@ -1073,12 +1062,12 @@ describe('CanvasComponent context menu from the keyboard', () => {
     wrap.dispatchEvent(new KeyboardEvent('keydown', { key: 'F10', shiftKey: true, bubbles: true }));
     fixture.detectChanges();
     vi.runAllTimers();
+    fixture.detectChanges();
   }
 
-  /** The items of the open context menu (an `ix-dropdown`), by their label. */
-  const items = (): (HTMLElement & { label?: string })[] =>
-    [...root.querySelectorAll<HTMLElement & { label?: string }>('.canvas-menu ix-dropdown-item')];
-  const labelOf = (i: HTMLElement & { label?: string }): string => i.label ?? i.getAttribute('label') ?? '';
+  /** The items of the open context menu (a `mat-menu` in the overlay), by their label. */
+  const items = (): HTMLElement[] => [...document.body.querySelectorAll<HTMLElement>('.canvas-menu button[mat-menu-item]')];
+  const labelOf = (i: HTMLElement): string => i.querySelector('span')?.textContent?.trim() ?? '';
 
   it('opens the menu of the selected state from the keyboard, anchored in the canvas', () => {
     const node = store.addNode('regular', 0, 0);
@@ -1086,11 +1075,13 @@ describe('CanvasComponent context menu from the keyboard', () => {
     fixture.detectChanges();
     openWithShiftF10();
     expect(fixture.componentInstance.contextMenu()).toMatchObject({ type: 'node', targetId: node.id });
-    // ix-dropdown owns focus, arrow keys, Home/End and Escape; the app gives it the anchor.
-    const menu = root.querySelector<HTMLElement & { anchorPosition?: { x: number; y: number } }>('ix-dropdown.canvas-menu')!;
-    expect(menu).not.toBeNull();
-    expect(menu.anchorPosition).toEqual(fixture.componentInstance.contextMenu()!.pos);
-    expect(root.querySelector('ix-dropdown-header')).not.toBeNull();
+    // mat-menu owns focus, arrow keys, Home/End and Escape; the app gives it the anchor.
+    const pos = fixture.componentInstance.contextMenu()!.pos;
+    const anchor = root.querySelector<HTMLElement>('tm-canvas-menu .menu-anchor')!;
+    expect(anchor).not.toBeNull();
+    expect(anchor.style.left).toBe(`${pos.x}px`);
+    expect(anchor.style.top).toBe(`${pos.y}px`);
+    expect(document.body.querySelector('.canvas-menu .menu-heading')).not.toBeNull();
   });
 
   it('shows the shortcut in the label of an item, and runs it on click and announces it', () => {
@@ -1112,15 +1103,17 @@ describe('CanvasComponent context menu from the keyboard', () => {
     store.select(node.id, 'node');
     fixture.detectChanges();
     openWithShiftF10();
-    const checked = items().filter(i => (i as HTMLElement & { checked?: boolean }).checked).map(labelOf);
+    const checked = items().filter(i => i.getAttribute('aria-checked') === 'true').map(labelOf);
     expect(checked).toContain('Set as final');
     expect(checked).not.toContain('Set as initial');
   });
 
-  it('closes when the dropdown reports it is hidden (Escape, outside click) and gives focus back to the canvas', () => {
+  it('closes when the menu reports it is closed (Escape, outside click) and gives focus back to the canvas', () => {
     openWithShiftF10();
     expect(fixture.componentInstance.contextMenu()?.type).toBe('canvas');
-    root.querySelector('ix-dropdown.canvas-menu')!.dispatchEvent(new CustomEvent('showChange', { detail: false }));
+    document.body.querySelector('.canvas-menu[role="menu"]')!
+      .dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    vi.runAllTimers();
     fixture.detectChanges();
     expect(fixture.componentInstance.contextMenu()).toBeNull();
     expect(document.activeElement).toBe(root.querySelector('.canvas-wrap'));

@@ -132,3 +132,22 @@
   grid-template-columns: repeat(4, 1fr);
   gap: var(--tm-space-20);
 }
+
+.props__hint { color: var(--mat-sys-on-surface-variant); margin: 0; }
+
+.props__slider { width: 100%; }
+
+// The colour a group has: data the user chose, shown next to the word "group".
+.props__swatch {
+  display: inline-block;
+  width: var(--tm-space-40);
+  height: var(--tm-space-40);
+  margin-inline-end: var(--tm-space-20);
+  border-radius: var(--mat-sys-corner-full);
+}
+
+// Destructive trigger: the text and outline carry the error colour; the action is irreversible, so keep it apart.
+.props__danger {
+  --mat-button-outlined-label-text-color: var(--mat-sys-error);
+  --mat-button-outlined-outline-color: var(--mat-sys-error);
+}

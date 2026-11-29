@@ -1,4 +1,4 @@
-import { AfterViewInit, ChangeDetectionStrategy, Component, inject, input, output, viewChild } from '@angular/core';
+import { afterNextRender, ChangeDetectionStrategy, ChangeDetectorRef, Component, inject, input, output, viewChild } from '@angular/core';
 import { MatDividerModule } from '@angular/material/divider';
 import { MatIconModule } from '@angular/material/icon';
 import { MatMenuModule, MatMenuTrigger } from '@angular/material/menu';
@@ -24,9 +24,15 @@ import type { ContextMenu } from './canvas-types';
     .menu-check { margin-inline: auto 0; }
   `,
 })
-export class CanvasContextMenuComponent implements AfterViewInit {
+export class CanvasContextMenuComponent {
   private readonly trigger = viewChild.required(MatMenuTrigger);
   readonly store = inject(ModelEditorStore);
+  private readonly cdr = inject(ChangeDetectorRef);
+
+  constructor() {
+    // Open once the anchor is in the page, so the menu can position itself on it.
+    afterNextRender(() => { this.trigger().openMenu(); this.cdr.markForCheck(); });
+  }
   readonly menu = input.required<ContextMenu>();
 
   /** An entry was chosen, by its action id (see `ACTION_ANNOUNCEMENT`). */
@@ -39,8 +45,6 @@ export class CanvasContextMenuComponent implements AfterViewInit {
   readonly icons = CANVAS_ICONS;
   readonly shapeIcons = SHAPE_ICONS;
   readonly shapes = ALL_SHAPES;
-
-  ngAfterViewInit(): void { this.trigger().openMenu(); }
 
   nodeFromLabel(id: string): string { return this.store.nodeById(id)?.label ?? id; }
 }
