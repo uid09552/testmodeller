@@ -71,7 +71,7 @@
               [attr.aria-pressed]="view() === 'matrix'" (click)="setView('matrix')">Matrix</button>
       <button class="chip" [class.chip--active]="view() === 'gaps'"
               [attr.aria-pressed]="view() === 'gaps'" (click)="setView('gaps')">
-        Gaps ({{ summary().untraced + summary().unimplemented + summary().noElements }})
+        Gaps ({{ summary().untraced + summary().unimplemented + summary().noElements + (summary().untestedRequirements ?? 0) }})
       </button>
     </div>
 
@@ -172,8 +172,10 @@
     }
 
     <!-- ── Requirements tagged on model elements (ADR 0021) ───────────────── -->
-    @if (view() === 'matrix' && requirements().length > 0) {
-      <h2 class="typography-h5 req-title" id="req-title">Requirements on model elements</h2>
+    @if (requirements().length > 0) {
+      <h2 class="typography-h5 req-title" id="req-title">
+        {{ view() === 'matrix' ? 'Requirements on model elements' : 'Requirements without a test case' }}
+      </h2>
       <div class="table-wrap">
         <table class="table" aria-labelledby="req-title">
           <thead>

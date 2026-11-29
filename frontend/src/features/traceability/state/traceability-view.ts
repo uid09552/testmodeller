@@ -1,4 +1,4 @@
-import { TraceItem, TraceTestCase } from '../../../core/api/traceability-api';
+import { TraceItem, TraceRequirement, TraceTestCase } from '../../../core/api/traceability-api';
 
 /** Names for the ids a trace carries, from the explorer tree. */
 export interface TraceNames {
@@ -36,6 +36,15 @@ export function searchTrace(
   };
 }
 
+/** For each test case, the requirement tags of model elements it covers (ADR 0021). */
+export function tagsByTestCase(requirements: TraceRequirement[] | undefined): Map<string, string[]> {
+  const out = new Map<string, string[]>();
+  for (const r of requirements ?? []) {
+    for (const id of r.testCaseIds) out.set(id, [...(out.get(id) ?? []), r.requirement]);
+  }
+  return out;
+}
+
 /** True when no test case of the item is assigned to a state or transition. */
 export function coversNoElement(item: TraceItem): boolean {
   return item.testCases.every(tc => tc.elements.length === 0);
@@ -43,7 +52,7 @@ export function coversNoElement(item: TraceItem): boolean {
 
 const CSV_HEADER = [
   'Backlog item', 'Test case', 'Test case id', 'Component', 'Feature',
-  'Implementation', 'Model elements', 'Latest result',
+  'Implementation', 'Model elements', 'Latest result', 'Requirement tags',
 ];
 
 /** A CSV cell. Quoted when needed; a leading `= + - @` is defused so a spreadsheet will not run it. */
@@ -53,10 +62,13 @@ function cell(value: string): string {
 }
 
 /** CSV with one line per backlog item and test case pair (FR-028). */
-export function toCsv(rows: TraceRow[], names: TraceNames): string {
+export function toCsv(
+  rows: TraceRow[], names: TraceNames, tagsByTestCase: ReadonlyMap<string, string[]> = new Map(),
+): string {
   const lines = rows.map(({ backlogUrl, testCase: tc }) => [
     backlogUrl, tc.name, tc.id, names.component(tc.componentId), names.feature(tc.featureId),
     tc.implementationUrl ?? '', String(tc.elements.length), tc.lastResult?.status ?? '',
+    (tagsByTestCase.get(tc.id) ?? []).join('; '),
   ].map(cell).join(','));
   return [CSV_HEADER.map(cell).join(','), ...lines].join('\r\n') + '\r\n';
 }

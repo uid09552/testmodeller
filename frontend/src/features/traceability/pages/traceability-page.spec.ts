@@ -144,7 +144,7 @@ describe('TraceabilityPageComponent', () => {
   it('shows the gap counts on the gaps tab and selects a gap', async () => {
     const tab = [...root.querySelectorAll<HTMLButtonElement>('.tabs .chip')]
       .find(b => b.textContent?.includes('Gaps'))!;
-    expect(tab.textContent).toContain('4');
+    expect(tab.textContent).toContain('5');
     tab.click();
     await settle();
     expect(queries.at(-1)?.query.gap).toBe('untraced');
