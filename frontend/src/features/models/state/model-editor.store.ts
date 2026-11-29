@@ -686,6 +686,8 @@ export class ModelEditorStore {
   }
 
   // ── Meta mutations ─────────────────────────────────────────────────────────
+  /** Replaces the variables and their partitions (ADR 0026); sent with the next save. */
+  setVariables(v: Variable[]): void { this.variables.set(v); this.dirty.set(true); }
   setName(v: string):          void { this.name.set(v);         this.dirty.set(true); }
   setDescription(v: string):   void { this.description.set(v);  this.dirty.set(true); }
   setScenarioDesc(v: string):  void { this.scenarioDesc.set(v); this.dirty.set(true); }

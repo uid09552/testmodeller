@@ -57,6 +57,7 @@
   @if (openModelId() && mode() !== 'present') {
     <ix-button variant="tertiary" [icon]="generateIcon" (click)="openGenerate()">Generate test cases</ix-button>
     <ix-button variant="tertiary" [icon]="historyIcon" (click)="openHistory()">History</ix-button>
+    <ix-button variant="tertiary" (click)="openVariables()">Variables</ix-button>
   }
 
   <button class="editor-breadcrumb__btn editor-breadcrumb__btn--save"

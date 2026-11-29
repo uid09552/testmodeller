@@ -20,6 +20,8 @@ import { IxModule, ModalService, ToastService } from '@siemens/ix-angular';
 import { iconHistory, iconPlay } from '@siemens/ix-icons/icons';
 import type { GenerateDialogData, GenerateDialogResult } from '../components/generate-dialog/generate-dialog';
 import type { HistoryDialogData, HistoryDialogResult } from '../components/history-dialog/history-dialog';
+import type { Variable } from '../../../core/api/api.types';
+import type { VariablesDialogData } from '../components/variables-dialog/variables-dialog';
 import { readJson, writeJson } from '../../../core/persistence/local-store';
 
 function clamp(v: number, min: number, max: number): number {
@@ -361,6 +363,19 @@ export class ModelEditorPageComponent implements OnInit {
   }
 
   readonly historyIcon = iconHistory;
+
+  /** The variables and their partitions (test data, ADR 0026). */
+  async openVariables(): Promise<void> {
+    const { VariablesDialogComponent } = await import('../components/variables-dialog/variables-dialog');
+    const instance = await this.modals.open<VariablesDialogData, Variable[] | null>({
+      content: VariablesDialogComponent,
+      data: { variables: this.store.variables() },
+      size: '720',
+    });
+    instance.onClose.once(variables => {
+      if (variables) this.store.setVariables(variables);
+    });
+  }
 
   /** Version history: compare with the current model, restore. A restore reloads the model. */
   async openHistory(): Promise<void> {
