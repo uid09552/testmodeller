@@ -1,0 +1,67 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "properties": {
+    "config": {
+      "type": "object",
+      "required": [
+        "auth",
+        "gateway"
+      ],
+      "properties": {
+        "ai": {
+          "type": "object",
+          "properties": {
+            "provider": {
+              "enum": [
+                "none",
+                "claude",
+                "anthropic",
+                "ollama",
+                "openai-compatible",
+                "local"
+              ]
+            }
+          }
+        },
+        "auth": {
+          "type": "object",
+          "required": [
+            "jwksUrl"
+          ],
+          "properties": {
+            "jwksUrl": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        },
+        "gateway": {
+          "type": "object",
+          "required": [
+            "oidcDiscovery",
+            "redirectUri"
+          ],
+          "properties": {
+            "oidcDiscovery": {
+              "type": "string",
+              "minLength": 1
+            },
+            "redirectUri": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        }
+      }
+    },
+    "postgresql": {
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        }
+      }
+    }
+  }
+}

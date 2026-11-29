@@ -1,0 +1,14 @@
+TestModeller {{ .Chart.AppVersion }} is installed as {{ .Release.Name }}.
+
+Entry point: service/{{ include "tm.fullname" . }} (the gateway, OIDC login).
+{{- if .Values.ingress.enabled }}
+Open https://{{ .Values.ingress.host }}
+{{- else }}
+  kubectl -n {{ .Release.Namespace }} port-forward svc/{{ include "tm.fullname" . }} 8088:{{ .Values.service.port }}
+and make config.gateway.redirectUri match the address you open.
+{{- end }}
+
+AI provider: {{ .Values.config.ai.provider }} (config.ai.*, restart on change is automatic).
+{{- if and (eq .Values.config.ai.provider "claude") (not .Values.secrets.existingSecret) (not .Values.secrets.values.aiApiKey) }}
+WARNING: provider claude needs secrets.values.aiApiKey (or aiApiKey in your existing Secret).
+{{- end }}

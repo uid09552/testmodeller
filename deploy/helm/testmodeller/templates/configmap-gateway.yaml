@@ -1,0 +1,16 @@
+# APISIX standalone configuration: files/ is a copy of gateway/ at the repository root (CI checks they match),
+# with the upstreams pointed at this release's services. APISIX substitutes the OIDC variables from the environment.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "tm.fullname" . }}-gateway
+  labels: {{- include "tm.labels" . | nindent 4 }}
+data:
+  OIDC_DISCOVERY: {{ required "config.gateway.oidcDiscovery is required" .Values.config.gateway.oidcDiscovery | quote }}
+  OIDC_REALM: {{ .Values.config.gateway.realm | quote }}
+  OIDC_REDIRECT_URI: {{ required "config.gateway.redirectUri is required" .Values.config.gateway.redirectUri | quote }}
+  OIDC_POST_LOGOUT_REDIRECT_URI: {{ .Values.config.gateway.postLogoutRedirectUri | default (replace "callback" "" .Values.config.gateway.redirectUri) | quote }}
+  config.yaml: |-
+{{ .Files.Get "files/config.yaml" | indent 4 }}
+  apisix.yaml: |-
+{{ .Files.Get "files/apisix.yaml" | replace "backend:8080" (printf "%s-backend:8080" (include "tm.fullname" .)) | replace "frontend:80\"" (printf "%s-frontend:80\"" (include "tm.fullname" .)) | indent 4 }}

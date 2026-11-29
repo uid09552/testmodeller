@@ -1,0 +1,62 @@
+{{- if .Values.postgresql.enabled }}
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "tm.dbHost" . }}
+  labels: {{- include "tm.labels" . | nindent 4 }}
+spec:
+  clusterIP: None
+  selector: {{- include "tm.selector" (dict "root" . "component" "postgresql") | nindent 4 }}
+  ports:
+    - { name: postgres, port: 5432, targetPort: postgres }
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: {{ include "tm.dbHost" . }}
+  labels: {{- include "tm.labels" . | nindent 4 }}
+spec:
+  serviceName: {{ include "tm.dbHost" . }}
+  replicas: 1
+  selector:
+    matchLabels: {{- include "tm.selector" (dict "root" . "component" "postgresql") | nindent 6 }}
+  template:
+    metadata:
+      labels: {{- include "tm.selector" (dict "root" . "component" "postgresql") | nindent 8 }}
+    spec:
+      {{- include "tm.podCommon" . | nindent 6 }}
+      containers:
+        - name: postgresql
+          image: {{ .Values.image.postgresql.registry }}/{{ .Values.image.postgresql.repository }}:{{ .Values.image.postgresql.tag }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          ports:
+            - { name: postgres, containerPort: 5432 }
+          env:
+            - { name: POSTGRES_DB, value: {{ .Values.postgresql.database | quote }} }
+            - { name: POSTGRES_USER, value: {{ .Values.postgresql.username | quote }} }
+            - { name: POSTGRES_INITDB_ARGS, value: --data-checksums }
+            - { name: PGDATA, value: /var/lib/postgresql/data/pgdata }
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef: { name: {{ include "tm.secretName" . }}, key: databasePassword }
+          readinessProbe:
+            exec:
+              command: [sh, -c, "pg_isready -U \"$POSTGRES_USER\" -d \"$POSTGRES_DB\""]
+            periodSeconds: 5
+          volumeMounts:
+            - { name: data, mountPath: /var/lib/postgresql/data }
+          {{- with .Values.postgresql.resources }}
+          resources: {{- toYaml . | nindent 12 }}
+          {{- end }}
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes: [ReadWriteOnce]
+        {{- with .Values.postgresql.persistence.storageClass }}
+        storageClassName: {{ . | quote }}
+        {{- end }}
+        resources:
+          requests:
+            storage: {{ .Values.postgresql.persistence.size }}
+{{- end }}

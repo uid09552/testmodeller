@@ -1,0 +1,51 @@
+{{- $sec := include "tm.secretName" . }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "tm.fullname" . }}-gateway
+  labels: {{- include "tm.labels" . | nindent 4 }}
+    app.kubernetes.io/component: gateway
+spec:
+  replicas: {{ .Values.gateway.replicas }}
+  selector:
+    matchLabels: {{- include "tm.selector" (dict "root" . "component" "gateway") | nindent 6 }}
+  template:
+    metadata:
+      labels: {{- include "tm.selector" (dict "root" . "component" "gateway") | nindent 8 }}
+      annotations:
+        checksum/gateway: {{ include (print $.Template.BasePath "/configmap-gateway.yaml") . | sha256sum }}
+        checksum/secret: {{ include (print $.Template.BasePath "/secret.yaml") . | sha256sum }}
+    spec:
+      {{- include "tm.podCommon" . | nindent 6 }}
+      containers:
+        - name: gateway
+          image: {{ .Values.image.gateway.registry }}/{{ .Values.image.gateway.repository }}:{{ .Values.image.gateway.tag }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          ports:
+            - name: http
+              containerPort: 9080
+          envFrom:
+            - configMapRef:
+                name: {{ include "tm.fullname" . }}-gateway
+          env:
+            - name: OIDC_CLIENT_ID
+              valueFrom:
+                secretKeyRef: { name: {{ $sec }}, key: oidcClientId }
+            - name: OIDC_CLIENT_SECRET
+              valueFrom:
+                secretKeyRef: { name: {{ $sec }}, key: oidcClientSecret }
+            - name: OIDC_SESSION_SECRET
+              valueFrom:
+                secretKeyRef: { name: {{ $sec }}, key: oidcSessionSecret }
+          volumeMounts:
+            - { name: gateway, mountPath: /usr/local/apisix/conf/config.yaml, subPath: config.yaml, readOnly: true }
+            - { name: gateway, mountPath: /usr/local/apisix/conf/apisix.yaml, subPath: apisix.yaml, readOnly: true }
+          readinessProbe:
+            tcpSocket: { port: http }
+          {{- with .Values.gateway.resources }}
+          resources: {{- toYaml . | nindent 12 }}
+          {{- end }}
+      volumes:
+        - name: gateway
+          configMap:
+            name: {{ include "tm.fullname" . }}-gateway

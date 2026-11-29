@@ -64,3 +64,79 @@ jobs:
             gh release create "${TAG}" "${PACKAGE}" "${PACKAGE}.sha256" \
               --title "TestModeller ${TAG}" --generate-notes ${flags}
           fi
+
+  # The Helm chart of the same tag: lint, package, attach to the release with a values file that points at the
+  # images of the tag, and push the chart to ghcr.io as an OCI artifact (deploy/README.md).
+  chart:
+    needs: release
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: write
+      packages: write
+    env:
+      TAG: ${{ github.ref_name }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: azure/setup-helm@v4
+        with:
+          version: v3.16.4
+
+      - name: Set versions from the tag
+        run: |
+          version="${TAG#v}"
+          repo="${GITHUB_REPOSITORY,,}"
+          echo "VERSION=${version}" >> "$GITHUB_ENV"
+          echo "REPO=${repo}" >> "$GITHUB_ENV"
+          sed -i "s|^version: .*|version: ${version}|; s|^appVersion: .*|appVersion: \"${version}\"|" \
+            deploy/helm/testmodeller/Chart.yaml
+
+      - name: Lint and render
+        run: |
+          chart=deploy/helm/testmodeller
+          helm lint "${chart}" -f "${chart}/ci/minimal-values.yaml" --strict
+          helm template tm "${chart}" -f "${chart}/ci/minimal-values.yaml" > /dev/null
+
+      - name: Wait for the images of the tag
+        run: |
+          # docker.yml builds on the same tag push; the chart must not point at images that do not exist yet.
+          echo "${{ github.token }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+          for image in backend frontend; do
+            for i in $(seq 1 60); do
+              docker manifest inspect "ghcr.io/${REPO}/${image}:${VERSION}" >/dev/null 2>&1 && break
+              [ "$i" = 60 ] && { echo "image ${image}:${VERSION} not found"; exit 1; }
+              sleep 30
+            done
+          done
+
+      - name: Package chart and values
+        run: |
+          mkdir -p dist
+          helm package deploy/helm/testmodeller --destination dist
+          cat > "dist/values-${VERSION}.yaml" <<VALUES
+          # TestModeller ${VERSION}: the images of this release. Use it first, then your own file:
+          #   helm install testmodeller testmodeller-${VERSION}.tgz -f values-${VERSION}.yaml -f my-values.yaml
+          image:
+            registry: ghcr.io
+            backend:
+              repository: ${REPO}/backend
+              tag: "${VERSION}"
+            frontend:
+              repository: ${REPO}/frontend
+              tag: "${VERSION}"
+          VALUES
+          (cd dist && sha256sum "testmodeller-${VERSION}.tgz" "values-${VERSION}.yaml" > "testmodeller-chart-${VERSION}.sha256")
+          ls -l dist
+
+      - name: Attach to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release upload "${TAG}" "dist/testmodeller-${VERSION}.tgz" "dist/values-${VERSION}.yaml" \
+            "dist/testmodeller-chart-${VERSION}.sha256" --clobber
+
+      - name: Push chart to the OCI registry
+        run: |
+          echo "${{ github.token }}" | helm registry login ghcr.io -u "${{ github.actor }}" --password-stdin
+          helm push "dist/testmodeller-${VERSION}.tgz" "oci://ghcr.io/${REPO}/charts"

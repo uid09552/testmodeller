@@ -88,6 +88,12 @@ A pull request only builds the images. The first push creates each package as pr
 GitHub (package settings) to let others pull it, then `docker pull ghcr.io/uid09552/testmodeller/backend:latest`.
 The gateway is the stock `apache/apisix` image with `gateway/` mounted, so it has no image of its own.
 
+### Kubernetes (Helm)
+
+[`deploy/helm/testmodeller`](deploy/helm/testmodeller) installs backend, frontend, the OIDC gateway and (optionally) a
+PostgreSQL on Kubernetes. A tag `v1.2.3` publishes the chart `.tgz`, `values-1.2.3.yaml` (pointing at the images of
+that tag) and the chart in the OCI registry. See [deploy/README.md](deploy/README.md).
+
 ### Developing
 
 ```bash
