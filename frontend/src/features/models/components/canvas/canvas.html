@@ -47,7 +47,7 @@
   }
 
   <svg #svgCanvas class="canvas-svg"
-       (mousedown)="onBgMouseDown($event)"
+       (mousedown)="pointer.onBgMouseDown($event)"
        (dblclick)="onBgDblClick($event)">
 
     <defs>
@@ -69,13 +69,13 @@
 
     <g [attr.transform]="transform()">
 
-      <g tmCanvasGroups (grab)="onGroupMouseDown($event.event, $event.group)"
+      <g tmCanvasGroups (grab)="pointer.onGroupMouseDown($event.event, $event.group)"
          (menu)="openContextMenu($event.event, 'group', $event.group.id)"
-         (resizeStart)="onGroupResizeStart($event.event, $event.group, $event.handle)"
+         (resizeStart)="pointer.onGroupResizeStart($event.event, $event.group, $event.handle)"
          (fit)="fitGroup($event)" (remove)="deleteGroup($event)"></g>
 
       <!-- ── Notes and text boxes: above the groups, below the states ── -->
-      <g tmCanvasAnnotations [readonly]="readonly()" (grab)="onAnnotationGrab($event)"></g>
+      <g tmCanvasAnnotations [readonly]="readonly()" (grab)="pointer.onAnnotationGrab($event)"></g>
 
       <!-- ── Transition hit layer ─────────────────────────────────── -->
       <!-- Click targets only, BELOW the states. The visible lines are drawn
@@ -86,7 +86,7 @@
         @if (geometries().get(edge.id); as g) {
         <path class="edge-hit"
               [attr.d]="g.d"
-              (click)="onEdgeClick($event, edge)"
+              (click)="pointer.onEdgeClick($event, edge)"
               (dblclick)="onEdgeDblClick($event, edge)"
               (contextmenu)="openContextMenu($event, 'edge', edge.id)"
               role="button"
@@ -98,18 +98,18 @@
       <g tmCanvasNodes [nodes]="visibleNodes()" [tool]="tool()" [readonly]="readonly()"
          [editId]="editNodeId()" [editValue]="editValue()" [drawing]="drawing()" [reconnecting]="reconnecting()"
          (nodeClick)="onNodeClick($event.event, $event.node)"
-         (nodeDown)="onNodeMouseDown($event.event, $event.node)"
-         (nodeUp)="onNodeMouseUp($event.event, $event.node)"
+         (nodeDown)="pointer.onNodeMouseDown($event.event, $event.node)"
+         (nodeUp)="pointer.onNodeMouseUp($event.event, $event.node)"
          (nodeDblClick)="onNodeDblClick($event.event, $event.node)"
          (menu)="openContextMenu($event.event, 'node', $event.node.id)"
-         (connectorDown)="onConnectorMouseDown($event.event, $event.node, $event.anchor)"
+         (connectorDown)="pointer.onConnectorMouseDown($event.event, $event.node, $event.anchor)"
          (revealTests)="revealTestsFor($event)"
          (editInput)="onEditInput($event)" (editBlur)="finishEdit()" (editKeydown)="onEditKeydown($event)"></g>
 
       <!-- ── Transitions (visual) ─────────────────────────────────── -->
       <!-- Drawn AFTER the states so transitions paint on top: SVG has no
            z-index, so document order is paint order. -->
-      <g tmCanvasEdges [geometries]="geometries()" [readonly]="readonly()" (grab)="onEdgeGrab($event)"></g>
+      <g tmCanvasEdges [geometries]="geometries()" [readonly]="readonly()" (grab)="pointer.onEdgeGrab($event)"></g>
 
       <!-- ── Alignment guides while dragging ─────────────────────── -->
       @for (g of guides(); track $index) {
@@ -119,12 +119,12 @@
       <!-- ── Drawing ghost edge ──────────────────────────────────── -->
       @if (drawing()) {
         <path class="edge-drawing"
-              [attr.d]="drawingPath()"
+              [attr.d]="pointer.drawingPath()"
               marker-end="url(#arrow-drawing)" />
       }
 
       <!-- ── Marquee selection ──────────────────────────────────────── -->
-      @if (marqueeRect(); as r) {
+      @if (pointer.marqueeRect(); as r) {
         <rect class="marquee" [attr.x]="r.x" [attr.y]="r.y"
               [attr.width]="r.w" [attr.height]="r.h" />
       }
@@ -132,7 +132,7 @@
       <!-- ── Reconnect ghost ────────────────────────────────────────── -->
       @if (reconnecting()) {
         <path class="edge-drawing edge-drawing--reconnect"
-              [attr.d]="reconnectPath()"
+              [attr.d]="pointer.reconnectPath()"
               marker-end="url(#arrow-drawing)" />
       }
 

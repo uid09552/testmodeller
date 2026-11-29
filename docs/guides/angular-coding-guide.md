@@ -55,8 +55,10 @@ costs 56 kB and trips the budget in eight places at once. `styles/_page.scss`
 therefore contains only a mixin; shared classes belong in `styles/_ui.scss`,
 which only the global `styles.scss` pulls in.
 
-The model canvas keeps its chrome (toolbar, quick bar, selection bar) in
-`canvas-chrome.scss`, separate from the drawing in `canvas.scss`.
+The model canvas is split by concern: the toolbar, quick bar, selection bar, context menu, group layer
+and state layer are child components (`components/canvas/canvas-*.ts`) with their own styles; zoom/pan
+and mouse gestures are plain classes (`canvas-viewport.ts`, `canvas-pointer.ts`). `canvas.scss` keeps only
+what the canvas itself draws.
 
 What remains over 8 kB is genuinely component-specific: the model canvas is an
 SVG diagram editor with a toolbar, a shape palette, four node shapes, edge

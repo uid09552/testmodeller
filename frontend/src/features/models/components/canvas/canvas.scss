@@ -70,6 +70,3 @@
 
 .snap-guide { stroke: var(--si-sys-color-border-accent); stroke-width: 1; stroke-dasharray: 4 3; pointer-events: none; }
 
-// Present mode (read-only): editing controls are removed, not just disabled.
-:host(.readonly) .edit-only { display: none !important; }
-

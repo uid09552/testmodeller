@@ -174,70 +174,9 @@
 </div>
 
 @if (menu(); as m) {
-  <!-- ix-dropdown opens at the pointer (anchorPosition), moves focus into the menu, handles arrows and Escape. -->
-  <ix-dropdown #menuEl class="ctx-menu" [show]="true" [anchorPosition]="m.pos" [attr.aria-label]="menuTitle(m)"
-               (showChange)="onMenuShow($any($event).detail)">
-    <ix-dropdown-header [label]="menuTitle(m)" />
-
-    @switch (m.kind) {
-      @case ('node') {
-        <ix-dropdown-item label="Edit details… (Enter)" [icon]="iconPen" (click)="run('edit')" />
-        <ix-dropdown-item label="Properties…" (click)="run('properties')" />
-        <ix-dropdown-item label="Add data flow" [icon]="iconPlus" (click)="run('add-flow')" />
-        <ix-divider />
-        <ix-dropdown-item label="Shape by type" [checked]="!menuNodeShape()" (click)="run('shape')" />
-        @for (sh of shapes; track sh.value) {
-          <ix-dropdown-item [label]="'Make ' + sh.label.toLowerCase()" [checked]="menuNodeShape() === sh.value"
-                            (click)="run('shape', sh.value)" />
-        }
-        <ix-divider />
-        @for (z of store.zones(); track z.id) {
-          @if (menuNode()?.zoneId !== z.id) {
-            <ix-dropdown-item [label]="'Move to ' + z.name" (click)="run('zone', z.id)" />
-          }
-        }
-        @if (menuNode()?.zoneId) {
-          <ix-dropdown-item label="Remove from zone" (click)="run('zone')" />
-        }
-        <ix-divider />
-        <ix-dropdown-item label="Show threats" (click)="run('threats')" />
-        <ix-divider />
-        <ix-dropdown-item label="Delete component (Del)" [icon]="iconTrashcan" (click)="run('delete')" />
-      }
-      @case ('edge') {
-        <ix-dropdown-item label="Edit details…" [icon]="iconPen" (click)="run('edit')" />
-        <ix-dropdown-item label="Properties…" (click)="run('properties')" />
-        <ix-dropdown-item label="Reverse direction" (click)="run('reverse')" />
-        <ix-divider />
-        @if (menuEdge()?.routing === 'orthogonal') {
-          <ix-dropdown-item label="Curved routing" (click)="run('routing', 'curved')" />
-        } @else {
-          <ix-dropdown-item label="Right-angle routing" (click)="run('routing', 'orthogonal')" />
-        }
-        @if (menuEdge()?.curve) {
-          <ix-dropdown-item label="Straighten" (click)="run('straighten')" />
-        }
-        <ix-divider />
-        <ix-dropdown-item label="Show threats" (click)="run('threats')" />
-        <ix-divider />
-        <ix-dropdown-item label="Delete data flow (Del)" [icon]="iconTrashcan" (click)="run('delete')" />
-      }
-      @case ('zone') {
-        <ix-dropdown-item label="Edit details…" [icon]="iconPen" (click)="run('edit')" />
-        <ix-dropdown-item label="Properties…" (click)="run('properties')" />
-        <ix-dropdown-item label="Fit to contents" (click)="run('fit-zone')" />
-        <ix-divider />
-        <ix-dropdown-item label="Delete zone" [icon]="iconTrashcan" (click)="run('delete')" />
-      }
-      @default {
-        <ix-dropdown-item [label]="'Add ' + label(newType()).toLowerCase() + ' here'" [icon]="iconPlus" (click)="run('add-here')" />
-        <ix-dropdown-item label="Add zone here" (click)="run('zone-here')" />
-        <ix-divider />
-        <ix-dropdown-item label="Zoom to fit (Shift+1)" (click)="run('fit')" />
-        <ix-dropdown-item label="Show threat badges" [checked]="overlay()" (click)="run('overlay')" />
-      }
-    }
-  </ix-dropdown>
+  <tm-diagram-menu [menu]="m" [title]="menuTitle(m)" [nodeShape]="menuNodeShape()" [node]="menuNode()"
+                   [edge]="menuEdge()" [zones]="store.zones()" [addLabel]="label(newType()).toLowerCase()"
+                   [overlay]="overlay()" (picked)="run($event.action, $event.arg)" (showChange)="onMenuShow($event)" />
 }
 
 <!-- The Properties tab of the detail view: shown inside whichever editor is open. -->
