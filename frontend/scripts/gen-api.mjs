@@ -19,13 +19,8 @@ const bin = join(root, 'node_modules', 'openapi-typescript', 'bin', 'cli.js');
 // openapi.yaml line "payload: ... description: Shape matches ..." is not valid YAML (a plain flow scalar
 // containing backticks, braces and a colon), so the parser rejects it. The contract is read-only for
 // this tool, so the generator reads a quoted copy. Drop this list when the spec is fixed.
-const FIXES = [
-  ['description: Shape matches the target entity input', 'description: "Shape matches the target entity input'],
-  ["of the proposal's model) }", "of the proposal's model)\" }"],
-];
 function readable(name, tmp) {
   let text = readFileSync(join(spec, name), 'utf8');
-  for (const [from, to] of FIXES) if (text.includes(from)) text = text.replace(from, to);
   const file = join(tmp, name);
   writeFileSync(file, text);
   return file;
