@@ -15,12 +15,12 @@
 .note--text:focus-visible .note-box { stroke: var(--si-sys-color-border-accent-hover); stroke-dasharray: 4 3; }
 
 .note--selected .note-bg, .note:focus-visible .note-bg {
-  filter: drop-shadow(0 0 2px var(--si-sys-color-text-accent));
+  filter: drop-shadow(0 0 var(--si-sys-sizing-size-10) var(--si-sys-color-text-accent));
 }
 
 .note-text {
-  font-family: var(--theme-font-family);
-  font-size: 0.8125rem;
+  font: var(--si-sys-typography-body-sm);
+  // font-size is set inline (LABEL_FONT_PX): line wrapping is measured with it.
   fill: var(--si-sys-color-background-inverse);
   pointer-events: none;
 }
@@ -39,17 +39,17 @@
   box-sizing: border-box;
   width: 100%;
   height: 100%;
-  padding: 8px 9px;
-  border: 2px solid var(--si-sys-color-border-accent);
-  border-radius: 2px;
-  font: 13px var(--theme-font-family);
-  line-height: 16px;
+  padding: var(--si-sys-sizing-spacing-y-40) var(--si-sys-sizing-spacing-x-40);
+  border: var(--si-sys-sizing-border-width-selected) solid var(--si-sys-color-border-accent);
+  border-radius: var(--si-sys-sizing-border-radius-xs);
+  font: var(--si-sys-typography-body-sm);
+  line-height: 1.25;
   background: var(--si-sys-color-background-caution-subtle);
   resize: none;
   outline: none;
 }
 .note-edit__msg {
-  margin: 2px 0 0;
-  font-size: 0.6875rem;
+  margin: var(--si-sys-sizing-spacing-y-10) 0 0;
+  font: var(--si-sys-typography-body-sm);
   color: var(--si-sys-color-text-warning);
 }

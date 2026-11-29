@@ -1,3 +1,5 @@
+@use 'features/models/components/swatch';
+
 // Sits inside the editor's side column under its tab strip, so it takes the
 // leftover height rather than placing itself; the border belongs to the column.
 :host {
@@ -118,4 +120,15 @@
   margin: 0;
   padding: 0;
   li { display: flex; justify-content: space-between; align-items: center; }
+}
+
+// Group colour swatches: native buttons, because they show the data colour the group is painted in.
+.color-row { display: flex; flex-wrap: wrap; gap: var(--si-sys-sizing-spacing-x-30); }
+.swatch { @include swatch.swatch; }
+
+// Align icons, four to a row.
+.align-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: var(--si-sys-sizing-spacing-x-20);
 }

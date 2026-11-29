@@ -246,10 +246,11 @@ describe('CanvasComponent state shapes', () => {
     const n = store.addNode('regular', 0, 0);
     fixture.componentInstance.openContextMenu(new MouseEvent('contextmenu'), 'node', n.id);
     fixture.detectChanges();
-    const items = [...el.querySelectorAll('.ctx-item')].map(b => b.textContent!.trim());
+    const items = [...el.querySelectorAll<HTMLElement & { label?: string }>('.ctx-menu ix-dropdown-item')]
+      .map(i => i.label ?? i.getAttribute('label'));
     expect(items).toEqual(expect.arrayContaining([
-      'Make Circle', 'Make Rectangle', 'Make Diamond (decision)', 'Make Hexagon',
-      'Make Parallelogram', 'Make Cylinder', 'Make Document',
+      'Make circle', 'Make rectangle', 'Make diamond (decision)', 'Make hexagon',
+      'Make parallelogram', 'Make cylinder', 'Make document',
     ]));
     fixture.componentInstance.runMenuAction('shape-cylinder');
     expect(store.nodeById(n.id)!.shape).toBe('cylinder');

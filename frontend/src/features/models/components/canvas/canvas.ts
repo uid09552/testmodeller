@@ -150,7 +150,7 @@ function toCanvas(e: MouseEvent, svg: SVGSVGElement, zoom: number, panX: number,
     CanvasMinimapComponent, CanvasHelpComponent,
   ],
   templateUrl: './canvas.html',
-  styleUrls: ['./canvas.scss', './canvas-chrome.scss'],
+  styleUrls: ['./canvas.scss', './canvas-chrome.scss', './canvas-groups.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '[class.readonly]': 'readonly()' },
 })

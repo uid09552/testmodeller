@@ -6,10 +6,10 @@ import {
   iconDistributeObjectsVertically, iconTrashcan, iconUngroup,
 } from '@siemens/ix-icons/icons';
 import { singleLine } from '../../state/node-fit';
-import { ALL_SHAPES, shapeIcon } from '../../state/node-shapes';
+import { ALL_SHAPES } from '../../state/node-shapes';
 import { StyleChange, StyleSectionComponent, StyleTarget } from '../style-section/style-section';
 import {
-  ANNOTATION_MAX_TEXT, CanvasAnnotation, CanvasEdge, CanvasNode, ModelEditorStore, ModelStatus, StateKind,
+  ANNOTATION_MAX_TEXT, CanvasAnnotation, CanvasEdge, CanvasNode, ModelEditorStore, ModelStatus, StateKind, NodeShape,
   GROUP_COLORS, AlignMode, CanvasGroup,
 } from '../../state/model-editor.store';
 
@@ -30,6 +30,9 @@ export class PropertiesPanelComponent {
     const v = (e as CustomEvent<string | string[] | number | null>).detail;
     return String((Array.isArray(v) ? v[0] : v) ?? '');
   }
+
+  /** The shape picked in the shape select. */
+  shapeOf(e: Event): NodeShape { return this.pick(e) as NodeShape; }
 
   /** The current text of the field that fired an iX `ixChange` (commit on leaving the field). */
   val(e: Event): string {
@@ -141,5 +144,4 @@ export class PropertiesPanelComponent {
     this.store.updateGroup(id, { opacity: Number(percent) / 100 });
   }
   readonly shapes = ALL_SHAPES;
-  readonly shapeIcon = shapeIcon;
 }

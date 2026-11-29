@@ -135,15 +135,15 @@ describe('PropertiesPanelComponent state shape', () => {
     fixture.detectChanges();
     const root = fixture.nativeElement as HTMLElement;
 
-    const radios = [...root.querySelectorAll<HTMLButtonElement>('.shape-row [role="radio"]')];
-    expect(radios.map(r => r.getAttribute('aria-label'))).toEqual([
+    const select = root.querySelector<HTMLElement>('ix-select.props__shape')!;
+    const items = [...select.querySelectorAll('ix-select-item')];
+    expect(items.map(i => i.getAttribute('label') ?? (i as unknown as { label: string }).label)).toEqual([
       'Circle', 'Rectangle', 'Diamond (decision)', 'Hexagon', 'Parallelogram', 'Cylinder', 'Document',
     ]);
-    radios[3].click();
+    select.dispatchEvent(new CustomEvent('valueChange', { detail: 'hexagon' }));
     fixture.detectChanges();
     expect(store.nodeById(n.id)!.shape).toBe('hexagon');
     expect(store.nodeById(n.id)!.kind).toBe('decision');
-    expect(radios[3].getAttribute('aria-checked')).toBe('true');
   });
 });
 
@@ -162,7 +162,7 @@ describe('PropertiesPanelComponent styling', () => {
     root = fixture.nativeElement;
   });
 
-  const option = (name: string) => root.querySelector<HTMLButtonElement>(`button[aria-label="${name}"]`)!;
+  const option = (name: string) => root.querySelector<HTMLElement>(`[aria-label="${name}"]`)!;
   const has = (name: string) => root.querySelector(`[aria-label="${name}"]`) !== null;
 
   it('styles a single state, replacing the old border colour row', () => {
@@ -209,7 +209,8 @@ describe('PropertiesPanelComponent styling', () => {
     store.setStyle([a.id], 'bold', true);
     store.selectNodes([a.id, b.id]);
     fixture.detectChanges();
-    expect(option('Bold').getAttribute('aria-pressed')).toBe('mixed');
+    expect((option('Bold') as HTMLElement & { pressed?: boolean }).pressed).toBe(false);
+    expect(option('Bold').getAttribute('title')).toBe('Bold (mixed)');
   });
 });
 
