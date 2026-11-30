@@ -51,6 +51,7 @@
     <div class="tmw__panel" role="region" [attr.aria-label]="tabLabel()">
       @switch (tab()) {
         @case ('overview') { <tm-overview-tab /> }
+        @case ('description') { <tm-description-tab /> }
         @case ('diagram') { <tm-threat-diagram /> }
         @case ('components') { <tm-components-tab [selectId]="query().get('select')" /> }
         @case ('data-flows') { <tm-flows-tab [selectId]="query().get('select')" /> }

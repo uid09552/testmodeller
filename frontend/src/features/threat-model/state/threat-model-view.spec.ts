@@ -96,10 +96,11 @@ describe('threat-model-view', () => {
 describe('tabState (status circle of a threat model tab)', () => {
   const empty = {
     components: [], flows: [], zones: [], assets: [], threats: [], controls: [], tests: [], baselines: [], warnings: null,
+    description: [null, '', undefined, null],
   };
 
   it('is open when a tab has nothing, and none for the report', () => {
-    for (const t of ['overview', 'diagram', 'components', 'data-flows', 'zones', 'assets', 'threats', 'risks', 'controls',
+    for (const t of ['overview', 'description', 'diagram', 'components', 'data-flows', 'zones', 'assets', 'threats', 'risks', 'controls',
       'security-tests', 'baselines'] as const) {
       expect(tabState(t, empty)).toBe('open');
     }
@@ -112,6 +113,10 @@ describe('tabState (status circle of a threat model tab)', () => {
     expect(tabState('diagram', { ...empty, components: [{}] })).toBe('started');
     expect(tabState('overview', { ...base, warnings: 0 })).toBe('done');
     expect(tabState('overview', { ...base, warnings: 3 })).toBe('started');
+    // the description is done with a scope and objectives, started with any text
+    expect(tabState('description', { ...empty, description: ['What', 'Why', '', ''] })).toBe('done');
+    expect(tabState('description', { ...empty, description: ['What', '', '', ''] })).toBe('started');
+    expect(tabState('description', { ...empty, description: ['', '', '  ', 'x'] })).toBe('started');
     expect(tabState('threats', { ...empty, threats: [{ status: 'open', currentLevel: null }] })).toBe('done');
     expect(tabState('threats', { ...empty, threats: [{ status: 'candidate', currentLevel: null }] })).toBe('started');
     expect(tabState('risks', { ...empty, threats: [{ status: 'open', currentLevel: 'high' }, { status: 'open', currentLevel: null }] }))

@@ -1,0 +1,19 @@
+.dt__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--tm-space-40);
+  margin-bottom: var(--tm-space-30);
+}
+
+.dt__name { flex: 1 1 var(--tm-size-170); min-width: 0; }
+.dt__save { display: flex; align-items: center; gap: var(--tm-space-40); padding-top: var(--tm-space-20); }
+.dt__saved { color: var(--tm-success); }
+
+.dt__sections { padding: 0; }
+
+// The cards of a row are equally high; the field fills the card.
+.dt__card { height: 100%; }
+.dt__card h2 { margin: 0 0 var(--tm-space-10); }
+.dt__hint { color: var(--mat-sys-on-surface-variant); margin: 0 0 var(--tm-space-40); }
+.dt__field { width: 100%; }

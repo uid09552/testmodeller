@@ -42,9 +42,11 @@ directly under the project with a shield icon; click it to open the workspace.
 Everything below is a tab of that workspace, and the tab is part of the URL, so
 a link opens exactly what you were looking at.
 
-On the **Overview** tab, fill in the scope, objectives, assumptions and
-exclusions. They are the first thing a reviewer reads, and they appear at the
+On the **Description** tab, fill in the scope, objectives, assumptions and
+exclusions (the fields grow with your text). They are the first thing a reviewer reads, and they appear at the
 top of the report.
+
+The **Overview** tab then shows the counts and the findings.
 
 ![The Overview tab: counts, threats by status and level, the risk matrix and what is missing](../screenshots/09-threat-overview.png)
 
