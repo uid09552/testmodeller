@@ -22,17 +22,19 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: var(--tm-space-40) var(--tm-space-40) var(--tm-space-20) var(--tm-space-60);
+  padding: var(--tm-space-40) var(--tm-space-40) var(--tm-space-30) var(--tm-space-50);
   flex-shrink: 0;
 
-  &__title { color: var(--mat-sys-on-surface-variant); text-decoration: none; &:hover { color: var(--mat-sys-primary); } }
-  &__add { @include compact-icon-button; }
+  &__title { color: var(--mat-sys-on-surface); text-decoration: none; &:hover { color: var(--mat-sys-primary); } }
+  &__actions { display: inline-flex; align-items: center; }
+  &__btn { @include compact-icon-button; }
 }
 
 .tree-search {
   flex-shrink: 0;
   margin: 0 var(--tm-space-40) var(--tm-space-30);
   --mat-form-field-container-height: var(--tm-control-height);
+  --mat-form-field-outlined-container-shape: var(--mat-sys-corner-medium);
 }
 
 .tree-foot {
@@ -53,38 +55,44 @@
 .tree-item {
   --tree-base: var(--tm-space-30);
   --tree-step: var(--tm-space-60);
-  --tree-line: var(--mat-sys-outline);
+  --tree-line: var(--mat-sys-outline-variant);
   --d: 0;
   position: relative;
   display: flex;
   align-items: center;
   gap: var(--tm-space-40);
-  padding: var(--tm-space-20) var(--tm-space-40) var(--tm-space-20)
+  min-height: var(--tm-control-height);
+  margin: 0 var(--tm-space-30);
+  padding: var(--tm-space-10) var(--tm-space-30) var(--tm-space-10)
     calc(var(--tree-base) + var(--d) * var(--tree-step));
+  border-radius: var(--mat-sys-corner-small);
   font: var(--mat-sys-body-medium);
   color: var(--mat-sys-on-surface);
   cursor: pointer;
   user-select: none;
-  border-left: var(--tm-border-selected) solid transparent;
   transition: background var(--tm-motion-fast) ease;
 
-  &:hover { background: var(--mat-sys-surface); }
+  &:hover { background: var(--tm-hover); }
   &:hover .tree-item__add { opacity: 1; }
   &:focus-visible { outline: var(--tm-border-selected) solid var(--mat-sys-primary); outline-offset: calc(-1 * var(--tm-border-selected)); }
 
-  &--selected {
+  // Selected: a tinted rounded row with an accent bar on its left edge.
+  &--selected, &--selected:hover {
     background: var(--mat-sys-secondary-container);
-    border-left-color: var(--mat-sys-primary);
-    color: var(--mat-sys-primary);
+    box-shadow: inset var(--tm-border-emphasis) 0 0 var(--mat-sys-primary);
+    color: var(--mat-sys-on-secondary-container);
     font-weight: 500;
   }
+
+  // Projects are the groups: a little air above each, but not above the first.
+  &--project { margin-top: var(--tm-space-40); font-weight: 500; }
+  &--project:first-child { margin-top: 0; }
 
   // Depth in the hierarchy: indent, guide lines and elbow all follow from it.
   &--project   { --d: 0; }
   &--threat, &--dr, &--component { --d: 1; }
   &--feature                     { --d: 2; }
   &--model                       { --d: 3; }
-  &--model { font: var(--mat-sys-body-small); }
 
   // Hierarchy lines (as in an editor's indent guides): one vertical line per ancestor level, through the centre
   // of that level's chevron slot, and a short elbow from the parent's line into this row's slot.
@@ -137,8 +145,8 @@
 
   // Status dot on model rows
   &__dot {
-    width: var(--tm-space-30);
-    height: var(--tm-space-30);
+    width: var(--tm-space-40);
+    height: var(--tm-space-40);
     border-radius: 50%;
     flex-shrink: 0;
 
