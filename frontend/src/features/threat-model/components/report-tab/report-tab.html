@@ -1,7 +1,6 @@
 <div class="tra-report">
   <div class="tra-report__bar">
-    <button type="button" matButton="filled" [disabled]="!report()" (click)="print()"><mat-icon>print</mat-icon>Print</button>
-    <button type="button" matButton="outlined" [disabled]="!report()" (click)="exportMarkdown()"><mat-icon>download</mat-icon>Export Markdown</button>
+    <button type="button" matButton="filled" [disabled]="!report()" (click)="exportMarkdown()"><mat-icon>download</mat-icon>Export Markdown</button>
     @if (baselineId()) {
       <button type="button" matButton="outlined" (click)="nav.go('report')">Show live model</button>
       <button type="button" matButton="outlined" (click)="nav.go('baselines')"><mat-icon>chevron_left</mat-icon>Back to baselines</button>
@@ -69,13 +68,13 @@
       </tbody>
     </table>
 
-    <h2 class="tra-report__section--break">{{ sections[3] }}</h2>
+    <h2>{{ sections[3] }}</h2>
     @for (b of bases; track b) {
       <tm-risk-matrix [cells]="matrix(s.threats, b)" [thresholds]="s.threatModel.thresholds"
                       [caption]="label(b) + ' risk of open and accepted threats'" />
     }
 
-    <h2 class="tra-report__section--break">{{ sections[4] }}</h2>
+    <h2>{{ sections[4] }}</h2>
     <table aria-label="Risk register">
       <thead><tr><th>Threat</th><th>Status</th><th>Inherent</th><th>Current</th><th>Residual</th><th>Treatment</th><th>Owner</th><th>Due</th><th>Acceptance</th></tr></thead>
       <tbody>
@@ -90,7 +89,7 @@
       </tbody>
     </table>
 
-    <h2 class="tra-report__section--break">{{ sections[5] }}</h2>
+    <h2>{{ sections[5] }}</h2>
     @for (c of s.controls; track c.id) {
       <h3>{{ c.displayId }} {{ c.name }}{{ aiMark(c) }}</h3>
       <p>{{ label(c.type) }}, {{ label(c.status) }}@if (c.verifiedAt) { , verified {{ c.verifiedAt.slice(0, 10) }} }@if (c.reviewBy) { , review by {{ c.reviewBy }} }.</p>

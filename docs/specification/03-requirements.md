@@ -83,7 +83,7 @@ See [09-threat-modeling.md](09-threat-modeling.md).
 - FR-079 Record a review-by date for verified controls and flag overdue verification. (`control-evidence`)
 - FR-080 Record risk acceptance with rationale, approver, date and a mandatory expiry of at most 3 years; an expired acceptance reads as open with a flag; list acceptances expiring within 30 days. (`risk-acceptance-governance`)
 - FR-081 Freeze the threat model as a named immutable baseline, open it read-only, compare it with the live model and delete it. (`threat-model-baselines`)
-- FR-082 Produce a printable assessment report (live or baseline) with a sign-off block and export it as Markdown. (`tra-report`)
+- FR-082 Produce an assessment report (live or baseline) with a sign-off block and export it as Markdown (no PDF or print export). (`tra-report`)
 - FR-083 Show completeness findings on the Overview as a list, not a score. (`tra-report`)
 - FR-084 Record threat source, detection, existing mitigations and confidence on threats, classification, location, retention and encryption at rest on assets, data classification, authorization model and entry-point on flows; warn when sensitive data flows towards a less trusted zone. (`threat-model-detail-fields`)
 - FR-085 Request AI proposals for a threat model (architecture, threats, ratings, controls, security tests, review) as an asynchronous job; refused without a provider or without AI enabled for the threat model. (`threat-model-ai-proposals`)

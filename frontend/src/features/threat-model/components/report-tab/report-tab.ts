@@ -4,7 +4,6 @@ import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MessageBarComponent } from '../../../../shared/components/message-bar/message-bar';
 import {
   ChangeDetectionStrategy, Component, computed, effect, inject, input, signal, untracked,
-  ViewEncapsulation,
 } from '@angular/core';
 import {
   Evidence, ThreatModelSnapshot,
@@ -30,8 +29,6 @@ import { RiskMatrixComponent } from '../risk-matrix/risk-matrix';
   imports: [MatButtonModule, MatIconModule, MatProgressSpinnerModule, MessageBarComponent, RiskMatrixComponent],
   templateUrl: './report-tab.html',
   styleUrl: './report-tab.scss',
-  // The print rules must reach the application chrome around the report.
-  encapsulation: ViewEncapsulation.None,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ReportTabComponent {
@@ -113,10 +110,6 @@ export class ReportTabComponent {
 
   evidenceFor(s: ThreatModelSnapshot, id: string): Evidence[] {
     return evidenceOf(s, id);
-  }
-
-  print(): void {
-    window.print();
   }
 
   exportMarkdown(): void {
