@@ -53,3 +53,4 @@ Use [0000-template.md](0000-template.md). Number sequentially.
 | [0040](0040-dr-header-menu-and-guided-tour.md) | Disaster recovery pages as tabs with status circles; the guide as a one-line tour | Accepted |
 | [0041](0041-helm-chart-and-release-package.md) | Helm chart in deploy/, published with every version tag | Accepted |
 | [0042](0042-phase-stepper-and-quick-links.md) | Phase stepper and quick links instead of a flat tab bar | Accepted |
+| [0043](0043-compact-ui-density.md) | Compact UI density: type, spacing, controls, icons | Accepted |

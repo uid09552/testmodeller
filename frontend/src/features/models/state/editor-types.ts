@@ -20,13 +20,13 @@ export const SHAPE_FOR_KIND: Record<StateKind, NodeShape> = {
 
 /** Default footprint per shape. */
 export const SIZE_FOR_SHAPE: Record<NodeShape, { w: number; h: number }> = {
-  circle:        { w: 88,  h: 88 },
-  rect:          { w: 144, h: 48 },
-  diamond:       { w: 172, h: 104 },
-  hexagon:       { w: 160, h: 56 },
-  parallelogram: { w: 160, h: 52 },
-  cylinder:      { w: 120, h: 72 },
-  document:      { w: 150, h: 60 },
+  circle:        { w: 72,  h: 72 },
+  rect:          { w: 120, h: 36 },
+  diamond:       { w: 144, h: 84 },
+  hexagon:       { w: 132, h: 44 },
+  parallelogram: { w: 132, h: 40 },
+  cylinder:      { w: 100, h: 60 },
+  document:      { w: 124, h: 48 },
 };
 
 /** Fill presets offered in the quick bar; `null` means "use the kind default". */
@@ -138,7 +138,7 @@ export const ANNOTATION_SIZE: Record<AnnotationKind, { w: number; h: number }> =
 };
 export const ANNOTATION_MIN_W = 60;
 /** Inner padding of a note around its text. */
-export const NOTE_PAD = 10;
+export const NOTE_PAD = 8;
 
 /** Keys that change how big a label is, and so a state's fitted size. */
 export const TEXT_METRIC_KEYS: StyleKey[] = ['size', 'bold', 'italic'];
@@ -241,10 +241,10 @@ export interface CanvasGroup {
 
 export type ResizeHandle = 'nw' | 'n' | 'ne' | 'e' | 'se' | 's' | 'sw' | 'w';
 
-export const GROUP_MIN_W = 120;
+export const GROUP_MIN_W = 100;
 /** Size of a collapsed group's box. */
-export const COLLAPSED_W = 200;
-export const COLLAPSED_H = 56;
+export const COLLAPSED_W = 168;
+export const COLLAPSED_H = 44;
 
 /** A collapsed group's box, as a stand-in state for drawing transitions to it. */
 export function collapsedNode(g: CanvasGroup): CanvasNode {
@@ -253,10 +253,10 @@ export function collapsedNode(g: CanvasGroup): CanvasNode {
     w: COLLAPSED_W, h: COLLAPSED_H, shape: 'rect', tests: [],
   };
 }
-export const GROUP_MIN_H = 100;
+export const GROUP_MIN_H = 80;
 
-export const GROUP_PAD = 26;
-export const GROUP_LABEL_H = 26;
+export const GROUP_PAD = 20;
+export const GROUP_LABEL_H = 20;
 
 export const GROUP_COLORS = ['#4f6ef2', '#14b8a6', '#22c55e', '#f59e0b', '#ef4444', '#8b5cf6', '#64748b'];
 
@@ -283,5 +283,5 @@ export interface ValidationIssue {
 
 export type ModelStatus = 'draft' | 'review' | 'approved';
 
-export const NODE_W = 144;
-export const NODE_H = 48;
+export const NODE_W = 120;
+export const NODE_H = 36;

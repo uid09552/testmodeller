@@ -73,7 +73,7 @@ export class TestCaseDialogComponent {
     // Nothing closes the dialog except Save and Cancel (disableClose), and removing the component.
     afterNextRender(() => {
       this.dialogRef = this.dialogs.open(this.content(), {
-        width: '600px', disableClose: true, autoFocus: 'first-tabbable',
+        width: '480px', disableClose: true, autoFocus: 'first-tabbable',
       });
     });
     inject(DestroyRef).onDestroy(() => this.dialogRef?.close());

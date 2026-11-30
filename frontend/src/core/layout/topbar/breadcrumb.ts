@@ -95,7 +95,7 @@ export function modelCrumbs(place: ModelPlace): Crumb[] {
     a { color: inherit; text-decoration: none; }
     a:hover { color: var(--mat-sys-primary); text-decoration: underline; }
     [aria-current='page'] { color: var(--mat-sys-on-surface); }
-    .crumbs__sep { font-size: 1.125rem; width: 1.125rem; height: 1.125rem; }
+    .crumbs__sep { font-size: var(--tm-icon); width: var(--tm-icon); height: var(--tm-icon); }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

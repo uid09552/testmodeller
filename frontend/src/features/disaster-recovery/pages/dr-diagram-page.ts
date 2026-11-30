@@ -473,7 +473,7 @@ export class DrDiagramPageComponent {
     refs: Record<string, Option[]>, save: (body: Record<string, unknown>) => Promise<unknown>): Promise<boolean> {
     const data: DrFormData = { heading, action, fields, values, refs, save };
     const ref = this.dialog.open<DrFormDialogComponent, DrFormData, boolean>(DrFormDialogComponent, {
-      data, width: '30rem', maxWidth: '95vw',
+      data, width: '26rem', maxWidth: '95vw',
     });
     return !!(await firstValueFrom(ref.afterClosed()));
   }

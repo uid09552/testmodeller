@@ -140,18 +140,18 @@
         <!-- One hit area behind the row: the gaps between chips are part
              of the control, not dead space that falls through to the
              state underneath. -->
-        <svg:rect class="node-tests__hit" x="-4" y="-14"
-              [attr.width]="testsRowWidth(node) + 8" height="25" rx="12" ry="12" />
+        <svg:rect class="node-tests__hit" x="-4" y="-12"
+              [attr.width]="testsRowWidth(node) + 8" height="21" rx="10" ry="10" />
         @for (c of store.testCounts(node); track c.category; let i = $index) {
           <svg:g [attr.transform]="'translate(' + (i * TEST_CHIP_STEP) + ',0)'">
             <svg:rect class="node-tests__chip node-tests__chip--{{ c.category }}"
-                  x="0" y="-11" width="31" height="19" rx="9" ry="9" />
-            <svg:text class="node-tests__txt" x="7" y="2.5">
+                  x="0" y="-9.5" width="27" height="15" rx="7" ry="7" />
+            <svg:text class="node-tests__txt" x="6" y="1.5">
               {{ c.category.charAt(0).toUpperCase() }}{{ c.count }}
             </svg:text>
             @if (c.negative) {
-              <svg:circle class="node-tests__neg" cx="29" cy="-10" r="4" />
-              <svg:text class="node-tests__neg-txt" x="29" y="-7.5">−</svg:text>
+              <svg:circle class="node-tests__neg" cx="25" cy="-9" r="3.5" />
+              <svg:text class="node-tests__neg-txt" x="25" y="-6.5">−</svg:text>
             }
           </svg:g>
         }
@@ -159,17 +159,17 @@
         @if (store.staleCountOn(node)) {
           <svg:g class="node-tests__stale"
              [attr.transform]="'translate(' + (store.testCounts(node).length * TEST_CHIP_STEP) + ',0)'">
-            <svg:rect x="0" y="-11" width="19" height="19" rx="9" ry="9" />
-            <svg:text x="9.5" y="3">!</svg:text>
+            <svg:rect x="0" y="-9.5" width="15" height="15" rx="7" ry="7" />
+            <svg:text x="7.5" y="2">!</svg:text>
           </svg:g>
         }
         <!-- Latest result failed: a "✗" chip with the count. -->
         @if (store.failingCountOn(node); as failing) {
           <svg:g class="node-tests__failing"
              [attr.transform]="'translate(' + (store.testCounts(node).length * TEST_CHIP_STEP
-                               + (store.staleCountOn(node) ? 23 : 0)) + ',0)'">
-            <svg:rect x="0" y="-11" width="27" height="19" rx="9" ry="9" />
-            <svg:text x="13.5" y="3">✗{{ failing }}</svg:text>
+                               + (store.staleCountOn(node) ? 19 : 0)) + ',0)'">
+            <svg:rect x="0" y="-9.5" width="24" height="15" rx="7" ry="7" />
+            <svg:text x="12" y="2">✗{{ failing }}</svg:text>
           </svg:g>
         }
       </svg:g>

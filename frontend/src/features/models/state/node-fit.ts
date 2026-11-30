@@ -7,8 +7,8 @@ import type { ElementStyle, NodeShape } from './model-editor.store';
 import { fontPx } from './style-render';
 
 /** Line height and font size of a normal label. */
-export const LABEL_LINE_H = 16;
-export const LABEL_FONT_PX = 13;
+export const LABEL_LINE_H = 14;
+export const LABEL_FONT_PX = 11;
 
 /** The font a label is drawn in, from its style. */
 export interface LabelFont { px: number; weight: number; italic: boolean }
@@ -76,7 +76,7 @@ export const measureLabel: TextMeasure = (text, font) => {
     }
   }
   // Without a canvas: about 7 px per character at 13 px, bold a little wider.
-  if (!ctx) return text.length * 7 * (font.px / LABEL_FONT_PX) * (font.weight > 500 ? 1.08 : 1);
+  if (!ctx) return text.length * 6 * (font.px / LABEL_FONT_PX) * (font.weight > 500 ? 1.08 : 1);
   const css = `${font.italic ? 'italic ' : ''}${font.weight} ${font.px}px ${family}`;
   const key = `${css}|${text}`;
   let w = cache.get(key);

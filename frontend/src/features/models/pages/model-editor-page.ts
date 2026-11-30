@@ -125,14 +125,14 @@ export class ModelEditorPageComponent implements OnInit {
   }
 
   // ── Resizable panels ───────────────────────────────────────────────────────
-  private static readonly PROPS_MIN = 200;
+  private static readonly PROPS_MIN = 160;
   private static readonly PROPS_MAX = 620;
-  private static readonly BOTTOM_MIN = 90;
+  private static readonly BOTTOM_MIN = 72;
   private static readonly BOTTOM_MAX = 680;
   private static readonly LAYOUT_KEY = 'editor-layout';
 
-  readonly propsWidth   = signal(280);
-  readonly bottomHeight = signal(180);
+  readonly propsWidth   = signal(240);
+  readonly bottomHeight = signal(150);
 
   /** Which splitter is being dragged, with its starting geometry. */
   private resizing: { axis: 'x' | 'y'; start: number; origin: number } | null = null;
@@ -365,7 +365,7 @@ export class ModelEditorPageComponent implements OnInit {
     const { GenerateDialogComponent } = await import('../components/generate-dialog/generate-dialog');
     const ref = this.dialog.open<unknown, GenerateDialogData, GenerateDialogResult | null | undefined>(GenerateDialogComponent, {
       data: { modelId: id, modelName: this.store.name() },
-      width: '600px',
+      width: '480px',
     });
     const result = await firstValueFrom(ref.afterClosed());
     if (!result?.saved.length) return;
@@ -384,7 +384,7 @@ export class ModelEditorPageComponent implements OnInit {
     const { VariablesDialogComponent } = await import('../components/variables-dialog/variables-dialog');
     const ref = this.dialog.open<unknown, VariablesDialogData, Variable[] | null | undefined>(VariablesDialogComponent, {
       data: { variables: this.store.variables() },
-      width: '720px',
+      width: '560px',
     });
     const variables = await firstValueFrom(ref.afterClosed());
     if (variables) this.store.setVariables(variables);
@@ -399,7 +399,7 @@ export class ModelEditorPageComponent implements OnInit {
     const { HistoryDialogComponent } = await import('../components/history-dialog/history-dialog');
     const ref = this.dialog.open<unknown, HistoryDialogData, HistoryDialogResult | null | undefined>(HistoryDialogComponent, {
       data: { modelId: id, modelName: this.store.name() },
-      width: '720px',
+      width: '560px',
     });
     const result = await firstValueFrom(ref.afterClosed());
     if (!result?.restored) return;

@@ -34,8 +34,8 @@
     <tm-phase-nav label="Threat model" storageKey="tm-tra-quick-links" [phases]="phases()" [current]="tab()" />
 
     <tm-chat-window icon="auto_awesome" [pending]="store.proposals().length" anchor="bottom-left"
-                    storageKey="tm-ai-chat-window" [widthRange]="[320, 760]" [heightRange]="[280, 900]"
-                    [initialWidth]="400" [initialHeight]="560">
+                    storageKey="tm-ai-chat-window" [widthRange]="[280, 720]" [heightRange]="[280, 900]"
+                    [initialWidth]="340" [initialHeight]="460">
       <tm-ai-chat [selectedId]="query().get('select')" />
     </tm-chat-window>
 

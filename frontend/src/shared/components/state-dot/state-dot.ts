@@ -17,8 +17,8 @@ const TEXT: Record<DotState, string> = { done: 'done', started: 'in progress', o
     :host {
       display: inline-block;
       flex: none;
-      width: var(--tm-space-40);
-      height: var(--tm-space-40);
+      width: var(--tm-space-50);
+      height: var(--tm-space-50);
       box-sizing: border-box;
       border-radius: 50%;
       border: var(--tm-border-selected) solid var(--mat-sys-outline);

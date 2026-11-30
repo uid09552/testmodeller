@@ -273,7 +273,7 @@ export class DrGuidePageComponent {
       save: body => this.api.updateService(s.id, s.version, body as never),
     };
     const ref = this.dialog.open<DrFormDialogComponent, DrFormData, boolean>(DrFormDialogComponent, {
-      data, width: '30rem', maxWidth: '95vw',
+      data, width: '26rem', maxWidth: '95vw',
     });
     if (!(await firstValueFrom(ref.afterClosed()))) return;
     await this.ctx.load();

@@ -138,13 +138,13 @@ export class CanvasNodesComponent {
    * Geometry for the inline rename box, centred on the label.
    *
    * It cannot be a fixed rectangle: the shapes differ in size and a circle or
-   * diamond tapers, so a box sized for the 144x48 rectangle sat above the
+   * diamond tapers, so a box sized for the 120x36 rectangle sat above the
    * label and overlapped the outline.
    */
   editBox(n: CanvasNode): { x: number; y: number; w: number; h: number } {
-    // One line is 28px; each further line adds a line height, within the state.
+    // One line is 22px; each further line adds a line height, within the state.
     const lines = labelLines(n.label, n.shape, n.style).length;
-    const h = Math.min(Math.max(28, lines * labelLineH(n.style) + 12), n.h - 4);
+    const h = Math.min(Math.max(22, lines * labelLineH(n.style) + 8), n.h - 4);
     // Fraction of the width that stays inside the outline at mid-height.
     const frac = innerWidthFrac(n.shape);
     const w = frac === 1 ? n.w - 12 : Math.round(n.w * frac);

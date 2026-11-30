@@ -225,7 +225,7 @@ export class DrItemsListComponent {
         : this.api.createItem(service, cfg.kind, body),
     };
     const ref = this.dialog.open<DrFormDialogComponent, DrFormData, boolean>(DrFormDialogComponent, {
-      data, width: cfg.kind === 'runbooks' ? '45rem' : '30rem', maxWidth: '95vw',
+      data, width: cfg.kind === 'runbooks' ? '38rem' : '26rem', maxWidth: '95vw',
     });
     const saved = await firstValueFrom(ref.afterClosed());
     if (!saved) return;
