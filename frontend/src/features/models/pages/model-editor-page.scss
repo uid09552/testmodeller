@@ -14,6 +14,7 @@
   display: flex;
   align-items: center;
   flex-wrap: wrap;
+  justify-content: flex-end;
   gap: var(--tm-space-30);
   padding: var(--tm-space-20) var(--tm-space-60);
   flex-shrink: 0;
@@ -98,7 +99,9 @@
   // Stack instead of side-by-side; --bottom-h still applies.
   .editor-layout {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: minmax(0, 1fr) var(--bottom-h) 14rem;
+    // The canvas keeps a usable height (its toolbars wrap into several rows here); the stack scrolls.
+    grid-template-rows: minmax(32rem, 1fr) var(--bottom-h) 14rem;
+    overflow-y: auto;
   }
   .editor-canvas { grid-column: 1; grid-row: 1; }
   .editor-bottom { grid-column: 1; grid-row: 2; }

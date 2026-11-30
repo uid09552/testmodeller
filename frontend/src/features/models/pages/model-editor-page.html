@@ -49,12 +49,12 @@
   }
 
   <button matButton="filled" [disabled]="!store.dirty() || saving()" (click)="save()">
-    @if (saving()) { <mat-spinner diameter="18" aria-hidden="true" /> } @else { <mat-icon>{{ icons.save }}</mat-icon> }
+    @if (saving()) { <mat-spinner diameter="16" aria-hidden="true" /> } @else { <mat-icon>{{ icons.save }}</mat-icon> }
     {{ saving() ? 'Saving…' : 'Save' }}
   </button>
 
-  <button matButton class="delete-model" title="Delete model" (click)="requestDelete()">
-    <mat-icon>{{ icons.trash }}</mat-icon>Delete
+  <button matIconButton class="delete-model" title="Delete model" aria-label="Delete model" (click)="requestDelete()">
+    <mat-icon>{{ icons.trash }}</mat-icon>
   </button>
   }
 </div>

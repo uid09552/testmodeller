@@ -15,7 +15,7 @@
       @if (trail().length) {
         <button matButton="outlined" (click)="back()">Step back</button>
         <button matButton="filled" [disabled]="busy() || !featureId()" (click)="saveAsTestCase()">
-          @if (busy()) { <mat-spinner diameter="18" aria-label="Saving" /> }
+          @if (busy()) { <mat-spinner diameter="16" aria-label="Saving" /> }
           Save as test case
         </button>
       }
@@ -40,7 +40,7 @@
         evaluated as test generation evaluates them, on the model as it is now.
       </p>
       <button matButton="filled" [disabled]="busy() || !modelId()" (click)="start()">
-        @if (busy()) { <mat-spinner diameter="18" aria-label="Starting" /> } @else { <mat-icon>{{ icons.play }}</mat-icon> }
+        @if (busy()) { <mat-spinner diameter="16" aria-label="Starting" /> } @else { <mat-icon>{{ icons.play }}</mat-icon> }
         Start simulation
       </button>
     </div>

@@ -126,10 +126,10 @@ const STEP_STATUS = { done: 'success', warning: 'warning', open: 'open' } as con
             }
           </nav>
         } @else if (!error()) {
-          <p class="tm-body-sm gd__loading" role="status"><mat-spinner diameter="18" aria-hidden="true" /> Loading the guide…</p>
+          <p class="tm-body-sm gd__loading" role="status"><mat-spinner diameter="16" aria-hidden="true" /> Loading the guide…</p>
         }
       } @else if (!ctx.loaded()) {
-        <p class="tm-body-sm gd__loading" role="status"><mat-spinner diameter="18" aria-hidden="true" /> Loading the IT service…</p>
+        <p class="tm-body-sm gd__loading" role="status"><mat-spinner diameter="16" aria-hidden="true" /> Loading the IT service…</p>
       } @else if (!error()) {
         <tm-empty-state header="IT service not found" icon="search_off"
                         description="This project does not exist or is not in your tenant. Pick a project in the tree." />

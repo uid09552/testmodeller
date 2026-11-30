@@ -56,7 +56,7 @@ const COLUMN_LABEL: Record<string, string> = {
         </tm-message-bar>
       } @else if (serviceId() && !loaded()) {
         <p class="tm-body-sm dr__loading" role="status">
-          <mat-spinner diameter="18" aria-hidden="true" /> Loading {{ cfg().title.toLowerCase() }}…
+          <mat-spinner diameter="16" aria-hidden="true" /> Loading {{ cfg().title.toLowerCase() }}…
         </p>
       }
       @if (serviceId() && loaded()) {

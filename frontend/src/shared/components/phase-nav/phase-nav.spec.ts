@@ -70,4 +70,14 @@ describe('PhaseNavComponent', () => {
     expect(el.querySelector('ol[aria-label="Phases"]')).not.toBeNull();
     expect(el.textContent).toContain('Alpha › Two');
   });
+
+  it('starts collapsed on a narrow window when the user has not chosen, and open on a wide one', () => {
+    const narrow = (matches: boolean) => vi.stubGlobal('matchMedia', () => ({ matches }));
+    narrow(true);
+    expect((render('a1').nativeElement as HTMLElement).querySelector('mat-nav-list')).toBeNull();
+    TestBed.resetTestingModule();
+    narrow(false);
+    expect((render('a1').nativeElement as HTMLElement).querySelector('mat-nav-list')).not.toBeNull();
+    vi.unstubAllGlobals();
+  });
 });

@@ -167,6 +167,9 @@ boxes, e.g. the guide's stage steps:
   rows 32 px, toolbar 36 px (`--topbar-height`), icon buttons 32 px. Do not hardcode heights of Material controls.
 - Panels: a side panel is 260 px (`--nav-width`), collapsed 40 px; panels collapse and resize rather than stay open and
   empty; work area first, chrome second.
+- Narrow windows (below 56 rem): the Explorer drawer floats over the page and starts closed, the Quick links start
+  collapsed, a stacked editor keeps a canvas of at least 32 rem and scrolls. Floating controls on a canvas (minimap, AI
+  button) are placed from the control height token so they never overlap; check each new one at 1440, 1000 and 640 px.
 
 ## Layout
 

@@ -20,7 +20,7 @@ import { DrContext } from '../state/dr-context';
       <tm-page-header title="Plan" subtitle="The handbook is generated from the data. Approving freezes it as a new version." titleId="dr-title">
         <button matButton="filled" type="button" [disabled]="!ctx.selectedId() || busy()"
                 [attr.aria-busy]="busy()" (click)="approve()">
-          @if (busy()) { <mat-spinner diameter="18" aria-label="Approving" /> }
+          @if (busy()) { <mat-spinner diameter="16" aria-label="Approving" /> }
           Approve plan
         </button>
       </tm-page-header>

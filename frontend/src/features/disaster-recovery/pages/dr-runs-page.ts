@@ -117,7 +117,7 @@ const PILL: Record<StepState, 'neutral' | 'information' | 'success' | 'danger' |
                       <button matButton="outlined" type="button" [disabled]="busy() !== null"
                               [attr.aria-busy]="busy() === s.id" (click)="move(r, s, m)"
                               [attr.aria-label]="m.label + ': ' + s.title">
-                        @if (busy() === s.id) { <mat-spinner diameter="18" aria-hidden="true" /> }
+                        @if (busy() === s.id) { <mat-spinner diameter="16" aria-hidden="true" /> }
                         {{ m.label }}
                       </button>
                     }

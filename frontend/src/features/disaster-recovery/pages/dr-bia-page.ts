@@ -79,7 +79,7 @@ import { DrContext } from '../state/dr-context';
               @if (service()?.mtpdMinutes !== m) {
                 <button matButton="outlined" type="button" [disabled]="applying()" [attr.aria-busy]="applying()"
                         (click)="apply(m)">
-                  @if (applying()) { <mat-spinner diameter="18" aria-label="Updating" /> }
+                  @if (applying()) { <mat-spinner diameter="16" aria-label="Updating" /> }
                   Use as MTPD
                 </button>
               }

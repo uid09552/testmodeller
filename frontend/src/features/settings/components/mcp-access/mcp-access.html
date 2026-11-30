@@ -81,7 +81,7 @@
           </mat-select>
         </mat-form-field>
         <button matButton="filled" type="submit" [disabled]="!canCreate()">
-          @if (busy()) { <mat-spinner diameter="18" aria-label="Creating key" /> } @else { <mat-icon>add</mat-icon> }
+          @if (busy()) { <mat-spinner diameter="16" aria-label="Creating key" /> } @else { <mat-icon>add</mat-icon> }
           Create key
         </button>
       </form>

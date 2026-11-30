@@ -26,7 +26,7 @@
         <span class="drawer__spacer"></span>
         <button matButton="outlined" type="button" (click)="closed.emit()">Cancel</button>
         <button matButton="filled" type="button" [disabled]="busy()" [attr.aria-busy]="busy()" (click)="save.emit()">
-          @if (busy()) { <mat-spinner diameter="18" aria-label="Saving" /> }
+          @if (busy()) { <mat-spinner diameter="16" aria-label="Saving" /> }
           Save
         </button>
       </footer>

@@ -120,7 +120,7 @@ export function nextStep(phases: readonly Phase[]): PhaseItem | null {
                         <mat-icon matListItemIcon aria-hidden="true" [class.pn__warn]="it.attention">
                           {{ it.attention ? 'warning' : it.icon }}
                         </mat-icon>
-                        <span matListItemTitle>
+                        <span matListItemTitle [attr.title]="it.label">
                           {{ it.label }}
                           @if (it.attention) { <span class="pn__sr"> (needs attention)</span> }
                         </span>
@@ -235,7 +235,11 @@ export class PhaseNavComponent {
     try { localStorage.setItem(this.storageKey(), next ? '1' : '0'); } catch { /* storage may be blocked */ }
   }
 
+  /** Collapsed when the user chose so; without a choice, collapsed on a narrow window, where the cards would fill it. */
   private stored(): boolean {
-    try { return localStorage.getItem(this.storageKey()) === '1'; } catch { return false; }
+    let saved: string | null = null;
+    try { saved = localStorage.getItem(this.storageKey()); } catch { /* storage may be blocked */ }
+    if (saved !== null) return saved === '1';
+    return typeof matchMedia === 'function' && matchMedia('(max-width: 56rem)').matches;
   }
 }
