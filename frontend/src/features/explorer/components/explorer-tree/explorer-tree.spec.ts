@@ -2,6 +2,7 @@ import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { settle as settleFixture } from '../../../../core/ui/testing';
+import { DrApi } from '../../../../core/api/dr-api';
 import { ThreatModelApi } from '../../../../core/api/threat-model-api';
 import { ConfirmService } from '../../../../core/ui/confirm';
 import { ThreatModelIndex } from '../../../threat-model/state/threat-model-index';
@@ -40,13 +41,14 @@ describe('ExplorerTreeComponent: threat models', () => {
       providers: [
         provideRouter([]),
         { provide: ThreatModelApi, useValue: {} },
+        { provide: DrApi, useValue: { cockpit: vi.fn(async () => ({ services: [{ serviceId: 'p1', score: 40 }, { serviceId: 'p2', score: 100 }] })) } },
         { provide: ConfirmService, useValue: confirmSpy },
         { provide: ThreatModelIndex, useValue: index },
         {
           provide: ExplorerStore,
           useValue: {
             projects: signal(PROJECTS), error: signal(null), newItemPrompt: signal(null),
-            isSelected: () => false, select: vi.fn(), toggleProject: vi.fn(),
+            isSelected: () => false, select: vi.fn(), toggleProject: vi.fn(), setAllExpanded: vi.fn(),
           },
         },
       ],
@@ -58,7 +60,11 @@ describe('ExplorerTreeComponent: threat models', () => {
     root = fixture.nativeElement;
   });
 
-  afterEach(() => { vi.restoreAllMocks(); TestBed.resetTestingModule(); });
+  afterEach(() => {
+    vi.restoreAllMocks();
+    TestBed.resetTestingModule();
+    document.querySelectorAll('.cdk-overlay-container').forEach(c => c.replaceChildren());
+  });
 
   const items = () => [...root.querySelectorAll<HTMLElement>('.tree-item')];
   const threat = (name: string) => root.querySelector<HTMLElement>(`.tree-item--threat[aria-label="Threat model ${name}"]`);
@@ -164,5 +170,25 @@ describe('ExplorerTreeComponent: threat models', () => {
     await settle();
     expect(menuItems()).toContain('Add component');
     expect(menuItems()).toContain('Rename');
+  });
+
+  it('shows the disaster recovery readiness as a status dot on the DR row, with its number as the label', async () => {
+    await settle();
+    const dot = (project: string) => root.querySelector(`.tree-item--dr[aria-label="Disaster recovery of ${project}"] .tree-item__dot`);
+    expect(dot('Shop')?.getAttribute('aria-label')).toBe('Readiness 40 %');
+    expect(dot('Shop')?.className).toContain('tree-item__dot--review');
+    expect(dot('Blog')?.className).toContain('tree-item__dot--approved');
+  });
+
+  it('has a Projects header with add and a menu to expand or collapse everything', async () => {
+    expect(root.querySelector('.tree-head__title')?.textContent?.trim()).toBe('Projects');
+    root.querySelector<HTMLButtonElement>('button[aria-label="More project actions"]')!.click();
+    await settle();
+    const item = (t: string) => [...document.querySelectorAll<HTMLButtonElement>('.mat-mdc-menu-panel [role="menuitem"]')]
+      .find(b => b.textContent?.includes(t))!;
+    item('Collapse all').click();
+    await settle();
+    const store = TestBed.inject(ExplorerStore) as unknown as { setAllExpanded: ReturnType<typeof vi.fn> };
+    expect(store.setAllExpanded).toHaveBeenCalledWith(false);
   });
 });

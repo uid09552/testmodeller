@@ -140,13 +140,17 @@ boxes, e.g. the guide's stage steps:
 
 ### Trees and lists
 
-- A **tree** (hierarchy, `role="tree"`) shows the depth: a vertical guide line per ancestor level, an elbow into each
-  row and a `tm-dot` at each leaf; the row's depth is the `--d` custom property. Branches have a chevron.
-- A **flat list** of choices shows the same `tm-dot` as a bullet in front of every item, so a list reads as a tree
-  without branches (`mat-nav-list` with `button mat-list-item`, `activated` and `aria-pressed` for the chosen one).
+- A **tree** (hierarchy, `role="tree"`) shows the depth: a light vertical guide line (`outline-variant`) per ancestor
+  level and an elbow into each row; the row's depth is the `--d` custom property. Branches have a chevron, leaves
+  have an empty slot of the same width (no bullet). Rows are rounded and 32 px high; the selected row is tinted
+  (`secondary-container`) with a 4 px accent bar on its left edge, the hovered row is tinted lightly. Projects are
+  separated by a little space and are bold. Every kind has its own icon (folder, apps, description, fork_right, shield).
+- A **flat list** of choices shows a `tm-dot` as a bullet in front of every item (`mat-nav-list` with
+  `button mat-list-item`, `activated` and `aria-pressed` for the chosen one).
 - A tree has a **search field** (`mat-form-field` with a search prefix and a clear button) that filters it by name and opens
   what matches; row **actions** (add, more) appear on hover and keyboard focus and stay visible where there is no hover;
-  a status indicator is always at the right end; long names are cut with an ellipsis and carry a `matTooltip`.
+  a status dot (draft, review or done, readiness for a DR row, with a label and tooltip) is always at the right end; the
+  header has the title, an add button and a "more" menu (expand all, collapse all); a footer counts the items; long names are cut with an ellipsis and carry a `matTooltip`.
 - Nodes that are not plain folders carry their kind as a bold prefix: `TM:` test model, `TRA:` threat risk analysis,
   `DR:` disaster recovery. The prefix is display only; never write it into a stored name.
 

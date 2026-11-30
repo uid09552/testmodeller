@@ -334,6 +334,14 @@ export class ExplorerStore {
     ));
   }
 
+  /** Opens or closes every project, component and feature (the tree's "Expand all" and "Collapse all"). */
+  setAllExpanded(expanded: boolean): void {
+    this.projects.update(ps => ps.map(p => ({
+      ...p, expanded,
+      components: p.components.map(c => ({ ...c, expanded, features: c.features.map(f => ({ ...f, expanded })) })),
+    })));
+  }
+
   toggleFeature(projectId: string, componentId: string, featureId: string): void {
     this.mapFeature(projectId, componentId, featureId, f => ({ ...f, expanded: !f.expanded }));
   }

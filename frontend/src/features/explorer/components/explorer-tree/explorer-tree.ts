@@ -22,6 +22,7 @@ import {
   NewItemKind,
 } from '../../state/explorer.store';
 import { filterTree } from '../../state/tree-filter';
+import { DrApi } from '../../../../core/api/dr-api';
 
 type CtxTarget =
   | { kind: 'project';   project: ExplorerProject }
@@ -52,6 +53,26 @@ export class ExplorerTreeComponent {
   readonly threatModels = inject(ThreatModelIndex);
   private readonly confirmer = inject(ConfirmService);
   private readonly dialogs = inject(MatDialog);
+  private readonly dr = inject(DrApi);
+
+  /** Disaster recovery readiness per project, for the status dot of its DR row; empty when it cannot be read. */
+  private readonly readiness = signal<ReadonlyMap<string, number>>(new Map());
+
+  /** The status of a project's DR row: done at 100, started above 0, else open (word and number in the label). */
+  drStatus(projectId: string): { status: 'approved' | 'review' | 'draft'; score: number } | null {
+    const score = this.readiness().get(projectId);
+    if (score === undefined) return null;
+    return { status: score >= 100 ? 'approved' : score > 0 ? 'review' : 'draft', score };
+  }
+
+  private async loadReadiness(): Promise<void> {
+    try {
+      const c = await this.dr.cockpit();
+      this.readiness.set(new Map(c.services.map(s => [s.serviceId, s.score])));
+    } catch {
+      this.readiness.set(new Map());
+    }
+  }
 
   /** The current URL, to show which project's threat model is open. */
   private readonly url = toSignal(
@@ -91,6 +112,10 @@ export class ExplorerTreeComponent {
   private dialogOpen = false;
 
   constructor() {
+    effect(() => {
+      this.store.projects();
+      untracked(() => void this.loadReadiness());
+    });
     effect(() => {
       const prompt = this.newPrompt();
       if (prompt && !this.dialogOpen) untracked(() => void this.openNewDialog(prompt.kind));
@@ -220,7 +245,7 @@ export class ExplorerTreeComponent {
   }
 
   // ── Context menu ──────────────────────────────────────────────────────────
-  private readonly ctxTrigger = viewChild.required(MatMenuTrigger);
+  private readonly ctxTrigger = viewChild.required('ctxAnchor', { read: MatMenuTrigger });
   private readonly ctxAnchor = viewChild.required<ElementRef<HTMLElement>>('ctxAnchor');
 
   /** Opens the Material menu at the pointer: it is anchored to an invisible element placed there. */

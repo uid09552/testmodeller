@@ -1,8 +1,17 @@
 <div class="tree-head">
-  <a class="tree-head__title tm-body-sm-sbold" routerLink="/explorer" (click)="store.select(null)" title="Explore projects. A project is an IT service.">Explore projects</a>
-  <button matIconButton class="tree-head__add" matTooltip="New project" aria-label="New project"
-          (click)="openNewPrompt('project')"><mat-icon>add</mat-icon></button>
+  <a class="tree-head__title tm-h5" routerLink="/explorer" (click)="store.select(null)"
+     title="Explore projects. A project is an IT service.">Projects</a>
+  <span class="tree-head__actions">
+    <button matIconButton class="tree-head__btn" matTooltip="New project" aria-label="New project"
+            (click)="openNewPrompt('project')"><mat-icon>add</mat-icon></button>
+    <button matIconButton class="tree-head__btn" matTooltip="More actions" aria-label="More project actions"
+            [matMenuTriggerFor]="headMenu"><mat-icon>more_horiz</mat-icon></button>
+  </span>
 </div>
+<mat-menu #headMenu="matMenu">
+  <button mat-menu-item (click)="store.setAllExpanded(true)"><mat-icon>unfold_more</mat-icon><span>Expand all</span></button>
+  <button mat-menu-item (click)="store.setAllExpanded(false)"><mat-icon>unfold_less</mat-icon><span>Collapse all</span></button>
+</mat-menu>
 
 <mat-form-field class="tree-search" subscriptSizing="dynamic">
   <mat-label>Search projects</mat-label>
@@ -59,7 +68,7 @@
              (contextmenu)="openCtx($event, { kind: 'threat-model', project })"
              role="treeitem" tabindex="0"
              [attr.aria-label]="'Threat model ' + tm.name">
-          <span class="tree-item__chevron"><span class="tm-dot" aria-hidden="true"></span></span>
+          <span class="tree-item__chevron"></span>
           <mat-icon class="tree-item__icon tree-item__icon--threat" aria-hidden="true">shield</mat-icon>
           <span class="tree-item__label"><span class="tree-item__prefix">TRA:</span> {{ tm.name }}</span>
           <button matIconButton class="tree-item__more" matTooltip="More actions" aria-label="More actions for threat model"
@@ -73,9 +82,13 @@
            role="treeitem" tabindex="0"
            [attr.aria-selected]="isDrOpen(project.id)"
            [attr.aria-label]="'Disaster recovery of ' + project.name">
-        <span class="tree-item__chevron"><span class="tm-dot" aria-hidden="true"></span></span>
+        <span class="tree-item__chevron"></span>
         <mat-icon class="tree-item__icon tree-item__icon--dr" aria-hidden="true">health_and_safety</mat-icon>
         <span class="tree-item__label"><span class="tree-item__prefix">DR:</span> Disaster recovery</span>
+        @if (drStatus(project.id); as st) {
+          <span class="tree-item__dot tree-item__dot--{{ st.status }}" role="img"
+                [attr.aria-label]="'Readiness ' + st.score + ' %'" [matTooltip]="'Readiness ' + st.score + ' %'"></span>
+        }
       </div>
       }
       @for (comp of project.components; track comp.id) {
@@ -123,8 +136,6 @@
               <span class="tree-item__chevron" [class.tree-item__chevron--open]="feat.expanded">
                 @if (feat.models.length) {
                   <mat-icon aria-hidden="true">chevron_right</mat-icon>
-                } @else {
-                  <span class="tm-dot" aria-hidden="true"></span>
                 }
               </span>
               <mat-icon class="tree-item__icon tree-item__icon--feature" aria-hidden="true">description</mat-icon>
@@ -155,8 +166,8 @@
                      (contextmenu)="openCtx($event, { kind: 'model', project, component: comp, feature: feat, model })"
                      role="treeitem" tabindex="0"
                      [attr.aria-label]="'Open model ' + model.name">
-                  <span class="tree-item__chevron"><span class="tm-dot" aria-hidden="true"></span></span>
-                  <mat-icon class="tree-item__icon tree-item__icon--model" aria-hidden="true">schema</mat-icon>
+                  <span class="tree-item__chevron"></span>
+                  <mat-icon class="tree-item__icon tree-item__icon--model" aria-hidden="true">fork_right</mat-icon>
                   @if (isEditing(model.id)) {
                     <input class="tree-item__edit" [value]="editValue()"
                            (input)="editValue.set($any($event.target).value)"
