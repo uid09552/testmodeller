@@ -73,7 +73,7 @@ describe('WorkspacePageComponent', () => {
     expect(links.map(a => a.querySelector('[matListItemTitle], .mdc-list-item__primary-text')?.textContent?.trim()))
       .toContain('Security tests');
     expect(links.find(a => a.textContent?.includes('Diagram'))!.getAttribute('href')).toBe('/threat-modeling/p1/diagram');
-    expect([...root.querySelectorAll('ol[aria-label="Phases"] li')].map(li => li.textContent?.replace(/\s+/g, ' ').trim()))
-      .toEqual(['1Describe', '2Assess', '3Mitigate', '4Report']);
+    expect([...root.querySelectorAll('ol[aria-label="Phases"] .pn__step-title')].map(l => l.textContent?.trim()))
+      .toEqual(['Describe', 'Assess', 'Mitigate', 'Report']);
   });
 });

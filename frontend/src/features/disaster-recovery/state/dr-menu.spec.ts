@@ -1,5 +1,5 @@
 import { Facts } from './dr-guide';
-import { DR_PAGES, DR_PHASES, DR_TABS, drPageOf, drTabState } from './dr-menu';
+import { DR_PAGES, DR_PHASES, DR_TABS, drTabAttention, drPageOf, drTabState } from './dr-menu';
 
 const facts = (over: Partial<Facts> = {}): Facts => ({
   hasOwner: false, hasObjectives: false, hasMtpd: false, impacts: 0, elements: 0, dependencies: 0, disruptions: 0,
@@ -53,5 +53,15 @@ describe('DR tabs', () => {
     const keys = DR_PHASES.flatMap(p => p.items.map(i => i.key));
     expect(new Set(keys).size).toBe(keys.length);
     expect([...keys].sort()).toEqual(DR_TABS.map(t => t.key).filter(k => k !== 'plan').sort());
+  });
+
+  it('flags what needs a decision or work: undecided disruptions, missing strategies and runbooks', () => {
+    const f = { undecided: 2, needing: 3, withStrategy: 1, withRunbook: 0 } as never;
+    expect(drTabAttention('disruptions', f)).toBe(true);
+    expect(drTabAttention('strategies', f)).toBe(true);
+    expect(drTabAttention('runbooks', f)).toBe(true);
+    expect(drTabAttention('elements', f)).toBe(false);
+    const ok = { undecided: 0, needing: 1, withStrategy: 1, withRunbook: 1 } as never;
+    expect(['disruptions', 'strategies', 'runbooks'].some(k => drTabAttention(k, ok))).toBe(false);
   });
 });

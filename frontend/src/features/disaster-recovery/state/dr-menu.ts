@@ -26,6 +26,9 @@ export const DR_TABS: DrTab[] = [
   { key: 'plan', label: 'Plan' },
 ];
 
+/** Plan is the overall result: its own item in the bar, outside the phases. */
+export const DR_PLAN_ICON = 'flag';
+
 /**
  * The phases of the plan, in the order the work goes (the issue's five, with Business impact under Understand). Plan
  * is the overall result and stays outside the phases, as its own action in the header. Every other page of DR_TABS
@@ -94,5 +97,19 @@ export function drTabState(key: string, f: Facts, score: number | null): DotStat
     case 'analysis': return score === null ? null : score >= 100 ? 'done' : score > 0 ? 'started' : 'open';
     case 'plan': return byCount(f.planVersions);
     default: return null;
+  }
+}
+
+/**
+ * Whether a page has something that needs a decision or work, from what the plan holds (shown as a warning in the
+ * quick links): disruptions not decided yet, DR-required disruptions without a strategy, strategies without an
+ * approved runbook.
+ */
+export function drTabAttention(key: string, f: Facts): boolean {
+  switch (key) {
+    case 'disruptions': return f.undecided > 0;
+    case 'strategies': return f.needing > f.withStrategy;
+    case 'runbooks': return f.withStrategy > f.withRunbook;
+    default: return false;
   }
 }

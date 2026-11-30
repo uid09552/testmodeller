@@ -40,14 +40,28 @@ describe('PhaseNavComponent', () => {
     const el = render('b1').nativeElement as HTMLElement;
     expect(el.querySelector('a[aria-current="page"]')?.textContent).toContain('Three');
     expect(el.querySelector('a[aria-current="step"]')?.textContent).toContain('Beta');
-    expect(el.querySelector('li:first-child .tm-tour__dot--done')).not.toBeNull();
+    expect(el.querySelector('li:first-child .pn__dot--done')).not.toBeNull();
     expect(el.querySelectorAll('mat-nav-list a').length).toBe(3);
+  });
+
+  it('shows a warning with text on a page that needs attention, and "N steps" on every step', () => {
+    localStorage.clear();
+    TestBed.configureTestingModule({ imports: [PhaseNavComponent], providers: [provideRouter([])] });
+    const f = TestBed.createComponent(PhaseNavComponent);
+    f.componentRef.setInput('phases', toPhases(defs, link, { a1: 'done' }, { b1: true }));
+    f.detectChanges();
+    const el = f.nativeElement as HTMLElement;
+    const row = [...el.querySelectorAll('mat-nav-list a')].find(a => a.textContent?.includes('Three'))!;
+    expect(row.textContent).toContain('warning');
+    expect(row.textContent).toContain('needs attention');
+    expect(el.querySelector('ol[aria-label="Phases"]')?.textContent).toContain('2 steps');
   });
 
   it('collapses the quick links, keeps the stepper, and says where you are', () => {
     const f = render('a2');
     const el = f.nativeElement as HTMLElement;
     const btn = el.querySelector('button')!;
+    expect(btn.textContent).toContain('Collapse');
     expect(btn.getAttribute('aria-expanded')).toBe('true');
     btn.click();
     f.detectChanges();

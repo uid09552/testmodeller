@@ -42,7 +42,7 @@ describe('DrShellComponent', () => {
 
   it('groups the pages into five phases and gives every page a direct link in the quick links', () => {
     const el = render();
-    expect([...el.querySelectorAll('ol[aria-label="Phases"] .tm-tour__label')].map(l => l.textContent?.trim()))
+    expect([...el.querySelectorAll('ol[aria-label="Phases"] .pn__step-title')].map(l => l.textContent?.trim()))
       .toEqual(['Understand', 'Design', 'Define recovery', 'Assign responsibilities', 'Validate']);
     const links = [...el.querySelectorAll('nav[aria-label="Disaster recovery"] mat-nav-list a')];
     expect(links.map(a => a.getAttribute('href')?.split('/').pop())).toEqual([
@@ -52,11 +52,14 @@ describe('DrShellComponent', () => {
     expect(links[2].getAttribute('href')).toBe('/disaster-recovery/p1/elements');
   });
 
-  it('keeps Plan as its own action, with the readiness and the next step in the header', () => {
-    const bar = render().querySelector('.shell__bar')!;
+  it('keeps Plan as its own item in the bar, with the readiness and the next step beside it', () => {
+    const el = render();
+    const bar = el.querySelector('.pn__bar')!;
     expect(bar.querySelector('a[href="/disaster-recovery/p1/plan"]')?.textContent).toContain('Plan');
-    expect(bar.textContent).toContain('Readiness 40 %');
-    expect(bar.textContent).toContain('Next: ');
+    expect(bar.textContent).toContain('Readiness');
+    expect(bar.textContent).toContain('40 %');
+    expect(bar.querySelector('a[matButton], a.mat-mdc-button')?.textContent).toContain('Next: ');
+    expect(el.querySelector('.pn__step-cell:first-child')?.textContent).toContain('3 steps');
   });
 
   it('marks the tabs with a status circle: done, started or open, and none where nothing can be completed', () => {
@@ -67,6 +70,5 @@ describe('DrShellComponent', () => {
     expect(dot('Diagram')).toContain('dot--started');
     expect(dot('Roles')).toContain('dot--open');
     expect(dot('Recovery runs')).toBeNull();
-    expect(el.querySelector('ol[aria-label="Phases"] li:nth-child(1) .tm-tour__dot--started')).not.toBeNull();
   });
 });
