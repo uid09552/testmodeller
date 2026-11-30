@@ -31,14 +31,7 @@
       <button type="button" matButton="filled" (click)="create()">Create threat model</button>
     </div>
   } @else if (store.model()) {
-    <nav mat-tab-nav-bar class="tmw__tabs" aria-label="Threat model" [tabPanel]="tabPanel">
-      @for (t of tabs; track t.slug) {
-        <button mat-tab-link type="button" [active]="tab() === t.slug" (click)="open(t.slug)">
-          @if (states()[t.slug]; as st) { <tm-state-dot class="tmw__dot" [state]="st" /> }
-          {{ t.label }}
-        </button>
-      }
-    </nav>
+    <tm-phase-nav label="Threat model" storageKey="tm-tra-quick-links" [phases]="phases()" [current]="tab()" />
 
     <tm-chat-window icon="auto_awesome" [pending]="store.proposals().length" anchor="bottom-left"
                     storageKey="tm-ai-chat-window" [widthRange]="[320, 760]" [heightRange]="[280, 900]"
@@ -46,7 +39,7 @@
       <tm-ai-chat [selectedId]="query().get('select')" />
     </tm-chat-window>
 
-    <mat-tab-nav-panel #tabPanel class="tmw__panel" [attr.aria-label]="tabLabel()">
+    <div class="tmw__panel" role="region" [attr.aria-label]="tabLabel()">
       @switch (tab()) {
         @case ('overview') { <tm-overview-tab /> }
         @case ('diagram') { <tm-threat-diagram /> }
@@ -61,7 +54,7 @@
         @case ('baselines') { <tm-baselines-tab /> }
         @case ('report') { <tm-report-tab [baselineId]="query().get('baseline')" /> }
       }
-    </mat-tab-nav-panel>
+    </div>
   } @else if (store.loading()) {
     <p class="tmw__loading tm-body" role="status">
       <mat-spinner diameter="16" aria-hidden="true" /> Loading the threat model…

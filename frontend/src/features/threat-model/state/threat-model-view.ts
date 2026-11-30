@@ -7,7 +7,7 @@ import {
   ArchComponent, ArchComponentType, ArchLayer, Control, ControlFlag, Flow, RiskLevel, SecurityTest, Threat,
   ThreatFlag, ThreatTarget,
 } from '../../../core/api/threat-model-api';
-import type { DotState } from '../../../shared/components';
+import type { DotState, PhaseDef } from '../../../shared/components';
 
 /** Workspace tabs, in order; the slug is the URL segment. */
 export const TABS = [
@@ -25,6 +25,30 @@ export const TABS = [
   { slug: 'report', label: 'Report' },
 ] as const;
 export type TabSlug = (typeof TABS)[number]['slug'];
+
+/** The tabs grouped by phase of the work; every tab is in exactly one, so each keeps a direct link. */
+export const TM_PHASES: PhaseDef[] = [
+  { key: 'describe', label: 'Describe', items: [
+    { key: 'overview', label: 'Overview', icon: 'dashboard' },
+    { key: 'diagram', label: 'Diagram', icon: 'schema' },
+    { key: 'components', label: 'Components', icon: 'widgets' },
+    { key: 'data-flows', label: 'Data flows', icon: 'swap_horiz' },
+    { key: 'zones', label: 'Zones', icon: 'security' },
+    { key: 'assets', label: 'Assets', icon: 'inventory_2' },
+  ] },
+  { key: 'assess', label: 'Assess', items: [
+    { key: 'threats', label: 'Threats', icon: 'bolt' },
+    { key: 'risks', label: 'Risks', icon: 'warning' },
+  ] },
+  { key: 'mitigate', label: 'Mitigate', items: [
+    { key: 'controls', label: 'Controls', icon: 'verified_user' },
+    { key: 'security-tests', label: 'Security tests', icon: 'fact_check' },
+  ] },
+  { key: 'report', label: 'Report', items: [
+    { key: 'baselines', label: 'Baselines', icon: 'bookmark' },
+    { key: 'report', label: 'Report', icon: 'description' },
+  ] },
+];
 
 /** What the tabs' status circles judge: the collections of the threat model. */
 export interface TabFacts {

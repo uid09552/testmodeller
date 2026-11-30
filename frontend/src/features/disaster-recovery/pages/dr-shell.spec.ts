@@ -40,18 +40,31 @@ describe('DrShellComponent', () => {
     expect(bar.querySelector('a[href="/explorer"]')?.textContent).toContain('Explore projects');
   });
 
-  it('has a tab for every page, in one flat order, each linking into the project', () => {
-    const tabs = [...render().querySelectorAll('nav[aria-label="Disaster recovery"] a')];
-    expect(tabs.map(a => a.textContent?.replace(/\(.*?\)/g, '').trim())).toEqual([
-      'Guide', 'Business impact', 'Elements', 'Dependencies', 'Diagram', 'Disruptions', 'Strategies', 'Runbooks',
-      'Recovery runs', 'Roles', 'Communication rules', 'DR tests', 'Action items', 'Analysis', 'Plan',
+  it('groups the pages into five phases and gives every page a direct link in the quick links', () => {
+    const el = render();
+    expect([...el.querySelectorAll('ol[aria-label="Phases"] .pn__step-title')].map(l => l.textContent?.trim()))
+      .toEqual(['Understand', 'Design', 'Define recovery', 'Assign responsibilities', 'Validate']);
+    const links = [...el.querySelectorAll('nav[aria-label="Disaster recovery"] mat-nav-list a')];
+    expect(links.map(a => a.getAttribute('href')?.split('/').pop())).toEqual([
+      'guide', 'business-impacts', 'elements', 'dependencies', 'diagram', 'disruptions', 'strategies', 'runbooks',
+      'runs', 'roles', 'communication-rules', 'action-items', 'tests', 'analysis',
     ]);
-    expect(tabs[2].getAttribute('href')).toBe('/disaster-recovery/p1/elements');
+    expect(links[2].getAttribute('href')).toBe('/disaster-recovery/p1/elements');
+  });
+
+  it('keeps Plan as its own item in the bar, with the readiness and the next step beside it', () => {
+    const el = render();
+    const bar = el.querySelector('.pn__bar')!;
+    expect(bar.querySelector('a[href="/disaster-recovery/p1/plan"]')?.textContent).toContain('Plan');
+    expect(bar.textContent).toContain('Readiness');
+    expect(bar.textContent).toContain('40 %');
+    expect(bar.querySelector('a[matButton], a.mat-mdc-button')?.textContent).toContain('Next: ');
+    expect(el.querySelector('.pn__step-cell:first-child')?.textContent).toContain('3 steps');
   });
 
   it('marks the tabs with a status circle: done, started or open, and none where nothing can be completed', () => {
     const el = render();
-    const dot = (label: string) => [...el.querySelectorAll('nav a')].find(a => a.textContent?.includes(label))!
+    const dot = (label: string) => [...el.querySelectorAll('nav mat-nav-list a')].find(a => a.textContent?.includes(label))!
       .querySelector('tm-state-dot')?.className ?? null;
     expect(dot('Elements')).toContain('dot--done');
     expect(dot('Diagram')).toContain('dot--started');

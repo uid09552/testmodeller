@@ -2,13 +2,15 @@ import { ChangeDetectionStrategy, Component, computed, effect, inject, untracked
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
-import { MatTabsModule } from '@angular/material/tabs';
+import { MatIconModule } from '@angular/material/icon';
 import { filter, map } from 'rxjs';
-import { MessageBarComponent, StateDotComponent, StatusPillComponent, type DotState } from '../../../shared/components';
+import {
+  MessageBarComponent, nextStep, PhaseNavComponent, StatusPillComponent, toPhases, type DotState,
+} from '../../../shared/components';
 import { ExplorerStore } from '../../explorer/state/explorer.store';
 import { humanize } from '../state/dr-config';
 import { DrContext } from '../state/dr-context';
-import { DR_TABS, drPageOf, drTabState } from '../state/dr-menu';
+import { DR_PHASES, DR_PLAN_ICON, DR_TABS, drPageOf, drTabAttention, drTabState } from '../state/dr-menu';
 
 /**
  * The frame of every disaster recovery page of a project: it takes the project id from the URL
@@ -18,7 +20,7 @@ import { DR_TABS, drPageOf, drTabState } from '../state/dr-menu';
  */
 @Component({
   selector: 'tm-dr-shell',
-  imports: [MatButtonModule, MatTabsModule, MessageBarComponent, RouterLink, RouterOutlet, StateDotComponent,
+  imports: [MatButtonModule, MatIconModule, MessageBarComponent, PhaseNavComponent, RouterLink, RouterOutlet,
     StatusPillComponent],
   template: `
     <div class="shell">
@@ -32,20 +34,23 @@ import { DR_TABS, drPageOf, drTabState } from '../state/dr-menu';
           <span class="tm-body-sbold">{{ s.name }}</span>
           <tm-pill variant="neutral">{{ humanize(s.criticality ?? 'tier3') }}</tm-pill>
           @if (s.owner) { <span class="tm-body-sm shell__sub">Owner: {{ s.owner }}</span> }
-          <a class="tm-body-sm" routerLink="/explorer" (click)="explorer.select(null)">Explore projects</a>
+          <a class="tm-body-sm shell__explore" routerLink="/explorer" (click)="explorer.select(null)">Explore projects</a>
         </div>
-        <nav mat-tab-nav-bar class="shell__tabs" aria-label="Disaster recovery" [tabPanel]="panel">
-          @for (t of tabs; track t.key) {
-            <a mat-tab-link [routerLink]="['/disaster-recovery', s.id, t.key]" [active]="page() === t.key">
-              @if (states()[t.key]; as st) { <tm-state-dot class="shell__dot" [state]="st" /> }
-              {{ t.label }}
-            </a>
+        <tm-phase-nav class="shell__nav" label="Disaster recovery" storageKey="tm-dr-quick-links"
+                      [phases]="phases()" [current]="page()" [standalone]="plan()">
+          @if (readiness() !== null) {
+            <span class="shell__readiness tm-body-sbold">Readiness
+              <tm-pill [variant]="readiness()! >= 100 ? 'success' : readiness()! >= 50 ? 'caution' : 'danger'">{{ readiness() }} %</tm-pill>
+            </span>
           }
-        </nav>
+          @if (next(); as n) {
+            <a matButton="tonal" [routerLink]="n.link">Next: {{ n.label }}<mat-icon iconPositionEnd aria-hidden="true">chevron_right</mat-icon></a>
+          }
+        </tm-phase-nav>
       }
-      <mat-tab-nav-panel #panel>
+      <div class="shell__page" role="region" [attr.aria-label]="pageLabel()">
         <router-outlet />
-      </mat-tab-nav-panel>
+      </div>
     </div>
   `,
   styles: `
@@ -53,10 +58,10 @@ import { DR_TABS, drPageOf, drTabState } from '../state/dr-menu';
       padding: var(--tm-space-20) var(--tm-space-50);
       background: var(--mat-sys-surface-container-low); }
     .shell__sub { color: var(--mat-sys-on-surface-variant); }
-    .shell__bar > a { color: var(--mat-sys-primary); margin-inline-start: auto; }
-    .shell__tabs { background: var(--mat-sys-surface-container-low);
-      border-bottom: var(--tm-border-default) solid var(--mat-sys-outline-variant); }
-    .shell__dot { margin-inline-end: var(--tm-space-30); }
+    .shell__explore { color: var(--mat-sys-primary); margin-inline-start: auto; }
+    .shell__nav { display: block; }
+    .shell__readiness { display: inline-flex; align-items: center; gap: var(--tm-space-30); }
+    .shell__page { display: block; }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -64,7 +69,6 @@ export class DrShellComponent {
   readonly ctx = inject(DrContext);
   readonly explorer = inject(ExplorerStore);
   readonly humanize = humanize;
-  readonly tabs = DR_TABS;
   private readonly router = inject(Router);
   private readonly params = toSignal(inject(ActivatedRoute).paramMap);
   private readonly url = toSignal(
@@ -74,6 +78,24 @@ export class DrShellComponent {
 
   /** The page showing. */
   readonly page = computed(() => drPageOf(this.url()));
+
+  /** The phases with the link and state of every page. */
+  readonly phases = computed(() => {
+    const s = this.ctx.selected();
+    const f = this.ctx.facts();
+    const attention: Record<string, boolean> = {};
+    if (f) for (const t of DR_TABS) attention[t.key] = drTabAttention(t.key, f);
+    return s ? toPhases(DR_PHASES, key => ['/disaster-recovery', s.id, key], this.states(), attention) : [];
+  });
+  /** Plan: the overall result, its own item in the bar. */
+  readonly plan = computed(() => {
+    const s = this.ctx.selected();
+    return s ? { key: 'plan', label: 'Plan', icon: DR_PLAN_ICON, link: ['/disaster-recovery', s.id, 'plan'],
+      state: this.states()['plan'] ?? null } : null;
+  });
+  readonly next = computed(() => nextStep(this.phases()));
+  readonly readiness = computed(() => this.ctx.readiness()?.score ?? null);
+  readonly pageLabel = computed(() => DR_TABS.find(t => t.key === this.page())?.label ?? 'Disaster recovery');
 
   /** Tab key → how far the page is; absent for a page with nothing to complete, and while the plan is not read. */
   readonly states = computed<Record<string, DotState>>(() => {

@@ -17,6 +17,5 @@
   margin: 0 auto;
 }
 
-.tmw__tabs { margin-bottom: var(--tm-space-40); }
-.tmw__dot { margin-inline-end: var(--tm-space-30); }
+tm-phase-nav { display: block; margin-bottom: var(--tm-space-40); }
 .tmw__panel { display: block; }

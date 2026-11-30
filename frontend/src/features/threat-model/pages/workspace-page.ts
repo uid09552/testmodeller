@@ -8,7 +8,6 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatSelectModule } from '@angular/material/select';
-import { MatTabsModule } from '@angular/material/tabs';
 import { fv } from '../../../core/ui/form-events';
 import { EmptyStateComponent } from '../../../shared/components/empty-state/empty-state';
 import { MessageBarComponent } from '../../../shared/components/message-bar/message-bar';
@@ -29,8 +28,8 @@ import { ThreatDiagramComponent } from '../components/threat-diagram/threat-diag
 import { ThreatsTabComponent } from '../components/threats-tab/threats-tab';
 import { ZonesTabComponent } from '../components/zones-tab/zones-tab';
 import { ThreatModelStore } from '../state/threat-model.store';
-import { StateDotComponent, type DotState } from '../../../shared/components';
-import { isTab, TabSlug, TABS, tabState } from '../state/threat-model-view';
+import { PhaseNavComponent, toPhases, type DotState } from '../../../shared/components';
+import { isTab, TabSlug, TABS, tabState, TM_PHASES } from '../state/threat-model-view';
 import { AiTranscript } from '../state/ai-transcript';
 import { WorkspaceNav } from '../state/workspace-nav';
 
@@ -41,8 +40,8 @@ import { WorkspaceNav } from '../state/workspace-nav';
 @Component({
   selector: 'tm-workspace-page',
   imports: [
-    MatButtonModule, MatFormFieldModule, MatInputModule, MatProgressSpinnerModule, MatSelectModule, MatTabsModule,
-    EmptyStateComponent, MessageBarComponent, PageHeaderComponent, StateDotComponent,
+    MatButtonModule, MatFormFieldModule, MatInputModule, MatProgressSpinnerModule, MatSelectModule,
+    EmptyStateComponent, MessageBarComponent, PageHeaderComponent, PhaseNavComponent,
     OverviewTabComponent, ThreatDiagramComponent, ComponentsTabComponent, FlowsTabComponent,
     ZonesTabComponent, AssetsTabComponent, ThreatsTabComponent, RisksTabComponent,
     ControlsTabComponent, SecurityTestsTabComponent, BaselinesTabComponent, ReportTabComponent, ChatWindowComponent, AiChatComponent,
@@ -87,6 +86,10 @@ export class WorkspacePageComponent {
     }
     return out;
   });
+  readonly phases = computed(() => {
+    const id = this.projectId();
+    return id ? toPhases(TM_PHASES, key => ['/threat-modeling', id, key], this.states()) : [];
+  });
   readonly tabLabel = computed(() => TABS.find(t => t.slug === this.tab())?.label ?? '');
 
   constructor() {
@@ -107,10 +110,6 @@ export class WorkspacePageComponent {
   setProject(id: string): void {
     if (!id || id === this.projectId()) return;
     void this.router.navigate(['/threat-modeling', id, this.tab()]);
-  }
-
-  open(tab: string | undefined): void {
-    if (isTab(tab) && tab !== this.tab()) this.nav.go(tab);
   }
 
   async create(): Promise<void> {
