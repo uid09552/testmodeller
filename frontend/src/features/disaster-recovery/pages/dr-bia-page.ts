@@ -166,7 +166,7 @@ export class DrBiaPageComponent {
       save: body => this.api.createItem(service, 'business-impacts', body),
     };
     const ref = this.dialog.open<DrFormDialogComponent, DrFormData, boolean>(DrFormDialogComponent, {
-      data, width: '30rem', maxWidth: '95vw',
+      data, width: '26rem', maxWidth: '95vw',
     });
     if (await firstValueFrom(ref.afterClosed())) {
       await this.reload(service);

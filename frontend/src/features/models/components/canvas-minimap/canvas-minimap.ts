@@ -1,8 +1,8 @@
 import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
 import { Box, boundsOf, fromMinimap, minimapTransform, View, visibleBox } from '../../state/viewport';
 
-export const MINIMAP_W = 180;
-export const MINIMAP_H = 120;
+export const MINIMAP_W = 150;
+export const MINIMAP_H = 100;
 
 /**
  * Overview of the whole model with the visible area marked. Clicking or

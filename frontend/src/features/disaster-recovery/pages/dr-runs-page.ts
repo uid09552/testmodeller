@@ -265,7 +265,7 @@ export class DrRunsPageComponent {
       save: async body => { answer = String(body[key] ?? ''); },
     };
     const ref = this.dialog.open<DrFormDialogComponent, DrFormData, boolean>(DrFormDialogComponent, {
-      data, width: '30rem', maxWidth: '95vw',
+      data, width: '26rem', maxWidth: '95vw',
     });
     await firstValueFrom(ref.afterClosed());
     return answer;

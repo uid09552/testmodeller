@@ -25,7 +25,7 @@ export class ConfirmService {
     const ref = this.dialog.open(ConfirmDialogComponent, {
       data: { title, message, action, danger },
       role: danger ? 'alertdialog' : 'dialog',
-      width: '28rem',
+      width: '24rem',
     });
     return (await firstValueFrom(ref.afterClosed(), { defaultValue: false })) === true;
   }

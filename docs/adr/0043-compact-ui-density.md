@@ -23,10 +23,14 @@ Make the whole app compact once, in the tokens, so no screen needs its own fix:
   navigation 240 px (collapsed 40 px). Documented Material override mixins only.
 - **Icons:** 14 px (`--tm-icon`), 12 px where dense (`--tm-icon-sm`); a global rule gives every `mat-icon` the size.
 - **Shape and motion:** corners 2 to 6 px, buttons 4 px; transitions 120 and 150 ms.
+- **Drawing surfaces and panels:** the model canvas states are 120 x 36 (labels 11 px, line height 14, edge labels 10 px,
+  test chips 27 x 15), groups, notes and the minimap are smaller, the threat-model diagram labels are 11 and 10 px, the
+  editor's side panel starts at 240 px and the bottom panel at 150 px, dialogs are 26 rem (large 38 rem), the chat window
+  340 x 460. Saved layouts keep their sizes; only new states use the new defaults.
 
 ## Consequences
 
 - Text is smaller than the usual web default; users can raise the browser font size, because everything is in rem.
   The floor is 11 px; nothing is smaller.
-- Components must use the tokens; a px value in a component is a defect. Some old fixed px values remain in the model
-  canvas drawing and are not part of this change.
+- Components must use the tokens; a px value in a component is a defect. The canvas drawing constants are the only
+  fixed sizes, because the drawing zooms.

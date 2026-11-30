@@ -178,7 +178,7 @@ export class SecurityTestsTabComponent {
   /** Opens the "Record result" dialog; a stored result closes the drawer too. */
   startRecording(t: SecurityTest): void {
     const ref = this.dialog.open<RecordResultDialogComponent, RecordResultDialogData, boolean>(RecordResultDialogComponent, {
-      width: '30rem', maxWidth: '95vw',
+      width: '26rem', maxWidth: '95vw',
       data: {
         heading: `${t.displayId} ${t.title}`,
         save: (outcome, note) => this.store.recordResult(t.id, outcome, note),

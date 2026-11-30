@@ -98,5 +98,5 @@ export const ACTION_ANNOUNCEMENT: Record<string, string> = {
 export const PATH_SHAPES: ReadonlySet<string> = new Set(['hexagon', 'parallelogram', 'cylinder', 'document']);
 
 /** Test-chip geometry; the template and `testsTransform` must agree on it. */
-export const TEST_CHIP_W = 31;
-export const TEST_CHIP_STEP = 34;
+export const TEST_CHIP_W = 27;
+export const TEST_CHIP_STEP = 30;

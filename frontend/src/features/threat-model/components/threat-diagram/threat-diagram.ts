@@ -69,8 +69,8 @@ const LAYER_ICON: Record<string, string> = {
 const SAVE_DELAY_MS = 600;
 const EDGE_COLOUR = 'var(--mat-sys-outline)';
 const SELECTED_COLOUR = 'var(--mat-sys-primary)';
-const NAME_PX = 13;
-const LABEL_PX = 11;
+const NAME_PX = 11;
+const LABEL_PX = 10;
 
 /** An arrowhead the template defines: its kind in one colour. */
 interface Marker { id: string; kind: 'filled' | 'open' | 'line'; colour: string }

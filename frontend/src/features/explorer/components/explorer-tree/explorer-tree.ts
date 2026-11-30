@@ -90,7 +90,7 @@ export class ExplorerTreeComponent {
     try {
       const { NewItemDialogComponent } = await import('../new-item-dialog/new-item-dialog');
       const ref = this.dialogs.open<unknown, NewItemDialogData, string>(NewItemDialogComponent, {
-        data: { kind }, width: '30rem',
+        data: { kind }, width: '26rem',
       });
       const name = await firstValueFrom(ref.afterClosed());
       this.dialogOpen = false;

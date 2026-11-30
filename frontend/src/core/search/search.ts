@@ -11,7 +11,7 @@ export class SearchService {
   open(): void {
     if (this.ref) return;
     this.ref = this.dialog.open(SearchDialogComponent, {
-      width: '42rem', maxWidth: '95vw', position: { top: '8vh' }, ariaLabel: 'Search', autoFocus: 'input',
+      width: '36rem', maxWidth: '95vw', position: { top: '8vh' }, ariaLabel: 'Search', autoFocus: 'input',
     });
     this.ref.afterClosed().subscribe(() => (this.ref = null));
   }

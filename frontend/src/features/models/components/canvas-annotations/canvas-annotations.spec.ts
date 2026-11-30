@@ -153,10 +153,10 @@ describe('CanvasAnnotationsComponent', () => {
     fixture.detectChanges();
     fixture.componentInstance.snapOn.set(true);
     noteEl(n.id).dispatchEvent(mouse('mousedown', 50, 150));
-    document.dispatchEvent(mouse('mousemove', 50, 75));
-    expect(store.annotationById(n.id)!.y).toBe(24);
+    document.dispatchEvent(mouse('mousemove', 50, 69));
+    expect(store.annotationById(n.id)!.y).toBe(18);
     expect(fixture.componentInstance.guides().length).toBeGreaterThan(0);
-    document.dispatchEvent(mouse('mouseup', 50, 75));
+    document.dispatchEvent(mouse('mouseup', 50, 69));
   });
 
   it('is shown in present mode, but cannot be edited, moved or resized', async () => {
