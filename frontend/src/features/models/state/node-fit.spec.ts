@@ -3,7 +3,7 @@ import { SIZE_FOR_SHAPE } from './model-editor.store';
 
 /** Deterministic 7px per character. */
 const m = (t: string) => t.length * 7;
-const RECT = { w: 120, h: 36 };
+const RECT = { w: 128, h: 40 };
 const CIRCLE = { w: 88, h: 88 };
 const DIAMOND = { w: 172, h: 104 };
 
@@ -59,7 +59,7 @@ describe('node-fit', () => {
 
     it('sizes stacked short lines for all of them', () => {
       const size = fitNodeSize('One\nTwo\nThree\nFour', 'rect', RECT, undefined, m);
-      expect(size.h).toBe(4 * 14 + 20);
+      expect(size.h).toBe(4 * 15 + 20);
       expect(size.w).toBe(RECT.w);
     });
 
@@ -105,8 +105,8 @@ describe('node-fit with a text style', () => {
   });
 
   it('scales the line height with the font size', () => {
-    expect([labelLineH({ size: 's' }), labelLineH(), labelLineH({ size: 'l' })]).toEqual([11, 14, 18]);
-    expect(labelFont({ size: 'l', bold: true, italic: true })).toEqual({ px: 14, weight: 700, italic: true });
+    expect([labelLineH({ size: 's' }), labelLineH(), labelLineH({ size: 'l' })]).toEqual([13, 15, 19]);
+    expect(labelFont({ size: 'l', bold: true, italic: true })).toEqual({ px: 15, weight: 700, italic: true });
   });
 
   it('wraps sooner at a larger size', () => {

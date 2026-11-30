@@ -22,9 +22,9 @@
   --tm-space-130: 5rem;
   --tm-space-140: 6rem;
 
-  // Icons: 14px everywhere (12px in dense chips and pills), the icon-to-text gap is --tm-space-20.
-  --tm-icon: 0.875rem;
-  --tm-icon-sm: 0.75rem;
+  // Icons: 16px everywhere (14px in dense chips and pills), the icon-to-text gap is --tm-space-20.
+  --tm-icon: 1rem;
+  --tm-icon-sm: 0.875rem;
 
   --tm-size-150: 10rem;
   --tm-size-160: 15rem;
@@ -55,16 +55,16 @@
   --tm-caution-container: light-dark(#f5e87a, #3d3400);
 
   // Monospace shorthands for ids, guards and actions.
-  --tm-code: 400 0.75rem/1rem ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
-  --tm-code-sm: 400 0.6875rem/0.9375rem ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+  --tm-code: 400 0.8125rem/1.125rem ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+  --tm-code-sm: 400 0.75rem/1rem ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
 
   // Shell geometry. The expanded nav holds the project tree (ADR 0004), so it
   // is wider than a list of labels would need.
-  --nav-width: 240px;
+  --nav-width: 260px;
   --nav-width-collapsed: 40px;
-  --topbar-height: 32px;
-  // Control and row heights (toolbars 28 to 32px).
-  --tm-control-height: 28px;
+  --topbar-height: 36px;
+  // Control and row heights: controls and rows 32px, toolbar 36px.
+  --tm-control-height: 32px;
 }
 
 // SCSS aliases (for use inside component SCSS)

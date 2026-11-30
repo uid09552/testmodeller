@@ -35,8 +35,8 @@ same change.
 9. **Headers are one line.** A title and its subtitle share a line (the subtitle is cut with an ellipsis), a stage or
    section head holds its title, state and one-sentence intro on one line, and a status summary (readiness, counts) sits
    on the page header's line, not under it. Space is for the work below.
-10. **Keep it compact** ([ADR 0043](docs/adr/0043-compact-ui-density.md)). The UI is an IDE-like tool: standard text is 11 to
-   12 px, controls and toolbars 28 to 32 px, icons 14 px. The spacing scale is 2 / 4 / 6 / 8 / 12 px
+10. **Keep it compact** ([ADR 0043](docs/adr/0043-compact-ui-density.md)). The UI is an IDE-like tool, dense but readable: body
+   text is 14 px, small text 12 px, controls 32 px, the toolbar 36 px, icons 16 px. The spacing scale is 2 / 4 / 6 / 8 / 12 px
    (`--tm-space-10` to `-50`). Gaps between elements are `--tm-space-30` (6 px) or `--tm-space-40` (8 px); padding inside
    a card or panel is `--tm-space-40`; page padding is `--tm-space-50` (12 px). Nothing above `--tm-space-60` (16 px)
    between siblings. Do not stack a gap on a margin on a padding. Never fix a size in px in a component: use the tokens.
@@ -49,8 +49,8 @@ The model canvas (SVG graph editor) and threat-model diagram are custom drawing 
 palettes, context menus, dialogs) uses Material components; the drawing itself uses system tokens
 (`--mat-sys-outline*`, `--mat-sys-primary`, `--mat-sys-tertiary`, `--mat-sys-secondary-container`, …) instead of literals.
 Their sizes are drawing constants in world units, because the drawing zooms ([ADR 0043](docs/adr/0043-compact-ui-density.md)):
-a state is 120 x 36 with an 11 px label (14 line height), edge labels 10 px and guards 9 px, test chips 27 x 15, a
-group's padding 20, the minimap 150 x 100; the threat-model diagram names are 11 px and flow labels 10 px. Keep new
+a state is 128 x 40 with a 12 px label (15 line height), edge labels 11 px and guards 10 px, test chips 27 x 15, a
+group's padding 20, the minimap 150 x 100; the threat-model diagram names are 12 px and flow labels 11 px. Keep new
 drawing elements in this range and change a constant in one place, never a literal in a template.
 
 ## Setup
@@ -63,7 +63,7 @@ npm i ag-grid-community
 
 - `angular.json` → `styles`: `node_modules/@fontsource/material-symbols-outlined/400.css`, then `src/styles.scss`.
 - `src/styles/_theme.scss` applies `mat.theme(...)` (M3: azure primary, blue tertiary, `color-scheme` light + dark,
-  system font stack, density -1). Change the palette there, nowhere else.
+  system font stack, density -3). Change the palette there, nowhere else.
 - `app.config.ts` provides `MAT_ICON_DEFAULT_OPTIONS` (`fontSet: 'material-symbols-outlined'`) and
   `MAT_FORM_FIELD_DEFAULT_OPTIONS` (`appearance: 'outline'`, `subscriptSizing: 'dynamic'`).
 - Components are standalone and import the Material module they use (`MatButtonModule`, `MatIconModule`, …), never a
@@ -105,19 +105,19 @@ Domain mapping (keep consistent across screens):
 
 ### Typography
 
-System font stack from the theme, on a compact scale (`_theme.scss`): body 12 px (small 11 px), labels 11 to 12 px,
-titles 12 to 15 px, headlines 16 to 22 px. Use the `tm-*` classes (`src/styles/_typography.scss`, on the Material type scale)
+System font stack from the theme, on a compact scale (`_theme.scss`): body 14 px (small 12 px), labels 12 to 14 px,
+titles 13 to 16 px, headlines 18 to 24 px. Use the `tm-*` classes (`src/styles/_typography.scss`, on the Material type scale)
 or `font: var(--mat-sys-<role>)` in SCSS; never ad-hoc `font-size`.
 
 | Use | Class | Material role | Size / line height |
 | --- | --- | --- | --- |
-| Page title (the `h1` in `tm-page-header`) | `tm-h4` | title-large | 15 / 20 px, weight 500 |
-| Section / panel title | `tm-h4`, `tm-h5`, `tm-h6` | title-large / medium / small | 15, 13, 12 px |
-| Body, table cells, form text, buttons | `tm-body` | body-medium | 12 / 16 px |
-| Long-form text (descriptions, AI rationale) | `tm-body-paragraph` | body-medium, 1.4 line height | 12 px |
-| Secondary/meta text | `tm-body-sm` | body-small | 11 / 15 px (the floor, nothing is smaller) |
-| Emphasis | `tm-body-sbold`, `tm-body-sm-sbold`, `tm-weight-bold` | label-large / label-medium | 12 / 11 px, weight 500 |
-| Code, ids, guards/actions | `tm-code`, `tm-code-sm` | `--tm-code`, `--tm-code-sm` | 12 / 11 px |
+| Page title (the `h1` in `tm-page-header`) | `tm-h4` | title-large | 16 / 24 px, weight 500 |
+| Section / panel title | `tm-h4`, `tm-h5`, `tm-h6` | title-large / medium / small | 16, 14, 13 px |
+| Body, table cells, form text, buttons | `tm-body` | body-medium | 14 / 20 px |
+| Long-form text (descriptions, AI rationale) | `tm-body-paragraph` | body-medium, 1.45 line height | 14 px |
+| Secondary/meta text | `tm-body-sm` | body-small | 12 / 16 px (the floor, nothing is smaller) |
+| Emphasis | `tm-body-sbold`, `tm-body-sm-sbold`, `tm-weight-bold` | label-large / label-medium | 14 / 12 px, weight 500 |
+| Code, ids, guards/actions | `tm-code`, `tm-code-sm` | `--tm-code`, `--tm-code-sm` | 13 / 12 px |
 
 Sizes are rem, so they follow the browser's font size. The canvas drawing has its own constants (below).
 
@@ -151,14 +151,14 @@ boxes, e.g. the guide's stage steps:
 
 - Spacing and sizes: `--tm-space-{10..140}` for `padding`, `margin`, `gap` (2, 4, 6, 8, 12, 16, 20, 24, 32 px, then larger
   for sizes); `--tm-size-{150..200}` for panel and dialog widths. They are rem, so they follow the user's font size.
-- Icons: 14 px (`--tm-icon`), 12 px in dense chips, pills and step dots (`--tm-icon-sm`); every `mat-icon` gets
+- Icons: 16 px (`--tm-icon`), 14 px in dense chips, pills and step dots (`--tm-icon-sm`); every `mat-icon` gets
   `--tm-icon` globally (`_ui.scss`), the gap between icon and text is `--tm-space-20`. Use the token, not a px value.
 - Shape: `--mat-sys-corner-{extra-small,small,medium,large}` are 2, 4, 6 and 6 px; buttons use `corner-small`. Border width:
   `--tm-border-{default,selected,emphasis}`. Shadows stay subtle (`level1`, `level2`).
 - Motion: `--tm-motion-fast` (120 ms), `--tm-motion` (150 ms). Respect `prefers-reduced-motion` for anything that moves.
 - Density is set once in the theme (-3) with documented override mixins (`_theme.scss`): controls, tabs, table and list
-  rows 28 px, toolbar 32 px (`--topbar-height`), icon buttons 28 px. Do not hardcode heights of Material controls.
-- Panels: a side panel is 240 px (`--nav-width`), collapsed 40 px; panels collapse and resize rather than stay open and
+  rows 32 px, toolbar 36 px (`--topbar-height`), icon buttons 32 px. Do not hardcode heights of Material controls.
+- Panels: a side panel is 260 px (`--nav-width`), collapsed 40 px; panels collapse and resize rather than stay open and
   empty; work area first, chrome second.
 
 ## Layout
@@ -166,7 +166,7 @@ boxes, e.g. the guide's stage steps:
 | TestModeller area | Material |
 | --- | --- |
 | App root | `tm-shell`: `mat-toolbar` (`tm-topbar`) above `mat-sidenav-container` |
-| Top bar (32 px; menu button, product name, breadcrumb, **search**, theme, user) | `mat-toolbar`; actions as `matIconButton`; the search button (and Ctrl+K) opens the search dialog; user menu as `mat-menu`. There is no section bar: the Explorer is the navigation |
+| Top bar (36 px; menu button, product name, breadcrumb, **search**, theme, user) | `mat-toolbar`; actions as `matIconButton`; the search button (and Ctrl+K) opens the search dialog; user menu as `mat-menu`. There is no section bar: the Explorer is the navigation |
 | Nav drawer (**Explorer**) | `mat-sidenav` (`tm-sidenav`), the same on every page ([ADR 0039](docs/adr/0039-explorer-always-visible-and-global-search.md)): *Explore projects* and the project **tree**; the toolbar's menu button toggles it |
 | Page body | the routed page inside `mat-sidenav-content`, titled by `tm-page-header` |
 | Editor side & bottom panels | plain flex/grid panels with `--mat-sys-outline-variant` dividers; tabs as `mat-tab-group` |
@@ -218,7 +218,7 @@ Shared components (`src/shared/components`, import from `shared/components/index
 - Destructive actions are confirmed with `ConfirmService.danger(...)`; their trigger is a text or `outlined` button, and
   the confirming button in the dialog is drawn in the error colour.
 - Dialog footer (`mat-dialog-actions align="end"`): secondary left, primary right.
-- Long-running actions show a `mat-spinner` (`diameter="14"`) inside the button and set `disabled` plus `aria-busy`.
+- Long-running actions show a `mat-spinner` (`diameter="16"`) inside the button and set `disabled` plus `aria-busy`.
 
 ### AI proposals (AGENTS.md rule 8)
 
@@ -239,7 +239,7 @@ A frontend change is not done unless:
 
 - [ ] Angular Material components used wherever the component map has an entry
 - [ ] No hex/rgb/px-font literals, `::ng-deep` or `.mat-mdc-*` selectors in changed styles; only `--mat-sys-*` / `--tm-*`
-- [ ] Compact: text 11 to 12 px, controls 28 px, icons 14 px, spacing from the 2 / 4 / 6 / 8 / 12 px scale, nothing clipped
+- [ ] Compact but readable: text 14 px (12 px for meta, never smaller), controls 32 px, icons 16 px, spacing from the 2 / 4 / 6 / 8 / 12 px scale, nothing clipped
 - [ ] Looks right in light **and** dark
 - [ ] Keyboard-operable, labelled, visible focus, status not colour-only
 - [ ] At most one filled button per view/dialog

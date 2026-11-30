@@ -7,8 +7,8 @@ import { arrowMarkerId, fontPx, InlineStyle, linePaint, textPaint } from '../../
 export interface ArrowMarker { id: string; kind: 'filled' | 'open' | 'line'; colour: string }
 
 /** Normal sizes of a transition's label and guard text. */
-const LABEL_PX = 10;
-const GUARD_PX = 9;
+const LABEL_PX = 11;
+const GUARD_PX = 10;
 /** Average glyph width of the label font in em, and the padding around the text (drawing units). */
 const LABEL_CHAR_EM = 0.58;
 const LABEL_PAD_X = 5;

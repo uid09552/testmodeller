@@ -138,7 +138,7 @@ export class CanvasNodesComponent {
    * Geometry for the inline rename box, centred on the label.
    *
    * It cannot be a fixed rectangle: the shapes differ in size and a circle or
-   * diamond tapers, so a box sized for the 120x36 rectangle sat above the
+   * diamond tapers, so a box sized for the 128x40 rectangle sat above the
    * label and overlapped the outline.
    */
   editBox(n: CanvasNode): { x: number; y: number; w: number; h: number } {
