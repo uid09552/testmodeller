@@ -48,6 +48,10 @@ stylesheet, which targets paper (black on white) whatever the screen scheme.
 The model canvas (SVG graph editor) and threat-model diagram are custom drawing surfaces. Their *chrome* (toolbars,
 palettes, context menus, dialogs) uses Material components; the drawing itself uses system tokens
 (`--mat-sys-outline*`, `--mat-sys-primary`, `--mat-sys-tertiary`, `--mat-sys-secondary-container`, …) instead of literals.
+Their sizes are drawing constants in world units, because the drawing zooms ([ADR 0043](docs/adr/0043-compact-ui-density.md)):
+a state is 120 x 36 with an 11 px label (14 line height), edge labels 10 px and guards 9 px, test chips 27 x 15, a
+group's padding 20, the minimap 150 x 100; the threat-model diagram names are 11 px and flow labels 10 px. Keep new
+drawing elements in this range and change a constant in one place, never a literal in a template.
 
 ## Setup
 
@@ -105,15 +109,17 @@ System font stack from the theme, on a compact scale (`_theme.scss`): body 12 px
 titles 12 to 15 px, headlines 16 to 22 px. Use the `tm-*` classes (`src/styles/_typography.scss`, on the Material type scale)
 or `font: var(--mat-sys-<role>)` in SCSS; never ad-hoc `font-size`.
 
-| Use | Class | Material role |
-| --- | --- | --- |
-| Page title (the `h1` in `tm-page-header`) | `tm-h4` | title-large |
-| Section / panel title | `tm-h4`, `tm-h5`, `tm-h6` | title-large / medium / small |
-| Body, table cells, form text | `tm-body` | body-medium |
-| Long-form text (descriptions, AI rationale) | `tm-body-paragraph` | body-medium, 1.5 line height |
-| Secondary/meta text | `tm-body-sm` | body-small |
-| Emphasis | `tm-body-sbold`, `tm-body-sm-sbold`, `tm-weight-bold` | label-large / label-medium |
-| Code, ids, guards/actions | `tm-code`, `tm-code-sm` | `--tm-code`, `--tm-code-sm` |
+| Use | Class | Material role | Size / line height |
+| --- | --- | --- | --- |
+| Page title (the `h1` in `tm-page-header`) | `tm-h4` | title-large | 15 / 20 px, weight 500 |
+| Section / panel title | `tm-h4`, `tm-h5`, `tm-h6` | title-large / medium / small | 15, 13, 12 px |
+| Body, table cells, form text, buttons | `tm-body` | body-medium | 12 / 16 px |
+| Long-form text (descriptions, AI rationale) | `tm-body-paragraph` | body-medium, 1.4 line height | 12 px |
+| Secondary/meta text | `tm-body-sm` | body-small | 11 / 15 px (the floor, nothing is smaller) |
+| Emphasis | `tm-body-sbold`, `tm-body-sm-sbold`, `tm-weight-bold` | label-large / label-medium | 12 / 11 px, weight 500 |
+| Code, ids, guards/actions | `tm-code`, `tm-code-sm` | `--tm-code`, `--tm-code-sm` | 12 / 11 px |
+
+Sizes are rem, so they follow the browser's font size. The canvas drawing has its own constants (below).
 
 ### Grid
 
@@ -196,12 +202,12 @@ boxes, e.g. the guide's stage steps:
 | AI assistant chat | `tm-chat-window` (shared) around a message list and a `matInput` with a send `matIconButton` |
 | Empty state | `tm-empty-state` |
 | Page title | `tm-page-header`: one line, the subtitle follows the title and is cut with an ellipsis |
-| Pages of a view with many pages (threat model, disaster recovery) | `tm-phase-nav`: a one-line stepper of the phases (progress, each step links to the first page of its phase) and collapsible quick links below it, a `mat-card` per phase in a Bootstrap `row` with a `mat-nav-list` of every page and its `tm-state-dot`; navigation is never locked ([ADR 0042](docs/adr/0042-phase-stepper-and-quick-links.md)). Few pages (a drawer): `nav mat-tab-nav-bar` |
+| Pages of a view with many pages (threat model, disaster recovery) | `tm-phase-nav` ([ADR 0042](docs/adr/0042-phase-stepper-and-quick-links.md)): one raised bar with the stepper of the phases (number or check, title, "N steps", the current one underlined; each step links to the first page of its phase), an optional stand-alone item (`standalone`, e.g. Plan) and projected status and next-step content (readiness `tm-pill`, a `tonal` *Next* button); below it a **Quick links** panel (title, one-line hint, Collapse) with a `mat-card` per phase in a Bootstrap `row` (tinted head with the number or check and "N steps", a `mat-nav-list` of every page with icon, `tm-state-dot`, chevron, and a warning icon with hidden text where `attention` is set). Navigation is never locked; the collapse is remembered. Few pages (a drawer): `nav mat-tab-nav-bar` |
 | Status circle | `tm-state-dot`: green and solid = done, yellow and half dark = started, hollow = open; also a hidden word for screen readers |
 | Divider | `mat-divider` |
 
 Shared components (`src/shared/components`, import from `shared/components/index`): `tm-pill`, `tm-kpi`,
-`tm-empty-state`, `tm-message-bar`, `tm-page-header`, `tm-chat-window`, `tm-proposal-pill`.
+`tm-empty-state`, `tm-message-bar`, `tm-page-header`, `tm-chat-window`, `tm-proposal-pill`, `tm-state-dot`, `tm-phase-nav`.
 
 ### Buttons
 
@@ -212,7 +218,7 @@ Shared components (`src/shared/components`, import from `shared/components/index
 - Destructive actions are confirmed with `ConfirmService.danger(...)`; their trigger is a text or `outlined` button, and
   the confirming button in the dialog is drawn in the error colour.
 - Dialog footer (`mat-dialog-actions align="end"`): secondary left, primary right.
-- Long-running actions show a `mat-spinner` (`diameter="18"`) inside the button and set `disabled` plus `aria-busy`.
+- Long-running actions show a `mat-spinner` (`diameter="14"`) inside the button and set `disabled` plus `aria-busy`.
 
 ### AI proposals (AGENTS.md rule 8)
 
