@@ -1,4 +1,5 @@
 import { ControlsTabComponent } from './controls-tab/controls-tab';
+import { DescriptionTabComponent } from './description-tab/description-tab';
 import { OverviewTabComponent } from './overview-tab/overview-tab';
 import { RisksTabComponent } from './risks-tab/risks-tab';
 import { ThreatsTabComponent } from './threats-tab/threats-tab';
@@ -220,14 +221,37 @@ describe('analysis tabs', () => {
       expect(h.root.querySelector('[role="alert"]')).toBeNull();
     });
 
-    it('saves the scope fields', async () => {
-      const h = await mount(OverviewTabComponent);
+  });
+
+  describe('Description', () => {
+    it('has the name and the four sections in roomy, growing fields, and no summary', async () => {
+      const h = await mount(DescriptionTabComponent);
+      for (const label of ['Name', 'Scope', 'Objectives', 'Assumptions', 'Exclusions']) {
+        expect(fieldByLabel(h.root, label), label).not.toBeNull();
+      }
+      const area = fieldByLabel(h.root, 'Scope')!.querySelector('textarea')!;
+      expect(area.classList.contains('cdk-textarea-autosize')).toBe(true);
+      expect(h.root.querySelector('tm-kpi')).toBeNull();
+    });
+
+    it('saves the description fields', async () => {
+      const h = await mount(DescriptionTabComponent);
       typeInto(h.root, 'Assumptions', 'TLS everywhere');
       await h.settle();
-      byText(h.root, 'button', 'Save scope').click();
+      byText(h.root, 'button', 'Save description').click();
       await h.settle();
       expect(h.api.writes('update')[0].args[2]).toEqual(expect.objectContaining({ assumptions: 'TLS everywhere' }));
       expect(h.root.textContent).toContain('Saved.');
+    });
+
+    it('does not save without a name and says what to do', async () => {
+      const h = await mount(DescriptionTabComponent);
+      typeInto(h.root, 'Name', '');
+      await h.settle();
+      byText(h.root, 'button', 'Save description').click();
+      await h.settle();
+      expect(h.api.writes('update')).toHaveLength(0);
+      expect(h.root.textContent).toContain('Enter a name for the threat model.');
     });
   });
 });

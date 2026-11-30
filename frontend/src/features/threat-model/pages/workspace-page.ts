@@ -22,6 +22,7 @@ import { BaselinesTabComponent } from '../components/baselines-tab/baselines-tab
 import { ReportTabComponent } from '../components/report-tab/report-tab';
 import { ControlsTabComponent } from '../components/controls-tab/controls-tab';
 import { FlowsTabComponent } from '../components/flows-tab/flows-tab';
+import { DescriptionTabComponent } from '../components/description-tab/description-tab';
 import { OverviewTabComponent } from '../components/overview-tab/overview-tab';
 import { RisksTabComponent } from '../components/risks-tab/risks-tab';
 import { SecurityTestsTabComponent } from '../components/security-tests-tab/security-tests-tab';
@@ -44,7 +45,7 @@ import { WorkspaceNav } from '../state/workspace-nav';
   imports: [
     MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule, MatProgressSpinnerModule, MatSelectModule,
     EmptyStateComponent, MessageBarComponent, PageHeaderComponent, PhaseNavComponent, StatusPillComponent,
-    OverviewTabComponent, ThreatDiagramComponent, ComponentsTabComponent, FlowsTabComponent,
+    OverviewTabComponent, DescriptionTabComponent, ThreatDiagramComponent, ComponentsTabComponent, FlowsTabComponent,
     ZonesTabComponent, AssetsTabComponent, ThreatsTabComponent, RisksTabComponent,
     ControlsTabComponent, SecurityTestsTabComponent, BaselinesTabComponent, ReportTabComponent, ChatWindowComponent, AiChatComponent,
   ],
@@ -76,12 +77,14 @@ export class WorkspacePageComponent {
   readonly aiOpen = signal(false);
   /** Tab → how far it is; absent for the report and while the threat model is not read. */
   readonly states = computed<Record<string, DotState>>(() => {
-    if (!this.store.model()) return {};
+    const model = this.store.model();
+    if (!model) return {};
     const facts = {
       components: this.store.components(), flows: this.store.flows(), zones: this.store.zones(),
       assets: this.store.assets(), threats: this.store.threats(), controls: this.store.controls(),
       tests: this.store.tests(), baselines: this.store.baselines(),
       warnings: this.store.summary()?.warningCount ?? null,
+      description: [model.scope, model.objectives, model.assumptions, model.exclusions],
     };
     const out: Record<string, DotState> = {};
     for (const t of TABS) {

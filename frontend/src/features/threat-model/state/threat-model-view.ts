@@ -12,6 +12,7 @@ import type { DotState, PhaseDef } from '../../../shared/components';
 /** Workspace tabs, in order; the slug is the URL segment. */
 export const TABS = [
   { slug: 'overview', label: 'Overview' },
+  { slug: 'description', label: 'Description' },
   { slug: 'diagram', label: 'Diagram' },
   { slug: 'components', label: 'Components' },
   { slug: 'data-flows', label: 'Data flows' },
@@ -30,6 +31,7 @@ export type TabSlug = (typeof TABS)[number]['slug'];
 export const TM_PHASES: PhaseDef[] = [
   { key: 'describe', label: 'Describe', items: [
     { key: 'overview', label: 'Overview', icon: 'dashboard' },
+    { key: 'description', label: 'Description', icon: 'description' },
     { key: 'diagram', label: 'Diagram', icon: 'schema' },
     { key: 'components', label: 'Components', icon: 'widgets' },
     { key: 'data-flows', label: 'Data flows', icon: 'swap_horiz' },
@@ -62,6 +64,8 @@ export interface TabFacts {
   baselines: readonly unknown[];
   /** Missing-information findings of the summary; null while it is not read. */
   warnings: number | null;
+  /** Scope, objectives, assumptions and exclusions of the threat model, in this order. */
+  description: readonly (string | null | undefined)[];
 }
 
 const count = (n: number): DotState => (n > 0 ? 'done' : 'open');
@@ -75,6 +79,10 @@ export function tabState(slug: TabSlug, f: TabFacts): DotState | null {
   switch (slug) {
     case 'overview':
       return f.components.length === 0 ? 'open' : f.warnings === 0 ? 'done' : 'started';
+    case 'description': {
+      const [scope, objectives] = f.description.map(t => !!t?.trim());
+      return scope && objectives ? 'done' : f.description.some(t => !!t?.trim()) ? 'started' : 'open';
+    }
     case 'diagram':
       return f.components.length > 0 && f.flows.length > 0 ? 'done' : f.components.length > 0 ? 'started' : 'open';
     case 'components': return count(f.components.length);

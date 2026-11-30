@@ -1,0 +1,39 @@
+<form aria-label="Description of the threat model" (submit)="$event.preventDefault(); save()">
+  <div class="dt__head">
+    <mat-form-field class="dt__name">
+      <mat-label>Name</mat-label>
+      <input matInput required [value]="draft().name" [tmInvalid]="attempted() && !draft().name.trim()"
+             (input)="draft().name = v.str($event); saved.set(false)">
+      <mat-error>Enter a name for the threat model.</mat-error>
+    </mat-form-field>
+    <div class="dt__save">
+      @if (saved()) { <span class="tm-body-sm dt__saved" role="status">Saved.</span> }
+      <button type="button" matButton="filled" [disabled]="saving()" [attr.aria-busy]="saving()" (click)="save()">
+        @if (saving()) { <mat-spinner diameter="16" aria-label="Saving" /> }
+        Save description
+      </button>
+    </div>
+  </div>
+
+  @if (error(); as err) { <tm-message-bar type="danger" role="alert">{{ err }}</tm-message-bar> }
+
+  <!-- One card per section, two to a row on a wide window; the fields grow with the text. -->
+  <div class="row g-2 m-0 dt__sections">
+    @for (s of sections; track s.key) {
+      <div class="col-12 col-xl-6">
+        <mat-card appearance="outlined" class="dt__card">
+          <mat-card-content>
+            <h2 class="tm-h5">{{ s.title }}</h2>
+            <p class="tm-body-sm dt__hint">{{ s.hint }}</p>
+            <mat-form-field class="dt__field" subscriptSizing="dynamic">
+              <mat-label>{{ s.title }}</mat-label>
+              <textarea matInput cdkTextareaAutosize cdkAutosizeMinRows="8" cdkAutosizeMaxRows="40"
+                        [value]="value(s.key)" (input)="set(s.key, $event)"></textarea>
+              <mat-hint>Markdown is supported.</mat-hint>
+            </mat-form-field>
+          </mat-card-content>
+        </mat-card>
+      </div>
+    }
+  </div>
+</form>
