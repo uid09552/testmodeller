@@ -68,7 +68,7 @@ describe('CanvasComponent state styling', () => {
     store.setStyle([n.id], 'italic', true);
     fixture.detectChanges();
     const s = label(n.id).style;
-    expect([s.fontSize, s.fontWeight, s.fontStyle]).toEqual(['14px', '700', 'italic']);
+    expect([s.fontSize, s.fontWeight, s.fontStyle]).toEqual(['15px', '700', 'italic']);
     expect(store.nodeById(n.id)!.w).toBeGreaterThan(before);
   });
 });
@@ -111,9 +111,9 @@ describe('CanvasComponent transition styling', () => {
     expect([s.stroke, s.strokeWidth, s.strokeDasharray]).toEqual(['rgb(37, 99, 235)', '3px', '12 8']);
     const label = groups()[0].querySelector('.edge-label') as SVGTextElement;
     expect([label.style.fill, label.style.fontStyle, label.style.fontSize])
-      .toEqual(['rgb(22, 163, 74)', 'italic', '13px']);
+      .toEqual(['rgb(22, 163, 74)', 'italic', '14px']);
     const guard = groups()[0].querySelector('.edge-guard') as SVGTextElement;
-    expect([guard.style.fill, guard.style.fontSize]).toEqual(['rgb(22, 163, 74)', '12px']);
+    expect([guard.style.fill, guard.style.fontSize]).toEqual(['rgb(22, 163, 74)', '13px']);
   });
 
   it('keeps the shared arrowhead for plain transitions', () => {

@@ -21,7 +21,7 @@ export const SHAPE_FOR_KIND: Record<StateKind, NodeShape> = {
 /** Default footprint per shape. */
 export const SIZE_FOR_SHAPE: Record<NodeShape, { w: number; h: number }> = {
   circle:        { w: 72,  h: 72 },
-  rect:          { w: 120, h: 36 },
+  rect:          { w: 128, h: 40 },
   diamond:       { w: 144, h: 84 },
   hexagon:       { w: 132, h: 44 },
   parallelogram: { w: 132, h: 40 },
@@ -283,5 +283,5 @@ export interface ValidationIssue {
 
 export type ModelStatus = 'draft' | 'review' | 'approved';
 
-export const NODE_W = 120;
-export const NODE_H = 36;
+export const NODE_W = 128;
+export const NODE_H = 40;

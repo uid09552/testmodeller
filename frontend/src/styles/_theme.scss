@@ -22,14 +22,14 @@ html {
   ));
 }
 
-// Compact type scale (issue #76): standard text 11 to 12px, titles up to 15px. The shorthand, size and line height
+// Compact type scale (issue #76): body 14px, small text 12px (the floor), titles up to 16px. The shorthand, size and line height
 // of every Material role are replaced; family, tracking and weights stay the theme's.
 $type: (
-  display-large: (2rem, 2.5rem, 400), display-medium: (1.75rem, 2.25rem, 400), display-small: (1.5rem, 2rem, 400),
-  headline-large: (1.375rem, 1.75rem, 400), headline-medium: (1.125rem, 1.5rem, 400), headline-small: (1rem, 1.375rem, 400),
-  title-large: (0.9375rem, 1.25rem, 500), title-medium: (0.8125rem, 1.125rem, 500), title-small: (0.75rem, 1rem, 500),
-  body-large: (0.75rem, 1.0625rem, 400), body-medium: (0.75rem, 1rem, 400), body-small: (0.6875rem, 0.9375rem, 400),
-  label-large: (0.75rem, 1rem, 500), label-medium: (0.6875rem, 0.9375rem, 500), label-small: (0.6875rem, 0.875rem, 500),
+  display-large: (2.25rem, 2.75rem, 400), display-medium: (2rem, 2.5rem, 400), display-small: (1.75rem, 2.25rem, 400),
+  headline-large: (1.5rem, 2rem, 400), headline-medium: (1.25rem, 1.75rem, 400), headline-small: (1.125rem, 1.5rem, 400),
+  title-large: (1rem, 1.5rem, 500), title-medium: (0.875rem, 1.25rem, 500), title-small: (0.8125rem, 1.125rem, 500),
+  body-large: (0.875rem, 1.25rem, 400), body-medium: (0.875rem, 1.25rem, 400), body-small: (0.75rem, 1rem, 400),
+  label-large: (0.875rem, 1.25rem, 500), label-medium: (0.75rem, 1rem, 500), label-small: (0.75rem, 1rem, 500),
 );
 html {
   @each $role, $v in $type {
@@ -65,19 +65,19 @@ html[data-color-scheme='dark'] { color-scheme: dark; }
   font-feature-settings: 'liga';
 }
 
-// Compact controls (issue #76): 28px buttons, tabs and form fields, rectangular 4px buttons, a 32px toolbar,
-// 28px list rows. Only documented override mixins; nothing of Material's internals is restyled.
+// Compact controls (issue #76): 32px buttons, tabs and form fields, rectangular 4px buttons, a 32px toolbar,
+// 32px list rows. Only documented override mixins; nothing of Material's internals is restyled.
 html {
   @include mat.form-field-overrides((
-    container-vertical-padding: 4px,
-    container-height: 28px,
+    container-vertical-padding: 6px,
+    container-height: 32px,
   ));
   @include mat.button-overrides((
-    filled-container-height: 28px,
-    outlined-container-height: 28px,
-    protected-container-height: 28px,
-    text-container-height: 28px,
-    tonal-container-height: 28px,
+    filled-container-height: 32px,
+    outlined-container-height: 32px,
+    protected-container-height: 32px,
+    text-container-height: 32px,
+    tonal-container-height: 32px,
     filled-container-shape: var(--mat-sys-corner-small),
     outlined-container-shape: var(--mat-sys-corner-small),
     protected-container-shape: var(--mat-sys-corner-small),
@@ -85,24 +85,24 @@ html {
     tonal-container-shape: var(--mat-sys-corner-small),
   ));
   @include mat.table-overrides((
-    row-item-container-height: 28px,
-    header-container-height: 28px,
-    footer-container-height: 28px,
+    row-item-container-height: 32px,
+    header-container-height: 32px,
+    footer-container-height: 32px,
   ));
   @include mat.icon-button-overrides((
-    icon-size: 14px,
-    state-layer-size: 28px,
+    icon-size: 16px,
+    state-layer-size: 32px,
   ));
   @include mat.tabs-overrides((
-    container-height: 28px,
+    container-height: 32px,
   ));
   @include mat.toolbar-overrides((
-    standard-height: 32px,
-    mobile-height: 32px,
+    standard-height: 36px,
+    mobile-height: 36px,
   ));
   @include mat.list-overrides((
-    list-item-one-line-container-height: 28px,
-    list-item-two-line-container-height: 40px,
-    list-item-leading-icon-size: 14px,
+    list-item-one-line-container-height: 32px,
+    list-item-two-line-container-height: 44px,
+    list-item-leading-icon-size: 16px,
   ));
 }
