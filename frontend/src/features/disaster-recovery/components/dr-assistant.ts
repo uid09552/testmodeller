@@ -67,7 +67,7 @@ interface Card {
           <div>
             <button #askButton matButton="outlined" type="button" [disabled]="busy()"
                     [attr.aria-busy]="busy()" (click)="ask()">
-              @if (busy()) { <mat-spinner diameter="18" aria-label="Asking" /> }
+              @if (busy()) { <mat-spinner diameter="16" aria-label="Asking" /> }
               Ask for proposals
             </button>
           </div>
@@ -104,7 +104,7 @@ interface Card {
                         [attr.aria-label]="'Reject ' + c.title">Reject</button>
                 <button [matButton]="first ? 'filled' : 'outlined'" type="button" [disabled]="c.busy"
                         [attr.aria-busy]="c.busy" (click)="accept(c)" [attr.aria-label]="'Accept ' + c.title">
-                  @if (c.busy) { <mat-spinner diameter="18" aria-hidden="true" /> }
+                  @if (c.busy) { <mat-spinner diameter="16" aria-hidden="true" /> }
                   Accept
                 </button>
               </div>

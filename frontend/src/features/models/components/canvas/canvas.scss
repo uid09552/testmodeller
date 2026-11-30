@@ -63,7 +63,7 @@
 .canvas-overlay--search { top: var(--tm-space-40); right: var(--tm-space-50); }
 // Above the editor's AI button, which sits in the bottom-right corner.
 .canvas-overlay--minimap {
-  bottom: calc(var(--tm-space-80) + var(--tm-space-70));
+  bottom: calc(var(--tm-space-60) + var(--tm-control-height) + var(--tm-space-30));
   right: var(--tm-space-50);
 }
 .canvas-wrap:focus-visible { outline: var(--tm-border-selected) solid var(--mat-sys-primary); outline-offset: calc(-1 * var(--tm-border-selected)); }

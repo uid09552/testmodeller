@@ -1,6 +1,4 @@
-import {
-  ChangeDetectionStrategy, Component, HostListener, computed, input, signal,
-} from '@angular/core';
+import { ChangeDetectionStrategy, Component, HostListener, computed, input, signal, model } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { StatusPillComponent } from '../status-pill/status-pill';
@@ -42,7 +40,10 @@ export class ChatWindowComponent {
   readonly initialWidth = input(380);
   readonly initialHeight = input(500);
 
-  readonly open = signal(false);
+  /** Whether the window is open; two-way, so a page can open it from its own button (`launcher="hidden"`). */
+  readonly open = model(false);
+  /** `floating` shows the launcher button on the page; `hidden` leaves the opening to the page. */
+  readonly launcher = input<'floating' | 'hidden'>('floating');
   readonly minimised = signal(false);
   private readonly sized = signal<{ w: number; h: number } | null>(null);
   readonly width = computed(() => clamp(this.sized()?.w ?? this.saved()?.w ?? this.initialWidth(), this.widthRange()));

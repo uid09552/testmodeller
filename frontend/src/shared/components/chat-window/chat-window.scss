@@ -12,7 +12,7 @@
     position: fixed;
     z-index: 30;
     right: auto;
-    left: calc(var(--nav-width) + var(--tm-space-40));
+    left: calc(var(--nav-offset, var(--nav-width)) + var(--tm-space-40));
     bottom: var(--tm-space-40);
     box-shadow: var(--mat-sys-level3);
   }
@@ -38,10 +38,10 @@
     position: fixed;
     z-index: 30;
     right: auto;
-    left: calc(var(--nav-width) + var(--tm-space-40));
-    bottom: calc(var(--tm-space-40) + var(--tm-space-100));
-    max-width: calc(100vw - var(--nav-width) - var(--tm-space-100));
-    max-height: calc(100vh - var(--tm-space-130));
+    left: calc(var(--nav-offset, var(--nav-width)) + var(--tm-space-40));
+    bottom: var(--tm-space-40);
+    max-width: calc(100vw - var(--nav-offset, var(--nav-width)) - var(--tm-space-100));
+    max-height: calc(100vh - var(--topbar-height) - var(--tm-space-80));
   }
 
   &--min { height: auto; }

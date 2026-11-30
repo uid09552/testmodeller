@@ -121,7 +121,7 @@
       @if (saved()) { <p class="tm-hint tm-body" role="status">Saved.</p> }
       <div>
         <button type="button" [matButton]="s()?.components === 0 ? 'outlined' : 'filled'" [disabled]="saving()" [attr.aria-busy]="saving()" (click)="save()">
-          @if (saving()) { <mat-spinner diameter="18" aria-label="Saving" /> }
+          @if (saving()) { <mat-spinner diameter="16" aria-label="Saving" /> }
           Save scope
         </button>
       </div>

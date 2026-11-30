@@ -69,7 +69,7 @@
   <button matButton="outlined" type="button" (click)="close()">Close</button>
   <button matButton="outlined" type="button" [disabled]="!canSend()" (click)="preview()">Preview</button>
   <button matButton="filled" type="button" [disabled]="!canSend()" (click)="run()">
-    @if (busy()) { <mat-spinner diameter="18" aria-label="Importing" /> }
+    @if (busy()) { <mat-spinner diameter="16" aria-label="Importing" /> }
     Import
   </button>
 </mat-dialog-actions>

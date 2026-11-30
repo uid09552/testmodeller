@@ -30,6 +30,7 @@
     </div>
   </section>
 }
+@if (launcher() === 'floating') {
 <button matButton="tonal" type="button" class="ai-launcher" [class.ai-launcher--left]="anchor() === 'bottom-left'"
         [attr.aria-expanded]="open()" aria-label="AI assistant"
         [title]="open() ? 'Close AI assistant' : 'Open AI assistant'"
@@ -40,3 +41,4 @@
     <tm-pill class="ai-badge" variant="information" [attr.aria-label]="n + ' proposals to decide'">{{ n }}</tm-pill>
   }
 </button>
+}

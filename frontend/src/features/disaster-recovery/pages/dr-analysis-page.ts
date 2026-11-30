@@ -126,7 +126,7 @@ const STATUS: Record<string, { variant: 'success' | 'warning' | 'danger' | 'neut
               </div>
               <button matButton="outlined" type="button" [disabled]="adding() !== null"
                       [attr.aria-busy]="adding() === t.id" (click)="add(t)" [attr.aria-label]="'Add ' + t.name">
-                @if (adding() === t.id) { <mat-spinner diameter="18" aria-hidden="true" /> }
+                @if (adding() === t.id) { <mat-spinner diameter="16" aria-hidden="true" /> }
                 Add
               </button>
             </div>

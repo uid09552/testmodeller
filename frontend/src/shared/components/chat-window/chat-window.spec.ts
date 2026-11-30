@@ -1,16 +1,18 @@
-import { Component } from '@angular/core';
+import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { ChatWindowComponent, ChatWindowAnchor } from './chat-window';
 
 @Component({
   selector: 'tm-host',
   imports: [ChatWindowComponent],
-  template: `<tm-chat-window icon="chat" [pending]="pending" [anchor]="anchor" storageKey="spec-chat-window">
+  template: `<tm-chat-window icon="chat" [pending]="pending" [anchor]="anchor" [launcher]="launcher" [(open)]="isOpen" storageKey="spec-chat-window">
     <p class="projected">chat</p></tm-chat-window>`,
 })
 class HostComponent {
   pending = 0;
   anchor: ChatWindowAnchor = 'bottom-right';
+  launcher: 'floating' | 'hidden' = 'floating';
+  isOpen = signal(false);
 }
 
 describe('ChatWindowComponent', () => {
@@ -105,5 +107,18 @@ describe('ChatWindowComponent', () => {
     win = fixture.debugElement.children[0].componentInstance as ChatWindowComponent;
     expect(win.width()).toBe(720);
     expect(win.height()).toBe(260);
+  });
+
+  it('with a hidden launcher it shows no button and opens from the page through the two-way open', () => {
+    localStorage.clear();
+    TestBed.configureTestingModule({ imports: [HostComponent] });
+    fixture = TestBed.createComponent(HostComponent);
+    fixture.componentInstance.launcher = 'hidden';
+    root = fixture.nativeElement as HTMLElement;
+    render();
+    expect(root.querySelector('.ai-launcher')).toBeNull();
+    fixture.componentInstance.isOpen.set(true);
+    render();
+    expect(root.querySelector('.ai-window')).not.toBeNull();
   });
 });

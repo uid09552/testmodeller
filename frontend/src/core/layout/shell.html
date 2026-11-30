@@ -1,6 +1,6 @@
 <tm-topbar />
 <mat-sidenav-container class="shell__container">
-  <mat-sidenav mode="side" [opened]="nav.open()" class="shell__nav">
+  <mat-sidenav [mode]="narrow() ? 'over' : 'side'" [opened]="nav.open()" (closedStart)="nav.open.set(false)" class="shell__nav">
     <tm-sidenav />
   </mat-sidenav>
   <mat-sidenav-content class="shell__main">

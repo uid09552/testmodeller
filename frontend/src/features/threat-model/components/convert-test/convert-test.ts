@@ -59,7 +59,7 @@ export interface ModelTarget {
           </mat-form-field>
           <button matButton="outlined" type="button" [disabled]="busy() || !modelId()" [attr.aria-busy]="busy()"
                   (click)="convert()">
-            @if (busy()) { <mat-spinner diameter="18" aria-label="Converting" /> }
+            @if (busy()) { <mat-spinner diameter="16" aria-label="Converting" /> }
             Convert to feature test case
           </button>
         </div>

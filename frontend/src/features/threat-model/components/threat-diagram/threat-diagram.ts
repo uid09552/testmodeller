@@ -1,3 +1,4 @@
+import { labelFont, measureLabel, wrapText } from '../../../models/state/node-fit';
 import {
   afterNextRender, ChangeDetectionStrategy, Component, computed, DestroyRef, effect, ElementRef,
   inject, signal, untracked, viewChild,
@@ -70,6 +71,8 @@ const SAVE_DELAY_MS = 600;
 const EDGE_COLOUR = 'var(--mat-sys-outline)';
 const SELECTED_COLOUR = 'var(--mat-sys-primary)';
 const NAME_PX = 12;
+const NAME_LINE_H = 15;
+const NAME_PAD = 10;
 const LABEL_PX = 11;
 
 /** An arrowhead the template defines: its kind in one colour. */
@@ -268,6 +271,18 @@ export class ThreatDiagramComponent {
 
   nodePaint(n: { cn: CanvasNode }): InlineStyle { return shapePaint(n.cn.style, 1.5); }
   namePaint(n: { cn: CanvasNode }): InlineStyle { return textPaint(n.cn.style, NAME_PX); }
+  readonly NAME_LINE_H = NAME_LINE_H;
+
+  /** A node's name on at most two lines, wrapped to the node's width; the rest is cut with an ellipsis (the full name is the tooltip). */
+  nameLines(n: { c: { name: string }; r: { w: number }; cn: CanvasNode }): string[] {
+    const max = n.r.w - 2 * NAME_PAD;
+    const lines = wrapText(n.c.name, max, n.cn.style);
+    if (lines.length <= 2) return lines;
+    let last = `${lines[1]} ${lines.slice(2).join(' ')}`;
+    const font = labelFont(n.cn.style);
+    while (last.length > 1 && measureLabel(`${last}…`, font) > max) last = last.slice(0, -1).trimEnd();
+    return [lines[0], `${last}…`];
+  }
   edgePaint(e: CanvasEdge): InlineStyle { return linePaint(e.style, 1.5); }
   edgeLabelPaint(e: CanvasEdge): InlineStyle { return textPaint(e.style, LABEL_PX); }
   zonePaint(id: string): InlineStyle { return shapePaint(this.layout().zones[id]?.style, 1); }

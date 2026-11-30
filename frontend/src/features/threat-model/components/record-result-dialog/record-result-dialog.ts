@@ -49,7 +49,7 @@ export interface RecordResultDialogData {
     <mat-dialog-actions align="end">
       <button matButton="outlined" type="button" (click)="cancel()">Cancel</button>
       <button matButton="filled" type="button" [disabled]="busy()" [attr.aria-busy]="busy()" (click)="record()">
-        @if (busy()) { <mat-spinner diameter="18" aria-label="Recording" /> }
+        @if (busy()) { <mat-spinner diameter="16" aria-label="Recording" /> }
         Record
       </button>
     </mat-dialog-actions>

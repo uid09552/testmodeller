@@ -120,7 +120,7 @@ export function nextStep(phases: readonly Phase[]): PhaseItem | null {
                         <mat-icon matListItemIcon aria-hidden="true" [class.pn__warn]="it.attention">
                           {{ it.attention ? 'warning' : it.icon }}
                         </mat-icon>
-                        <span matListItemTitle>
+                        <span matListItemTitle [attr.title]="it.label">
                           {{ it.label }}
                           @if (it.attention) { <span class="pn__sr"> (needs attention)</span> }
                         </span>
@@ -214,7 +214,7 @@ export class PhaseNavComponent {
 
   readonly id = `pn-${Math.random().toString(36).slice(2, 8)}`;
   private readonly collapsed = signal<boolean | null>(null);
-  readonly open = computed(() => !(this.collapsed() ?? this.stored()));
+  readonly open = computed(() => !(this.collapsed() ?? this.stored()));  // stored() reads current() and phases() too
 
   readonly view = computed(() => this.phases().map(p => ({
     ...p, state: phaseState(p), current: p.items.some(i => i.key === this.current()),
@@ -235,7 +235,16 @@ export class PhaseNavComponent {
     try { localStorage.setItem(this.storageKey(), next ? '1' : '0'); } catch { /* storage may be blocked */ }
   }
 
+  /**
+   * Collapsed when the user chose so. Without a choice the cards are open on the first page of the view (the overview) and
+   * closed elsewhere, so the work gets the room, and closed on a narrow window, where the cards would fill it.
+   */
   private stored(): boolean {
-    try { return localStorage.getItem(this.storageKey()) === '1'; } catch { return false; }
+    let saved: string | null = null;
+    try { saved = localStorage.getItem(this.storageKey()); } catch { /* storage may be blocked */ }
+    if (saved !== null) return saved === '1';
+    if (typeof matchMedia === 'function' && matchMedia('(max-width: 56rem)').matches) return true;
+    const first = this.phases()[0]?.items[0]?.key;
+    return this.current() !== null && this.current() !== first;
   }
 }

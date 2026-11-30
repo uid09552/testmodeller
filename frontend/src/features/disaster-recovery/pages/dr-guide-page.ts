@@ -35,8 +35,6 @@ const STEP_STATUS = { done: 'success', warning: 'warning', open: 'open' } as con
     <section class="gd" aria-labelledby="dr-title">
       <tm-page-header title="Guide" titleId="dr-title" subtitle="Plan the recovery of an IT service, one stage at a time.">
         @if (readiness(); as r) {
-          <span class="tm-body-sbold">Readiness</span>
-          <tm-pill [variant]="variant(r.score)">{{ r.score }} %</tm-pill>
           <span class="tm-body-sm">{{ doneCount() }} of {{ stages.length }} stages done</span>
           @if (r.gaps.length) {
             <span class="tm-body-sm gd__gap" [attr.title]="r.gaps[0].message">Next gap: {{ r.gaps[0].message }}</span>
@@ -126,10 +124,10 @@ const STEP_STATUS = { done: 'success', warning: 'warning', open: 'open' } as con
             }
           </nav>
         } @else if (!error()) {
-          <p class="tm-body-sm gd__loading" role="status"><mat-spinner diameter="18" aria-hidden="true" /> Loading the guide…</p>
+          <p class="tm-body-sm gd__loading" role="status"><mat-spinner diameter="16" aria-hidden="true" /> Loading the guide…</p>
         }
       } @else if (!ctx.loaded()) {
-        <p class="tm-body-sm gd__loading" role="status"><mat-spinner diameter="18" aria-hidden="true" /> Loading the IT service…</p>
+        <p class="tm-body-sm gd__loading" role="status"><mat-spinner diameter="16" aria-hidden="true" /> Loading the IT service…</p>
       } @else if (!error()) {
         <tm-empty-state header="IT service not found" icon="search_off"
                         description="This project does not exist or is not in your tenant. Pick a project in the tree." />
