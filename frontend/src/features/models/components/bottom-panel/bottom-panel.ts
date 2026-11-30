@@ -38,10 +38,13 @@ export class BottomPanelComponent {
 
   setTab(key: BottomTab): void { this.activeTab.set(key); }
 
-  readonly tabs = computed<{ key: BottomTab; label: string; icon: string }[]>(() => [
+  readonly tabs = computed<{
+    key: BottomTab; label: string; icon: string; aria?: string;
+    badge?: { count: number; variant: 'danger' | 'warning'; icon: string };
+  }[]>(() => [
     { key: 'scenario', label: 'Scenario description', icon: 'description' },
     { key: 'testcases', label: 'Test cases', icon: 'assignment' },
-    { key: 'validation', label: this.validationLabel(), icon: 'warning' },
+    { key: 'validation', label: 'Validation', icon: 'rule', aria: this.validationLabel(), badge: this.validationBadge() },
     { key: 'simulate', label: this.store.simulation() ? 'Simulate (running)' : 'Simulate', icon: 'play_arrow' },
   ]);
 
@@ -52,6 +55,15 @@ export class BottomPanelComponent {
     if (errors > 0) return `Validation (${errors} error${errors === 1 ? '' : 's'})`;
     if (warnings > 0) return `Validation (${warnings} warning${warnings === 1 ? '' : 's'})`;
     return 'Validation';
+  });
+
+  /** A compact badge on the Validation tab: the errors if there are any, else the warnings; icon and number, never colour alone. */
+  readonly validationBadge = computed(() => {
+    const errors = this.store.errorCount();
+    const warnings = this.store.warningCount();
+    if (errors > 0) return { count: errors, variant: 'danger' as const, icon: 'error' };
+    if (warnings > 0) return { count: warnings, variant: 'warning' as const, icon: 'warning' };
+    return undefined;
   });
 
   // ── Test case list ─────────────────────────────────────────────────────────

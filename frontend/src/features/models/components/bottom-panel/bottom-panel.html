@@ -1,11 +1,15 @@
 <div class="bottom-panel">
 
-  <nav mat-tab-nav-bar class="bottom-panel__tabs" aria-label="Editor panels" [tabPanel]="panel">
+  <nav mat-tab-nav-bar class="bottom-panel__tabs tm-tabs" aria-label="Editor panels" [tabPanel]="panel"
+       mat-stretch-tabs="false">
     @for (t of tabs(); track t.key) {
       <a mat-tab-link tabindex="0" [active]="activeTab() === t.key" (click)="setTab(t.key)"
-         (keydown.enter)="setTab(t.key)">
+         (keydown.enter)="setTab(t.key)" [attr.aria-label]="t.aria ?? null">
         <mat-icon aria-hidden="true">{{ t.icon }}</mat-icon>
         <span class="bp-tab-label">{{ t.label }}</span>
+        @if (t.badge; as bd) {
+          <tm-pill [variant]="bd.variant" [icon]="bd.icon">{{ bd.count }}</tm-pill>
+        }
       </a>
     }
   </nav>

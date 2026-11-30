@@ -72,11 +72,7 @@
   border-left: var(--tm-border-default) solid var(--mat-sys-outline-variant);
 }
 
-.side-tabs {
-  flex-shrink: 0;
-  background: var(--mat-sys-surface);
-}
-.side-tabs__count { color: var(--mat-sys-on-surface-variant); margin-left: var(--tm-space-10); }
+.side-tabs { flex-shrink: 0; }
 .side-panel {
   flex: 1;
   min-height: 0;
