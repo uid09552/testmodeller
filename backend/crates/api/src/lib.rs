@@ -162,7 +162,10 @@ fn api(state: AppState, auth: AuthMode, mcp: Option<mcp_http::McpState>) -> Rout
         .route("/dr/cockpit", get(dr::cockpit))
         .route(
             "/projects/{id}/dr",
-            get(dr::get_service).patch(dr::update_service),
+            get(dr::get_service)
+                .post(dr::create_plan)
+                .patch(dr::update_service)
+                .delete(dr::delete_plan),
         )
         .route("/projects/{id}/dr/readiness", get(dr::readiness))
         .route("/projects/{id}/dr/audit", get(dr::audit_log))

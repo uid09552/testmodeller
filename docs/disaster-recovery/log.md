@@ -19,6 +19,7 @@ Notable changes to this knowledge base, newest first.
 
 - **Revision**: [guide-implementation.md](guide-implementation.md) documents the in-app AI assistant and that its prompt knowledge (`dr-system.v1.md`) is a condensed copy of [standards-reference.md](standards-reference.md).
 
+- **Revision**: a project has a disaster recovery plan only when it is created, and the plan can be deleted (ADR 0044).
 - **New**: [standards-reference.md](standards-reference.md) maps NIST SP 800-34 Rev. 1 and BSI 200-4 to the guide stages, data and checks.
 - **New**: [guide-implementation.md](guide-implementation.md) for implementers: stages, routes, kinds, API, rules, tests.
 - **Revision**: [README.md](README.md) is now the OKF bundle root; the project is the IT service (ADR 0033).

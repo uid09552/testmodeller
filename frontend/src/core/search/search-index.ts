@@ -5,6 +5,7 @@ import { readJson, writeJson } from '../persistence/local-store';
 import { DR_PAGES } from '../../features/disaster-recovery/state/dr-menu';
 import { ExplorerStore } from '../../features/explorer/state/explorer.store';
 import { ThreatModelIndex } from '../../features/threat-model/state/threat-model-index';
+import { DrIndex } from '../../features/disaster-recovery/state/dr-index';
 import { SearchItem } from './search-engine';
 
 const RECENT_KEY = 'search:recent';
@@ -23,6 +24,7 @@ export class SearchIndex {
   private readonly router = inject(Router);
   private readonly explorer = inject(ExplorerStore);
   private readonly threatModels = inject(ThreatModelIndex);
+  private readonly dr = inject(DrIndex);
   private readonly api = inject(OrgApi);
 
   readonly testCaseState = signal<LoadState>('idle');
@@ -64,7 +66,7 @@ export class SearchIndex {
           go: () => this.go(['/threat-modeling', p.id]),
         });
       }
-      for (const page of DR_PAGES) {
+      for (const page of this.dr.has(p.id) ? DR_PAGES : []) {
         out.push({
           id: `dr:${p.id}:${page.key}`, kind: 'dr', title: `Disaster recovery: ${page.label}`, path: p.name,
           keywords: 'dr recovery it service plan',

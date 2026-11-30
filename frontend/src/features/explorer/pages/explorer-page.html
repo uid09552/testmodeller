@@ -85,7 +85,11 @@
   @else if (selProject(); as proj) {
     <tm-page-header [title]="proj.name">
       <a matButton="outlined" [routerLink]="['/threat-modeling', proj.id]"><mat-icon>shield</mat-icon>Threat model</a>
-      <a matButton="outlined" [routerLink]="['/disaster-recovery', proj.id, 'guide']"><mat-icon>health_and_safety</mat-icon>Disaster recovery</a>
+      @if (dr.has(proj.id)) {
+        <a matButton="outlined" [routerLink]="['/disaster-recovery', proj.id, 'guide']"><mat-icon>health_and_safety</mat-icon>Disaster recovery</a>
+      } @else {
+        <button matButton="outlined" type="button" (click)="createDr(proj)"><mat-icon>health_and_safety</mat-icon>New disaster recovery plan</button>
+      }
       <a matButton="outlined" routerLink="/test-cases"><mat-icon>fact_check</mat-icon>Test cases</a>
       <a matButton="outlined" routerLink="/coverage"><mat-icon>donut_small</mat-icon>Coverage</a>
       <a matButton="outlined" routerLink="/traceability"><mat-icon>link</mat-icon>Traceability</a>
@@ -124,7 +128,7 @@
     </tm-page-header>
     @if (store.projects().length === 0) {
       <tm-empty-state class="detail-welcome" header="No projects yet"
-                      description="Create a project to start modelling. A project is also an IT service: its threat model and disaster recovery plan sit below it." />
+                      description="Create a project to start modelling. A project is also an IT service: its threat model and disaster recovery plan, once you create them, sit below it." />
     } @else {
       <section class="detail-body" aria-label="Projects">
         <div class="row g-2 detail-grid">

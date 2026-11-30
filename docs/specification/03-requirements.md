@@ -112,6 +112,7 @@ See [10-disaster-recovery.md](10-disaster-recovery.md) and [openapi-dr.yaml](ope
 - FR-113 Guide the owner through eight stages with questions, forms, completion from the data and a route per stage.
 - FR-114 Let an AI assistant draft items for each guide stage from the standards and the plan; it decides nothing, never refers to ids, stores nothing, and each proposal is accepted or rejected by the user (see [07-ai-integration.md](07-ai-integration.md#disaster-recovery-assistant)).
 - FR-115 Record an audit trail of changes and recovery actions (who, what kind, which id, when) without plan content, and never store secrets in plans.
+- FR-117 Create the disaster recovery plan of a project explicitly (a new project has none), show its row in the tree and its readiness only when it exists, and delete it with everything in it after a confirmation.
 - FR-116 Check every id of a disaster recovery request against the caller's tenant and against the same project, and cap the items per kind.
 
 ### Authentication and tenancy

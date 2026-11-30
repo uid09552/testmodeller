@@ -164,9 +164,19 @@ export class DrApi {
     return this.api.get<Cockpit>('/dr/cockpit');
   }
 
-  /** The project as an IT service; a project without a profile reads as the defaults. */
+  /** The project as an IT service with its plan; 404 when the project has no plan (ADR 0044). */
   getService(id: string): Promise<DrService> {
     return this.api.get<DrService>(plan(id));
+  }
+
+  /** Creates the plan of a project, at the defaults (409 if it has one). */
+  createPlan(id: string): Promise<DrService> {
+    return this.api.post<DrService>(plan(id));
+  }
+
+  /** Deletes the plan with everything in it; the project stays. */
+  deletePlan(id: string): Promise<void> {
+    return this.api.delete(plan(id));
   }
 
   updateService(id: string, version: number, input: ServiceInput): Promise<DrService> {

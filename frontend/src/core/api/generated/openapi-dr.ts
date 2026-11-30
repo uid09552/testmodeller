@@ -11,7 +11,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Readiness of every IT service of the caller's tenant */
+        /** Readiness of every IT service of the caller's tenant that has a disaster recovery plan (a project without a plan is not listed) */
         get: {
             parameters: {
                 query?: never;
@@ -49,7 +49,7 @@ export interface paths {
             };
             cookie?: never;
         };
-        /** The project as an IT service; a project without a profile reads as the defaults (version 1) */
+        /** The project as an IT service with its disaster recovery plan. 404 when the project has no plan (ADR 0044) */
         get: {
             parameters: {
                 query?: never;
@@ -74,11 +74,56 @@ export interface paths {
             };
         };
         put?: never;
-        post?: never;
-        delete?: never;
+        /** Create the disaster recovery plan of the project, at the defaults (version 1). A plan is made only here, never by writing to it or adding items. Editor only */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    serviceId: components["parameters"]["ServiceId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Service"];
+                    };
+                };
+                404: components["responses"]["Problem"];
+                409: components["responses"]["Problem"];
+            };
+        };
+        /** Delete the plan with everything in it (elements, dependencies, runbooks, runs, tests, plan versions); the project stays and the audit trail keeps an entry. Editor only */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    serviceId: components["parameters"]["ServiceId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Deleted */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                404: components["responses"]["Problem"];
+            };
+        };
         options?: never;
         head?: never;
-        /** Change the disaster recovery fields (If-Match carries the version; 422 if it breaks an element's objectives). Name and description are the project's */
+        /** Change the disaster recovery fields (If-Match carries the version; 422 if it breaks an element's objectives; 404 when there is no plan). Name and description are the project's */
         patch: {
             parameters: {
                 query?: never;

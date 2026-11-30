@@ -76,20 +76,25 @@
         </div>
       }
       <!-- ── Disaster recovery of the project: one row; its pages are the header menu of the view ── -->
+      @if (dr.has(project.id)) {
       <div class="tree-item tree-item--dr"
            [class.tree-item--selected]="isDrOpen(project.id)"
            (click)="openDr(project)" (keydown.enter)="openDr(project)"
+           (contextmenu)="openCtx($event, { kind: 'dr', project })"
            role="treeitem" tabindex="0"
            [attr.aria-selected]="isDrOpen(project.id)"
            [attr.aria-label]="'Disaster recovery of ' + project.name">
         <span class="tree-item__chevron"></span>
         <mat-icon class="tree-item__icon tree-item__icon--dr" aria-hidden="true">health_and_safety</mat-icon>
         <span class="tree-item__label"><span class="tree-item__prefix">DR:</span> Disaster recovery</span>
+        <button matIconButton class="tree-item__more" matTooltip="More actions" aria-label="More actions for disaster recovery"
+                (click)="openCtx($event, { kind: 'dr', project })"><mat-icon>more_horiz</mat-icon></button>
         @if (drStatus(project.id); as st) {
           <span class="tree-item__dot tree-item__dot--{{ st.status }}" role="img"
                 [attr.aria-label]="'Readiness ' + st.score + ' %'" [matTooltip]="'Readiness ' + st.score + ' %'"></span>
         }
       </div>
+      }
       }
       @for (comp of project.components; track comp.id) {
         <!-- ── Component ── -->
@@ -229,13 +234,23 @@
       </button>
     }
 
+    @if (menu.target.kind === 'dr') {
+      <button mat-menu-item (click)="runCtxAction('open-dr')">
+        <mat-icon>health_and_safety</mat-icon><span class="ctx-label">Open disaster recovery</span>
+      </button>
+      <mat-divider />
+      <button mat-menu-item class="ctx-danger" (click)="runCtxAction('delete-dr')">
+        <mat-icon>delete</mat-icon><span class="ctx-label">Delete disaster recovery plan</span>
+      </button>
+    }
+
     @if (menu.target.kind === 'model') {
       <button mat-menu-item (click)="runCtxAction('open-model')">
         <mat-icon>schema</mat-icon><span class="ctx-label">Open in editor</span>
       </button>
     }
 
-    @if (menu.target.kind !== 'threat-model') {
+    @if (menu.target.kind !== 'threat-model' && menu.target.kind !== 'dr') {
       <button mat-menu-item (click)="runCtxAction('rename')">
         <mat-icon>edit</mat-icon><span class="ctx-label">Rename</span>
       </button>
@@ -254,6 +269,15 @@
           <mat-icon>shield</mat-icon><span class="ctx-label">New threat model</span>
         </button>
       }
+      @if (dr.has(menu.target.project.id)) {
+        <button mat-menu-item (click)="runCtxAction('open-dr')">
+          <mat-icon>health_and_safety</mat-icon><span class="ctx-label">Open disaster recovery</span>
+        </button>
+      } @else {
+        <button mat-menu-item (click)="runCtxAction('new-dr')">
+          <mat-icon>health_and_safety</mat-icon><span class="ctx-label">New disaster recovery plan</span>
+        </button>
+      }
     }
     @if (menu.target.kind === 'component') {
       <button mat-menu-item (click)="runCtxAction('add-feature')">
@@ -266,7 +290,7 @@
       </button>
     }
 
-    @if (menu.target.kind !== 'threat-model') {
+    @if (menu.target.kind !== 'threat-model' && menu.target.kind !== 'dr') {
       <mat-divider />
       <button mat-menu-item class="ctx-danger" (click)="runCtxAction('delete')">
         <mat-icon>delete</mat-icon><span class="ctx-label">Delete {{ menu.target.kind }}</span>

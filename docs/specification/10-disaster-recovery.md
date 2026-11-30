@@ -22,6 +22,7 @@ for the test hierarchy, so this area uses its own words:
 | Here | dra-plan | Meaning |
 | --- | --- | --- |
 | IT service | IT service | A project (ADR 0033): what is recovered; owns everything below |
+| Disaster recovery plan | - | What a project has once someone creates it (ADR 0044); a new project has none |
 | Element | component / microservice | Part of an IT service with its own RTO/RPO |
 | Disruption | scenario | Something that can take the service down (cyber attack, power outage…) |
 | Runbook | runbook | Ordered recovery steps, optionally for one disruption |
@@ -33,6 +34,14 @@ for the test hierarchy, so this area uses its own words:
 | Strategy | recovery strategy | How disruptions are met, with estimated RTO/RPO |
 | Role, communication rule | role assignment, communication rule | Who does what, who is told what (documentation only) |
 | Plan version | plan version | An approved, frozen handbook |
+
+## The plan of a project (ADR 0044)
+
+A project has no disaster recovery plan until one is **created**, like its threat model. `POST /projects/{id}/dr` makes it at the
+defaults (version 1; 409 if there is one); `DELETE /projects/{id}/dr` deletes it with everything in it (elements,
+dependencies, runbooks, runs, tests, plan versions), the project stays and the audit trail keeps an entry. Without a plan,
+`GET` and `PATCH` of `/projects/{id}/dr`, the item routes and the analyses answer 404; writing never creates one. `GET /dr/cockpit`
+lists only the projects that have a plan. Both are Editor actions.
 
 ## Tenancy
 
@@ -95,7 +104,7 @@ secrets: plans may reference credentials, they never contain them.
 
 ## UI
 
-The *Disaster recovery* row below each project in the tree opens the view, whose phase stepper and quick links list the pages; the Explorer page shows the readiness of
+The *Disaster recovery* row below a project in the tree exists only when the project has a plan; a project without one offers *New disaster recovery plan* in its menu (and on the Explorer page), and the plan has *Delete* with a confirmation. The row opens the view, whose phase stepper and quick links list the pages; the Explorer page shows the readiness of
 all projects (`GET /dr/cockpit`). See [06-ui.md](06-ui.md#disaster-recovery). The item pages share one layout: a table of the project's
 items, create/edit in a modal, delete with confirmation. The run page is a checklist of the steps with the
 transitions above.

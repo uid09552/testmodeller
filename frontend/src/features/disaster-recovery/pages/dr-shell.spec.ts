@@ -4,6 +4,7 @@ import { provideRouter } from '@angular/router';
 import { ExplorerStore } from '../../explorer/state/explorer.store';
 import { Facts } from '../state/dr-guide';
 import { DrContext } from '../state/dr-context';
+import { DrIndex } from '../state/dr-index';
 import { DrShellComponent } from './dr-shell';
 
 const facts: Facts = {
@@ -12,17 +13,21 @@ const facts: Facts = {
 };
 
 describe('DrShellComponent', () => {
-  function render() {
+  const noPlan = signal(false);
+  const drIndex = { create: vi.fn(async () => undefined) };
+  beforeEach(() => { noPlan.set(false); drIndex.create.mockClear(); });
+  function render(selected: unknown = { id: 'p1', name: 'Shop', criticality: 'tier1', owner: 'Platform team' }) {
     TestBed.configureTestingModule({
       imports: [DrShellComponent],
       providers: [
         provideRouter([]),
-        { provide: ExplorerStore, useValue: { select: vi.fn() } },
+        { provide: ExplorerStore, useValue: { select: vi.fn(), projects: signal([{ id: 'p1', name: 'Shop' }]) } },
+        { provide: DrIndex, useValue: drIndex },
         {
           provide: DrContext,
           useValue: {
-            selected: signal({ id: 'p1', name: 'Shop', criticality: 'tier1', owner: 'Platform team' }),
-            error: signal(null), facts: signal(facts), readiness: signal({ score: 40, gaps: [] }),
+            selected: signal(selected),
+            error: signal(null), noPlan, selectedId: signal('p1'), facts: signal(facts), readiness: signal({ score: 40, gaps: [] }),
             setProject: vi.fn(), load: vi.fn(), reloadFacts: vi.fn(async () => undefined),
           },
         },
@@ -70,5 +75,19 @@ describe('DrShellComponent', () => {
     expect(dot('Diagram')).toContain('dot--started');
     expect(dot('Roles')).toContain('dot--open');
     expect(dot('Recovery runs')).toBeNull();
+  });
+
+  const renderNoPlan = () => render(null);
+
+  it('says so when the project has no plan, with no pages, and creates the plan on request', async () => {
+    noPlan.set(true);
+    const el = renderNoPlan();
+    expect(el.textContent).toContain('No disaster recovery plan yet');
+    expect(el.textContent).toContain('“Shop” has no disaster recovery plan');
+    expect(el.querySelector('nav[aria-label="Disaster recovery"]')).toBeNull();
+    expect(el.querySelector('router-outlet')).toBeNull();
+    [...el.querySelectorAll('button')].find(b => b.textContent?.includes('Create disaster recovery plan'))!.click();
+    await Promise.resolve();
+    expect(drIndex.create).toHaveBeenCalledWith('p1');
   });
 });

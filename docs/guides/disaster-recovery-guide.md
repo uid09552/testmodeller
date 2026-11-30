@@ -14,14 +14,16 @@ How to plan the recovery of an IT service in TestModeller, and how to run a reco
 
 ## The idea
 
-**A project is an IT service.** The project you already use for models and the threat model also carries its
-disaster recovery plan: open the project in the tree and expand **Disaster recovery**. Nothing is entered
-twice, and the plan belongs to your tenant like everything else in the project.
+**A project is an IT service.** The project you already use for models and the threat model can also carry its
+disaster recovery plan. A new project has none: you **create** it, like the threat model (right-click the project,
+*New disaster recovery plan*, or the button on the project's Explorer page). Nothing is entered twice, and the plan belongs
+to your tenant like everything else in the project. *Delete disaster recovery plan* in the menu of the plan's row removes
+the plan with everything in it (after a confirmation); the project stays.
 
 ## Plan an IT service
 
 1. **Create or pick a project** in the tree. Its name and description are the IT service's.
-2. **Open Disaster recovery** (the row below the project in the tree). The guide opens, with a stepper
+2. **Create the plan** (*New disaster recovery plan*), which opens it; later, open the **Disaster recovery** row below the project in the tree. The guide opens, with a stepper
    of five phases (Understand, Design, Define recovery, Assign responsibilities, Validate) and, below it, quick links:
    a card per phase with a link to every page of the plan, each with a status circle (green done, yellow started). The quick links can be collapsed;
    *Plan* and the *Next* step are in the header. The tour in one line shows

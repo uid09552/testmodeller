@@ -141,13 +141,56 @@ async fn audit(
 
 // ---- the IT service (a project) -------------------------------------------------------------
 
-/// `GET /projects/{id}/dr`: the project as an IT service. A project without a profile reads as
-/// the defaults.
+/// `GET /projects/{id}/dr`: the project as an IT service; 404 when the project has no disaster recovery
+/// plan (ADR 0044).
 pub async fn get_service(
     State(state): State<AppState>,
     ApiPath(id): ApiPath<Uuid>,
 ) -> ApiResult<Json<ServiceDto>> {
     Ok(Json(state.store.get_dr_service(id).await?.into()))
+}
+
+/// `POST /projects/{id}/dr`: creates the disaster recovery plan of the project, at the defaults (version 1). 409 when
+/// it already has one. A plan is never made by writing to it.
+pub async fn create_plan(
+    State(state): State<AppState>,
+    identity: Identity,
+    ApiPath(id): ApiPath<Uuid>,
+) -> ApiResult<(StatusCode, Json<ServiceDto>)> {
+    let s = state
+        .store
+        .create_dr_plan(id, identity.subject.as_deref())
+        .await?;
+    audit(
+        &state,
+        &identity,
+        id,
+        "create",
+        "disaster recovery plan",
+        Some(id),
+    )
+    .await;
+    Ok((StatusCode::CREATED, Json(s.into())))
+}
+
+/// `DELETE /projects/{id}/dr`: deletes the plan with everything in it (elements, dependencies, runbooks, runs, plan
+/// versions); the project stays. The audit trail keeps the entry.
+pub async fn delete_plan(
+    State(state): State<AppState>,
+    identity: Identity,
+    ApiPath(id): ApiPath<Uuid>,
+) -> ApiResult<StatusCode> {
+    state.store.delete_dr_plan(id).await?;
+    audit(
+        &state,
+        &identity,
+        id,
+        "delete",
+        "disaster recovery plan",
+        Some(id),
+    )
+    .await;
+    Ok(StatusCode::NO_CONTENT)
 }
 
 /// `PATCH /projects/{id}/dr`: the disaster recovery fields; name and description are the
@@ -174,10 +217,7 @@ pub async fn update_service(
             .fits(objectives)
             .map_err(|m| ApiError::from(m).with_element(&element.name))?;
     }
-    let s = state
-        .store
-        .update_dr_service(id, &profile, version, identity.subject.as_deref())
-        .await?;
+    let s = state.store.update_dr_service(id, &profile, version).await?;
     audit(&state, &identity, id, "update", "IT service", Some(id)).await;
     Ok(Json(s.into()))
 }
@@ -384,6 +424,8 @@ pub async fn list_items(
     ApiPath((service, kind)): ApiPath<(Uuid, String)>,
 ) -> ApiResult<Json<Vec<ItemDto>>> {
     let kind = kind_of(&kind)?;
+    // A project without a plan has no disaster recovery to list (ADR 0044).
+    state.store.get_dr_service(service).await?;
     let all = state.store.list_dr_items(service, kind, false).await?;
     Ok(Json(all.into_iter().map(Into::into).collect()))
 }

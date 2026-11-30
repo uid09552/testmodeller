@@ -19,7 +19,7 @@ recovered. The navigation got long and had no clear home for each tool.
   plan are three views of one project, and appear below it in the tree.
 - **One row per project:** `dr_services.id` is the project's id (foreign key, cascade). Tenant, name and
   description come from the project; the row holds owner, criticality and objectives and is made when
-  first needed. A project without one reads as the defaults. Standalone services of the earlier design
+  first needed (superseded by [ADR 0044](0044-disaster-recovery-plan-is-created.md): the plan is created explicitly). Standalone services of the earlier design
   are migrated to projects with the same id.
 - **API under the project:** `/projects/{id}/dr/…`. The tenant guard covers the project id; every id
   after `dr` is an item of it (storage queries by project id). There is no create, list or delete of
