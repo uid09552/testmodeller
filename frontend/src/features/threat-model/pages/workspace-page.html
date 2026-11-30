@@ -1,6 +1,15 @@
 <section class="page tmw" [class.tmw--wide]="tab() === 'diagram'" aria-label="Threat modeling">
   <tm-page-header title="Threat modeling"
                   subtitle="What we build, what can go wrong, how serious it is, what we do about it, and whether it worked">
+    @if (store.model()) {
+      <button matButton="tonal" type="button" class="tmw__ai" [attr.aria-expanded]="aiOpen()" aria-label="AI assistant"
+              (click)="aiOpen.set(!aiOpen())">
+        <mat-icon>auto_awesome</mat-icon>AI
+        @if (store.proposals().length; as n) {
+          <tm-pill variant="information" [attr.aria-label]="n + ' proposals to decide'">{{ n }}</tm-pill>
+        }
+      </button>
+    }
     @if (projects().length) {
       <mat-form-field class="tmw__project">
         <mat-label>Project</mat-label>
@@ -34,7 +43,7 @@
     <tm-phase-nav label="Threat model" storageKey="tm-tra-quick-links" [phases]="phases()" [current]="tab()" />
 
     <tm-chat-window icon="auto_awesome" [pending]="store.proposals().length" anchor="bottom-left"
-                    storageKey="tm-ai-chat-window" [widthRange]="[280, 720]" [heightRange]="[280, 900]"
+                    launcher="hidden" [(open)]="aiOpen" storageKey="tm-ai-chat-window" [widthRange]="[280, 720]" [heightRange]="[280, 900]"
                     [initialWidth]="340" [initialHeight]="460">
       <tm-ai-chat [selectedId]="query().get('select')" />
     </tm-chat-window>

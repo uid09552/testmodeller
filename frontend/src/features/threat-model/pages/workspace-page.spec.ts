@@ -45,6 +45,7 @@ describe('WorkspacePageComponent', () => {
   });
 
   it('shows the project and tab named in the URL', async () => {
+    localStorage.setItem('tm-tra-quick-links', '0');
     await render({ projectId: 'p1', tab: 'zones' });
     const f = await create();
     const root: HTMLElement = f.nativeElement;
@@ -75,5 +76,18 @@ describe('WorkspacePageComponent', () => {
     expect(links.find(a => a.textContent?.includes('Diagram'))!.getAttribute('href')).toBe('/threat-modeling/p1/diagram');
     expect([...root.querySelectorAll('ol[aria-label="Phases"] .pn__step-title')].map(l => l.textContent?.trim()))
       .toEqual(['Describe', 'Assess', 'Mitigate', 'Report']);
+  });
+
+  it('has the AI button in the page header, not floating over the page, and it opens the assistant', async () => {
+    await render({ projectId: 'p1', tab: 'overview' });
+    const f = await create();
+    const root = f.nativeElement as HTMLElement;
+    expect(root.querySelector('.ai-launcher')).toBeNull();
+    expect(root.querySelector('.ai-window')).toBeNull();
+    const button = root.querySelector<HTMLButtonElement>('tm-page-header button[aria-label="AI assistant"]')!;
+    button.click();
+    for (let i = 0; i < 2; i++) { await f.whenStable(); f.detectChanges(); }
+    expect(button.getAttribute('aria-expanded')).toBe('true');
+    expect(root.querySelector('.ai-window')).not.toBeNull();
   });
 });

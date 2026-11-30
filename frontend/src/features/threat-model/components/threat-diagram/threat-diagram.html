@@ -93,8 +93,14 @@
               } @else {
                 <path [attr.d]="shapeD(n)" class="dg__shape" [class.dg__shape--data]="isData(n)" [style]="nodePaint(n)" />
               }
-              <text [attr.x]="n.r.w / 2" [attr.y]="n.r.h / 2" class="dg__name" [style]="namePaint(n)">{{ n.c.name }}</text>
-              <text [attr.x]="n.r.w / 2" [attr.y]="n.r.h / 2 + 16" class="dg__type">
+              @let lines = nameLines(n);
+              <text class="dg__name" [style]="namePaint(n)">
+                <title>{{ n.c.name }}</title>
+                @for (l of lines; track $index) {
+                  <tspan [attr.x]="n.r.w / 2" [attr.y]="n.r.h / 2 + ($index - (lines.length - 1) / 2) * NAME_LINE_H">{{ l }}</tspan>
+                }
+              </text>
+              <text [attr.x]="n.r.w / 2" [attr.y]="n.r.h / 2 + 16 + (lines.length - 1) * NAME_LINE_H / 2" class="dg__type">
                 {{ icon[n.c.layer] }} {{ label(n.c.type) }}{{ n.c.internetFacing ? ' · internet' : '' }}
               </text>
               @if (isSelected(n.c.id)) {

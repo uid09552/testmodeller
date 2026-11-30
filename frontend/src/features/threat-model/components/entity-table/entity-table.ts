@@ -15,6 +15,8 @@ export interface Column<T> {
   label: string;
   text: (row: T) => string;
   sort?: (row: T) => string | number;
+  /** A CSS length (a token) below which the column does not shrink; the table scrolls sideways instead. The first column defaults to 15 rem. */
+  minWidth?: string;
 }
 
 /**

@@ -25,8 +25,9 @@ describe('phase helpers', () => {
 });
 
 describe('PhaseNavComponent', () => {
-  function render(current: string | null) {
+  function render(current: string | null, open = true) {
     localStorage.clear();
+    if (open) localStorage.setItem('tm-phase-nav', '0');
     TestBed.configureTestingModule({ imports: [PhaseNavComponent], providers: [provideRouter([])] });
     const f = TestBed.createComponent(PhaseNavComponent);
     f.componentRef.setInput('phases', toPhases(defs, link, { a1: 'done', a2: 'done', b1: 'open' }));
@@ -74,10 +75,17 @@ describe('PhaseNavComponent', () => {
   it('starts collapsed on a narrow window when the user has not chosen, and open on a wide one', () => {
     const narrow = (matches: boolean) => vi.stubGlobal('matchMedia', () => ({ matches }));
     narrow(true);
-    expect((render('a1').nativeElement as HTMLElement).querySelector('mat-nav-list')).toBeNull();
+    expect((render('a1', false).nativeElement as HTMLElement).querySelector('mat-nav-list')).toBeNull();
     TestBed.resetTestingModule();
     narrow(false);
-    expect((render('a1').nativeElement as HTMLElement).querySelector('mat-nav-list')).not.toBeNull();
+    expect((render('a1', false).nativeElement as HTMLElement).querySelector('mat-nav-list')).not.toBeNull();
     vi.unstubAllGlobals();
+  });
+
+  it('without a saved choice the cards are open on the first page of the view and closed on the others', () => {
+    const cards = (f: ReturnType<typeof render>) => (f.nativeElement as HTMLElement).querySelector('mat-nav-list');
+    expect(cards(render('a1', false))).not.toBeNull();
+    TestBed.resetTestingModule();
+    expect(cards(render('b1', false))).toBeNull();
   });
 });

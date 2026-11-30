@@ -170,6 +170,8 @@ boxes, e.g. the guide's stage steps:
 - Narrow windows (below 56 rem): the Explorer drawer floats over the page and starts closed, the Quick links start
   collapsed, a stacked editor keeps a canvas of at least 32 rem and scrolls. Floating controls on a canvas (minimap, AI
   button) are placed from the control height token so they never overlap; check each new one at 1440, 1000 and 640 px.
+- The AI assistant opens from a button in the page header (`tm-chat-window` with `launcher="hidden"` and `[(open)]`) where a page has a header; the floating launcher is only for the model editor's canvas. Quick links of a phase view are open on the first page and closed on the others unless the user chose.
+- Text in a diagram node is wrapped to the node and cut after two lines with an ellipsis; its full text is the tooltip. A table column that holds a title has a minimum width and the table scrolls sideways before the title is squeezed.
 
 ## Layout
 

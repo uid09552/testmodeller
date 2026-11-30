@@ -86,7 +86,7 @@ export class RisksTabComponent {
   });
 
   readonly columns = computed<Column<Threat>[]>(() => [
-    { key: 'title', label: 'Threat', text: t => `${t.displayId} ${t.title}` },
+    { key: 'title', label: 'Threat', text: t => `${t.displayId} ${t.title}`, minWidth: 'var(--tm-size-160)' },
     { key: 'inherent', label: 'Inherent', text: t => (t.inherentScore ? `${t.inherentScore} ${levelText(t.inherentLevel)}` : 'Not assessed'), sort: t => t.inherentScore ?? -1 },
     { key: 'current', label: 'Current', text: t => (t.currentScore ? `${t.currentScore} ${levelText(t.currentLevel)}` : 'Not assessed'), sort: t => t.currentScore ?? -1 },
     { key: 'residual', label: 'Residual', text: t => (t.residualScore ? `${t.residualScore} ${levelText(t.residualLevel)}` : 'Not assessed'), sort: t => t.residualScore ?? -1 },

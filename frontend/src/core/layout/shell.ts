@@ -1,6 +1,6 @@
 import { BreakpointObserver } from '@angular/cdk/layout';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { ChangeDetectionStrategy, Component, computed, effect, inject, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, effect, inject, untracked } from '@angular/core';
 import { map } from 'rxjs';
 import { MatSidenavModule } from '@angular/material/sidenav';
 import { RouterOutlet } from '@angular/router';
@@ -16,6 +16,8 @@ import { TopbarComponent } from './topbar/topbar';
   imports: [RouterOutlet, SidenavComponent, TopbarComponent, MatSidenavModule],
   templateUrl: './shell.html',
   styleUrl: './shell.scss',
+  // Floating windows that sit right of the drawer follow it: no offset while it is closed or floats over the page.
+  host: { '[style.--nav-offset]': 'nav.open() && !narrow() ? "var(--nav-width)" : "0px"' },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ShellComponent {

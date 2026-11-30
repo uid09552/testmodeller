@@ -35,8 +35,6 @@ const STEP_STATUS = { done: 'success', warning: 'warning', open: 'open' } as con
     <section class="gd" aria-labelledby="dr-title">
       <tm-page-header title="Guide" titleId="dr-title" subtitle="Plan the recovery of an IT service, one stage at a time.">
         @if (readiness(); as r) {
-          <span class="tm-body-sbold">Readiness</span>
-          <tm-pill [variant]="variant(r.score)">{{ r.score }} %</tm-pill>
           <span class="tm-body-sm">{{ doneCount() }} of {{ stages.length }} stages done</span>
           @if (r.gaps.length) {
             <span class="tm-body-sm gd__gap" [attr.title]="r.gaps[0].message">Next gap: {{ r.gaps[0].message }}</span>

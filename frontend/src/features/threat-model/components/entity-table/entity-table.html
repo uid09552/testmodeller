@@ -22,8 +22,8 @@
                 <mat-checkbox aria-label="Select all" [checked]="allChecked()" (change)="toggleAll()" />
               </th>
             }
-            @for (c of columns(); track c.key) {
-              <th [attr.aria-sort]="ariaSort(c.key)">
+            @for (c of columns(); track c.key; let first = $first) {
+              <th [attr.aria-sort]="ariaSort(c.key)" [style.min-width]="c.minWidth ?? (first ? 'var(--tm-size-160)' : null)">
                 <button matButton class="et__sort" type="button" (click)="sortBy(c.key)">
                   {{ c.label }}
                   @if (sortKey() === c.key) {

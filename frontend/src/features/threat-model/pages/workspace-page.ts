@@ -4,6 +4,7 @@ import {
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
+import { MatIconModule } from '@angular/material/icon';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
@@ -28,6 +29,7 @@ import { ThreatDiagramComponent } from '../components/threat-diagram/threat-diag
 import { ThreatsTabComponent } from '../components/threats-tab/threats-tab';
 import { ZonesTabComponent } from '../components/zones-tab/zones-tab';
 import { ThreatModelStore } from '../state/threat-model.store';
+import { StatusPillComponent } from '../../../shared/components/status-pill/status-pill';
 import { PhaseNavComponent, toPhases, type DotState } from '../../../shared/components';
 import { isTab, TabSlug, TABS, tabState, TM_PHASES } from '../state/threat-model-view';
 import { AiTranscript } from '../state/ai-transcript';
@@ -40,8 +42,8 @@ import { WorkspaceNav } from '../state/workspace-nav';
 @Component({
   selector: 'tm-workspace-page',
   imports: [
-    MatButtonModule, MatFormFieldModule, MatInputModule, MatProgressSpinnerModule, MatSelectModule,
-    EmptyStateComponent, MessageBarComponent, PageHeaderComponent, PhaseNavComponent,
+    MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule, MatProgressSpinnerModule, MatSelectModule,
+    EmptyStateComponent, MessageBarComponent, PageHeaderComponent, PhaseNavComponent, StatusPillComponent,
     OverviewTabComponent, ThreatDiagramComponent, ComponentsTabComponent, FlowsTabComponent,
     ZonesTabComponent, AssetsTabComponent, ThreatsTabComponent, RisksTabComponent,
     ControlsTabComponent, SecurityTestsTabComponent, BaselinesTabComponent, ReportTabComponent, ChatWindowComponent, AiChatComponent,
@@ -70,6 +72,8 @@ export class WorkspacePageComponent {
     return isTab(t) ? t : 'overview';
   });
   readonly newName = signal('');
+  /** Whether the AI assistant window is open; its button is in the page header. */
+  readonly aiOpen = signal(false);
   /** Tab → how far it is; absent for the report and while the threat model is not read. */
   readonly states = computed<Record<string, DotState>>(() => {
     if (!this.store.model()) return {};
