@@ -1,0 +1,43 @@
+# Non-secret settings of the backend and the frontend proxy. Secrets are in secret.yaml.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "tm.fullname" . }}-config
+  labels: {{- include "tm.labels" . | nindent 4 }}
+data:
+  TM_BIND_ADDR: "0.0.0.0:8080"
+  RUST_LOG: {{ .Values.config.server.logLevel | quote }}
+  TM_DB_MAX_CONNECTIONS: {{ .Values.config.server.dbMaxConnections | quote }}
+  TM_WEBHOOK_ALLOW_PRIVATE: {{ .Values.config.server.webhookAllowPrivate | quote }}
+  {{- with .Values.config.server.corsOrigin }}
+  TM_CORS_ORIGIN: {{ . | quote }}
+  {{- end }}
+  {{- with .Values.config.server.publicUrl }}
+  TM_PUBLIC_URL: {{ . | quote }}
+  {{- end }}
+  # AI provider (07-ai-integration.md). Read at startup.
+  TM_AI_PROVIDER: {{ .Values.config.ai.provider | quote }}
+  TM_AI_JOB_RETENTION_DAYS: {{ .Values.config.ai.jobRetentionDays | quote }}
+  TM_AI_PROPOSAL_RETENTION_DAYS: {{ .Values.config.ai.proposalRetentionDays | quote }}
+  {{- with .Values.config.ai.model }}
+  TM_AI_MODEL: {{ . | quote }}
+  {{- end }}
+  {{- with .Values.config.ai.baseUrl }}
+  TM_AI_BASE_URL: {{ . | quote }}
+  {{- end }}
+  {{- with .Values.config.ai.maxTokens }}
+  TM_AI_MAX_TOKENS: {{ . | quote }}
+  {{- end }}
+  # Token validation (FR-040 to FR-043).
+  TM_JWKS_URL: {{ required "config.auth.jwksUrl is required" .Values.config.auth.jwksUrl | quote }}
+  TM_TENANT_CLAIM: {{ .Values.config.auth.tenantClaim | quote }}
+  TM_ROLE_CLAIM: {{ .Values.config.auth.roleClaim | quote }}
+  {{- with .Values.config.auth.issuer }}
+  TM_JWT_ISSUER: {{ . | quote }}
+  {{- end }}
+  {{- with .Values.config.auth.audience }}
+  TM_JWT_AUDIENCE: {{ . | quote }}
+  {{- end }}
+  {{- with .Values.config.auth.mcpOauthIssuer }}
+  TM_MCP_OAUTH_ISSUER: {{ . | quote }}
+  {{- end }}

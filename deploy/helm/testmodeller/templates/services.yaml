@@ -1,0 +1,28 @@
+{{- range $c := list (dict "n" "backend" "p" 8080) (dict "n" "frontend" "p" 80) }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "tm.fullname" $ }}-{{ $c.n }}
+  labels: {{- include "tm.labels" $ | nindent 4 }}
+spec:
+  selector: {{- include "tm.selector" (dict "root" $ "component" $c.n) | nindent 4 }}
+  ports:
+    - name: http
+      port: {{ $c.p }}
+      targetPort: http
+{{- end }}
+---
+# The only entry point: the gateway does the OIDC handshake and forwards to the SPA and the backend.
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "tm.fullname" . }}
+  labels: {{- include "tm.labels" . | nindent 4 }}
+spec:
+  type: {{ .Values.service.type }}
+  selector: {{- include "tm.selector" (dict "root" . "component" "gateway") | nindent 4 }}
+  ports:
+    - name: http
+      port: {{ .Values.service.port }}
+      targetPort: http

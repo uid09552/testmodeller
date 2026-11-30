@@ -1,0 +1,115 @@
+# Default values of the TestModeller chart. Install with your own file:
+#   helm install testmodeller <chart> -f my-values.yaml
+# The release package of a tag ships values-<version>.yaml with the images of that tag.
+
+nameOverride: ""
+fullnameOverride: ""
+
+image:
+  registry: ghcr.io
+  # Empty tag = the chart's appVersion (the release tag without the leading v).
+  backend:
+    repository: uid09552/testmodeller/backend
+    tag: ""
+  frontend:
+    repository: uid09552/testmodeller/frontend
+    tag: ""
+  gateway:
+    repository: apache/apisix
+    tag: 3.11.0-debian
+    registry: docker.io
+  postgresql:
+    repository: postgres
+    tag: 16-alpine
+    registry: docker.io
+  pullPolicy: IfNotPresent
+  pullSecrets: []   # e.g. [{ name: ghcr-pull }] while the packages are private
+
+# Settings that are not secret. Rendered into the ConfigMap <release>-config and read by the backend at start;
+# a change restarts the pods on the next `helm upgrade`.
+config:
+  ai:
+    # claude | ollama | openai-compatible | none (docs/specification/07-ai-integration.md)
+    provider: none
+    model: ""
+    baseUrl: ""
+    maxTokens: ""
+    jobRetentionDays: 7
+    proposalRetentionDays: 90
+  server:
+    logLevel: info,tm_api=debug
+    dbMaxConnections: 10
+    # Only needed when the backend is called from a browser on another origin.
+    corsOrigin: ""
+    # The public URL of the app, e.g. https://testmodeller.example.com
+    publicUrl: ""
+    webhookAllowPrivate: false
+  auth:
+    # Required: JWKS URL of the identity provider the backend validates tokens against.
+    jwksUrl: ""
+    tenantClaim: tenant
+    roleClaim: roles
+    issuer: ""
+    audience: ""
+    mcpOauthIssuer: ""
+  gateway:
+    # Required: OIDC discovery URL, e.g. https://idp.example.com/realms/testmodeller/.well-known/openid-configuration
+    oidcDiscovery: ""
+    realm: testmodeller
+    # Required: https://<host>/callback and https://<host>/
+    redirectUri: ""
+    postLogoutRedirectUri: ""
+
+# Secrets. Either let the chart create <release>-secrets from `values`, or point to a Secret you manage
+# (recommended for production) with the same keys.
+secrets:
+  existingSecret: ""
+  # Keys of the Secret: databasePassword (bundled PostgreSQL), databaseUrl (external database),
+  # aiApiKey, secretKey, oidcClientId, oidcClientSecret, oidcSessionSecret.
+  values:
+    databasePassword: ""
+    databaseUrl: ""
+    aiApiKey: ""
+    secretKey: ""
+    oidcClientId: ""
+    oidcClientSecret: ""
+    oidcSessionSecret: ""
+
+# One PostgreSQL pod for evaluation. For production use an external or operator-managed database
+# (postgresql.enabled=false and secrets databaseUrl).
+postgresql:
+  enabled: true
+  database: testmodeller
+  username: testmodeller
+  persistence:
+    size: 8Gi
+    storageClass: ""
+  resources: {}
+
+backend:
+  replicas: 1
+  resources: {}
+frontend:
+  replicas: 1
+  resources: {}
+gateway:
+  replicas: 1
+  resources: {}
+
+service:
+  type: ClusterIP
+  port: 80
+
+ingress:
+  enabled: false
+  className: ""
+  annotations: {}
+  host: testmodeller.example.com
+  tls: []   # [{ secretName: tls-testmodeller, hosts: [testmodeller.example.com] }]
+
+serviceAccount:
+  annotations: {}
+
+podSecurityContext: {}
+nodeSelector: {}
+tolerations: []
