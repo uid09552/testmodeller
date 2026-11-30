@@ -1,0 +1,11 @@
+apiVersion: v2
+name: testmodeller
+description: TestModeller, a model-based testing tool - backend, frontend and OIDC gateway
+type: application
+# Overwritten with the release tag by .github/workflows/release.yml (v1.2.3 -> 1.2.3).
+version: 0.0.0
+# The image tag of backend and frontend when image.*.tag is empty.
+appVersion: "0.0.0"
+home: https://github.com/uid09552/testmodeller
+sources:
+  - https://github.com/uid09552/testmodeller

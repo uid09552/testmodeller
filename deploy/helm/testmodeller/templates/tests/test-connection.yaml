@@ -1,0 +1,16 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: {{ include "tm.fullname" . }}-test
+  labels: {{- include "tm.labels" . | nindent 4 }}
+  annotations:
+    helm.sh/hook: test
+    helm.sh/hook-delete-policy: before-hook-creation,hook-succeeded
+spec:
+  restartPolicy: Never
+  containers:
+    - name: health
+      image: {{ .Values.image.postgresql.registry }}/{{ .Values.image.postgresql.repository }}:{{ .Values.image.postgresql.tag }}
+      command: [sh, -c]
+      # The backend answers /health without a token; wget is in the alpine image.
+      args: ["wget -qO- http://{{ include "tm.fullname" . }}-backend:8080/api/v1/health"]

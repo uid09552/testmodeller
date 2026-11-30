@@ -1,0 +1,57 @@
+{{- $sec := include "tm.secretName" . }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "tm.fullname" . }}-backend
+  labels: {{- include "tm.labels" . | nindent 4 }}
+    app.kubernetes.io/component: backend
+spec:
+  replicas: {{ .Values.backend.replicas }}
+  selector:
+    matchLabels: {{- include "tm.selector" (dict "root" . "component" "backend") | nindent 6 }}
+  template:
+    metadata:
+      labels: {{- include "tm.selector" (dict "root" . "component" "backend") | nindent 8 }}
+      annotations:
+        checksum/config: {{ include (print $.Template.BasePath "/configmap-backend.yaml") . | sha256sum }}
+        checksum/secret: {{ include (print $.Template.BasePath "/secret.yaml") . | sha256sum }}
+    spec:
+      {{- include "tm.podCommon" . | nindent 6 }}
+      containers:
+        - name: backend
+          image: {{ include "tm.image" (dict "root" . "image" .Values.image.backend) }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          ports:
+            - name: http
+              containerPort: 8080
+          envFrom:
+            - configMapRef:
+                name: {{ include "tm.fullname" . }}-config
+          env:
+            {{- if .Values.postgresql.enabled }}
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef: { name: {{ $sec }}, key: databasePassword }
+            - name: TM_DATABASE_URL
+              value: postgres://{{ .Values.postgresql.username }}:$(DB_PASSWORD)@{{ include "tm.dbHost" . }}:5432/{{ .Values.postgresql.database }}
+            {{- else }}
+            - name: TM_DATABASE_URL
+              valueFrom:
+                secretKeyRef: { name: {{ $sec }}, key: databaseUrl }
+            {{- end }}
+            - name: TM_AI_API_KEY
+              valueFrom:
+                secretKeyRef: { name: {{ $sec }}, key: aiApiKey, optional: true }
+            - name: TM_SECRET_KEY
+              valueFrom:
+                secretKeyRef: { name: {{ $sec }}, key: secretKey, optional: true }
+          readinessProbe:
+            httpGet: { path: /api/v1/health, port: http }
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: { path: /api/v1/health, port: http }
+            initialDelaySeconds: 20
+            periodSeconds: 15
+          {{- with .Values.backend.resources }}
+          resources: {{- toYaml . | nindent 12 }}
+          {{- end }}

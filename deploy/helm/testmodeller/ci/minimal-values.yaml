@@ -1,0 +1,13 @@
+# The smallest set of values that installs; used by CI (helm lint, helm template, kind install). Not for production.
+config:
+  auth:
+    jwksUrl: https://idp.example.com/jwks
+  gateway:
+    oidcDiscovery: https://idp.example.com/.well-known/openid-configuration
+    redirectUri: https://testmodeller.example.com/callback
+secrets:
+  values:
+    databasePassword: ci-only-password
+    oidcClientId: ci
+    oidcClientSecret: ci
+    oidcSessionSecret: ci-session-secret-0123456789abcdef

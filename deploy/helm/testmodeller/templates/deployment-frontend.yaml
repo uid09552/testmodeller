@@ -1,0 +1,30 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "tm.fullname" . }}-frontend
+  labels: {{- include "tm.labels" . | nindent 4 }}
+    app.kubernetes.io/component: frontend
+spec:
+  replicas: {{ .Values.frontend.replicas }}
+  selector:
+    matchLabels: {{- include "tm.selector" (dict "root" . "component" "frontend") | nindent 6 }}
+  template:
+    metadata:
+      labels: {{- include "tm.selector" (dict "root" . "component" "frontend") | nindent 8 }}
+    spec:
+      {{- include "tm.podCommon" . | nindent 6 }}
+      containers:
+        - name: frontend
+          image: {{ include "tm.image" (dict "root" . "image" .Values.image.frontend) }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          ports:
+            - name: http
+              containerPort: 80
+          env:
+            - name: BACKEND_ORIGIN
+              value: http://{{ include "tm.fullname" . }}-backend:8080
+          readinessProbe:
+            httpGet: { path: /, port: http }
+          {{- with .Values.frontend.resources }}
+          resources: {{- toYaml . | nindent 12 }}
+          {{- end }}
