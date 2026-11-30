@@ -309,7 +309,7 @@
 // it (DESIGN.md → Grid). Each step is a Bootstrap `col`. The state is the dot's icon (check, dots, number), the
 // current step has a ring and is `aria-current="step"`; colour only supports it.
 .tm-tour {
-  --tour-dot: var(--tm-space-70);
+  --tour-dot: calc(var(--tm-space-80) + var(--tm-space-20));  // 28 px
   padding: 0;
   list-style: none;
 
@@ -358,7 +358,7 @@
     color: var(--mat-sys-on-surface-variant);
     box-sizing: border-box;
 
-    mat-icon { width: var(--tm-space-50); height: var(--tm-space-50); font-size: var(--tm-space-50); }
+    mat-icon { width: var(--tm-icon); height: var(--tm-icon); font-size: var(--tm-icon); }
     &--done { background: var(--tm-success-container); border-color: var(--tm-success); color: var(--tm-success); }
     &--started { background: var(--tm-caution-container); border-color: var(--tm-caution); color: var(--tm-caution); }
   }
