@@ -1,12 +1,14 @@
 import {
-  ChangeDetectionStrategy, Component, effect, ElementRef, inject, signal, untracked, viewChild,
+  ChangeDetectionStrategy, Component, computed, effect, ElementRef, inject, signal, untracked, viewChild,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
 import { MatDividerModule } from '@angular/material/divider';
+import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
+import { MatInputModule } from '@angular/material/input';
 import { MatMenuModule, MatMenuTrigger } from '@angular/material/menu';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { filter, firstValueFrom, map } from 'rxjs';
@@ -19,6 +21,7 @@ import {
   ExplorerStore, ExplorerProject, ExplorerComponent, ExplorerFeature, ExplorerModel,
   NewItemKind,
 } from '../../state/explorer.store';
+import { filterTree } from '../../state/tree-filter';
 
 type CtxTarget =
   | { kind: 'project';   project: ExplorerProject }
@@ -37,7 +40,8 @@ interface ContextMenu { x: number; y: number; target: CtxTarget }
  */
 @Component({
   selector: 'tm-explorer-tree',
-  imports: [AutofocusDirective, MatButtonModule, MatDividerModule, MatIconModule, MatMenuModule, MatTooltipModule, RouterLink],
+  imports: [AutofocusDirective, MatButtonModule, MatDividerModule, MatFormFieldModule, MatIconModule, MatInputModule, MatMenuModule,
+    MatTooltipModule, RouterLink],
   templateUrl: './explorer-tree.html',
   styleUrl: './explorer-tree.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -65,6 +69,14 @@ export class ExplorerTreeComponent {
     this.store.select(null);
     void this.router.navigate(['/disaster-recovery', project.id, 'guide']);
   }
+
+  // ── Search ─────────────────────────────────────────────────────────────────
+  /** The search text; while it is set the tree shows only matches, all open (the stored open state is kept). */
+  readonly query = signal('');
+  readonly shown = computed(() => filterTree(
+    this.store.projects(), this.query(),
+    p => ['Disaster recovery', this.threatModels.of(p.id)?.name ?? ''],
+  ));
 
   // ── Inline rename ──────────────────────────────────────────────────────────
   readonly editId    = signal<string | null>(null);

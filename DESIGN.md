@@ -144,6 +144,9 @@ boxes, e.g. the guide's stage steps:
   row and a `tm-dot` at each leaf; the row's depth is the `--d` custom property. Branches have a chevron.
 - A **flat list** of choices shows the same `tm-dot` as a bullet in front of every item, so a list reads as a tree
   without branches (`mat-nav-list` with `button mat-list-item`, `activated` and `aria-pressed` for the chosen one).
+- A tree has a **search field** (`mat-form-field` with a search prefix and a clear button) that filters it by name and opens
+  what matches; row **actions** (add, more) appear on hover and keyboard focus and stay visible where there is no hover;
+  a status indicator is always at the right end; long names are cut with an ellipsis and carry a `matTooltip`.
 - Nodes that are not plain folders carry their kind as a bold prefix: `TM:` test model, `TRA:` threat risk analysis,
   `DR:` disaster recovery. The prefix is display only; never write it into a stored name.
 

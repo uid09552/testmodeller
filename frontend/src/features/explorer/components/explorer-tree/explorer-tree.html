@@ -4,8 +4,20 @@
           (click)="openNewPrompt('project')"><mat-icon>add</mat-icon></button>
 </div>
 
+<mat-form-field class="tree-search" subscriptSizing="dynamic">
+  <mat-label>Search projects</mat-label>
+  <mat-icon matPrefix aria-hidden="true">search</mat-icon>
+  <input matInput type="search" autocomplete="off" [value]="query()"
+         (input)="query.set($any($event.target).value)" (keydown.escape)="query.set('')">
+  @if (query()) {
+    <button matIconButton matSuffix type="button" aria-label="Clear search" (click)="query.set('')">
+      <mat-icon>close</mat-icon>
+    </button>
+  }
+</mat-form-field>
+
 <div class="tree-scroll" role="tree" aria-label="Projects">
-  @for (project of store.projects(); track project.id) {
+  @for (project of shown(); track project.id) {
     <!-- ── Project ── -->
     <div class="tree-item tree-item--project"
          [class.tree-item--selected]="store.isSelected(project.id)"
@@ -27,13 +39,16 @@
                (keydown)="onEditKey($event, project)"
                (click)="$event.stopPropagation()" tmAutofocus />
       } @else {
-        <span class="tree-item__label">{{ project.name }}</span>
+        <span class="tree-item__label" [matTooltip]="project.name" matTooltipShowDelay="600">{{ project.name }}</span>
       }
       <button matIconButton class="tree-item__add" matTooltip="Add component" aria-label="Add component"
               (click)="$event.stopPropagation(); openNewPrompt('component', project.id)"><mat-icon>add</mat-icon></button>
+      <button matIconButton class="tree-item__more" matTooltip="More actions" aria-label="More actions for project"
+              (click)="openCtx($event, { kind: 'project', project })"><mat-icon>more_horiz</mat-icon></button>
     </div>
 
     @if (project.expanded) {
+      @if (project.showMeta) {
       <!-- ── Threat model of the project (shield icon) ── -->
       @if (threatModels.of(project.id); as tm) {
         <div class="tree-item tree-item--threat"
@@ -47,6 +62,8 @@
           <span class="tree-item__chevron"><span class="tm-dot" aria-hidden="true"></span></span>
           <mat-icon class="tree-item__icon tree-item__icon--threat" aria-hidden="true">shield</mat-icon>
           <span class="tree-item__label"><span class="tree-item__prefix">TRA:</span> {{ tm.name }}</span>
+          <button matIconButton class="tree-item__more" matTooltip="More actions" aria-label="More actions for threat model"
+                  (click)="openCtx($event, { kind: 'threat-model', project })"><mat-icon>more_horiz</mat-icon></button>
         </div>
       }
       <!-- ── Disaster recovery of the project: one row; its pages are the header menu of the view ── -->
@@ -60,6 +77,7 @@
         <mat-icon class="tree-item__icon tree-item__icon--dr" aria-hidden="true">health_and_safety</mat-icon>
         <span class="tree-item__label"><span class="tree-item__prefix">DR:</span> Disaster recovery</span>
       </div>
+      }
       @for (comp of project.components; track comp.id) {
         <!-- ── Component ── -->
         <div class="tree-item tree-item--component"
@@ -82,10 +100,12 @@
                    (keydown)="onEditKey($event, project, comp)"
                    (click)="$event.stopPropagation()" tmAutofocus />
           } @else {
-            <span class="tree-item__label">{{ comp.name }}</span>
+            <span class="tree-item__label" [matTooltip]="comp.name" matTooltipShowDelay="600">{{ comp.name }}</span>
           }
           <button matIconButton class="tree-item__add" matTooltip="Add feature" aria-label="Add feature"
               (click)="$event.stopPropagation(); openNewPrompt('feature', project.id, comp.id)"><mat-icon>add</mat-icon></button>
+          <button matIconButton class="tree-item__more" matTooltip="More actions" aria-label="More actions for component"
+              (click)="openCtx($event, { kind: 'component', project, component: comp })"><mat-icon>more_horiz</mat-icon></button>
         </div>
 
         @if (comp.expanded) {
@@ -115,11 +135,13 @@
                        (keydown)="onEditKey($event, project, comp, feat)"
                        (click)="$event.stopPropagation()" tmAutofocus />
               } @else {
-                <span class="tree-item__label">{{ feat.name }}</span>
+                <span class="tree-item__label" [matTooltip]="feat.name" matTooltipShowDelay="600">{{ feat.name }}</span>
               }
               <!-- + on the feature row creates a new model -->
               <button matIconButton class="tree-item__add" matTooltip="New model" aria-label="New model"
               (click)="$event.stopPropagation(); createModel(project, comp, feat)"><mat-icon>add</mat-icon></button>
+              <button matIconButton class="tree-item__more" matTooltip="More actions" aria-label="More actions for feature"
+              (click)="openCtx($event, { kind: 'feature', project, component: comp, feature: feat })"><mat-icon>more_horiz</mat-icon></button>
             </div>
 
             @if (feat.expanded) {
@@ -142,8 +164,10 @@
                            (keydown)="onEditKey($event, project, comp, feat, model)"
                            (click)="$event.stopPropagation()" tmAutofocus />
                   } @else {
-                    <span class="tree-item__label"><span class="tree-item__prefix">TM:</span> {{ model.name }}</span>
+                    <span class="tree-item__label" [matTooltip]="model.name" matTooltipShowDelay="600"><span class="tree-item__prefix">TM:</span> {{ model.name }}</span>
                   }
+                  <button matIconButton class="tree-item__more" matTooltip="More actions" aria-label="More actions for model"
+                          (click)="openCtx($event, { kind: 'model', project, component: comp, feature: feat, model })"><mat-icon>more_horiz</mat-icon></button>
                   <span class="tree-item__dot tree-item__dot--{{ model.status }}" role="img"
                         [attr.aria-label]="'Status: ' + model.status" [title]="model.status"></span>
                 </div>
@@ -155,6 +179,10 @@
     }
   }
 
+  @if (store.projects().length > 0 && shown().length === 0) {
+    <p class="tree-empty tm-body-sm" role="status">No project, component, feature or model matches “{{ query() }}”.</p>
+  }
+
   @if (store.projects().length === 0) {
     <div class="tree-empty">
       <p class="tm-body-sm">No projects yet. Create a project to start modelling.</p>
@@ -162,6 +190,13 @@
     </div>
   }
 </div>
+
+@if (store.projects().length > 0) {
+  <div class="tree-foot tm-body-sm" role="status">
+    {{ query().trim() ? shown().length + ' of ' + store.projects().length : store.projects().length }}
+    {{ store.projects().length === 1 ? 'project' : 'projects' }}
+  </div>
+}
 
 <!-- ── Context menu: a Material menu opened at the pointer ─────────────────────── -->
 <div #ctxAnchor class="ctx-anchor" aria-hidden="true" [matMenuTriggerFor]="ctx"></div>
