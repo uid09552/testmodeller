@@ -5,21 +5,26 @@
 // `light-dark()` so they follow the colour scheme set on <html>.
 
 :root {
-  // Spacing and size scale (rem, so it follows the user's font size).
+  // Spacing and size scale (rem, so it follows the user's font size). Compact scale of the density issue (#76):
+  // 10 = 2px, 20 = 4px, 30 = 6px, 40 = 8px, 50 = 12px, then 16px and up for sizes.
   --tm-space-10: 0.125rem;
   --tm-space-20: 0.25rem;
-  --tm-space-30: 0.5rem;
-  --tm-space-40: 0.75rem;
-  --tm-space-50: 1rem;
-  --tm-space-60: 1.25rem;
-  --tm-space-70: 1.5rem;
-  --tm-space-80: 2rem;
-  --tm-space-90: 2.5rem;
-  --tm-space-100: 3rem;
-  --tm-space-110: 4rem;
-  --tm-space-120: 5rem;
-  --tm-space-130: 6rem;
-  --tm-space-140: 7.5rem;
+  --tm-space-30: 0.375rem;
+  --tm-space-40: 0.5rem;
+  --tm-space-50: 0.75rem;
+  --tm-space-60: 1rem;
+  --tm-space-70: 1.25rem;
+  --tm-space-80: 1.5rem;
+  --tm-space-90: 2rem;
+  --tm-space-100: 2.5rem;
+  --tm-space-110: 3rem;
+  --tm-space-120: 4rem;
+  --tm-space-130: 5rem;
+  --tm-space-140: 6rem;
+
+  // Icons: 14px everywhere (12px in dense chips and pills), the icon-to-text gap is --tm-space-20.
+  --tm-icon: 0.875rem;
+  --tm-icon-sm: 0.75rem;
 
   --tm-size-150: 10rem;
   --tm-size-160: 15rem;
@@ -32,8 +37,8 @@
   --tm-border-selected: 2px;
   --tm-border-emphasis: 4px;
 
-  --tm-motion-fast: 150ms;
-  --tm-motion: 250ms;
+  --tm-motion-fast: 120ms;
+  --tm-motion: 150ms;
 
   // Interaction states.
   --tm-hover: color-mix(in srgb, var(--mat-sys-on-surface) 8%, transparent);
@@ -50,14 +55,16 @@
   --tm-caution-container: light-dark(#f5e87a, #3d3400);
 
   // Monospace shorthands for ids, guards and actions.
-  --tm-code: 400 0.875rem/1.25rem ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
-  --tm-code-sm: 400 0.75rem/1rem ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+  --tm-code: 400 0.75rem/1rem ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+  --tm-code-sm: 400 0.6875rem/0.9375rem ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
 
   // Shell geometry. The expanded nav holds the project tree (ADR 0004), so it
   // is wider than a list of labels would need.
-  --nav-width: 288px;
-  --nav-width-collapsed: 56px;
-  --topbar-height: 56px;
+  --nav-width: 240px;
+  --nav-width-collapsed: 40px;
+  --topbar-height: 32px;
+  // Control and row heights (toolbars 28 to 32px).
+  --tm-control-height: 28px;
 }
 
 // SCSS aliases (for use inside component SCSS)

@@ -172,7 +172,7 @@ export function nextStep(phases: readonly Phase[]): PhaseItem | null {
       width: var(--tm-space-60); height: var(--tm-space-60); box-sizing: border-box; border-radius: 50%;
       border: var(--tm-border-selected) solid var(--mat-sys-outline); color: var(--mat-sys-on-surface-variant);
       font: var(--mat-sys-label-medium); }
-    .pn__dot mat-icon { width: var(--tm-space-50); height: var(--tm-space-50); font-size: var(--tm-space-50); }
+    .pn__dot mat-icon { width: var(--tm-icon-sm); height: var(--tm-icon-sm); font-size: var(--tm-icon-sm); }
     .pn__dot--current { background: var(--mat-sys-primary); border-color: var(--mat-sys-primary); color: var(--mat-sys-on-primary); }
     .pn__dot--done { background: var(--tm-success); border-color: var(--tm-success); color: var(--mat-sys-surface); }
 
@@ -187,7 +187,7 @@ export function nextStep(phases: readonly Phase[]): PhaseItem | null {
     .pn__cards > div { min-width: 0; }
     .pn__card { height: 100%; overflow: hidden;
       --mat-list-list-item-label-text-size: var(--mat-sys-body-medium-size);
-      --mat-list-list-item-leading-icon-size: var(--tm-space-60);
+      --mat-list-list-item-leading-icon-size: var(--tm-icon);
       --mat-list-list-item-leading-space: var(--tm-space-40);
       --mat-list-list-item-trailing-space: var(--tm-space-30);
       --mat-list-list-item-leading-icon-start-space: var(--tm-space-40);
@@ -197,7 +197,7 @@ export function nextStep(phases: readonly Phase[]): PhaseItem | null {
       background: var(--mat-sys-surface-container-high); }
     .pn__card-title { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .pn__meta { display: inline-flex; align-items: center; gap: var(--tm-space-20); }
-    .pn__meta mat-icon { width: var(--tm-space-60); height: var(--tm-space-60); font-size: var(--tm-space-60); }
+    .pn__meta mat-icon { width: var(--tm-icon); height: var(--tm-icon); font-size: var(--tm-icon); }
     .pn__warn { color: var(--tm-warning); }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,

@@ -3,7 +3,7 @@
   align-items: center;
   gap: var(--tm-space-20);
   padding: 0 var(--tm-space-30);
-  min-height: 1.5rem;
+  min-height: 1.25rem;
   border-radius: var(--mat-sys-corner-full);
   border: var(--tm-border-default) solid transparent;
   font: var(--mat-sys-label-medium);
@@ -12,7 +12,7 @@
   color: var(--mat-sys-on-surface-variant);
 }
 
-mat-icon { font-size: 1rem; width: 1rem; height: 1rem; }
+mat-icon { font-size: var(--tm-icon-sm); width: var(--tm-icon-sm); height: var(--tm-icon-sm); }
 
 :host(.pill--success)     { background: var(--tm-success-container); color: var(--tm-success); }
 :host(.pill--danger)      { background: var(--mat-sys-error-container); color: var(--mat-sys-on-error-container); }
