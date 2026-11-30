@@ -197,7 +197,7 @@ describe('ThreatDiagramComponent', () => {
     svg.dispatchEvent(pointer('pointerup', 50, 70));
     await h.settle();
     const drawer = h.root.querySelector('tm-editor-drawer')!;
-    expect([...drawer.querySelectorAll('button[mat-tab-link]')].map(t => t.textContent?.trim())).toEqual(['Details', 'Properties']);
+    expect([...drawer.querySelectorAll('button[mat-tab-link]')].map(t => { const c = t.cloneNode(true) as HTMLElement; c.querySelector('mat-icon')?.remove(); return c.textContent?.trim(); })).toEqual(['Details', 'Properties']);
     expect(fieldByLabel(drawer as HTMLElement, 'Name')).not.toBeNull();
     byText(drawer as HTMLElement, 'button[mat-tab-link]', 'Properties').click();
     await h.settle();

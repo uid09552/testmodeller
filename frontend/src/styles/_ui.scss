@@ -379,3 +379,41 @@ html .mat-icon {
   font-size: var(--tm-icon);
   line-height: var(--tm-icon);
 }
+
+// ── Tabs ──────────────────────────────────────────────────────────────────────
+// Every tab bar of the app (issue #80): `<nav mat-tab-nav-bar class="tm-tabs" mat-stretch-tabs="false">` with
+// `<a|button mat-tab-link>` children, each an icon, a label and optionally a `tm-pill` count. Tabs are as wide as
+// their content and never stretch; the active tab has a tinted background and a 3 px indicator (the theme's tab
+// tokens), hover and keyboard focus are their own states, and the bar is separated from the content by a border.
+.tm-tabs {
+  background: var(--mat-sys-surface-container-low);
+  border-bottom: var(--tm-border-default) solid var(--mat-sys-outline-variant);
+  padding-inline: var(--tm-space-30);
+
+  [mat-tab-link] {
+    min-width: 0;
+    flex-grow: 0;
+    gap: var(--tm-space-20);
+    padding-inline: var(--tm-space-50);
+    border-radius: var(--mat-sys-corner-small) var(--mat-sys-corner-small) 0 0;
+    transition: background var(--tm-motion-fast) ease;
+    white-space: nowrap;
+
+    &:hover { background: var(--tm-hover); }
+    &:focus-visible { outline: var(--tm-border-selected) solid var(--mat-sys-primary); outline-offset: calc(-1 * var(--tm-border-selected)); }
+    &[aria-selected='true'] { background: var(--mat-sys-secondary-container); }
+    // The icon and the count are spaced from the label (the label is wrapped by Material, so a gap cannot do it).
+    mat-icon { margin-inline-end: var(--tm-space-20); }
+    tm-pill { margin-inline-start: var(--tm-space-30); }
+  }
+}
+
+// Text for screen readers only.
+.tm-sr-only {
+  position: absolute;
+  width: var(--tm-space-10);
+  height: var(--tm-space-10);
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

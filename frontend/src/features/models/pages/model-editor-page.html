@@ -90,11 +90,14 @@
        bottom panel's row too, so the test cases sit high and stay in full. -->
   @if (mode() !== 'present') {
   <aside class="editor-side" aria-label="Model side panel">
-    <nav mat-tab-nav-bar class="side-tabs" aria-label="Side panel" [tabPanel]="sidePanel" mat-stretch-tabs="false">
+    <nav mat-tab-nav-bar class="side-tabs tm-tabs" aria-label="Side panel" [tabPanel]="sidePanel" mat-stretch-tabs="false">
       <button mat-tab-link [active]="sideTab() === 'tests'" (click)="showTab('tests')">
-        Test cases <span class="side-tabs__count tm-body-sm">({{ store.totalTests() }})</span>
+        <mat-icon aria-hidden="true">assignment</mat-icon>Test cases
+        <tm-pill variant="neutral"><span class="tm-sr-only">Total: </span>{{ store.totalTests() }}</tm-pill>
       </button>
-      <button mat-tab-link [active]="sideTab() === 'properties'" (click)="showTab('properties')">Properties</button>
+      <button mat-tab-link [active]="sideTab() === 'properties'" (click)="showTab('properties')">
+        <mat-icon aria-hidden="true">tune</mat-icon>Properties
+      </button>
     </nav>
 
     <mat-tab-nav-panel #sidePanel class="side-panel">

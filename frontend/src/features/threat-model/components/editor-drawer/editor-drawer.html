@@ -34,9 +34,13 @@
   </ng-template>
 
   @if (properties()) {
-    <nav mat-tab-nav-bar class="drawer__tabs" aria-label="Detail view" [tabPanel]="panel">
-      <button type="button" mat-tab-link [active]="tab() === 'details'" (click)="tab.set('details')">Details</button>
-      <button type="button" mat-tab-link [active]="tab() === 'properties'" (click)="tab.set('properties')">Properties</button>
+    <nav mat-tab-nav-bar class="drawer__tabs tm-tabs" aria-label="Detail view" [tabPanel]="panel" mat-stretch-tabs="false">
+      <button type="button" mat-tab-link [active]="tab() === 'details'" (click)="tab.set('details')">
+        <mat-icon aria-hidden="true">description</mat-icon><span>Details</span>
+      </button>
+      <button type="button" mat-tab-link [active]="tab() === 'properties'" (click)="tab.set('properties')">
+        <mat-icon aria-hidden="true">tune</mat-icon><span>Properties</span>
+      </button>
     </nav>
     <mat-tab-nav-panel #panel class="drawer__panel">
       <ng-container [ngTemplateOutlet]="content" />

@@ -67,10 +67,13 @@
       </mat-form-field>
     </div>
 
-    <nav mat-tab-nav-bar class="trace-tabs" aria-label="View" [tabPanel]="panel">
-      <button mat-tab-link type="button" [active]="view() === 'matrix'" (click)="setView('matrix')">Matrix</button>
+    <nav mat-tab-nav-bar class="trace-tabs tm-tabs" aria-label="View" [tabPanel]="panel" mat-stretch-tabs="false">
+      <button mat-tab-link type="button" [active]="view() === 'matrix'" (click)="setView('matrix')">
+        <mat-icon aria-hidden="true">grid_on</mat-icon>Matrix
+      </button>
       <button mat-tab-link type="button" [active]="view() === 'gaps'" (click)="setView('gaps')">
-        Gaps <span class="trace-count tm-body-sm-sbold">{{ gapTotal() }}</span>
+        <mat-icon aria-hidden="true">rule</mat-icon>Gaps
+        <tm-pill [variant]="gapTotal() > 0 ? 'warning' : 'neutral'" [icon]="gapTotal() > 0 ? 'warning' : ''">{{ gapTotal() }}</tm-pill>
       </button>
     </nav>
 
