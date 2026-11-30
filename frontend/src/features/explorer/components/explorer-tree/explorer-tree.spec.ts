@@ -132,4 +132,37 @@ describe('ExplorerTreeComponent: threat models', () => {
     expect(index.remove).toHaveBeenCalledWith('p1');
     expect(threat('Shop threat model')).toBeNull();
   });
+
+  it('filters the tree by name, keeping the path to each match, and the count follows', async () => {
+    const input = root.querySelector<HTMLInputElement>('input[type="search"]')!;
+    input.value = 'pay';
+    input.dispatchEvent(new Event('input'));
+    await settle();
+    expect(items().map(r => r.getAttribute('aria-label'))).toEqual(['Project Shop', 'Component Payments']);
+    expect(root.querySelector('.tree-foot')?.textContent).toMatch(/1 of 2\s+projects/);
+    input.value = 'nothing like this';
+    input.dispatchEvent(new Event('input'));
+    await settle();
+    expect(items()).toHaveLength(0);
+    expect(root.querySelector('.tree-empty')?.textContent).toContain('matches');
+  });
+
+  it('clears the search with the clear button and shows the whole tree again', async () => {
+    const input = root.querySelector<HTMLInputElement>('input[type="search"]')!;
+    input.value = 'blog';
+    input.dispatchEvent(new Event('input'));
+    await settle();
+    expect(items().map(r => r.getAttribute('aria-label'))).toEqual(['Project Blog', 'Disaster recovery of Blog']);
+    root.querySelector<HTMLButtonElement>('button[aria-label="Clear search"]')!.click();
+    await settle();
+    expect(items()).toHaveLength(6);
+  });
+
+  it('opens the same menu from the "more actions" button of a row, without selecting the row', async () => {
+    const shop = items().find(r => r.getAttribute('aria-label') === 'Project Shop')!;
+    shop.querySelector<HTMLButtonElement>('button[aria-label="More actions for project"]')!.click();
+    await settle();
+    expect(menuItems()).toContain('Add component');
+    expect(menuItems()).toContain('Rename');
+  });
 });
