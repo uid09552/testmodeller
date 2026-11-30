@@ -3,7 +3,7 @@
 // Small icon buttons for the narrow nav (documented Material icon button tokens).
 @mixin compact-icon-button {
   --mat-icon-button-state-layer-size: var(--tm-space-80);
-  --mat-icon-button-icon-size: var(--tm-space-50);
+  --mat-icon-button-icon-size: var(--tm-icon);
   --mat-icon-button-container-shape: var(--mat-sys-corner-full);
   padding: 0;
 }
@@ -29,6 +29,19 @@
   &__add { @include compact-icon-button; }
 }
 
+.tree-search {
+  flex-shrink: 0;
+  margin: 0 var(--tm-space-40) var(--tm-space-30);
+  --mat-form-field-container-height: var(--tm-control-height);
+}
+
+.tree-foot {
+  flex-shrink: 0;
+  padding: var(--tm-space-30) var(--tm-space-50);
+  color: var(--mat-sys-on-surface-variant);
+  border-top: var(--tm-border-default) solid var(--mat-sys-outline-variant);
+}
+
 .tree-scroll {
   flex: 1;
   min-height: 0;
@@ -39,7 +52,7 @@
 // ── Tree item ─────────────────────────────────────────────────────────────────
 .tree-item {
   --tree-base: var(--tm-space-30);
-  --tree-step: var(--tm-space-50);
+  --tree-step: var(--tm-space-60);
   --tree-line: var(--mat-sys-outline);
   --d: 0;
   position: relative;
@@ -96,13 +109,13 @@
     width: calc(min(var(--d), 1) * var(--tree-step) / 2);
   }
 
-  mat-icon { width: var(--tm-space-50); height: var(--tm-space-50); font-size: var(--tm-space-50); flex-shrink: 0; }
+  mat-icon { width: var(--tm-icon); height: var(--tm-icon); font-size: var(--tm-icon); flex-shrink: 0; }
 
   &__chevron {
     display: flex;
     align-items: center;
     justify-content: center;
-    width: var(--tm-space-50);
+    width: var(--tm-icon);
     flex-shrink: 0;
     color: var(--mat-sys-on-surface-variant);
     transition: transform var(--tm-motion-fast) ease;
@@ -157,8 +170,11 @@
   }
 
   // The add button shows on hover and keyboard focus; the row stays tidy otherwise.
-  &__add { @include compact-icon-button; flex-shrink: 0; opacity: 0; transition: opacity var(--tm-motion-fast) ease; }
-  &:hover .tree-item__add, &:focus-within .tree-item__add { opacity: 1; }
+  &__add, &__more { @include compact-icon-button; flex-shrink: 0; opacity: 0; transition: opacity var(--tm-motion-fast) ease; }
+  &:hover .tree-item__add, &:focus-within .tree-item__add,
+  &:hover .tree-item__more, &:focus-within .tree-item__more { opacity: 1; }
+  // On touch screens there is no hover: the actions stay visible.
+  @media (hover: none) { &__add, &__more { opacity: 1; } }
 }
 
 .tree-empty {
