@@ -99,18 +99,19 @@ fn item(row: &PgRow) -> std::result::Result<DrItem, sqlx::Error> {
     })
 }
 
-/// A project joined with its disaster recovery profile, if it has one.
+/// A project joined with its disaster recovery plan. A project has a plan only when one was created
+/// (ADR 0044): the inner join leaves projects without one out.
 const SERVICE_SELECT: &str = "SELECT p.id, p.tenant_id, p.name, p.description,
         d.owner, d.criticality, d.mtpd_minutes, d.rto_minutes, d.rpo_minutes, d.version,
-        p.created_at, COALESCE(d.updated_at, p.updated_at) AS updated_at
-     FROM projects p LEFT JOIN dr_services d ON d.id = p.id";
+        p.created_at, d.updated_at AS updated_at
+     FROM projects p JOIN dr_services d ON d.id = p.id";
 
 fn to_i32(v: Option<u32>) -> Option<i32> {
     v.map(|v| v as i32)
 }
 
 impl Store {
-    /// The IT services of `tenant`: its projects, oldest first.
+    /// The IT services of `tenant`: its projects that have a disaster recovery plan, oldest first.
     pub async fn list_dr_services(&self, tenant: &str) -> Result<Vec<DrService>> {
         let rows = sqlx::query(&format!(
             "{SERVICE_SELECT} WHERE p.tenant_id = $1 ORDER BY p.created_at, p.id LIMIT 1000"
@@ -124,34 +125,61 @@ impl Store {
             .collect::<std::result::Result<_, _>>()?)
     }
 
-    /// One IT service by project id; the caller has checked the tenant.
+    /// One IT service by project id; the caller has checked the tenant. A project without a plan is not found.
     pub async fn get_dr_service(&self, id: Uuid) -> Result<DrService> {
         let row = sqlx::query(&format!("{SERVICE_SELECT} WHERE p.id = $1"))
             .bind(id)
             .fetch_optional(&self.pool)
             .await?
-            .ok_or(StorageError::NotFound("project"))?;
+            .ok_or(StorageError::NotFound("disaster recovery plan"))?;
         Ok(service(&row)?)
     }
 
-    /// Changes the disaster recovery profile of a project if it is still at `version` (a project
-    /// without a profile is at version 1).
+    /// Creates the disaster recovery plan of a project, at the defaults (version 1). A project that
+    /// already has one is a conflict; one that does not exist is not found.
+    pub async fn create_dr_plan(&self, id: Uuid, created_by: Option<&str>) -> Result<DrService> {
+        let exists: Option<Uuid> = sqlx::query_scalar("SELECT id FROM projects WHERE id = $1")
+            .bind(id)
+            .fetch_optional(&self.pool)
+            .await?;
+        exists.ok_or(StorageError::NotFound("project"))?;
+        let made = sqlx::query(
+            "INSERT INTO dr_services (id, created_by) VALUES ($1, $2) ON CONFLICT (id) DO NOTHING",
+        )
+        .bind(id)
+        .bind(created_by)
+        .execute(&self.pool)
+        .await?
+        .rows_affected();
+        if made == 0 {
+            return Err(StorageError::Conflict(
+                "the project already has a disaster recovery plan".into(),
+            ));
+        }
+        self.get_dr_service(id).await
+    }
+
+    /// Deletes the plan of a project with everything in it (elements, runbooks, runs, versions...); the project stays.
+    pub async fn delete_dr_plan(&self, id: Uuid) -> Result<()> {
+        let done = sqlx::query("DELETE FROM dr_services WHERE id = $1")
+            .bind(id)
+            .execute(&self.pool)
+            .await?
+            .rows_affected();
+        if done == 0 {
+            return Err(StorageError::NotFound("disaster recovery plan"));
+        }
+        Ok(())
+    }
+
+    /// Changes the disaster recovery profile of a plan if it is still at `version` (a new plan is at version 1);
+    /// a project without a plan is not found.
     pub async fn update_dr_service(
         &self,
         id: Uuid,
         profile: &ProfileInput,
         version: i32,
-        updated_by: Option<&str>,
     ) -> Result<DrService> {
-        // Creates the profile on first use; no-op afterwards.
-        sqlx::query(
-            "INSERT INTO dr_services (id, created_by) VALUES ($1, $2) ON CONFLICT (id) DO NOTHING",
-        )
-        .bind(id)
-        .bind(updated_by)
-        .execute(&self.pool)
-        .await
-        .map_err(|_| StorageError::NotFound("project"))?;
         let done = sqlx::query(
             "UPDATE dr_services SET owner=$3, criticality=$4, mtpd_minutes=$5, rto_minutes=$6,
                  rpo_minutes=$7, version = version + 1, updated_at = now()
@@ -168,6 +196,8 @@ impl Store {
         .await?
         .rows_affected();
         if done == 0 {
+            // No row to change: either there is no plan, or somebody changed it first.
+            self.get_dr_service(id).await?;
             return Err(StorageError::VersionMismatch);
         }
         self.get_dr_service(id).await
@@ -235,20 +265,13 @@ impl Store {
         data: &Value,
     ) -> Result<DrItem> {
         let mut tx = self.pool.begin().await?;
-        // The profile row is made on first use (it carries the items' foreign key); a project
-        // that does not exist fails the key and reads as not found.
-        sqlx::query("INSERT INTO dr_services (id) VALUES ($1) ON CONFLICT (id) DO NOTHING")
-            .bind(service_id)
-            .execute(&mut *tx)
-            .await
-            .map_err(|_| StorageError::NotFound("project"))?;
         // Locks the service row, which serialises creations so the cap holds.
         let locked: Option<Uuid> =
             sqlx::query_scalar("SELECT id FROM dr_services WHERE id = $1 FOR UPDATE")
                 .bind(service_id)
                 .fetch_optional(&mut *tx)
                 .await?;
-        locked.ok_or(StorageError::NotFound("project"))?;
+        locked.ok_or(StorageError::NotFound("disaster recovery plan"))?;
         let count: i64 =
             sqlx::query_scalar("SELECT count(*) FROM dr_items WHERE service_id = $1 AND kind = $2")
                 .bind(service_id)

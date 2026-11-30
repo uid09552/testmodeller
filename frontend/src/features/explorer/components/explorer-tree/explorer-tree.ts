@@ -22,11 +22,12 @@ import {
   NewItemKind,
 } from '../../state/explorer.store';
 import { filterTree } from '../../state/tree-filter';
-import { DrApi } from '../../../../core/api/dr-api';
+import { DrIndex } from '../../../disaster-recovery/state/dr-index';
 
 type CtxTarget =
   | { kind: 'project';   project: ExplorerProject }
   | { kind: 'threat-model'; project: ExplorerProject }
+  | { kind: 'dr'; project: ExplorerProject }
   | { kind: 'component'; project: ExplorerProject; component: ExplorerComponent }
   | { kind: 'feature';   project: ExplorerProject; component: ExplorerComponent; feature: ExplorerFeature }
   | { kind: 'model';     project: ExplorerProject; component: ExplorerComponent; feature: ExplorerFeature; model: ExplorerModel };
@@ -53,25 +54,13 @@ export class ExplorerTreeComponent {
   readonly threatModels = inject(ThreatModelIndex);
   private readonly confirmer = inject(ConfirmService);
   private readonly dialogs = inject(MatDialog);
-  private readonly dr = inject(DrApi);
-
-  /** Disaster recovery readiness per project, for the status dot of its DR row; empty when it cannot be read. */
-  private readonly readiness = signal<ReadonlyMap<string, number>>(new Map());
+  readonly dr = inject(DrIndex);
 
   /** The status of a project's DR row: done at 100, started above 0, else open (word and number in the label). */
   drStatus(projectId: string): { status: 'approved' | 'review' | 'draft'; score: number } | null {
-    const score = this.readiness().get(projectId);
+    const score = this.dr.plans().get(projectId)?.score;
     if (score === undefined) return null;
     return { status: score >= 100 ? 'approved' : score > 0 ? 'review' : 'draft', score };
-  }
-
-  private async loadReadiness(): Promise<void> {
-    try {
-      const c = await this.dr.cockpit();
-      this.readiness.set(new Map(c.services.map(s => [s.serviceId, s.score])));
-    } catch {
-      this.readiness.set(new Map());
-    }
   }
 
   /** The current URL, to show which project's threat model is open. */
@@ -96,7 +85,7 @@ export class ExplorerTreeComponent {
   readonly query = signal('');
   readonly shown = computed(() => filterTree(
     this.store.projects(), this.query(),
-    p => ['Disaster recovery', this.threatModels.of(p.id)?.name ?? ''],
+    p => [this.dr.has(p.id) ? 'Disaster recovery' : '', this.threatModels.of(p.id)?.name ?? ''],
   ));
 
   // ── Inline rename ──────────────────────────────────────────────────────────
@@ -112,10 +101,6 @@ export class ExplorerTreeComponent {
   private dialogOpen = false;
 
   constructor() {
-    effect(() => {
-      this.store.projects();
-      untracked(() => void this.loadReadiness());
-    });
     effect(() => {
       const prompt = this.newPrompt();
       if (prompt && !this.dialogOpen) untracked(() => void this.openNewDialog(prompt.kind));
@@ -169,6 +154,28 @@ export class ExplorerTreeComponent {
     }
   }
 
+  /** Creates the disaster recovery plan of the project and opens it (ADR 0044). */
+  async createDr(project: ExplorerProject): Promise<void> {
+    try {
+      await this.dr.create(project.id);
+      this.store.error.set(null);
+      this.openDr(project);
+    } catch (e) {
+      this.store.error.set(errorMessage(e));
+    }
+  }
+
+  private async deleteDr(project: ExplorerProject): Promise<void> {
+    if (!(await this.confirmer.danger('Delete disaster recovery plan?',
+      `The plan of "${project.name}" is deleted with its elements, dependencies, runbooks, recovery runs, tests and plan versions. This cannot be undone.`))) return;
+    try {
+      await this.dr.remove(project.id);
+      if (this.isDrOpen(project.id)) void this.router.navigate(['/explorer']);
+    } catch (e) {
+      this.store.error.set(errorMessage(e));
+    }
+  }
+
   private async deleteThreatModel(project: ExplorerProject): Promise<void> {
     const name = this.threatModels.of(project.id)?.name ?? 'threat model';
     if (!(await this.confirmer.danger('Delete threat model?', `"${name}" is deleted with its components, threats, risks, controls and security tests.`))) return;
@@ -184,6 +191,7 @@ export class ExplorerTreeComponent {
   ctxTitle(t: CtxTarget): string {
     switch (t.kind) {
       case 'project': return t.project.name;
+      case 'dr': return 'Disaster recovery';
       case 'threat-model': return this.threatModels.of(t.project.id)?.name ?? 'Threat model';
       case 'component': return t.component.name;
       case 'feature': return t.feature.name;
@@ -192,7 +200,7 @@ export class ExplorerTreeComponent {
   }
 
   ctxKind(t: CtxTarget): string {
-    return t.kind === 'threat-model' ? 'threat model' : t.kind;
+    return t.kind === 'threat-model' ? 'threat model' : t.kind === 'dr' ? 'disaster recovery plan' : t.kind;
   }
 
   selectComponent(project: ExplorerProject, component: ExplorerComponent): void {
@@ -269,7 +277,7 @@ export class ExplorerTreeComponent {
 
     switch (action) {
       case 'rename':
-        if (t.kind === 'threat-model') return;
+        if (t.kind === 'threat-model' || t.kind === 'dr') return;
         if (t.kind === 'project')   this.startEdit(t.project.id,   t.project.name);
         if (t.kind === 'component') this.startEdit(t.component.id, t.component.name);
         if (t.kind === 'feature')   this.startEdit(t.feature.id,   t.feature.name);
@@ -287,6 +295,15 @@ export class ExplorerTreeComponent {
       case 'delete-threat-model':
         if (t.kind === 'threat-model') void this.deleteThreatModel(t.project);
         return;
+      case 'new-dr':
+        if (t.kind === 'project') void this.createDr(t.project);
+        break;
+      case 'open-dr':
+        if (t.kind === 'project' || t.kind === 'dr') this.openDr(t.project);
+        break;
+      case 'delete-dr':
+        if (t.kind === 'dr') void this.deleteDr(t.project);
+        return;
       case 'add-feature':
         if (t.kind === 'component') this.openNewPrompt('feature', t.project.id, t.component.id);
         break;
@@ -297,7 +314,7 @@ export class ExplorerTreeComponent {
         if (t.kind === 'model') this.openModel(t.model, t.feature);
         break;
       case 'delete':
-        if (t.kind === 'threat-model') return;
+        if (t.kind === 'threat-model' || t.kind === 'dr') return;
         if (t.kind === 'project')   this.store.deleteProject(t.project.id);
         if (t.kind === 'component') this.store.deleteComponent(t.project.id, t.component.id);
         if (t.kind === 'feature')   this.store.deleteFeature(t.project.id, t.component.id, t.feature.id);

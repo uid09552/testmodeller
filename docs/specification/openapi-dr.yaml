@@ -18,20 +18,33 @@ paths:
   /dr/cockpit:
     get:
       tags: [DrReadiness]
-      summary: Readiness of every IT service of the caller's tenant
+      summary: Readiness of every IT service of the caller's tenant that has a disaster recovery plan (a project without a plan is not listed)
       responses:
         '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Cockpit' } } } }
   /projects/{serviceId}/dr:
     parameters: [{ $ref: '#/components/parameters/ServiceId' }]
     get:
       tags: [DrServices]
-      summary: The project as an IT service; a project without a profile reads as the defaults (version 1)
+      summary: The project as an IT service with its disaster recovery plan. 404 when the project has no plan (ADR 0044)
       responses:
         '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Service' } } } }
         '404': { $ref: '#/components/responses/Problem' }
+    post:
+      tags: [DrServices]
+      summary: Create the disaster recovery plan of the project, at the defaults (version 1). A plan is made only here, never by writing to it or adding items. Editor only
+      responses:
+        '201': { description: Created, content: { application/json: { schema: { $ref: '#/components/schemas/Service' } } } }
+        '404': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
+    delete:
+      tags: [DrServices]
+      summary: Delete the plan with everything in it (elements, dependencies, runbooks, runs, tests, plan versions); the project stays and the audit trail keeps an entry. Editor only
+      responses:
+        '204': { description: Deleted }
+        '404': { $ref: '#/components/responses/Problem' }
     patch:
       tags: [DrServices]
-      summary: Change the disaster recovery fields (If-Match carries the version; 422 if it breaks an element's objectives). Name and description are the project's
+      summary: Change the disaster recovery fields (If-Match carries the version; 422 if it breaks an element's objectives; 404 when there is no plan). Name and description are the project's
       parameters: [{ name: If-Match, in: header, required: true, schema: { type: integer, minimum: 1 } }]
       requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/ServiceInput' } } } }
       responses:

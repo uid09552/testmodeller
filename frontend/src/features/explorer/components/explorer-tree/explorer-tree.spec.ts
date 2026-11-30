@@ -2,7 +2,7 @@ import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { settle as settleFixture } from '../../../../core/ui/testing';
-import { DrApi } from '../../../../core/api/dr-api';
+import { DrIndex } from '../../../disaster-recovery/state/dr-index';
 import { ThreatModelApi } from '../../../../core/api/threat-model-api';
 import { ConfirmService } from '../../../../core/ui/confirm';
 import { ThreatModelIndex } from '../../../threat-model/state/threat-model-index';
@@ -15,6 +15,15 @@ const PROJECTS = [
 ];
 
 describe('ExplorerTreeComponent: threat models', () => {
+  // Only Shop has a disaster recovery plan; a project has one only when it was created (ADR 0044).
+  const plans = signal<ReadonlyMap<string, { score: number }>>(new Map([['p1', { score: 40 }]]));
+  const drIndex = {
+    plans,
+    has: (id: string) => plans().has(id),
+    create: vi.fn(async (id: string) => plans.update(m => new Map(m).set(id, { score: 0 }))),
+    remove: vi.fn(async (id: string) => plans.update(m => { const n = new Map(m); n.delete(id); return n; })),
+  };
+
   let byProject: ReturnType<typeof signal<Record<string, { id: string; name: string } | null>>>;
   let index: { byProject: typeof byProject; of: (id: string) => { id: string; name: string } | null; create: ReturnType<typeof vi.fn>; remove: ReturnType<typeof vi.fn>; set: ReturnType<typeof vi.fn> };
   const confirmSpy = { answer: true, danger: vi.fn(async () => confirmSpy.answer) };
@@ -25,6 +34,9 @@ describe('ExplorerTreeComponent: threat models', () => {
   const settle = () => settleFixture(fixture);
 
   beforeEach(async () => {
+    plans.set(new Map([['p1', { score: 40 }]]));
+    drIndex.create.mockClear();
+    drIndex.remove.mockClear();
     byProject = signal({ p1: { id: 'tm1', name: 'Shop threat model' }, p2: null });
     index = {
       byProject,
@@ -41,7 +53,7 @@ describe('ExplorerTreeComponent: threat models', () => {
       providers: [
         provideRouter([]),
         { provide: ThreatModelApi, useValue: {} },
-        { provide: DrApi, useValue: { cockpit: vi.fn(async () => ({ services: [{ serviceId: 'p1', score: 40 }, { serviceId: 'p2', score: 100 }] })) } },
+        { provide: DrIndex, useValue: drIndex },
         { provide: ConfirmService, useValue: confirmSpy },
         { provide: ThreatModelIndex, useValue: index },
         {
@@ -80,13 +92,13 @@ describe('ExplorerTreeComponent: threat models', () => {
     const rows = items().map(r => r.getAttribute('aria-label'));
     expect(rows).toEqual([
       'Project Shop', 'Threat model Shop threat model', 'Disaster recovery of Shop',
-      'Component Payments', 'Project Blog', 'Disaster recovery of Blog',
+      'Component Payments', 'Project Blog',
     ]);
     expect(threat('Shop threat model')!.querySelector('mat-icon.tree-item__icon--threat')).not.toBeNull();
   });
 
-  it('has one Disaster recovery row under every project, which opens the guide and lists no pages', () => {
-    expect(root.querySelectorAll('.tree-item--dr')).toHaveLength(2);
+  it('has a Disaster recovery row only under a project that has a plan, which opens the guide and lists no pages', () => {
+    expect(root.querySelectorAll('.tree-item--dr')).toHaveLength(1);
     root.querySelector<HTMLElement>('.tree-item--dr[aria-label="Disaster recovery of Shop"]')!.click();
     expect(router.navigate).toHaveBeenCalledWith(['/disaster-recovery', 'p1', 'guide']);
     fixture.detectChanges();
@@ -158,10 +170,10 @@ describe('ExplorerTreeComponent: threat models', () => {
     input.value = 'blog';
     input.dispatchEvent(new Event('input'));
     await settle();
-    expect(items().map(r => r.getAttribute('aria-label'))).toEqual(['Project Blog', 'Disaster recovery of Blog']);
+    expect(items().map(r => r.getAttribute('aria-label'))).toEqual(['Project Blog']);
     root.querySelector<HTMLButtonElement>('button[aria-label="Clear search"]')!.click();
     await settle();
-    expect(items()).toHaveLength(6);
+    expect(items()).toHaveLength(5);
   });
 
   it('opens the same menu from the "more actions" button of a row, without selecting the row', async () => {
@@ -173,6 +185,7 @@ describe('ExplorerTreeComponent: threat models', () => {
   });
 
   it('shows the disaster recovery readiness as a status dot on the DR row, with its number as the label', async () => {
+    plans.set(new Map([['p1', { score: 40 }], ['p2', { score: 100 }]]));
     await settle();
     const dot = (project: string) => root.querySelector(`.tree-item--dr[aria-label="Disaster recovery of ${project}"] .tree-item__dot`);
     expect(dot('Shop')?.getAttribute('aria-label')).toBe('Readiness 40 %');
@@ -190,5 +203,44 @@ describe('ExplorerTreeComponent: threat models', () => {
     await settle();
     const store = TestBed.inject(ExplorerStore) as unknown as { setAllExpanded: ReturnType<typeof vi.fn> };
     expect(store.setAllExpanded).toHaveBeenCalledWith(false);
+  });
+
+  it('offers "New disaster recovery plan" on a project without one, and creates it and opens the guide', async () => {
+    const blog = items().find(r => r.getAttribute('aria-label') === 'Project Blog')!;
+    await contextMenu(blog);
+    expect(menuItems()).toContain('New disaster recovery plan');
+    expect(menuItems()).not.toContain('Open disaster recovery');
+    menuButtons().find(b => b.textContent?.includes('New disaster recovery plan'))!.click();
+    await settle();
+    expect(drIndex.create).toHaveBeenCalledWith('p2');
+    expect(router.navigate).toHaveBeenCalledWith(['/disaster-recovery', 'p2', 'guide']);
+    expect(root.querySelector('.tree-item--dr[aria-label="Disaster recovery of Blog"]')).not.toBeNull();
+  });
+
+  it('offers "Open disaster recovery" on a project that has a plan', async () => {
+    await contextMenu(items().find(r => r.getAttribute('aria-label') === 'Project Shop')!);
+    expect(menuItems()).toContain('Open disaster recovery');
+    expect(menuItems()).not.toContain('New disaster recovery plan');
+  });
+
+  it('has a menu on the Disaster recovery row with Open and Delete', async () => {
+    await contextMenu(root.querySelector<HTMLElement>('.tree-item--dr')!);
+    expect(menuItems()).toEqual(['Open disaster recovery', 'Delete disaster recovery plan']);
+  });
+
+  it('deletes a plan from its row menu only after confirming', async () => {
+    const open = () => contextMenu(root.querySelector<HTMLElement>('.tree-item--dr')!);
+    const del = () => menuButtons().find(b => b.textContent?.includes('Delete'))!.click();
+    confirmSpy.answer = false;
+    await open();
+    del();
+    await settle();
+    expect(drIndex.remove).not.toHaveBeenCalled();
+    confirmSpy.answer = true;
+    await open();
+    del();
+    await settle();
+    expect(drIndex.remove).toHaveBeenCalledWith('p1');
+    expect(root.querySelector('.tree-item--dr')).toBeNull();
   });
 });

@@ -14,6 +14,10 @@ async fn create_service(app: &common::App, name: &str) -> String {
         .await;
     assert_eq!(status, StatusCode::CREATED, "{body}");
     let id = body["id"].as_str().unwrap().to_owned();
+    // A project has a plan only when one is created (ADR 0044).
+    let (status, body) = app.send("POST", &format!("/projects/{id}/dr"), None).await;
+    assert_eq!(status, StatusCode::CREATED, "{body}");
+    assert_eq!(body["version"], 1);
     let (status, body) = app
         .send_if_match(
             "PATCH",
@@ -55,7 +59,11 @@ async fn foreign_service(app: &common::App) -> String {
         rpo_minutes: Some(10),
     };
     app.store
-        .update_dr_service(project.audit.id, &profile, 1, None)
+        .create_dr_plan(project.audit.id, None)
+        .await
+        .unwrap();
+    app.store
+        .update_dr_service(project.audit.id, &profile, 1)
         .await
         .unwrap();
     project.audit.id.to_string()
@@ -71,20 +79,72 @@ async fn service_profile_and_objective_rules() {
     assert_eq!(body["name"], "ERP", "the name is the project's");
     assert_eq!(body["version"], 2);
 
-    // a project without a profile reads as the defaults
+    // a project without a plan has no disaster recovery: reading, writing and adding items are 404 (ADR 0044)
     let (_, bare) = app
         .send("POST", "/projects", Some(json!({"name": "Bare"})))
         .await;
-    let (s, b) = app
-        .send(
-            "GET",
-            &format!("/projects/{}/dr", bare["id"].as_str().unwrap()),
-            None,
+    let bare = bare["id"].as_str().unwrap().to_owned();
+    let (s, _) = app.send("GET", &format!("/projects/{bare}/dr"), None).await;
+    assert_eq!(s, StatusCode::NOT_FOUND);
+    let (s, _) = app
+        .send_if_match(
+            "PATCH",
+            &format!("/projects/{bare}/dr"),
+            1,
+            json!({"rtoMinutes": 5}),
         )
+        .await;
+    assert_eq!(s, StatusCode::NOT_FOUND, "writing never creates a plan");
+    let (s, _) = create(&app, &bare, "elements", json!({"name": "db"})).await;
+    assert_eq!(s, StatusCode::NOT_FOUND, "an item never creates a plan");
+    let (s, _) = app
+        .send("GET", &format!("/projects/{bare}/dr/elements"), None)
+        .await;
+    assert_eq!(
+        s,
+        StatusCode::NOT_FOUND,
+        "listing items of a project without a plan is 404"
+    );
+    // creating is explicit, once, at the defaults
+    let (s, b) = app
+        .send("POST", &format!("/projects/{bare}/dr"), None)
         .await;
     assert_eq!(
         (s, b["criticality"].as_str(), b["version"].as_i64()),
-        (StatusCode::OK, Some("tier3"), Some(1))
+        (StatusCode::CREATED, Some("tier3"), Some(1))
+    );
+    let (s, _) = app
+        .send("POST", &format!("/projects/{bare}/dr"), None)
+        .await;
+    assert_eq!(s, StatusCode::CONFLICT);
+    // deleting removes the plan and everything in it; the project stays
+    let (s, _) = create(&app, &bare, "elements", json!({"name": "db"})).await;
+    assert_eq!(s, StatusCode::CREATED);
+    let (s, _) = app
+        .send("DELETE", &format!("/projects/{bare}/dr"), None)
+        .await;
+    assert_eq!(s, StatusCode::NO_CONTENT);
+    let (s, _) = app.send("GET", &format!("/projects/{bare}/dr"), None).await;
+    assert_eq!(s, StatusCode::NOT_FOUND);
+    let (s, _) = app
+        .send("DELETE", &format!("/projects/{bare}/dr"), None)
+        .await;
+    assert_eq!(s, StatusCode::NOT_FOUND);
+    let (s, _) = app.send("GET", &format!("/projects/{bare}"), None).await;
+    assert_eq!(s, StatusCode::OK, "the project is still there");
+    let (s, b) = app
+        .send("GET", &format!("/projects/{bare}/dr/audit"), None)
+        .await;
+    assert_eq!(s, StatusCode::OK);
+    let actions: Vec<&str> = b
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter_map(|e| e["action"].as_str())
+        .collect();
+    assert!(
+        actions.contains(&"create") && actions.contains(&"delete"),
+        "{actions:?}"
     );
 
     // name and description are the project's: not accepted here; RTO above MTPD; unknown field
@@ -520,6 +580,63 @@ async fn another_tenant_sees_nothing_and_changes_nothing() {
 }
 
 // ---- round 2: more kinds, analyses, handbook, plan versions --------------------------------------
+
+#[tokio::test]
+async fn creating_and_deleting_a_plan_respects_tenants_and_the_cockpit_lists_plans_only() {
+    let app = common::app().await;
+    let mine = create_service(&app, "Mine").await;
+    let (_, bare) = app
+        .send("POST", "/projects", Some(json!({"name": "Without plan"})))
+        .await;
+    let bare = bare["id"].as_str().unwrap().to_owned();
+
+    // the cockpit has the project with a plan and not the one without
+    let (s, c) = app.send("GET", "/dr/cockpit", None).await;
+    assert_eq!(s, StatusCode::OK);
+    let ids: Vec<&str> = c["services"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter_map(|r| r["serviceId"].as_str())
+        .collect();
+    assert!(ids.contains(&mine.as_str()), "{ids:?}");
+    assert!(!ids.contains(&bare.as_str()), "{ids:?}");
+
+    // another tenant's project: neither a plan can be created nor deleted through this tenant
+    let theirs = app
+        .store
+        .create_project(
+            "someone-else",
+            tm_storage::NamedFields {
+                name: "Their project".into(),
+                description: None,
+            },
+        )
+        .await
+        .unwrap()
+        .audit
+        .id;
+    let (s, _) = app
+        .send("POST", &format!("/projects/{theirs}/dr"), None)
+        .await;
+    assert_eq!(s, StatusCode::NOT_FOUND);
+    assert!(
+        app.store.get_dr_service(theirs).await.is_err(),
+        "no plan was created for the other tenant's project"
+    );
+    let foreign = foreign_service(&app).await;
+    let (s, _) = app
+        .send("DELETE", &format!("/projects/{foreign}/dr"), None)
+        .await;
+    assert_eq!(s, StatusCode::NOT_FOUND);
+    assert!(
+        app.store
+            .get_dr_service(foreign.parse().unwrap())
+            .await
+            .is_ok(),
+        "the other tenant's plan is still there"
+    );
+}
 
 #[tokio::test]
 async fn new_kinds_are_validated() {

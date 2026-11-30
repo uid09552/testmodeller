@@ -102,8 +102,10 @@ route so it can be linked and the back button works.
 - `Facts` are counts from the lists, so a stage re-counts after every change (`(changed)` output of the
   list component); do not cache them.
 - The guide opens on the first stage that is not done **only when the URL has no stage**.
-- A project without a profile reads as defaults and its version is 1; the profile row is made on first
-  write. Do not assume `dr_services` has a row.
+- A project has a plan only when one was created (ADR 0044): `POST /projects/{id}/dr` makes the `dr_services` row at
+  the defaults (version 1), `DELETE` removes it with everything below. Without a row `GET`, `PATCH`, the items and
+  the analyses are 404 and the cockpit leaves the project out; writing never creates the row. The tree shows the DR row
+  only for projects in the cockpit.
 - `PATCH /projects/{id}/dr` edits owner, criticality and objectives only. Name and description belong to the
   project.
 - Dragging in the diagram saves positions after a short delay; do not save on every pointer move.

@@ -1,15 +1,17 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { filter, map } from 'rxjs';
 import {
-  MessageBarComponent, nextStep, PhaseNavComponent, StatusPillComponent, toPhases, type DotState,
+  EmptyStateComponent, MessageBarComponent, nextStep, PhaseNavComponent, StatusPillComponent, toPhases, type DotState,
 } from '../../../shared/components';
 import { ExplorerStore } from '../../explorer/state/explorer.store';
+import { errorMessage } from '../../threat-model/state/threat-model.store';
 import { humanize } from '../state/dr-config';
 import { DrContext } from '../state/dr-context';
+import { DrIndex } from '../state/dr-index';
 import { DR_PHASES, DR_PLAN_ICON, DR_TABS, drPageOf, drTabAttention, drTabState } from '../state/dr-menu';
 
 /**
@@ -20,7 +22,7 @@ import { DR_PHASES, DR_PLAN_ICON, DR_TABS, drPageOf, drTabAttention, drTabState 
  */
 @Component({
   selector: 'tm-dr-shell',
-  imports: [MatButtonModule, MatIconModule, MessageBarComponent, PhaseNavComponent, RouterLink, RouterOutlet,
+  imports: [EmptyStateComponent, MatButtonModule, MatIconModule, MessageBarComponent, PhaseNavComponent, RouterLink, RouterOutlet,
     StatusPillComponent],
   template: `
     <div class="shell">
@@ -48,9 +50,20 @@ import { DR_PHASES, DR_PLAN_ICON, DR_TABS, drPageOf, drTabAttention, drTabState 
           }
         </tm-phase-nav>
       }
-      <div class="shell__page" role="region" [attr.aria-label]="pageLabel()">
-        <router-outlet />
-      </div>
+      @if (ctx.noPlan()) {
+        <!-- A project has a plan only when it was created (ADR 0044). -->
+        <tm-empty-state icon="health_and_safety" header="No disaster recovery plan yet"
+                        [description]="(projectName() ? '“' + projectName() + '” has' : 'This project has') + ' no disaster recovery plan. Create one to plan how the IT service is recovered.'">
+          <a matButton="outlined" routerLink="/explorer" (click)="explorer.select(null)">Explore projects</a>
+          <button matButton="filled" type="button" [disabled]="creating()" [attr.aria-busy]="creating()" (click)="createPlan()">
+            <mat-icon aria-hidden="true">add</mat-icon>Create disaster recovery plan
+          </button>
+        </tm-empty-state>
+      } @else {
+        <div class="shell__page" role="region" [attr.aria-label]="pageLabel()">
+          <router-outlet />
+        </div>
+      }
     </div>
   `,
   styles: `
@@ -68,6 +81,27 @@ import { DR_PHASES, DR_PLAN_ICON, DR_TABS, drPageOf, drTabAttention, drTabState 
 export class DrShellComponent {
   readonly ctx = inject(DrContext);
   readonly explorer = inject(ExplorerStore);
+  private readonly index = inject(DrIndex);
+
+  /** The name of the project the route is about, for the "no plan" text. */
+  readonly projectName = computed(() => this.explorer.projects().find(p => p.id === this.ctx.selectedId())?.name ?? '');
+  readonly creating = signal(false);
+
+  /** Creates the plan of the project and opens it. */
+  async createPlan(): Promise<void> {
+    const id = this.ctx.selectedId();
+    if (!id || this.creating()) return;
+    this.creating.set(true);
+    try {
+      await this.index.create(id);
+      await this.ctx.load();
+      await this.ctx.reloadFacts(true);
+    } catch (e) {
+      this.ctx.error.set(errorMessage(e));
+    } finally {
+      this.creating.set(false);
+    }
+  }
   readonly humanize = humanize;
   private readonly router = inject(Router);
   private readonly params = toSignal(inject(ActivatedRoute).paramMap);

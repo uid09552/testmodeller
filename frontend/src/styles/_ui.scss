@@ -417,3 +417,13 @@ html .mat-icon {
   clip-path: inset(50%);
   white-space: nowrap;
 }
+
+// ── Dialog fields ─────────────────────────────────────────────────────────────
+// The floating label of an outlined field sits on its top border, above the field. The content of a dialog clips what is
+// above its first child, so the first field of a dialog gets room above it (otherwise the label is cut in half).
+mat-dialog-content > mat-form-field:first-child,
+mat-dialog-content > form > mat-form-field:first-child,
+mat-dialog-content > .tm-dialog-form > mat-form-field:first-child {
+  // Padding, not margin: Material sets `margin-top: 0` on the first child of the content.
+  padding-top: var(--tm-space-40);
+}

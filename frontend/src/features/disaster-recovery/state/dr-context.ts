@@ -1,4 +1,5 @@
 import { inject, Injectable, signal } from '@angular/core';
+import { ApiError } from '../../../core/api/api-error';
 import { DrApi, DrService, Readiness } from '../../../core/api/dr-api';
 import { errorMessage } from '../../threat-model/state/threat-model.store';
 import { Facts, factsOf } from './dr-guide';
@@ -21,6 +22,8 @@ export class DrContext {
   readonly selected = signal<DrService | null>(null);
   readonly loaded = signal(false);
   readonly error = signal<string | null>(null);
+  /** The project exists but has no disaster recovery plan yet (404, ADR 0044): the view offers to create one. */
+  readonly noPlan = signal(false);
 
   /** What the plan holds, counted from its items; null until read. */
   readonly facts = signal<Facts | null>(null);
@@ -32,6 +35,7 @@ export class DrContext {
   setProject(id: string | null): void {
     if (id === this.selectedId()) return;
     this.selected.set(null);
+    this.noPlan.set(false);
     this.facts.set(null);
     this.readiness.set(null);
     this.factsAt = 0;
@@ -47,10 +51,16 @@ export class DrContext {
       const s = await this.api.getService(id);
       if (this.selectedId() === id) {
         this.selected.set(s);
+        this.noPlan.set(false);
         this.error.set(null);
       }
     } catch (e) {
-      this.error.set(errorMessage(e));
+      if (e instanceof ApiError && e.status === 404) {
+        // The project has no plan (or is gone): the view says so and offers to create the plan.
+        if (this.selectedId() === id) { this.selected.set(null); this.noPlan.set(true); this.error.set(null); }
+      } else {
+        this.error.set(errorMessage(e));
+      }
     } finally {
       this.loaded.set(true);
     }
