@@ -37,6 +37,21 @@ jobs:
           helm template tm "${chart}" -f "${chart}/ci/minimal-values.yaml" \
             --set postgresql.enabled=false --set secrets.existingSecret=mine --set ingress.enabled=true > /dev/null
 
+      - name: The gateway routes survive the rendering
+        run: |
+          chart=deploy/helm/testmodeller
+          helm template tm "${chart}" -f "${chart}/ci/minimal-values.yaml" > rendered.yaml
+          python3 - <<'PY'
+          import yaml
+          docs = [d for d in yaml.safe_load_all(open('rendered.yaml')) if d]
+          cm = next(d for d in docs if d['kind'] == 'ConfigMap' and d['metadata']['name'].endswith('-gateway'))
+          apisix = cm['data']['apisix.yaml']
+          assert apisix.endswith('#END\n'), 'apisix.yaml must end with "#END" and a newline'
+          routes = [r['name'] for r in yaml.safe_load(apisix)['routes']]
+          assert routes == ['backend-mcp', 'backend-oauth-metadata', 'backend-ci-upload', 'backend-api', 'frontend'], routes
+          assert cm['data']['config.yaml'].endswith('\n')
+          PY
+
       - name: Config change restarts the pods
         run: |
           chart=deploy/helm/testmodeller
