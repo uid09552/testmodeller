@@ -243,6 +243,8 @@ impl Dispatcher {
             tm_mcp::Method::Get => axum::http::Method::GET,
             tm_mcp::Method::Post => axum::http::Method::POST,
             tm_mcp::Method::Put => axum::http::Method::PUT,
+            tm_mcp::Method::Patch => axum::http::Method::PATCH,
+            tm_mcp::Method::Delete => axum::http::Method::DELETE,
         };
         let mut builder = Request::builder().method(method).uri(uri);
         if let Some(version) = request.if_match {

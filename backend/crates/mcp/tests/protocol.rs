@@ -168,6 +168,22 @@ fn the_catalogue_matches_the_spec_and_marks_writes() {
             "tm_update_test_case",
             "tm_compare_model_versions",
             "tm_patch_model",
+            "tm_tra_create",
+            "tm_tra_summary",
+            "tm_tra_list",
+            "tm_tra_save_item",
+            "tm_tra_delete_item",
+            "tm_tra_suggest_threats",
+            "tm_tra_set_threat_status",
+            "tm_dr_list_plans",
+            "tm_dr_create_plan",
+            "tm_dr_get_plan",
+            "tm_dr_update_plan",
+            "tm_dr_list_items",
+            "tm_dr_save_item",
+            "tm_dr_delete_item",
+            "tm_dr_analyse",
+            "tm_dr_get_handbook",
         ]
     );
     let writes: Vec<&str> = tools
@@ -184,7 +200,16 @@ fn the_catalogue_matches_the_spec_and_marks_writes() {
             "tm_request_ai_proposals",
             "tm_decide_proposal",
             "tm_update_test_case",
-            "tm_patch_model"
+            "tm_patch_model",
+            "tm_tra_create",
+            "tm_tra_save_item",
+            "tm_tra_delete_item",
+            "tm_tra_suggest_threats",
+            "tm_tra_set_threat_status",
+            "tm_dr_create_plan",
+            "tm_dr_update_plan",
+            "tm_dr_save_item",
+            "tm_dr_delete_item"
         ]
     );
     let destructive: Vec<&str> = tools
@@ -198,7 +223,13 @@ fn the_catalogue_matches_the_spec_and_marks_writes() {
             "tm_save_model",
             "tm_decide_proposal",
             "tm_update_test_case",
-            "tm_patch_model"
+            "tm_patch_model",
+            "tm_tra_save_item",
+            "tm_tra_delete_item",
+            "tm_tra_set_threat_status",
+            "tm_dr_update_plan",
+            "tm_dr_save_item",
+            "tm_dr_delete_item"
         ]
     );
     let repeatable_writes: Vec<&str> = tools
@@ -209,8 +240,24 @@ fn the_catalogue_matches_the_spec_and_marks_writes() {
         .collect();
     assert_eq!(
         repeatable_writes,
-        ["tm_import_test_results", "tm_update_test_case"]
+        [
+            "tm_import_test_results",
+            "tm_update_test_case",
+            "tm_tra_delete_item",
+            "tm_tra_set_threat_status",
+            "tm_dr_update_plan",
+            "tm_dr_delete_item"
+        ]
     );
+    // approvals and incidents stay with people: no tool approves a plan version or moves a recovery run
+    for forbidden in ["approve", "run", "assistant"] {
+        assert!(
+            !names
+                .iter()
+                .any(|n| n.starts_with("tm_dr_") && n.contains(forbidden)),
+            "no disaster recovery tool for \"{forbidden}\""
+        );
+    }
     for t in &tools {
         assert_eq!(t["inputSchema"]["type"], "object", "{}", t["name"]);
         assert_eq!(t["outputSchema"]["type"], "object", "{}", t["name"]);
@@ -711,6 +758,266 @@ async fn patch_model_adds_and_removes_and_drops_dangling_transitions() {
 }
 
 // ── The stateless revision 2026-07-28 (ADR 0024) ─────────────────────────────
+
+// ── threat risk analysis and disaster recovery tools ─────────────────────────
+
+const TM: &str = "44444444-4444-4444-8444-444444444444";
+const ITEM: &str = "55555555-5555-4555-8555-555555555555";
+
+#[tokio::test]
+async fn tra_list_resolves_the_threat_model_pages_threats_and_keeps_concise_fields() {
+    let fake = Fake::new(|r| match r.path.as_str() {
+        path if path == format!("/projects/{P}/threat-model") => {
+            ok(json!({ "id": TM, "name": "TM" }))
+        }
+        path if path == format!("/threat-models/{TM}/threats") => ok(json!({
+            "items": [{ "id": ITEM, "displayId": "T-1", "title": "Replay", "status": "open", "scenario": "long text", "currentLevel": "high" }],
+            "nextCursor": null })),
+        path if path == format!("/threat-models/{TM}/zones") => ok(json!([
+            { "id": ITEM, "name": "Internet", "trustLevel": 0, "description": "d" },
+            { "id": M, "name": "Internal", "trustLevel": 3 }])),
+        _ => ApiResponse {
+            status: 404,
+            body: json!({ "detail": "nope" }),
+        },
+    });
+    let r = call(
+        &fake,
+        "tm_tra_list",
+        json!({ "projectId": P, "collection": "threats" }),
+    )
+    .await;
+    assert_eq!(r["isError"], false, "{r}");
+    let item = &r["structuredContent"]["items"][0];
+    assert_eq!(item["displayId"], "T-1");
+    assert!(
+        item.get("scenario").is_none(),
+        "concise leaves the long text out"
+    );
+    let r = call(
+        &fake,
+        "tm_tra_list",
+        json!({ "projectId": P, "collection": "threats", "detail": "full" }),
+    )
+    .await;
+    assert_eq!(r["structuredContent"]["items"][0]["scenario"], "long text");
+    let r = call(
+        &fake,
+        "tm_tra_list",
+        json!({ "projectId": P, "collection": "zones", "limit": 1 }),
+    )
+    .await;
+    assert_eq!(r["structuredContent"]["items"].as_array().unwrap().len(), 1);
+    assert_eq!(r["structuredContent"]["truncated"], true);
+    // only named collections are reachable
+    let r = call(
+        &fake,
+        "tm_tra_list",
+        json!({ "projectId": P, "collection": "../x" }),
+    )
+    .await;
+    assert_eq!(r["isError"], true);
+}
+
+#[tokio::test]
+async fn tra_save_item_creates_with_post_and_changes_with_the_current_version() {
+    let fake = Fake::new(|r| match r.method {
+        Method::Get if r.path.ends_with("/threat-model") => ok(json!({ "id": TM })),
+        Method::Get => {
+            ok(json!({ "id": ITEM, "version": 3, "name": "Old", "kind": "dmz", "trustLevel": 2 }))
+        }
+        _ => ok(json!({ "id": ITEM, "name": "ok" })),
+    });
+    let r = call(
+        &fake,
+        "tm_tra_save_item",
+        json!({ "projectId": P, "collection": "zones", "item": { "name": "New", "kind": "dmz", "trustLevel": 2 } }),
+    )
+    .await;
+    assert_eq!(r["structuredContent"]["created"], true, "{r}");
+    let post = fake.calls().pop().unwrap();
+    assert_eq!(
+        (post.method, post.path.as_str()),
+        (Method::Post, format!("/threat-models/{TM}/zones").as_str())
+    );
+
+    let fake2 = Fake::new(|r| match r.method {
+        Method::Get if r.path.ends_with("/threat-model") => ok(json!({ "id": TM })),
+        Method::Get => {
+            ok(json!({ "id": ITEM, "version": 3, "name": "Old", "kind": "dmz", "trustLevel": 2 }))
+        }
+        _ => ok(json!({ "id": ITEM })),
+    });
+    let r = call(
+        &fake2,
+        "tm_tra_save_item",
+        json!({ "projectId": P, "collection": "zones", "itemId": ITEM, "item": { "name": "Renamed" } }),
+    )
+    .await;
+    assert_eq!(r["structuredContent"]["created"], false, "{r}");
+    let put = fake2.calls().pop().unwrap();
+    assert_eq!(put.method, Method::Put);
+    assert_eq!(put.if_match, Some(3));
+    let Body::Json(body) = &put.body else {
+        panic!()
+    };
+    assert_eq!(
+        (body["name"].as_str(), body["trustLevel"].as_i64()),
+        (Some("Renamed"), Some(2))
+    );
+}
+
+#[tokio::test]
+async fn tra_status_needs_a_reason_to_dismiss_and_posts_the_bulk_call() {
+    let fake = Fake::new(|r| match r.method {
+        Method::Get => ok(json!({ "id": TM })),
+        _ => ok(json!([{ "id": ITEM }])),
+    });
+    let r = call(
+        &fake,
+        "tm_tra_set_threat_status",
+        json!({ "projectId": P, "threatIds": [ITEM], "status": "dismissed" }),
+    )
+    .await;
+    assert_eq!(r["isError"], true);
+    let r = call(
+        &fake,
+        "tm_tra_set_threat_status",
+        json!({ "projectId": P, "threatIds": [], "status": "open" }),
+    )
+    .await;
+    assert_eq!(r["isError"], true);
+    let r = call(&fake, "tm_tra_set_threat_status", json!({ "projectId": P, "threatIds": [ITEM], "status": "dismissed", "reason": "Not reachable" })).await;
+    assert_eq!(r["isError"], false, "{r}");
+    let post = fake.calls().pop().unwrap();
+    assert_eq!(
+        post.path,
+        format!("/threat-models/{TM}/threats/bulk-status")
+    );
+    let Body::Json(body) = &post.body else {
+        panic!()
+    };
+    assert_eq!(body["reason"], "Not reachable");
+    assert_eq!(body["ids"], json!([ITEM]));
+}
+
+#[tokio::test]
+async fn dr_update_plan_patches_with_the_version_and_keeps_the_other_fields() {
+    let fake = Fake::new(|r| match r.method {
+        Method::Get => ok(
+            json!({ "id": P, "name": "Shop", "description": "d", "owner": "Ann", "criticality": "tier2",
+            "rtoMinutes": 60, "mtpdMinutes": 240, "version": 5 }),
+        ),
+        _ => ok(json!({ "id": P, "version": 6 })),
+    });
+    let r = call(
+        &fake,
+        "tm_dr_update_plan",
+        json!({ "projectId": P, "rpoMinutes": 15 }),
+    )
+    .await;
+    assert_eq!(r["isError"], false, "{r}");
+    let patch = fake.calls().pop().unwrap();
+    assert_eq!(
+        (patch.method, patch.path.as_str()),
+        (Method::Patch, format!("/projects/{P}/dr").as_str())
+    );
+    assert_eq!(patch.if_match, Some(5));
+    let Body::Json(body) = &patch.body else {
+        panic!()
+    };
+    assert_eq!(body["owner"], "Ann");
+    assert_eq!(body["rtoMinutes"], 60);
+    assert_eq!(body["rpoMinutes"], 15);
+    assert!(
+        body.get("name").is_none() && body.get("id").is_none(),
+        "name and description are the project's"
+    );
+    let r = call(
+        &fake,
+        "tm_dr_update_plan",
+        json!({ "projectId": P, "criticality": "tier9" }),
+    )
+    .await;
+    assert_eq!(r["isError"], true);
+    let r = call(
+        &fake,
+        "tm_dr_update_plan",
+        json!({ "projectId": P, "rtoMinutes": -1 }),
+    )
+    .await;
+    assert_eq!(r["isError"], true);
+}
+
+#[tokio::test]
+async fn dr_items_are_listed_concisely_saved_and_deleted_through_their_routes() {
+    let fake = Fake::new(|r| match (r.method, r.path.as_str()) {
+        (Method::Get, path) if path.ends_with("/dr/elements") => ok(json!([
+            { "id": ITEM, "version": 2, "data": { "name": "db", "description": "long", "rtoMinutes": 30 } }])),
+        (Method::Get, _) => {
+            ok(json!({ "id": ITEM, "version": 2, "data": { "name": "db", "rtoMinutes": 30 } }))
+        }
+        (Method::Delete, _) => ApiResponse {
+            status: 204,
+            body: Value::Null,
+        },
+        _ => ok(json!({ "id": ITEM, "version": 3, "data": {} })),
+    });
+    let r = call(
+        &fake,
+        "tm_dr_list_items",
+        json!({ "projectId": P, "kind": "elements" }),
+    )
+    .await;
+    let item = &r["structuredContent"]["items"][0];
+    assert_eq!(
+        (
+            item["data"]["name"].as_str(),
+            item["data"].get("description")
+        ),
+        (Some("db"), None)
+    );
+    let r = call(&fake, "tm_dr_save_item", json!({ "projectId": P, "kind": "elements", "itemId": ITEM, "data": { "description": "x" } })).await;
+    assert_eq!(r["isError"], false, "{r}");
+    let put = fake.calls().pop().unwrap();
+    assert_eq!((put.method, put.if_match), (Method::Put, Some(2)));
+    let Body::Json(body) = &put.body else {
+        panic!()
+    };
+    assert_eq!(
+        (
+            body["name"].as_str(),
+            body["rtoMinutes"].as_i64(),
+            body["description"].as_str()
+        ),
+        (Some("db"), Some(30), Some("x"))
+    );
+    let r = call(
+        &fake,
+        "tm_dr_delete_item",
+        json!({ "projectId": P, "kind": "elements", "itemId": ITEM }),
+    )
+    .await;
+    assert_eq!(r["isError"], false, "{r}");
+    let del = fake.calls().pop().unwrap();
+    assert_eq!(
+        (del.method, del.path.as_str()),
+        (
+            Method::Delete,
+            format!("/projects/{P}/dr/elements/{ITEM}").as_str()
+        )
+    );
+    // runs, plan versions and the diagram are not kinds of this tool
+    for kind in ["runs", "plan-versions", "diagram"] {
+        let r = call(
+            &fake,
+            "tm_dr_list_items",
+            json!({ "projectId": P, "kind": kind }),
+        )
+        .await;
+        assert_eq!(r["isError"], true, "{kind}");
+    }
+}
 
 fn meta() -> Value {
     json!({

@@ -148,8 +148,12 @@ All computed, never stored (contract: `openapi-dr.yaml`, tag `DrAnalysis`):
   automatically. Dragging, connecting and adding all go through the normal item API, so the
   same rules and tenant checks apply.
 
+## MCP
+
+An AI client with an Editor key reaches the plan through the `tm_dr_*` tools ([05-api.md](05-api.md#mcp-tools), [ADR 0045](../adr/0045-mcp-tools-for-tra-and-dr.md)): list plans, create a plan, read it with its readiness, change owner and objectives, list, create, change and delete items, run the analyses and read the handbook. Approving a plan version and declaring or moving a recovery run are not tools: they stay with a person.
+
 ## Out of scope (follow-ups)
 
 See [disaster-recovery/README.md](../disaster-recovery/README.md): guided 15-step workflow with
 gates, risk matrix and mind map views, validation chain, evidence files, PDF/Word export, ISO
-mappings, MCP tools, AI suggestions, notifications, importing dra-plan data.
+mappings, AI suggestions, notifications, importing dra-plan data.

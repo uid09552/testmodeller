@@ -68,6 +68,24 @@ error. Tools that write (marked ✎) need a key with the `Editor` role.
 | `tm_update_test_case` ✎ | `testCaseId`, any of `name`, `description`, `preconditions`, `priority`, `status`, `tags`, `implementationUrl`, `backlogUrl`, `steps` | `GET` + `PUT /test-cases/{id}` with the current version; omitted fields, assignments and threat links are kept |
 | `tm_compare_model_versions` | `modelId`, `from`, `to?` | `GET /models/{id}/versions/compare` |
 | `tm_patch_model` ✎ | `modelId`, `name?`, `description?`, `addStates?`, `addTransitions?`, `removeStateIds?`, `removeTransitionIds?` | `GET` + `PUT /models/{id}` with the current version; removing a state removes its transitions |
+| `tm_tra_create` ✎ | `projectId`, `name?`, `scope?`, `objectives?`, `assumptions?`, `exclusions?` | `GET /projects/{id}` (for the default name), `POST /projects/{id}/threat-model` (409 when it has one) |
+| `tm_tra_summary` | `projectId` | `GET /projects/{id}/threat-model`, `GET /threat-models/{id}/summary` |
+| `tm_tra_list` | `projectId`, `collection` (`zones`, `components`, `assets`, `flows`, `threats`, `controls`, `security-tests`, `baselines`), `limit?`, `detail?` | `GET /threat-models/{id}/{collection}`, following the pages of threats, controls and security tests |
+| `tm_tra_save_item` ✎ | `projectId`, `collection` (the first seven above), `item`, `itemId?` | `POST /threat-models/{id}/{collection}`, or with `itemId` `GET` + `PUT` with the current version, the given fields over the stored ones |
+| `tm_tra_delete_item` ✎ | `projectId`, `collection`, `itemId` | `DELETE /threat-models/{id}/{collection}/{itemId}` |
+| `tm_tra_suggest_threats` ✎ | `projectId` | `POST /threat-models/{id}/threats/suggest` (STRIDE rules; candidates only) |
+| `tm_tra_set_threat_status` ✎ | `projectId`, `threatIds`, `status` (`open`, `dismissed`), `reason?` (required for `dismissed`) | `POST /threat-models/{id}/threats/bulk-status` |
+| `tm_dr_list_plans` | none | `GET /dr/cockpit` (projects with a plan) |
+| `tm_dr_create_plan` ✎ | `projectId` | `POST /projects/{id}/dr` (409 when it has one) |
+| `tm_dr_get_plan` | `projectId` | `GET /projects/{id}/dr`, `GET …/dr/readiness`, and the count of every kind (404 without a plan) |
+| `tm_dr_update_plan` ✎ | `projectId`, `owner?`, `criticality?`, `mtpdMinutes?`, `rtoMinutes?`, `rpoMinutes?` | `GET` + `PATCH /projects/{id}/dr` with the current version; omitted fields are kept |
+| `tm_dr_list_items` | `projectId`, `kind` (`elements`, `dependencies`, `business-impacts`, `disruptions`, `strategies`, `runbooks`, `tests`, `action-items`, `roles`, `communication-rules`), `limit?`, `detail?` | `GET /projects/{id}/dr/{kind}` |
+| `tm_dr_save_item` ✎ | `projectId`, `kind`, `data`, `itemId?` | `POST /projects/{id}/dr/{kind}`, or with `itemId` `GET` + `PUT` with the current version, the given fields over the stored ones |
+| `tm_dr_delete_item` ✎ | `projectId`, `kind`, `itemId` | `DELETE /projects/{id}/dr/{kind}/{itemId}` |
+| `tm_dr_analyse` | `projectId`, `analysis` (`readiness`, `dependency-analysis`, `strategy-check`, `compliance`, `disruption-suggestions`) | `GET /projects/{id}/dr/{analysis}` |
+| `tm_dr_get_handbook` | `projectId` | `GET /projects/{id}/dr/handbook` (Markdown of the live draft) |
+
+The threat risk analysis (`tm_tra_*`) and disaster recovery (`tm_dr_*`) tools ([ADR 0045](../adr/0045-mcp-tools-for-tra-and-dr.md)) stay within what an assistant may do for a user: they read, create and change items, and delete items and confirm or dismiss threats (✎). They do not approve a plan version, declare or move a recovery run, delete a plan or a threat model, or call the AI drafting endpoints; those stay with a person in the UI. Items arrive as the kind's own input (unknown fields of a disaster recovery item are rejected, computed fields of a threat model item are ignored). Without a threat model or a plan the tools answer `isError` with the 404.
 
 Names carry the `tm_` prefix so they do not collide with other servers' tools
 (`search`, `export`). Listings take `limit` (1–500, default 100) and report

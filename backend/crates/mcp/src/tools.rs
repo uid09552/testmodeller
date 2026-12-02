@@ -13,6 +13,8 @@ use uuid::Uuid;
 
 use crate::{ApiRequest, Backend, Body, Method};
 
+mod risk;
+
 type Args = Map<String, Value>;
 
 /// Result of running a tool.
@@ -530,6 +532,7 @@ const TOOLS: &[Tool] = &[
 pub fn catalogue() -> Vec<Value> {
     TOOLS
         .iter()
+        .chain(risk::TOOLS.iter())
         .map(|t| {
             json!({
                 "name": t.name,
@@ -577,7 +580,10 @@ pub(crate) async fn run(backend: &dyn Backend, name: &str, args: &Args) -> ToolO
         "tm_update_test_case" => update_test_case(backend, args).await,
         "tm_patch_model" => patch_model(backend, args).await,
         "tm_compare_model_versions" => compare_versions(backend, args).await,
-        _ => return ToolOutcome::Unknown,
+        other => match risk::run(backend, other, args).await {
+            Some(out) => out,
+            None => return ToolOutcome::Unknown,
+        },
     };
     match out {
         Ok(v) => ToolOutcome::Done(v),
@@ -663,6 +669,8 @@ fn method_name(m: Method) -> &'static str {
         Method::Get => "GET",
         Method::Post => "POST",
         Method::Put => "PUT",
+        Method::Patch => "PATCH",
+        Method::Delete => "DELETE",
     }
 }
 
