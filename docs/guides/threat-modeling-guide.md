@@ -163,8 +163,7 @@ controls whose status moved, and the number of threats per level on both sides.
 ![The Baselines tab](../screenshots/16-threat-baselines.png)
 
 The **Report** tab renders the live model, or any baseline, as a threat and
-risk assessment. *Print* uses a print stylesheet without the application chrome;
-*Export Markdown* gives you the text.
+risk assessment. *Export Markdown* gives you the text.
 
 ![The Report tab](../screenshots/17-threat-report.png)
 

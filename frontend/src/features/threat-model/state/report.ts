@@ -1,6 +1,6 @@
 /**
  * The assessment report (FR-082): the same sections, in the same order, as
- * HTML (print) and as Markdown. Pure functions over a threat model snapshot,
+ * HTML and as Markdown. Pure functions over a threat model snapshot,
  * live or from a baseline.
  */
 import {

@@ -42,8 +42,7 @@ same change.
    between siblings. Do not stack a gap on a margin on a padding. Never fix a size in px in a component: use the tokens.
 
 Exempt from rule 2: colours the *user* picks for a node or group (stored in the model's `layout`, so they are data,
-not styling), the `light-dark()` literals that define the status roles in `_tokens.scss`, and the report's print
-stylesheet, which targets paper (black on white) whatever the screen scheme.
+not styling), and the `light-dark()` literals that define the status roles in `_tokens.scss`.
 
 The model canvas (SVG graph editor) and threat-model diagram are custom drawing surfaces. Their *chrome* (toolbars,
 palettes, context menus, dialogs) uses Material components; the drawing itself uses system tokens
