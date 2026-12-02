@@ -113,7 +113,7 @@ async fn api_keys_drive_the_mcp_endpoint_within_their_tenant_and_role() {
         json!({ "jsonrpc": "2.0", "id": 2, "method": "tools/list" }),
     )
     .await;
-    assert_eq!(list["result"]["tools"].as_array().unwrap().len(), 20);
+    assert_eq!(list["result"]["tools"].as_array().unwrap().len(), 36);
 
     // ── Tools run through the real API ──────────────────────────────────────
     let projects = tool(&app, &key, "tm_list_projects", json!({})).await;
@@ -332,6 +332,343 @@ async fn new_tools_respect_tenant_and_role() {
     assert_eq!(
         r["structuredContent"]["models"].as_array().unwrap().len(),
         1
+    );
+}
+
+#[tokio::test]
+async fn threat_model_and_disaster_recovery_tools_work_within_tenant_and_role() {
+    let app = common::app().await;
+    let mine = common::tree(&app.store, "dev").await;
+    let theirs = common::tree(&app.store, "other").await;
+    let editor = stored_key(&app, "dev", "Editor").await;
+    let viewer = stored_key(&app, "dev", "User").await;
+    let ok = |r: &Value| assert_eq!(r["isError"], false, "{r}");
+    let refused = |r: &Value, why: &str| assert_eq!(r["isError"], true, "{why}: {r}");
+
+    // ── threat risk analysis ──
+    let p = mine.project.to_string();
+    refused(
+        &tool(&app, &viewer, "tm_tra_create", json!({ "projectId": p })).await,
+        "a viewer cannot create",
+    );
+    let r = tool(
+        &app,
+        &editor,
+        "tm_tra_create",
+        json!({ "projectId": p, "scope": "Checkout" }),
+    )
+    .await;
+    ok(&r);
+    assert_eq!(r["structuredContent"]["threatModel"]["scope"], "Checkout");
+    refused(
+        &tool(&app, &editor, "tm_tra_create", json!({ "projectId": p })).await,
+        "one per project",
+    );
+    let r = tool(&app, &viewer, "tm_tra_summary", json!({ "projectId": p })).await;
+    ok(&r);
+    assert!(r["structuredContent"]["summary"].is_object());
+
+    // an item is created, changed (the other fields are kept) and listed; a viewer may not write
+    let zone = json!({ "name": "Internet", "kind": "internet", "trustLevel": 0 });
+    refused(
+        &tool(
+            &app,
+            &viewer,
+            "tm_tra_save_item",
+            json!({ "projectId": p, "collection": "zones", "item": zone }),
+        )
+        .await,
+        "a viewer cannot write",
+    );
+    let r = tool(
+        &app,
+        &editor,
+        "tm_tra_save_item",
+        json!({ "projectId": p, "collection": "zones", "item": zone }),
+    )
+    .await;
+    ok(&r);
+    let zone_id = r["structuredContent"]["item"]["id"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+    let r = tool(
+        &app,
+        &editor,
+        "tm_tra_save_item",
+        json!({ "projectId": p, "collection": "zones", "itemId": zone_id, "item": { "name": "Public internet" } }),
+    )
+    .await;
+    ok(&r);
+    assert_eq!(r["structuredContent"]["created"], false);
+    assert_eq!(r["structuredContent"]["item"]["name"], "Public internet");
+    assert_eq!(
+        r["structuredContent"]["item"]["trustLevel"], 0,
+        "the other fields are kept"
+    );
+    let r = tool(
+        &app,
+        &viewer,
+        "tm_tra_list",
+        json!({ "projectId": p, "collection": "zones" }),
+    )
+    .await;
+    ok(&r);
+    assert_eq!(
+        r["structuredContent"]["items"][0]["name"],
+        "Public internet"
+    );
+    let r = tool(
+        &app,
+        &viewer,
+        "tm_tra_list",
+        json!({ "projectId": p, "collection": "threats" }),
+    )
+    .await;
+    ok(&r);
+    ok(&tool(
+        &app,
+        &editor,
+        "tm_tra_suggest_threats",
+        json!({ "projectId": p }),
+    )
+    .await);
+    refused(
+        &tool(
+            &app,
+            &editor,
+            "tm_tra_set_threat_status",
+            json!({ "projectId": p, "threatIds": [uuid::Uuid::new_v4()], "status": "dismissed" }),
+        )
+        .await,
+        "dismissing needs a reason",
+    );
+    ok(&tool(
+        &app,
+        &editor,
+        "tm_tra_delete_item",
+        json!({ "projectId": p, "collection": "zones", "itemId": zone_id }),
+    )
+    .await);
+    let r = tool(
+        &app,
+        &viewer,
+        "tm_tra_list",
+        json!({ "projectId": p, "collection": "zones" }),
+    )
+    .await;
+    assert_eq!(r["structuredContent"]["items"].as_array().unwrap().len(), 0);
+
+    // ── disaster recovery ──
+    refused(
+        &tool(&app, &viewer, "tm_dr_get_plan", json!({ "projectId": p })).await,
+        "no plan yet",
+    );
+    refused(
+        &tool(
+            &app,
+            &editor,
+            "tm_dr_save_item",
+            json!({ "projectId": p, "kind": "elements", "data": { "name": "db" } }),
+        )
+        .await,
+        "an item does not create a plan",
+    );
+    refused(
+        &tool(
+            &app,
+            &viewer,
+            "tm_dr_create_plan",
+            json!({ "projectId": p }),
+        )
+        .await,
+        "a viewer cannot create",
+    );
+    ok(&tool(
+        &app,
+        &editor,
+        "tm_dr_create_plan",
+        json!({ "projectId": p }),
+    )
+    .await);
+    refused(
+        &tool(
+            &app,
+            &editor,
+            "tm_dr_create_plan",
+            json!({ "projectId": p }),
+        )
+        .await,
+        "one plan per project",
+    );
+    let r = tool(
+        &app,
+        &editor,
+        "tm_dr_update_plan",
+        json!({ "projectId": p, "owner": "Platform", "criticality": "tier1", "rtoMinutes": 60, "mtpdMinutes": 240 }),
+    )
+    .await;
+    ok(&r);
+    assert_eq!(r["structuredContent"]["plan"]["owner"], "Platform");
+    // omitted fields are kept
+    let r = tool(
+        &app,
+        &editor,
+        "tm_dr_update_plan",
+        json!({ "projectId": p, "rpoMinutes": 15 }),
+    )
+    .await;
+    ok(&r);
+    assert_eq!(r["structuredContent"]["plan"]["rtoMinutes"], 60);
+    assert_eq!(r["structuredContent"]["plan"]["rpoMinutes"], 15);
+
+    let r = tool(
+        &app,
+        &editor,
+        "tm_dr_save_item",
+        json!({ "projectId": p, "kind": "elements", "data": { "name": "db", "rtoMinutes": 30 } }),
+    )
+    .await;
+    ok(&r);
+    let element = r["structuredContent"]["item"]["id"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+    let r = tool(
+        &app,
+        &editor,
+        "tm_dr_save_item",
+        json!({ "projectId": p, "kind": "elements", "itemId": element, "data": { "description": "Primary database" } }),
+    )
+    .await;
+    ok(&r);
+    assert_eq!(
+        r["structuredContent"]["item"]["data"]["rtoMinutes"], 30,
+        "the other fields are kept"
+    );
+    refused(
+        &tool(
+            &app,
+            &editor,
+            "tm_dr_save_item",
+            json!({ "projectId": p, "kind": "elements", "data": { "name": "x", "nonsense": 1 } }),
+        )
+        .await,
+        "unknown fields are rejected",
+    );
+    let r = tool(
+        &app,
+        &viewer,
+        "tm_dr_list_items",
+        json!({ "projectId": p, "kind": "elements" }),
+    )
+    .await;
+    ok(&r);
+    assert_eq!(r["structuredContent"]["items"][0]["data"]["name"], "db");
+    let r = tool(&app, &viewer, "tm_dr_get_plan", json!({ "projectId": p })).await;
+    ok(&r);
+    assert_eq!(r["structuredContent"]["counts"]["elements"], 1);
+    for analysis in [
+        "readiness",
+        "dependency-analysis",
+        "strategy-check",
+        "compliance",
+        "disruption-suggestions",
+    ] {
+        ok(&tool(
+            &app,
+            &viewer,
+            "tm_dr_analyse",
+            json!({ "projectId": p, "analysis": analysis }),
+        )
+        .await);
+    }
+    let r = tool(
+        &app,
+        &viewer,
+        "tm_dr_get_handbook",
+        json!({ "projectId": p }),
+    )
+    .await;
+    ok(&r);
+    assert!(r["structuredContent"]["markdown"]
+        .as_str()
+        .unwrap()
+        .contains('#'));
+    let r = tool(&app, &viewer, "tm_dr_list_plans", json!({})).await;
+    ok(&r);
+    assert_eq!(
+        r["structuredContent"]["services"].as_array().unwrap().len(),
+        1
+    );
+    ok(&tool(
+        &app,
+        &editor,
+        "tm_dr_delete_item",
+        json!({ "projectId": p, "kind": "elements", "itemId": element }),
+    )
+    .await);
+
+    // ── another tenant's project is not found by any of them ──
+    let other = theirs.project.to_string();
+    for (name, args) in [
+        ("tm_tra_create", json!({ "projectId": other })),
+        ("tm_tra_summary", json!({ "projectId": other })),
+        (
+            "tm_tra_list",
+            json!({ "projectId": other, "collection": "zones" }),
+        ),
+        (
+            "tm_tra_save_item",
+            json!({ "projectId": other, "collection": "zones", "item": { "name": "x", "kind": "internet", "trustLevel": 0 } }),
+        ),
+        ("tm_tra_suggest_threats", json!({ "projectId": other })),
+        ("tm_dr_create_plan", json!({ "projectId": other })),
+        ("tm_dr_get_plan", json!({ "projectId": other })),
+        (
+            "tm_dr_update_plan",
+            json!({ "projectId": other, "owner": "x" }),
+        ),
+        (
+            "tm_dr_list_items",
+            json!({ "projectId": other, "kind": "elements" }),
+        ),
+        (
+            "tm_dr_save_item",
+            json!({ "projectId": other, "kind": "elements", "data": { "name": "x" } }),
+        ),
+        (
+            "tm_dr_analyse",
+            json!({ "projectId": other, "analysis": "readiness" }),
+        ),
+        ("tm_dr_get_handbook", json!({ "projectId": other })),
+    ] {
+        refused(&tool(&app, &editor, name, args).await, name);
+    }
+    assert!(
+        app.store.get_dr_service(theirs.project).await.is_err(),
+        "no plan was made for the other tenant"
+    );
+    // and ids that are not UUIDs never reach a route
+    refused(
+        &tool(
+            &app,
+            &editor,
+            "tm_dr_get_plan",
+            json!({ "projectId": "../x" }),
+        )
+        .await,
+        "not a uuid",
+    );
+    refused(
+        &tool(
+            &app,
+            &editor,
+            "tm_tra_list",
+            json!({ "projectId": p, "collection": "../../x" }),
+        )
+        .await,
+        "not a collection",
     );
 }
 
