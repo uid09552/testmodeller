@@ -42,10 +42,6 @@
                        (panTo)="panToPoint($event)" />
   }
 
-  @if (helpOpen()) {
-    <tm-canvas-help class="canvas-overlay canvas-overlay--search" (closed)="helpOpen.set(false)" />
-  }
-
   <svg #svgCanvas class="canvas-svg"
        (mousedown)="pointer.onBgMouseDown($event)"
        (dblclick)="onBgDblClick($event)">
