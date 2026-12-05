@@ -5,6 +5,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
+import { ConfirmService } from '../../../../core/ui/confirm';
 import { fv } from '../../../../core/ui/form-events';
 import { MessageBarComponent } from '../../../../shared/components/message-bar/message-bar';
 import { StatusPillComponent } from '../../../../shared/components/status-pill/status-pill';
@@ -46,6 +47,7 @@ type ThreatDraft = ThreatInput & { targetIds: string[] };
 export class ThreatsTabComponent {
   readonly v = fv;
   readonly store = inject(ThreatModelStore);
+  private readonly confirm = inject(ConfirmService);
   readonly selectId = input<string | null>(null);
   /** Shows only threats on this component or flow (from the diagram). */
   readonly targetId = input<string | null>(null);
@@ -155,7 +157,12 @@ export class ThreatsTabComponent {
     if (!ids.length) return;
     let reason: string | undefined;
     if (status === 'dismissed') {
-      reason = prompt(`Why are these ${ids.length} threat(s) dismissed?`)?.trim();
+      const n = ids.length;
+      reason = await this.confirm.reason(
+        `Dismiss ${n} threat${n === 1 ? '' : 's'}`,
+        'Say why these threats do not apply. The reason is kept with each threat.',
+        'Dismiss', 'Reason for dismissing',
+      ) ?? undefined;
       if (!reason) return;
     }
     try {
