@@ -28,6 +28,7 @@ async fn purge_keeps_running_jobs_and_pending_proposals() {
             NamedFields {
                 name: "P".into(),
                 description: None,
+                tags: None,
             },
         )
         .await

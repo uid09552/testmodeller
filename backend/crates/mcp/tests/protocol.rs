@@ -166,6 +166,7 @@ fn the_catalogue_matches_the_spec_and_marks_writes() {
             "tm_get_project_status",
             "tm_triage_failures",
             "tm_update_test_case",
+            "tm_set_tags",
             "tm_compare_model_versions",
             "tm_patch_model",
             "tm_tra_create",
@@ -200,6 +201,7 @@ fn the_catalogue_matches_the_spec_and_marks_writes() {
             "tm_request_ai_proposals",
             "tm_decide_proposal",
             "tm_update_test_case",
+            "tm_set_tags",
             "tm_patch_model",
             "tm_tra_create",
             "tm_tra_save_item",
@@ -223,6 +225,7 @@ fn the_catalogue_matches_the_spec_and_marks_writes() {
             "tm_save_model",
             "tm_decide_proposal",
             "tm_update_test_case",
+            "tm_set_tags",
             "tm_patch_model",
             "tm_tra_save_item",
             "tm_tra_delete_item",
@@ -243,6 +246,7 @@ fn the_catalogue_matches_the_spec_and_marks_writes() {
         [
             "tm_import_test_results",
             "tm_update_test_case",
+            "tm_set_tags",
             "tm_tra_delete_item",
             "tm_tra_set_threat_status",
             "tm_dr_update_plan",
@@ -710,6 +714,127 @@ async fn update_test_case_changes_only_the_given_fields() {
     assert_eq!(body["tags"], json!(["smoke"]));
     assert_eq!(body["threatIds"], json!([S1]));
     assert_eq!(body["steps"], json!([{ "action": "a", "expected": "b" }]));
+}
+
+/// Answers every read with a stored element (version 7) and echoes writes back.
+fn tagged_answer(r: &ApiRequest) -> ApiResponse {
+    match r.method {
+        Method::Get => ok(
+            json!({ "id": P, "version": 7, "name": "Shop", "description": "d",
+            "scope": "s", "objectives": null, "tags": ["Payments", "smoke"], "steps": [] }),
+        ),
+        _ => match &r.body {
+            Body::Json(b) => ok(b.clone()),
+            _ => ok(json!({})),
+        },
+    }
+}
+
+#[tokio::test]
+async fn set_tags_adds_and_removes_ignoring_case_and_keeps_the_rest() {
+    let fake = Fake::new(tagged_answer);
+    let r = call(
+        &fake,
+        "tm_set_tags",
+        json!({ "kind": "project", "id": P, "add": ["Release-2"], "remove": ["SMOKE"] }),
+    )
+    .await;
+    assert_eq!(r["isError"], false, "{r}");
+    assert_eq!(
+        r["structuredContent"]["tags"],
+        json!(["Payments", "Release-2"])
+    );
+    let calls = fake.calls();
+    assert_eq!(calls[0].method, Method::Get);
+    assert_eq!(calls[0].path, format!("/projects/{P}"));
+    let patch = &calls[1];
+    assert_eq!(patch.method, Method::Patch);
+    assert_eq!(patch.path, format!("/projects/{P}"));
+    assert_eq!(patch.if_match, Some(7));
+    let Body::Json(body) = &patch.body else {
+        panic!()
+    };
+    assert_eq!(body["name"], "Shop");
+    assert_eq!(body["description"], "d");
+}
+
+#[tokio::test]
+async fn set_tags_replaces_and_clears() {
+    let fake = Fake::new(tagged_answer);
+    let r = call(
+        &fake,
+        "tm_set_tags",
+        json!({ "kind": "model", "id": M, "tags": [] }),
+    )
+    .await;
+    assert_eq!(r["isError"], false, "{r}");
+    assert_eq!(r["structuredContent"]["tags"], json!([]));
+    let patch = &fake.calls()[1];
+    assert_eq!(patch.path, format!("/models/{M}"));
+    let Body::Json(body) = &patch.body else {
+        panic!()
+    };
+    assert_eq!(body["tags"], json!([]));
+}
+
+#[tokio::test]
+async fn set_tags_on_a_threat_model_sends_its_text_fields_back_unchanged() {
+    let fake = Fake::new(tagged_answer);
+    let r = call(
+        &fake,
+        "tm_set_tags",
+        json!({ "kind": "threatModel", "id": P, "tags": ["regulated"] }),
+    )
+    .await;
+    assert_eq!(r["isError"], false, "{r}");
+    let put = &fake.calls()[1];
+    assert_eq!(put.method, Method::Put);
+    assert_eq!(put.path, format!("/threat-models/{P}"));
+    assert_eq!(put.if_match, Some(7));
+    let Body::Json(body) = &put.body else {
+        panic!()
+    };
+    assert_eq!(body["scope"], "s", "the replace must not wipe other fields");
+    assert!(body.get("objectives").is_none(), "nulls are not sent");
+    assert_eq!(body["tags"], json!(["regulated"]));
+}
+
+#[tokio::test]
+async fn set_tags_on_a_test_case_uses_the_test_case_update() {
+    let fake = Fake::new(tagged_answer);
+    let r = call(
+        &fake,
+        "tm_set_tags",
+        json!({ "kind": "testCase", "id": T1, "add": ["nightly"] }),
+    )
+    .await;
+    assert_eq!(r["isError"], false, "{r}");
+    let put = fake
+        .calls()
+        .into_iter()
+        .find(|c| c.method == Method::Put)
+        .unwrap();
+    assert_eq!(put.path, format!("/test-cases/{T1}"));
+    let Body::Json(body) = &put.body else {
+        panic!()
+    };
+    assert_eq!(body["tags"], json!(["Payments", "smoke", "nightly"]));
+}
+
+#[tokio::test]
+async fn set_tags_refuses_bad_arguments_before_any_call() {
+    for args in [
+        json!({ "kind": "page", "id": P, "tags": [] }),
+        json!({ "kind": "project", "id": "not-a-uuid", "tags": [] }),
+        json!({ "kind": "project", "id": P }),
+        json!({ "kind": "project", "id": P, "tags": "smoke" }),
+        json!({ "kind": "project", "id": P, "add": [1] }),
+    ] {
+        let fake = Fake::new(tagged_answer);
+        let r = call(&fake, "tm_set_tags", args.clone()).await;
+        assert_eq!(r["isError"], true, "{args}");
+        assert!(fake.calls().is_empty(), "{args}");
+    }
 }
 
 #[tokio::test]

@@ -52,7 +52,7 @@
 
 // ── Badges ────────────────────────────────────────────────────────────────────
 .badge {
-  font-size: 0.625rem;
+  font: var(--mat-sys-body-small);
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: .05em;
@@ -112,7 +112,7 @@
   }
 
   &__expected {
-    font-size: 0.6875rem;
+    font: var(--mat-sys-body-small);
     color: var(--mat-sys-on-surface-variant);
     line-height: 1.4;
     padding-right: 48px;
@@ -140,7 +140,7 @@
     outline: none;
 
     &:focus { border-color: var(--mat-sys-primary); }
-    &--expected { font-size: 0.6875rem; color: var(--mat-sys-on-surface-variant); margin-top: 3px; }
+    &--expected { font: var(--mat-sys-body-small); color: var(--mat-sys-on-surface-variant); margin-top: 3px; }
   }
 }
 
@@ -155,8 +155,8 @@
 }
 
 .tc-row__ref {
+  font: var(--mat-sys-body-small);
   font-family: monospace;
-  font-size: 0.5625rem;
   font-weight: 600;
   padding: 1px 5px;
   border-radius: 6px;
@@ -166,8 +166,8 @@
 }
 
 .tc-row__steps {
+  font: var(--mat-sys-body-small);
   font-family: monospace;
-  font-size: 0.625rem;
   color: var(--mat-sys-on-surface-variant);
   line-height: 1.45;
   margin-top: 2px;

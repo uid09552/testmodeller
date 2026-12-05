@@ -44,7 +44,7 @@
       @if (isEditing(project.id)) {
         <input class="tree-item__edit" [value]="editValue()"
                (input)="editValue.set($any($event.target).value)"
-               (blur)="finishEdit(project)"
+               (blur)="finishEdit(project)" aria-label="Rename project"
                (keydown)="onEditKey($event, project)"
                (click)="$event.stopPropagation()" tmAutofocus />
       } @else {
@@ -114,7 +114,7 @@
           @if (isEditing(comp.id)) {
             <input class="tree-item__edit" [value]="editValue()"
                    (input)="editValue.set($any($event.target).value)"
-                   (blur)="finishEdit(project, comp)"
+                   (blur)="finishEdit(project, comp)" aria-label="Rename component"
                    (keydown)="onEditKey($event, project, comp)"
                    (click)="$event.stopPropagation()" tmAutofocus />
           } @else {
@@ -147,7 +147,7 @@
               @if (isEditing(feat.id)) {
                 <input class="tree-item__edit" [value]="editValue()"
                        (input)="editValue.set($any($event.target).value)"
-                       (blur)="finishEdit(project, comp, feat)"
+                       (blur)="finishEdit(project, comp, feat)" aria-label="Rename feature"
                        (keydown)="onEditKey($event, project, comp, feat)"
                        (click)="$event.stopPropagation()" tmAutofocus />
               } @else {
@@ -176,7 +176,7 @@
                   @if (isEditing(model.id)) {
                     <input class="tree-item__edit" [value]="editValue()"
                            (input)="editValue.set($any($event.target).value)"
-                           (blur)="finishEdit(project, comp, feat, model)"
+                           (blur)="finishEdit(project, comp, feat, model)" aria-label="Rename model"
                            (keydown)="onEditKey($event, project, comp, feat, model)"
                            (click)="$event.stopPropagation()" tmAutofocus />
                   } @else {

@@ -206,6 +206,7 @@ pub async fn tree(store: &Store, tenant: &str) -> Tree {
     let named = |n: &str| NamedFields {
         name: n.into(),
         description: None,
+        tags: None,
     };
     let project = store
         .create_project(tenant, named("P"))

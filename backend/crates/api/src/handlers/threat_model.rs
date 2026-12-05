@@ -58,7 +58,7 @@ pub async fn create(
     ApiPath(project_id): ApiPath<Uuid>,
     ApiJson(input): ApiJson<ThreatModelInput>,
 ) -> ApiResult<(StatusCode, Json<ThreatModelDto>)> {
-    let (fields, thresholds) = input.into_parts(Default::default(), false)?;
+    let (fields, thresholds) = input.into_parts(Default::default(), false, Vec::new())?;
     let m = state
         .store
         .create_threat_model(project_id, fields, thresholds)
@@ -82,7 +82,11 @@ pub async fn replace(
     ApiJson(input): ApiJson<ThreatModelInput>,
 ) -> ApiResult<Json<ThreatModelDto>> {
     let current = state.store.get_threat_model(id).await?;
-    let (fields, thresholds) = input.into_parts(current.thresholds, current.fields.ai_enabled)?;
+    let (fields, thresholds) = input.into_parts(
+        current.thresholds,
+        current.fields.ai_enabled,
+        current.fields.tags,
+    )?;
     let m = state
         .store
         .update_threat_model(id, version, fields, thresholds)

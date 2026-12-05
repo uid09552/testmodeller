@@ -107,6 +107,8 @@ struct RawTestCase {
     description: Option<String>,
     preconditions: Option<String>,
     priority: Option<Priority>,
+    #[serde(default)]
+    tags: Vec<String>,
     steps: Vec<RawStep>,
 }
 
@@ -114,6 +116,17 @@ struct RawTestCase {
 struct RawStep {
     action: String,
     expected: String,
+}
+
+/// Tags from model output (ADR 0046). The model is not trusted to respect the limits, and a
+/// proposal is not worth refusing over a label, so tags that are too long are dropped and the
+/// list is cut to the limit, then cleaned like any other tags.
+fn lenient_tags(raw: Vec<String>) -> Vec<String> {
+    let fitting = raw
+        .into_iter()
+        .filter(|t| t.trim().chars().count() <= tm_domain::tags::MAX_TAG_LEN)
+        .take(tm_domain::tags::MAX_TAGS);
+    tm_domain::tags::normalize_tags(fitting).unwrap_or_default()
 }
 
 fn invalid(msg: impl Into<String>) -> AiError {
@@ -274,7 +287,7 @@ fn parse_one(
                 preconditions: tc.preconditions,
                 priority: tc.priority,
                 status: TestCaseStatus::Draft,
-                tags: Vec::new(),
+                tags: lenient_tags(tc.tags),
                 steps: tc
                     .steps
                     .into_iter()
@@ -350,6 +363,7 @@ mod tests {
             scenario_description: None,
             model: model.map(|g| ("Login".into(), g)),
             existing_test_cases: vec![],
+            existing_tags: vec![],
         }
     }
 
@@ -444,5 +458,32 @@ mod tests {
         };
         assert_eq!(tc.steps[0].order, 1);
         assert_eq!(tc.priority, Some(Priority::High));
+        assert!(tc.tags.is_empty(), "no tags asked for, none made up");
+    }
+
+    #[test]
+    fn proposed_test_case_tags_are_cleaned_and_never_refuse_the_proposal() {
+        let long = "x".repeat(41);
+        let answer = format!(
+            r#"{{"proposals":[{{"testCase":{{"name":"N","tags":[" Smoke ","smoke","{long}","","login"],
+              "steps":[{{"action":"a","expected":"b"}}]}}}}]}}"#
+        );
+        let drafts = parse_proposals(ProposalKind::TestCases, &answer, &ctx(None)).unwrap();
+        let ProposalContent::TestCase(tc) = &drafts[0].content else {
+            panic!("expected test case");
+        };
+        assert_eq!(tc.tags, vec!["Smoke", "login"]);
+
+        let many: Vec<String> = (0..30).map(|i| format!("\"t{i}\"")).collect();
+        let answer = format!(
+            r#"{{"proposals":[{{"testCase":{{"name":"N","tags":[{}],
+              "steps":[{{"action":"a","expected":"b"}}]}}}}]}}"#,
+            many.join(",")
+        );
+        let drafts = parse_proposals(ProposalKind::TestCases, &answer, &ctx(None)).unwrap();
+        let ProposalContent::TestCase(tc) = &drafts[0].content else {
+            panic!("expected test case");
+        };
+        assert_eq!(tc.tags.len(), tm_domain::tags::MAX_TAGS);
     }
 }

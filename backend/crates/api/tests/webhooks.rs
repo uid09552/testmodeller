@@ -275,6 +275,7 @@ async fn webhooks_stay_inside_their_tenant_and_project() {
             NamedFields {
                 name: "Other".into(),
                 description: None,
+                tags: None,
             },
         )
         .await

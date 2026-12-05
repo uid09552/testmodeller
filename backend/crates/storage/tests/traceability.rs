@@ -58,6 +58,7 @@ async fn fixture(store: &Store, tenant: &str) -> Fixture {
             NamedFields {
                 name: "P".into(),
                 description: None,
+                tags: None,
             },
         )
         .await
@@ -70,6 +71,7 @@ async fn fixture(store: &Store, tenant: &str) -> Fixture {
             NamedFields {
                 name: "C".into(),
                 description: None,
+                tags: None,
             },
         )
         .await

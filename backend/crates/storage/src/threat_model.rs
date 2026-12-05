@@ -75,6 +75,7 @@ fn threat_model(row: &PgRow) -> Result<ThreatModel> {
             assumptions: row.try_get("assumptions")?,
             exclusions: row.try_get("exclusions")?,
             ai_enabled: row.try_get("ai_enabled")?,
+            tags: row.try_get("tags")?,
         },
         thresholds: serde_json::from_value::<Thresholds>(thresholds)?,
         layout: row.try_get("layout")?,
@@ -287,8 +288,8 @@ impl Store {
             .ok_or(StorageError::NotFound("project"))?;
         let row = sqlx::query(
             "INSERT INTO threat_models (id, project_id, tenant_id, name, scope, objectives,
-                 assumptions, exclusions, thresholds, ai_enabled)
-             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) RETURNING *",
+                 assumptions, exclusions, thresholds, ai_enabled, tags)
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11) RETURNING *",
         )
         .bind(Uuid::new_v4())
         .bind(project_id)
@@ -300,6 +301,7 @@ impl Store {
         .bind(&fields.exclusions)
         .bind(serde_json::to_value(&thresholds)?)
         .bind(fields.ai_enabled)
+        .bind(&fields.tags)
         .fetch_one(&self.pool)
         .await
         .map_err(|e| unique_violation(e, || "the project already has a threat model".into()))?;
@@ -337,8 +339,8 @@ impl Store {
         let mut conn = self.pool.acquire().await?;
         let row = sqlx::query(
             "UPDATE threat_models SET name = $3, scope = $4, objectives = $5, assumptions = $6,
-                 exclusions = $7, thresholds = $8, ai_enabled = $9, version = version + 1,
-                 updated_at = now()
+                 exclusions = $7, thresholds = $8, ai_enabled = $9, tags = $10,
+                 version = version + 1, updated_at = now()
              WHERE id = $1 AND version = $2 RETURNING *",
         )
         .bind(id)
@@ -350,6 +352,7 @@ impl Store {
         .bind(&fields.exclusions)
         .bind(serde_json::to_value(&thresholds)?)
         .bind(fields.ai_enabled)
+        .bind(&fields.tags)
         .fetch_optional(&mut *conn)
         .await?;
         match row {

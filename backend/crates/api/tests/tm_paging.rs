@@ -14,6 +14,7 @@ async fn threat_model(app: &common::App, tenant: &str) -> String {
             NamedFields {
                 name: "P".into(),
                 description: None,
+                tags: None,
             },
         )
         .await

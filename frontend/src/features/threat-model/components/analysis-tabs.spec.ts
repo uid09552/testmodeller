@@ -73,11 +73,12 @@ describe('analysis tabs', () => {
 
       h.root.querySelector<HTMLInputElement>('thead mat-checkbox input')!.click();
       await h.settle();
-      vi.spyOn(window, 'prompt').mockReturnValue('');
+      h.confirm.reasonAnswer = null;
       byText(h.root, 'button', 'Dismiss').click();
       await h.settle();
+      expect(h.confirm.reason).toHaveBeenCalledWith('Dismiss 2 threats', expect.any(String), 'Dismiss', 'Reason for dismissing');
       expect(h.api.writes('bulkThreatStatus')).toHaveLength(1);
-      vi.spyOn(window, 'prompt').mockReturnValue('behind CDN');
+      h.confirm.reasonAnswer = 'behind CDN';
       byText(h.root, 'button', 'Dismiss').click();
       await h.settle();
       expect(h.api.writes('bulkThreatStatus')[1].args).toEqual([['t1', 't2'], 'dismissed', 'behind CDN']);

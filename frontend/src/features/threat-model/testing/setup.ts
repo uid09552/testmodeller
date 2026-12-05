@@ -23,7 +23,11 @@ export interface Harness<T> {
   org: { getTestCase: ReturnType<typeof vi.fn> };
   toasts: { show: ReturnType<typeof vi.fn> };
   /** Answers every destructive confirmation with `answer` (default: yes). */
-  confirm: { danger: ReturnType<typeof vi.fn>; ask: ReturnType<typeof vi.fn>; answer: boolean };
+  confirm: {
+    danger: ReturnType<typeof vi.fn>; ask: ReturnType<typeof vi.fn>; answer: boolean;
+    /** Answers the reason dialog with `reasonAnswer` (default: Cancel). */
+    reason: ReturnType<typeof vi.fn>; reasonAnswer: string | null;
+  };
   /** Fake `MatDialog`: `open` records its component and config; `closeWith(v)` fires `afterClosed`. */
   modals: { open: ReturnType<typeof vi.fn>; closeWith(v: unknown): void };
   settle(): Promise<void>;
@@ -64,6 +68,9 @@ export async function mount<T>(
     answer: true,
     danger: vi.fn(async () => confirm.answer),
     ask: vi.fn(async () => confirm.answer),
+    /** What the reason dialog answers; `null` is Cancel. */
+    reasonAnswer: null as string | null,
+    reason: vi.fn(async () => confirm.reasonAnswer),
   };
   let onClose: ((v: unknown) => void) | undefined;
   const modals = {

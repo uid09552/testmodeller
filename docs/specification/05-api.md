@@ -15,9 +15,10 @@ REST/JSON under `/api/v1`. Errors use RFC 7807 problem details. Updates of versi
 ## Resource groups
 | Tag | Scope |
 | --- | --- |
-| Projects | CRUD, explorer tree, search |
+| Projects | CRUD, explorer tree, search (names, descriptions and tags) |
 | Components | CRUD under a project, delete with `cascade` |
 | Features | CRUD under a component, move, `scenarioDescription`, tags |
+| Tags | `tags[]` on projects, components, features, models, test cases and threat models; one rule and the update semantics in the `Tags` schema (ADR 0046) |
 | Models | CRUD under a feature, atomic graph save (`PUT`, with the editor's opaque `layout`), duplicate, validate, versions, compare two versions, restore |
 | States / Transitions | Fine-grained CRUD within a model (transition = model step) |
 | TestCases | CRUD under a feature (manual), move, steps embedded, optional `implementationUrl` and `backlogUrl`, `threatIds` (threats of the project's threat model it covers), read-only `lastResult` |
@@ -49,7 +50,7 @@ error. Tools that write (marked ✎) need a key with the `Editor` role.
 | Tool | Arguments | Aggregates |
 | --- | --- | --- |
 | `tm_list_projects` | `limit?`, `detail?` | `GET /projects` (pages up to `limit`) and `GET /projects/{id}/tree` for each |
-| `tm_search` | `projectId`, `query`, `types?`, `limit?` | `GET /projects/{id}/search` |
+| `tm_search` | `projectId`, `query`, `types?`, `limit?` | `GET /projects/{id}/search`; matches names, descriptions and tags |
 | `tm_get_model` | `modelId` | `GET /models/{id}`, `POST /models/{id}/validate`, `GET /models/{id}/coverage` |
 | `tm_save_model` ✎ | `featureId` (create) or `modelId` (replace), `name`, `states`, `transitions`, `description?` | `POST /features/{id}/models`, or `GET` + `PUT /models/{id}` with the current version |
 | `tm_generate_test_cases` ✎ | `modelId`, `criterion?` (default `transition`; also `requirement`, `sneak-path`), `seed?`, `maxPathLength?`, `data?`, `maxDataRows?`, `compose?`, `save?` | `POST /models/{id}/generate` |
@@ -66,6 +67,7 @@ error. Tools that write (marked ✎) need a key with the `Editor` role.
 | `tm_get_project_status` | `projectId` | `GET /projects/{id}/tree`, per model `GET /models/{id}`, `POST /models/{id}/validate` and `GET /models/{id}/coverage` (at most 50 models), `GET /projects/{id}/traceability` and `GET /projects/{id}/proposals?status=pending` |
 | `tm_triage_failures` | `projectId`, `limit?` | `GET /projects/{id}/traceability` and `GET /models/{id}`: failed or errored last results grouped by the state or transition their test case is assigned to, most failures first; failures with no assignment are listed apart |
 | `tm_update_test_case` ✎ | `testCaseId`, any of `name`, `description`, `preconditions`, `priority`, `status`, `tags`, `implementationUrl`, `backlogUrl`, `steps` | `GET` + `PUT /test-cases/{id}` with the current version; omitted fields, assignments and threat links are kept |
+| `tm_set_tags` ✎ | `kind` (`project`, `component`, `feature`, `model`, `testCase`, `threatModel`), `id`, and `tags` (replace all) or `add` and `remove` | `GET` + `PATCH` of `/projects/{id}`, `/components/{id}`, `/features/{id}`, `/models/{id}`, `PUT /test-cases/{id}` or `PUT /threat-models/{id}` with the current version; everything else of the element is kept; tags are cleaned as in ADR 0046 (trimmed, de-duplicated ignoring case, at most 20 of 40 characters) |
 | `tm_compare_model_versions` | `modelId`, `from`, `to?` | `GET /models/{id}/versions/compare` |
 | `tm_patch_model` ✎ | `modelId`, `name?`, `description?`, `addStates?`, `addTransitions?`, `removeStateIds?`, `removeTransitionIds?` | `GET` + `PUT /models/{id}` with the current version; removing a state removes its transitions |
 | `tm_tra_create` ✎ | `projectId`, `name?`, `scope?`, `objectives?`, `assumptions?`, `exclusions?` | `GET /projects/{id}` (for the default name), `POST /projects/{id}/threat-model` (409 when it has one) |

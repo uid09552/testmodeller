@@ -15,6 +15,7 @@ import { CanvasSearchComponent } from '../canvas-search/canvas-search';
 import { CanvasMinimapComponent } from '../canvas-minimap/canvas-minimap';
 import { CanvasHelpComponent } from '../canvas-help/canvas-help';
 import { MatButtonModule } from '@angular/material/button';
+import { MatDialog, MatDialogRef } from '@angular/material/dialog';
 import { CanvasContextMenuComponent } from './canvas-context-menu';
 import { CanvasGroupsComponent } from './canvas-groups-layer';
 import { CanvasNodesComponent } from './canvas-nodes';
@@ -43,7 +44,7 @@ const EDIT_SHORTCUTS = new Set<ShortcutId>([
   selector: 'tm-canvas',
   imports: [
     CanvasEdgesComponent, CanvasAnnotationsComponent, CanvasSearchComponent, CanvasMinimapComponent,
-    CanvasHelpComponent, CanvasContextMenuComponent, CanvasGroupsComponent, CanvasNodesComponent,
+    CanvasContextMenuComponent, CanvasGroupsComponent, CanvasNodesComponent,
     CanvasQuickbarComponent, CanvasSelectionBarComponent, CanvasToolbarComponent, MatButtonModule,
   ],
   templateUrl: './canvas.html',
@@ -54,6 +55,8 @@ const EDIT_SHORTCUTS = new Set<ShortcutId>([
 export class CanvasComponent {
   readonly store = inject(ModelEditorStore);
   private readonly cdr = inject(ChangeDetectorRef);
+  private readonly dialog = inject(MatDialog);
+  private helpRef: MatDialogRef<CanvasHelpComponent> | null = null;
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
   /** Present mode: the model can be looked at, navigated and highlighted, not changed. */
@@ -179,6 +182,23 @@ export class CanvasComponent {
       const req = this.store.revealRequest();
       if (req) untracked(() => this.revealElement(req.id));
     });
+    // The shortcuts (`?`) open in a Material dialog; closing it clears the toolbar's pressed state.
+    effect(() => {
+      if (this.helpOpen()) {
+        untracked(() => {
+          if (this.helpRef) return;
+          const ref = this.dialog.open(CanvasHelpComponent, { autoFocus: 'first-tabbable' });
+          this.helpRef = ref;
+          ref.afterClosed().subscribe(() => {
+            this.helpRef = null;
+            this.helpOpen.set(false);
+          });
+        });
+      } else {
+        untracked(() => this.helpRef?.close());
+      }
+    });
+    destroyRef.onDestroy(() => this.helpRef?.close());
   }
 
   // ── What is drawn ─────────────────────────────────────────────────────
