@@ -23,6 +23,21 @@ pub fn check_len(field: &str, value: &str, min: usize, max: usize) -> Result<(),
     Ok(())
 }
 
+/// Normalises tags (ADR 0046): trims, drops empty and duplicate tags, checks the limits.
+pub fn clean_tags(tags: Vec<String>) -> Result<Vec<String>, ApiError> {
+    d::tags::normalize_tags(tags).map_err(|e| {
+        ApiError::bad_request("invalid tags").with_errors(vec![FieldError {
+            field: "tags".into(),
+            message: e.to_string(),
+        }])
+    })
+}
+
+/// [`clean_tags`] for an optional list: absent stays absent (keeps the stored tags).
+pub fn clean_tags_opt(tags: Option<Vec<String>>) -> Result<Option<Vec<String>>, ApiError> {
+    tags.map(clean_tags).transpose()
+}
+
 /// Validates an optional link; a blank value means no link. Errors name `field` (FR-025).
 pub fn check_link(field: &str, value: Option<String>) -> Result<Option<String>, ApiError> {
     let Some(raw) = value.filter(|v| !v.trim().is_empty()) else {
@@ -94,6 +109,9 @@ pub struct Health {
 pub struct NamedInput {
     pub name: String,
     pub description: Option<String>,
+    /// Tags (ADR 0046); absent keeps the stored tags.
+    #[serde(default)]
+    pub tags: Option<Vec<String>>,
 }
 
 impl NamedInput {
@@ -103,6 +121,7 @@ impl NamedInput {
         Ok(tm_storage::NamedFields {
             name: self.name,
             description: self.description,
+            tags: clean_tags_opt(self.tags)?,
         })
     }
 }
@@ -115,6 +134,8 @@ pub struct ProjectDto {
     pub name: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub description: Option<String>,
+    #[serde(default)]
+    pub tags: Vec<String>,
 }
 
 impl From<&d::Project> for ProjectDto {
@@ -123,6 +144,7 @@ impl From<&d::Project> for ProjectDto {
             audit: (&p.audit).into(),
             name: p.name.clone(),
             description: p.description.clone(),
+            tags: p.tags.clone(),
         }
     }
 }
@@ -137,6 +159,8 @@ pub struct ComponentDto {
     pub name: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub description: Option<String>,
+    #[serde(default)]
+    pub tags: Vec<String>,
 }
 
 impl From<&d::Component> for ComponentDto {
@@ -146,6 +170,7 @@ impl From<&d::Component> for ComponentDto {
             project_id: c.project_id,
             name: c.name.clone(),
             description: c.description.clone(),
+            tags: c.tags.clone(),
         }
     }
 }
@@ -171,7 +196,7 @@ impl FeatureInput {
             name: self.name,
             description: self.description,
             scenario_description: self.scenario_description,
-            tags: self.tags,
+            tags: clean_tags_opt(self.tags)?,
         })
     }
 }
@@ -227,6 +252,9 @@ pub struct ModelMetaInput {
     pub description: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub status: Option<d::ModelStatus>,
+    /// Tags (ADR 0046); absent keeps the stored tags.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub tags: Option<Vec<String>>,
 }
 
 impl ModelMetaInput {
@@ -239,6 +267,7 @@ impl ModelMetaInput {
             name: self.name,
             description: self.description,
             status: self.status,
+            tags: clean_tags_opt(self.tags)?,
             layout: None,
         })
     }
@@ -560,6 +589,7 @@ impl ModelInput {
                 name: Some(name.to_owned()),
                 description: description.map(str::to_owned),
                 status: None,
+                tags: None,
             },
             variables: graph.variables.iter().map(Into::into).collect(),
             states: graph.states.iter().map(Into::into).collect(),
@@ -593,6 +623,8 @@ pub struct ModelSummaryDto {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub description: Option<String>,
     pub status: d::ModelStatus,
+    #[serde(default)]
+    pub tags: Vec<String>,
     pub state_count: i64,
     pub transition_count: i64,
     pub test_case_count: i64,
@@ -606,6 +638,7 @@ impl From<&d::ModelSummary> for ModelSummaryDto {
             name: m.name.clone(),
             description: m.description.clone(),
             status: m.status,
+            tags: m.tags.clone(),
             state_count: m.state_count,
             transition_count: m.transition_count,
             test_case_count: m.test_case_count,
@@ -846,7 +879,7 @@ impl TestCaseInput {
                 preconditions: self.preconditions,
                 priority: self.priority,
                 status: self.status.unwrap_or(d::TestCaseStatus::Draft),
-                tags: self.tags.unwrap_or_default(),
+                tags: clean_tags(self.tags.unwrap_or_default())?,
                 steps: self
                     .steps
                     .into_iter()

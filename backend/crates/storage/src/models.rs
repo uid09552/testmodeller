@@ -25,6 +25,9 @@ pub struct ModelMeta {
     pub description: Option<String>,
     /// Status.
     pub status: Option<ModelStatus>,
+    /// Tags (already normalised by the caller); `None` keeps the stored tags. Not part of
+    /// the version snapshots, so restoring a version leaves them alone.
+    pub tags: Option<Vec<String>>,
     /// Editor layout: `None` keeps it, `Some(None)` clears it, `Some(Some(_))` sets it.
     pub layout: Option<Option<serde_json::Value>>,
 }
@@ -94,6 +97,7 @@ fn summary(row: &PgRow) -> Result<ModelSummary, sqlx::Error> {
         name: row.try_get("name")?,
         description: row.try_get("description")?,
         status: parse_col(row, "status")?,
+        tags: row.try_get("tags")?,
         state_count: row.try_get("state_count")?,
         transition_count: row.try_get("transition_count")?,
         test_case_count: row.try_get("test_case_count")?,
@@ -443,16 +447,28 @@ pub(crate) async fn replace_graph(
     Ok(())
 }
 
+/// The metadata `insert_model` writes next to the graph and layout.
+pub(crate) struct NewModel<'a> {
+    pub name: &'a str,
+    pub description: Option<&'a str>,
+    pub status: ModelStatus,
+    pub tags: &'a [String],
+}
+
 /// Inserts a model with its graph and records version 1.
 pub(crate) async fn insert_model(
     conn: &mut PgConnection,
     feature_id: Uuid,
-    name: &str,
-    description: Option<&str>,
-    status: ModelStatus,
+    new: NewModel<'_>,
     graph: &ModelGraph,
     layout: Option<&serde_json::Value>,
 ) -> Result<Uuid> {
+    let NewModel {
+        name,
+        description,
+        status,
+        tags,
+    } = new;
     let exists = sqlx::query("SELECT 1 FROM features WHERE id = $1")
         .bind(feature_id)
         .fetch_optional(&mut *conn)
@@ -462,13 +478,15 @@ pub(crate) async fn insert_model(
     }
     let id = Uuid::new_v4();
     sqlx::query(
-        "INSERT INTO models (id, feature_id, name, description, status) VALUES ($1, $2, $3, $4, $5)",
+        "INSERT INTO models (id, feature_id, name, description, status, tags)
+         VALUES ($1, $2, $3, $4, $5, $6)",
     )
     .bind(id)
     .bind(feature_id)
     .bind(name)
     .bind(description)
     .bind(status.as_str())
+    .bind(tags)
     .execute(&mut *conn)
     .await?;
     replace_graph(conn, id, graph).await?;
@@ -543,9 +561,12 @@ impl Store {
         let id = insert_model(
             &mut tx,
             feature_id,
-            name,
-            meta.description.as_deref(),
-            meta.status.unwrap_or(ModelStatus::Draft),
+            NewModel {
+                name,
+                description: meta.description.as_deref(),
+                status: meta.status.unwrap_or(ModelStatus::Draft),
+                tags: meta.tags.as_deref().unwrap_or_default(),
+            },
             graph,
             meta.layout.as_ref().and_then(Option::as_ref),
         )
@@ -579,13 +600,15 @@ impl Store {
         let mut tx = self.pool.begin().await?;
         bump_version(&mut tx, id, Some(expected_version)).await?;
         sqlx::query(
-            "UPDATE models SET name = $2, description = $3, status = COALESCE($4, status)
+            "UPDATE models SET name = $2, description = $3, status = COALESCE($4, status),
+                 tags = COALESCE($5, tags)
              WHERE id = $1",
         )
         .bind(id)
         .bind(name)
         .bind(&meta.description)
         .bind(meta.status.map(|s| s.as_str()))
+        .bind(&meta.tags)
         .execute(&mut *tx)
         .await?;
         replace_graph(&mut tx, id, graph).await?;
@@ -609,13 +632,14 @@ impl Store {
         bump_version(&mut tx, id, Some(expected_version)).await?;
         sqlx::query(
             "UPDATE models SET name = COALESCE($2, name), description = COALESCE($3, description),
-                 status = COALESCE($4, status)
+                 status = COALESCE($4, status), tags = COALESCE($5, tags)
              WHERE id = $1",
         )
         .bind(id)
         .bind(&meta.name)
         .bind(&meta.description)
         .bind(meta.status.map(|s| s.as_str()))
+        .bind(&meta.tags)
         .execute(&mut *tx)
         .await?;
         record_version(&mut tx, id, "Metadata updated").await?;
@@ -654,9 +678,12 @@ impl Store {
         let new_id = insert_model(
             &mut tx,
             feature_id.unwrap_or(source.feature_id),
-            &name,
-            source.description.as_deref(),
-            source.status,
+            NewModel {
+                name: &name,
+                description: source.description.as_deref(),
+                status: source.status,
+                tags: &source.tags,
+            },
             &copy,
             layout.as_ref(),
         )

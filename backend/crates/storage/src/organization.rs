@@ -19,6 +19,8 @@ pub struct NamedFields {
     pub name: String,
     /// Description.
     pub description: Option<String>,
+    /// Tags (already normalised by the caller, see `tm_domain::tags`).
+    pub tags: Option<Vec<String>>,
 }
 
 /// Editable feature fields. On update, `None` keeps the stored value.
@@ -100,6 +102,7 @@ fn project(row: &PgRow) -> Result<Project, sqlx::Error> {
         audit: audit(row)?,
         name: row.try_get("name")?,
         description: row.try_get("description")?,
+        tags: row.try_get("tags")?,
     })
 }
 
@@ -109,6 +112,7 @@ fn component(row: &PgRow) -> Result<Component, sqlx::Error> {
         project_id: row.try_get("project_id")?,
         name: row.try_get("name")?,
         description: row.try_get("description")?,
+        tags: row.try_get("tags")?,
     })
 }
 
@@ -161,13 +165,14 @@ impl Store {
     /// Creates a project owned by `tenant`.
     pub async fn create_project(&self, tenant: &str, input: NamedFields) -> Result<Project> {
         let row = sqlx::query(
-            "INSERT INTO projects (id, name, description, tenant_id)
-             VALUES ($1, $2, $3, $4) RETURNING *",
+            "INSERT INTO projects (id, name, description, tenant_id, tags)
+             VALUES ($1, $2, $3, $4, $5) RETURNING *",
         )
         .bind(Uuid::new_v4())
         .bind(&input.name)
         .bind(&input.description)
         .bind(tenant)
+        .bind(input.tags.unwrap_or_default())
         .fetch_one(&self.pool)
         .await?;
         Ok(project(&row)?)
@@ -193,13 +198,14 @@ impl Store {
         let mut conn = self.pool.acquire().await?;
         let row = sqlx::query(
             "UPDATE projects SET name = $3, description = COALESCE($4, description),
-                 version = version + 1, updated_at = now()
+                 tags = COALESCE($5, tags), version = version + 1, updated_at = now()
              WHERE id = $1 AND version = $2 RETURNING *",
         )
         .bind(id)
         .bind(expected_version)
         .bind(&input.name)
         .bind(&input.description)
+        .bind(&input.tags)
         .fetch_optional(&mut *conn)
         .await?;
         match row {
@@ -253,13 +259,14 @@ impl Store {
     ) -> Result<Component> {
         self.get_project(project_id).await?;
         let row = sqlx::query(
-            "INSERT INTO components (id, project_id, name, description) VALUES ($1, $2, $3, $4)
-             RETURNING *",
+            "INSERT INTO components (id, project_id, name, description, tags)
+             VALUES ($1, $2, $3, $4, $5) RETURNING *",
         )
         .bind(Uuid::new_v4())
         .bind(project_id)
         .bind(&input.name)
         .bind(&input.description)
+        .bind(input.tags.unwrap_or_default())
         .fetch_one(&self.pool)
         .await?;
         Ok(component(&row)?)
@@ -285,13 +292,14 @@ impl Store {
         let mut conn = self.pool.acquire().await?;
         let row = sqlx::query(
             "UPDATE components SET name = $3, description = COALESCE($4, description),
-                 version = version + 1, updated_at = now()
+                 tags = COALESCE($5, tags), version = version + 1, updated_at = now()
              WHERE id = $1 AND version = $2 RETURNING *",
         )
         .bind(id)
         .bind(expected_version)
         .bind(&input.name)
         .bind(&input.description)
+        .bind(&input.tags)
         .fetch_optional(&mut *conn)
         .await?;
         match row {
@@ -541,7 +549,7 @@ impl Store {
             .collect()
     }
 
-    /// Case-insensitive substring search over names and descriptions.
+    /// Case-insensitive substring search over names, descriptions and tags (ADR 0046).
     pub async fn search(
         &self,
         project_id: Uuid,
@@ -556,7 +564,8 @@ impl Store {
             (
                 SearchType::Component,
                 "SELECT c.id, c.name, c.description AS snippet FROM components c
-                 WHERE c.project_id = $1 AND (c.name ILIKE $2 OR c.description ILIKE $2)
+                 WHERE c.project_id = $1 AND (c.name ILIKE $2 OR c.description ILIKE $2
+                     OR EXISTS (SELECT 1 FROM unnest(c.tags) t WHERE t ILIKE $2))
                  ORDER BY c.name LIMIT $3",
             ),
             (
@@ -573,7 +582,8 @@ impl Store {
                 "SELECT m.id, m.name, m.description AS snippet
                  FROM models m JOIN features f ON f.id = m.feature_id
                  JOIN components c ON c.id = f.component_id
-                 WHERE c.project_id = $1 AND (m.name ILIKE $2 OR m.description ILIKE $2)
+                 WHERE c.project_id = $1 AND (m.name ILIKE $2 OR m.description ILIKE $2
+                     OR EXISTS (SELECT 1 FROM unnest(m.tags) t WHERE t ILIKE $2))
                  ORDER BY m.name LIMIT $3",
             ),
             (
@@ -581,7 +591,8 @@ impl Store {
                 "SELECT t.id, t.name, t.description AS snippet
                  FROM test_cases t JOIN features f ON f.id = t.feature_id
                  JOIN components c ON c.id = f.component_id
-                 WHERE c.project_id = $1 AND (t.name ILIKE $2 OR t.description ILIKE $2)
+                 WHERE c.project_id = $1 AND (t.name ILIKE $2 OR t.description ILIKE $2
+                     OR EXISTS (SELECT 1 FROM unnest(t.tags) tg WHERE tg ILIKE $2))
                  ORDER BY t.name LIMIT $3",
             ),
         ];

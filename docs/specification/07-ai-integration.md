@@ -100,7 +100,10 @@ every request, so the assistant reasons about what is on the canvas now.
 - Refusals: a declined request (`stop_reason: "refusal"`) fails the job as refused. For models that support it (Claude Opus 5 and 5.5, Claude Sonnet 5.5, the Fable and Mythos 5 families) the Anthropic adapter asks for server-side fallbacks (`fallbacks: "default"`, beta `server-side-fallback-2026-07-01`), so the API retries a refusal on a fallback model first; other models are sent neither.
 - Prompt templates versioned in `backend/crates/ai/prompts/`.
 - Output must be valid JSON conforming to schema; invalid -> rejected with error, one bounded retry.
-- Context sent is limited to the selected model/feature; user can preview it.
+- Context sent is limited to the selected model/feature; user can preview it. It includes the names of the feature's
+  existing test cases and, as `existingTags`, the tags the feature and those test cases use (at most 50), so proposed
+  test cases reuse the team's labels (ADR 0046). A proposed test case may carry up to three `tags`; tags that are too
+  long are dropped rather than failing the proposal, and they are saved only when the proposal is accepted.
 - `test-data` proposals (ADR 0031) suggest equivalence partitions for existing variables of the
   request's model (`modelId` required). The answer is checked like a partition edit: unknown
   variables, bad ranges and overlaps reject the whole answer. Accepting replaces the partitions

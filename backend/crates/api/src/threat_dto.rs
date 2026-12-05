@@ -65,16 +65,25 @@ pub struct ThreatModelInput {
     /// Absent keeps the stored value (off for a new threat model).
     #[serde(default)]
     pub ai_enabled: Option<bool>,
+    /// Tags (ADR 0046); absent keeps the stored tags.
+    #[serde(default)]
+    pub tags: Option<Vec<String>>,
 }
 
 impl ThreatModelInput {
-    /// Validates; absent thresholds mean `fallback`, an absent `aiEnabled` means `current_ai`.
+    /// Validates; absent thresholds mean `fallback`, an absent `aiEnabled` means `current_ai`
+    /// and absent tags mean `current_tags`.
     pub fn into_parts(
         self,
         fallback: t::Thresholds,
         current_ai: bool,
+        current_tags: Vec<String>,
     ) -> Result<(t::ThreatModelFields, t::Thresholds), ApiError> {
         check_len("name", &self.name, 1, 200)?;
+        let tags = match crate::dto::clean_tags_opt(self.tags)? {
+            Some(tags) => tags,
+            None => current_tags,
+        };
         let thresholds = match self.thresholds {
             None => fallback,
             Some(items) => t::Thresholds::new(
@@ -97,6 +106,7 @@ impl ThreatModelInput {
                 assumptions: self.assumptions,
                 exclusions: self.exclusions,
                 ai_enabled: self.ai_enabled.unwrap_or(current_ai),
+                tags,
             },
             thresholds,
         ))
@@ -120,6 +130,8 @@ pub struct ThreatModelDto {
     pub layout_version: i32,
     #[serde(default)]
     pub ai_enabled: bool,
+    #[serde(default)]
+    pub tags: Vec<String>,
 }
 
 impl From<&t::ThreatModel> for ThreatModelDto {
@@ -145,6 +157,7 @@ impl From<&t::ThreatModel> for ThreatModelDto {
             layout: m.layout.clone(),
             layout_version: m.layout_version,
             ai_enabled: m.fields.ai_enabled,
+            tags: m.fields.tags.clone(),
         }
     }
 }
@@ -2019,10 +2032,11 @@ mod tests {
             exclusions: None,
             thresholds: None,
             ai_enabled: ai,
+            tags: None,
         };
         let parts = |ai, current| {
             input(ai)
-                .into_parts(t::Thresholds::default(), current)
+                .into_parts(t::Thresholds::default(), current, Vec::new())
                 .unwrap()
                 .0
                 .ai_enabled
@@ -2031,6 +2045,45 @@ mod tests {
         assert!(!parts(None, false));
         assert!(!parts(Some(false), true), "explicit off wins");
         assert!(parts(Some(true), false), "explicit on wins");
+    }
+
+    #[test]
+    fn tags_are_kept_unless_the_input_sets_them() {
+        let input = |tags: Option<Vec<&str>>| ThreatModelInput {
+            name: "TM".into(),
+            scope: None,
+            objectives: None,
+            assumptions: None,
+            exclusions: None,
+            thresholds: None,
+            ai_enabled: None,
+            tags: tags.map(|v| v.into_iter().map(String::from).collect()),
+        };
+        let tags = |input: ThreatModelInput| {
+            input
+                .into_parts(t::Thresholds::default(), false, vec!["kept".into()])
+                .unwrap()
+                .0
+                .tags
+        };
+        assert_eq!(
+            tags(input(None)),
+            vec!["kept"],
+            "absent keeps the stored tags"
+        );
+        assert!(
+            tags(input(Some(vec![]))).is_empty(),
+            "an empty list clears them"
+        );
+        assert_eq!(
+            tags(input(Some(vec![" PCI ", "pci", "release-2"]))),
+            vec!["PCI", "release-2"],
+            "trimmed, de-duplicated ignoring case, order kept"
+        );
+        let long = "x".repeat(41);
+        assert!(input(Some(vec![long.as_str()]))
+            .into_parts(t::Thresholds::default(), false, Vec::new())
+            .is_err());
     }
 
     #[test]

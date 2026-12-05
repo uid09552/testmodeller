@@ -316,6 +316,8 @@ pub struct ThreatModelFields {
     pub exclusions: Option<String>,
     /// AI assistance is enabled for this threat model.
     pub ai_enabled: bool,
+    /// Tags (labels), see [`crate::tags`].
+    pub tags: Vec<String>,
 }
 
 /// A project's threat model.

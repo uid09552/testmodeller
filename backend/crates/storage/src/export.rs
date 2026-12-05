@@ -8,7 +8,7 @@ use tm_domain::{
 };
 use uuid::Uuid;
 
-use crate::models::{insert_model, load_model, remap_ids};
+use crate::models::{insert_model, load_model, remap_ids, NewModel};
 use crate::organization::FeatureFields;
 use crate::test_cases::{insert_test_case, load_test_case, NewAssignment};
 use crate::{Result, StorageError, Store};
@@ -276,9 +276,12 @@ impl Store {
                     let model_id = insert_model(
                         &mut tx,
                         feature_id,
-                        &m.name,
-                        m.description.as_deref(),
-                        m.status,
+                        NewModel {
+                            name: &m.name,
+                            description: m.description.as_deref(),
+                            status: m.status,
+                            tags: &[],
+                        },
                         &graph,
                         m.layout
                             .as_ref()

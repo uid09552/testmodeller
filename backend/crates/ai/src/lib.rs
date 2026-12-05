@@ -96,6 +96,7 @@ mod tests {
                 scenario_description: Some("User logs in".into()),
                 model: None,
                 existing_test_cases: vec![],
+                existing_tags: vec![],
             },
             prompt: None,
             count: 1,
