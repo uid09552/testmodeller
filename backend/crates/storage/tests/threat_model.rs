@@ -151,6 +151,8 @@ fn threat(target: ThreatTarget) -> ThreatFields {
         acceptance_rationale: None,
         accepted_by: None,
         acceptance_expires: None,
+        parent_id: None,
+        child_operator: Default::default(),
         priority: None,
     }
 }
@@ -835,6 +837,7 @@ fn new_baseline(name: &str, snapshot: serde_json::Value) -> NewBaseline {
         schema_version: 1,
         threat_count: 2,
         control_count: 1,
+        release_label: None,
         snapshot,
     }
 }

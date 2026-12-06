@@ -112,6 +112,8 @@
 .dg__edge-hit { fill: none; stroke: transparent; stroke-width: 12; }
 .dg__edge-line { fill: none; stroke: var(--mat-sys-outline); stroke-width: 1.5; }
 .dg__edge:hover .dg__edge-line { stroke: var(--mat-sys-outline); }
+.dg__edge--clear .dg__edge-line { stroke: var(--tm-warning); stroke-dasharray: 6 4; }
+.dg__legend { display: inline-flex; align-items: center; gap: var(--tm-space-20); color: var(--mat-sys-on-surface-variant); }
 .dg__edge--selected .dg__edge-line { stroke: var(--mat-sys-primary) !important; stroke-width: 2.5 !important; }
 .dg__edge-label-bg { fill: transparent; stroke: transparent; stroke-width: 1; }
 .dg__edge:hover .dg__edge-label-bg { stroke: var(--mat-sys-outline-variant); }

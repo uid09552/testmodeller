@@ -4,6 +4,7 @@
 mod ai;
 mod api_keys;
 mod arch_tasks;
+mod comments;
 mod dr;
 mod drift;
 mod export;
@@ -32,6 +33,7 @@ use uuid::Uuid;
 pub use ai::Acceptance;
 pub use ai::ProposalFilter;
 pub use api_keys::{ApiKeyRecord, NewApiKey, MAX_ACTIVE_KEYS};
+pub use comments::{Comment, CommentPatch, CommentTarget};
 pub use dr::{DrAudit, DrItem, DrService};
 pub use export::{
     ExportBundle, ExportComponent, ExportFeature, ExportScope, ImportComponent, ImportCounts,

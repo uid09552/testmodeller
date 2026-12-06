@@ -1,3 +1,4 @@
+import { transportOf } from '../../state/protocols';
 import { labelFont, measureLabel, wrapText } from '../../../models/state/node-fit';
 import {
   afterNextRender, ChangeDetectionStrategy, Component, computed, DestroyRef, effect, ElementRef,
@@ -120,6 +121,8 @@ export class ThreatDiagramComponent {
   readonly size = signal({ w: 0, h: 0 });
   readonly selection = signal<Sel[]>([]);
   readonly overlay = signal(false);
+  /** Label flows with their protocol and mark cleartext boundary crossings (issue #119). */
+  readonly protocols = signal(false);
   readonly newType = signal<ArchComponentType>('service');
   readonly message = signal<string | null>(null);
   readonly menu = signal<Menu | null>(null);
@@ -313,12 +316,18 @@ export class ThreatDiagramComponent {
   }
 
   edgeLabel(e: { f: Flow; name: string }): string {
-    return `Flow ${e.name}${e.f.label ? ', ' + e.f.label : ''}${e.f.entryPoint ? ', entry point' : ''}${e.f.crossing.crosses ? ', crosses trust boundary' : ''}`;
+    return `Flow ${e.name}${e.f.label ? ', ' + e.f.label : ''}${e.f.protocol ? ', ' + e.f.protocol : ''}${this.isCleartext(e.f) ? ', cleartext across a trust boundary' : ''}${e.f.entryPoint ? ', entry point' : ''}${e.f.crossing.crosses ? ', crosses trust boundary' : ''}`;
   }
 
   /** The label drawn on a flow: its own text, prefixed with ⇥ for an entry point. */
   edgeText(f: Flow): string {
-    return (f.entryPoint ? '⇥ ' : '') + (f.label ?? '');
+    const text = this.protocols() ? (f.protocol?.trim() || f.label || '') : (f.label ?? '');
+    return (f.entryPoint ? '⇥ ' : '') + (this.isCleartext(f) && this.protocols() ? '⚠ ' : '') + text;
+  }
+
+  /** Cleartext across a trust boundary; drawn dashed with a warning sign when protocols are shown. */
+  isCleartext(f: Flow): boolean {
+    return f.crossing.crosses && transportOf(f) === 'cleartext';
   }
 
   private nameOf(s: Sel): string {

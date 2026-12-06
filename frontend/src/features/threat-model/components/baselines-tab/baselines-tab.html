@@ -12,6 +12,11 @@
     <input matInput [value]="note()" (input)="note.set(v.str($event))">
     <mat-hint>Optional</mat-hint>
   </mat-form-field>
+  <mat-form-field>
+    <mat-label>Release label</mat-label>
+    <input matInput maxlength="80" placeholder="2.3.0" [value]="releaseLabel()" (input)="releaseLabel.set(v.str($event))">
+    <mat-hint>Optional: marks this baseline as a release, so the Management tab can show what changed since.</mat-hint>
+  </mat-form-field>
   <div>
     <button matButton="filled" type="submit">Create baseline</button>
   </div>
@@ -20,11 +25,12 @@
 @if (message(); as m) { <tm-message-bar type="danger">{{ m }}</tm-message-bar> }
 
 <table class="bl__table tm-body" aria-label="Baselines">
-  <thead><tr><th>Name</th><th>Created</th><th>By</th><th>Threats</th><th>Controls</th><th><span class="bl__sr">Actions</span></th></tr></thead>
+  <thead><tr><th>Name</th><th>Release</th><th>Created</th><th>By</th><th>Threats</th><th>Controls</th><th><span class="bl__sr">Actions</span></th></tr></thead>
   <tbody>
     @for (b of store.baselines(); track b.id) {
       <tr>
         <td>{{ b.name }}@if (b.note) { <br /><span class="tm-hint tm-body-sm">{{ b.note }}</span> }</td>
+        <td>{{ b.releaseLabel || '—' }}</td>
         <td>{{ b.createdAt.slice(0, 10) }}</td><td>{{ b.createdBy || '—' }}</td>
         <td>{{ b.threatCount }}</td><td>{{ b.controlCount }}</td>
         <td class="bl__actions">
@@ -36,7 +42,7 @@
         </td>
       </tr>
     } @empty {
-      <tr><td colspan="6" class="tm-hint">No baselines yet. Create one to freeze the model at a release.</td></tr>
+      <tr><td colspan="7" class="tm-hint">No baselines yet. Create one to freeze the model at a release.</td></tr>
     }
   </tbody>
 </table>

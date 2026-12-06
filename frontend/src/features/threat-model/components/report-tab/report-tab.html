@@ -47,11 +47,19 @@
       </tbody>
     </table>
     <table aria-label="Data flows">
-      <thead><tr><th>Flow</th><th>Relationship</th><th>Authentication</th><th>Encrypted</th><th>Crosses trust boundary</th></tr></thead>
+      <thead><tr><th>Flow</th><th>Relationship</th><th>Protocol</th><th>Authentication</th><th>Encrypted</th><th>Transport</th><th>Crosses trust boundary</th></tr></thead>
       <tbody>
         @for (f of s.flows; track f.id) {
-          <tr><td>{{ flowName(s, f.id) }}</td><td>{{ label(f.relationship) }}</td><td>{{ f.authentication }}</td><td>{{ label(f.encrypted) }}</td>
+          <tr><td>{{ flowName(s, f.id) }}</td><td>{{ label(f.relationship) }}</td><td>{{ f.protocol || '—' }}</td><td>{{ f.authentication }}</td><td>{{ label(f.encrypted) }}</td><td>{{ transport(f) }}</td>
             <td>{{ f.crossing.crosses ? 'yes (' + (f.crossing.fromTrust ?? '–') + ' → ' + (f.crossing.toTrust ?? '–') + ')' : 'no' }}</td></tr>
+        }
+      </tbody>
+    </table>
+    <table aria-label="Protocols in use">
+      <thead><tr><th>Protocol</th><th>Flows</th><th>Boundary crossings</th><th>Cleartext crossings</th><th>Administrative</th></tr></thead>
+      <tbody>
+        @for (r of protocols(s); track r.protocol) {
+          <tr><td>{{ r.protocol }}</td><td>{{ r.flows }}</td><td>{{ r.crossings }}</td><td>{{ r.cleartextCrossings > 0 ? '⚠ ' : '' }}{{ r.cleartextCrossings }}</td><td>{{ r.admin ? 'yes' : 'no' }}</td></tr>
         }
       </tbody>
     </table>

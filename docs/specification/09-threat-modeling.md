@@ -283,6 +283,29 @@ Instantiating adds them to another model in one transaction (controls `planned`;
 type `linked-threat-model` points to another model of the tenant and shows its open threats by level; it is flagged when that
 model changed since the component was last saved.
 
+## Management view, gate and security debt
+
+Read-only, computed on read (FR-139, ADR 0060). The gate fails while a threat is open at or above a level by its current rating
+(a lapsed acceptance is open again); unrated open threats are reported, not judged. Security debt lists accepted threats by the date
+their acceptance lapses.
+
+## Attack trees
+
+A threat can be a step towards another threat, its goal (FR-140, ADR 0061). The goal says whether its steps combine with `and` or `or`.
+The tree view shows each goal with its steps and a roll-up of the likelihood (highest step for `or`, lowest for `and`); the roll-up is
+for display only and never changes a rating. A parent must be a threat of the same model and may not be one of its own steps.
+
+## Release versions
+
+A baseline can carry a release label (FR-141, ADR 0062); the newest labelled baseline is the last release. The release summary compares it with
+the live model, and the change log lists items created or updated since a time. The log has no author because the model records none.
+
+## Comments
+
+Comments (FR-142, ADR 0063) are attached to a threat, control, component or flow and go with it when it is deleted. A comment can be
+assigned ("please review"), resolved and reopened. Only the author edits or deletes it; assigning and resolving are open to every editor.
+They are notes: they never change a threat, rating or status.
+
 ## Architecture tasks
 
 Architecture tasks (FR-134, ADR 0055) come from a versioned rule set (version 1, ten rules) per component type and flow. A task is

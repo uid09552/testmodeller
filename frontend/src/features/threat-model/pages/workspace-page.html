@@ -78,6 +78,7 @@
         @case ('threats') { <tm-threats-tab [selectId]="query().get('select')" [targetId]="query().get('target')" [addCategory]="query().get('add')" /> }
         @case ('stride') { <tm-stride-tab /> }
         @case ('stride-walkthrough') { <tm-stride-walk-tab /> }
+        @case ('attack-trees') { <tm-attack-trees-tab /> }
         @case ('risks') { <tm-risks-tab /> }
         @case ('controls') { <tm-controls-tab [selectId]="query().get('select')" /> }
         @case ('use-cases') { <tm-use-cases-tab /> }
@@ -86,6 +87,7 @@
         @case ('requirements') { <tm-requirements-tab /> }
         @case ('security-tests') { <tm-security-tests-tab [selectId]="query().get('select')" /> }
         @case ('baselines') { <tm-baselines-tab /> }
+        @case ('management') { <tm-management-tab /> }
         @case ('report') { <tm-report-tab [baselineId]="query().get('baseline')" /> }
       }
     </div>

@@ -42,6 +42,10 @@ REST/JSON under `/api/v1`. Errors use RFC 7807 problem details. Updates of versi
 | Imports | Import an architecture from `.tm7`, JSON or CSV with a preview (`/threat-models/{id}/imports/preview`, `…/accept`). See [Imports](#imports) |
 | Drift | Compare a source with the model (`/threat-models/{id}/drift`). See [Drift](#drift) |
 | Templates | Templates and linked threat models. See [Templates](#templates) |
+| Management | Management view, gate, security debt. See [Management](#management) |
+| AttackTrees | Goals and steps. See [Attack trees](#attack-trees) |
+| Releases | Release baselines and the change log. See [Releases](#releases) |
+| Comments | Comments on threats, controls, components and flows. See [Comments](#comments) |
 | Mcp | Model Context Protocol endpoint for AI clients such as VS Code (`POST /mcp`); see [MCP tools](#mcp-tools) |
 | System | Health |
 
@@ -179,6 +183,7 @@ A project may have up to 10 webhooks (`/projects/{projectId}/webhooks`, Editor r
 
 - `POST /threat-models/{id}/imports/preview` with `{format: tm7|json|csv, content}`: `{proposal: {zones, components, flows}, warnings[]}`. Nothing is saved. Existing names are left out; a source over 2 MiB is `413`, an unreadable one or a DOCTYPE `422`.
 - `POST …/imports/accept` with the proposal: creates it in one transaction and returns `{zones, components, flows}`. It is validated again; a taken name is `409`.
+- `format` is `tm7`, `json`, `csv`, `terraform`, `cloudformation` (JSON or YAML) or `bicep`. Infrastructure code gives zones for networks, components for architecture resources and `depends-on` flows where one resource names another; other resources are skipped with a warning (ADR 0059).
 - CSV header: `kind,name,type,zone,source,target,label,protocol,internetFacing,trust` with `kind` zone, component or flow.
 
 ## Drift
@@ -193,3 +198,27 @@ A project may have up to 10 webhooks (`/projects/{projectId}/webhooks`, Editor r
 - `POST /threat-models/{id}/templates/{templateId}/instantiate`: adds the template by name, controls as `planned`; returns `{zones, components, flows, controls}`; a taken name is `409` and nothing is created.
 - Component type `linked-threat-model` with `linkedThreatModelId` (same tenant, not itself, else `404`).
 - `GET /threat-models/{id}/linked-summaries`: `[{componentId, threatModelId, name, openByLevel, changedSinceLinked}]`.
+
+## Management
+
+- `GET /threat-models/{id}/management`: `{openByLevel, topRisks[ThreatRef], trend[{label, baselineId?, at, openByLevel}], debt{active, expiring, expired}}`. The trend is the last 12 baselines, then "Now".
+- `GET /threat-models/{id}/gate?level=low|moderate|high|critical` (default `high`): `{pass, threshold, blocking[ThreatRef], unassessed}`; always `200`, the pipeline reads `pass`; a bad level is `400`.
+- `GET /threat-models/{id}/security-debt`: accepted threats with their lapse date `[{…ThreatRef, acceptanceExpires, acceptedBy, rationale, state: active|expiring|expired}]`.
+
+## Attack trees
+
+- A threat has optional `parentId` (the goal it is a way to reach: a threat of the same model, not itself or one of its steps; otherwise `422`) and `childOperator` (`and` | `or`, default `or`). Deleting a goal makes its steps goals of their own.
+- `GET /threat-models/{id}/attack-trees`: `{trees[AttackTreeNode], standalone}`; a node has `{id, displayId, title, status, level?, likelihood?, operator, rolledUpLikelihood?, partial, children[]}`. The roll-up is highest step for `or`, lowest for `and`, display only.
+
+## Releases
+
+- A baseline takes an optional `releaseLabel` (1 to 80 characters) in `POST …/baselines`; the baseline returns it. The newest baseline with a label is the last release.
+- `GET /threat-models/{id}/release-summary`: `{release, comparison}`, the baseline and its comparison with the live model (added, removed, changed threats and controls); both null when no baseline has a label.
+- `GET /threat-models/{id}/changes?since=<RFC 3339>`: `{since, items[{kind, id, displayId?, name, change: added|updated, at}], truncated}` for threats, controls, components, flows, zones and assets; default `since` is the last release baseline, else everything. At most 200 items, newest first. There is no author.
+
+## Comments
+
+- `GET /threat-models/{id}/comments?targetKind=&targetId=&resolved=`: comments oldest first; `targetKind` (`threat`, `control`, `component`, `flow`) and `targetId` go together.
+- `POST …/comments` with `{targetKind, targetId, body, assignee?}`: the item must be in this threat model (`404`); at most 200 comments per item.
+- `PATCH …/comments/{commentId}` with `{body?, assignee?, resolved?}`: only the author changes the text (`403`); anyone who may write assigns, resolves or reopens; `assignee: null` clears it.
+- `DELETE …/comments/{commentId}`: author only. A comment is deleted with its item.

@@ -3,6 +3,7 @@
 pub mod ai_service;
 pub mod api_keys;
 pub mod arch_drift;
+pub mod arch_iac;
 pub mod arch_import;
 pub mod auth;
 pub mod config;
@@ -24,15 +25,16 @@ pub mod webhooks;
 use std::sync::Arc;
 
 use axum::extract::DefaultBodyLimit;
-use axum::routing::{get, post, put};
+use axum::routing::{get, patch, post, put};
 use axum::Router;
 use tm_storage::Store;
 
 use crate::ai_service::AiService;
 use crate::auth::{AuthMode, Authenticator};
 use crate::handlers::{
-    ai, api_keys as keys, arch_tasks as at, dr, drift, export, imports as imp, models,
-    organization as org, patterns as pat, requirements as req, templates as tpl, test_cases as tc,
+    ai, api_keys as keys, arch_tasks as at, attack_trees as atree, comments as cmt, dr, drift,
+    export, imports as imp, management as mgmt, models, organization as org, patterns as pat,
+    releases as rel, requirements as req, templates as tpl, test_cases as tc,
     test_results as results, threat_ai, threat_model as tmh, tracker as trk, use_cases as uc,
     webhooks as wh,
 };
@@ -436,6 +438,23 @@ fn api(state: AppState, auth: AuthMode, mcp: Option<mcp_http::McpState>) -> Rout
         )
         .route("/threat-models/{id}/layout", put(tmh::save_layout))
         .route("/threat-models/{id}/summary", get(tmh::summary))
+        .route("/threat-models/{id}/management", get(mgmt::management))
+        .route("/threat-models/{id}/attack-trees", get(atree::trees))
+        .route(
+            "/threat-models/{id}/comments",
+            get(cmt::list).post(cmt::create),
+        )
+        .route(
+            "/threat-models/{id}/comments/{item}",
+            patch(cmt::update).delete(cmt::delete),
+        )
+        .route("/threat-models/{id}/release-summary", get(rel::summary))
+        .route("/threat-models/{id}/changes", get(rel::changes))
+        .route("/threat-models/{id}/gate", get(mgmt::gate))
+        .route(
+            "/threat-models/{id}/security-debt",
+            get(mgmt::security_debt),
+        )
         .route(
             "/threat-models/{id}/zones",
             get(tmh::zones::list).post(tmh::zones::create),

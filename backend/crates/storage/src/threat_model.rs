@@ -754,6 +754,8 @@ impl Store {
                             accepted_by: r.try_get("accepted_by")?,
                             acceptance_expires: r.try_get("acceptance_expires")?,
                             priority: parse_opt_col(r, "priority")?,
+                            parent_id: r.try_get("parent_id")?,
+                            child_operator: parse_col(r, "child_operator")?,
                         },
                         accepted_on: r.try_get("accepted_on")?,
                         source_model: r.try_get("ai_source")?,
@@ -1477,6 +1479,39 @@ impl Store {
         ensure_in(conn, "tm_controls", tm, &f.control_ids, "controlIds").await
     }
 
+    /// The parent of an attack tree node must be a threat of this model and must not be the node or one of its
+    /// descendants, which would make a cycle (ADR 0061). `id` is the threat being replaced, `None` for a new one.
+    async fn check_parent(
+        conn: &mut PgConnection,
+        tm: Uuid,
+        id: Option<Uuid>,
+        f: &ThreatFields,
+    ) -> Result<()> {
+        let Some(parent) = f.parent_id else {
+            return Ok(());
+        };
+        ensure_in(conn, "tm_threats", tm, &[parent], "parentId").await?;
+        if let Some(id) = id {
+            let cycle: bool = sqlx::query_scalar(
+                "WITH RECURSIVE up(id) AS (
+                     SELECT $1::uuid
+                     UNION
+                     SELECT t.parent_id FROM tm_threats t JOIN up ON t.id = up.id WHERE t.parent_id IS NOT NULL
+                 ) SELECT EXISTS (SELECT 1 FROM up WHERE id = $2)",
+            )
+            .bind(parent)
+            .bind(id)
+            .fetch_one(&mut *conn)
+            .await?;
+            if cycle {
+                return Err(StorageError::Invalid(
+                    "parentId: a threat cannot be below itself or one of its own steps".into(),
+                ));
+            }
+        }
+        Ok(())
+    }
+
     async fn write_threat_links(conn: &mut PgConnection, id: Uuid, f: &ThreatFields) -> Result<()> {
         sqlx::query("DELETE FROM tm_threat_targets WHERE threat_id = $1")
             .bind(id)
@@ -1538,9 +1573,10 @@ impl Store {
                  explanation, inherent_likelihood, inherent_impact, current_likelihood,
                  current_impact, treatment, risk_owner, due_date, acceptance_rationale, accepted_by,
                  residual_likelihood, residual_impact, threat_source, detection,
-                 existing_mitigations, confidence, acceptance_expires, accepted_on, priority)
+                 existing_mitigations, confidence, acceptance_expires, accepted_on, priority,
+                 parent_id, child_operator)
              VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17,
-                 $18, $19, $20, $21, $22, $23, $24, $25, $26, $27, $28, $29, $30, $31)",
+                 $18, $19, $20, $21, $22, $23, $24, $25, $26, $27, $28, $29, $30, $31, $32, $33)",
         )
         .bind(id)
         .bind(tm)
@@ -1573,6 +1609,8 @@ impl Store {
         .bind(f.acceptance_expires)
         .bind(accepted_on)
         .bind(f.priority.map(|p| p.as_str()))
+        .bind(f.parent_id)
+        .bind(f.child_operator.as_str())
         .execute(&mut *conn)
         .await?;
         Self::write_threat_links(conn, id, f).await?;
@@ -1588,6 +1626,7 @@ impl Store {
     ) -> Result<Uuid> {
         let mut tx = self.pool.begin().await?;
         Self::check_threat_links(&mut tx, tm, f).await?;
+        Self::check_parent(&mut tx, tm, None, f).await?;
         let id =
             Self::insert_threat(&mut tx, tm, f, ThreatOrigin::Manual, None, accepted_on).await?;
         tx.commit().await?;
@@ -1629,6 +1668,8 @@ impl Store {
                 accepted_by: None,
                 acceptance_expires: None,
                 priority: None,
+                parent_id: None,
+                child_operator: Default::default(),
             };
             let id = Self::insert_threat(
                 &mut tx,
@@ -1673,6 +1714,7 @@ impl Store {
     ) -> Result<()> {
         let mut tx = self.pool.begin().await?;
         Self::check_threat_links(&mut tx, tm, f).await?;
+        Self::check_parent(&mut tx, tm, Some(id), f).await?;
         let (il, ii) = rating_parts(f.inherent);
         let (cl, ci) = rating_parts(f.current);
         let (rl, ri) = rating_parts(f.residual);
@@ -1685,6 +1727,7 @@ impl Store {
                  residual_likelihood = $21, residual_impact = $22, threat_source = $23,
                  detection = $24, existing_mitigations = $25, confidence = $26,
                  acceptance_expires = $27, accepted_on = $28, priority = $29,
+                 parent_id = $30, child_operator = $31,
                  version = version + 1, updated_at = now()
              WHERE id = $1 AND threat_model_id = $2 AND version = $3",
         )
@@ -1717,6 +1760,8 @@ impl Store {
         .bind(f.acceptance_expires)
         .bind(accepted_on)
         .bind(f.priority.map(|p| p.as_str()))
+        .bind(f.parent_id)
+        .bind(f.child_operator.as_str())
         .execute(&mut *tx)
         .await?;
         if done.rows_affected() == 0 {
@@ -2193,6 +2238,8 @@ pub struct BaselineMeta {
     pub threat_count: i32,
     /// Controls in the snapshot.
     pub control_count: i32,
+    /// The release this baseline marks, if any (ADR 0062).
+    pub release_label: Option<String>,
 }
 
 /// A new baseline.
@@ -2210,6 +2257,8 @@ pub struct NewBaseline {
     pub threat_count: i32,
     /// Controls in the snapshot.
     pub control_count: i32,
+    /// The release this baseline marks, if any.
+    pub release_label: Option<String>,
     /// The snapshot.
     pub snapshot: serde_json::Value,
 }
@@ -2227,6 +2276,7 @@ fn baseline_meta(r: &PgRow) -> Result<BaselineMeta, sqlx::Error> {
         schema_version: r.try_get("schema_version")?,
         threat_count: r.try_get("threat_count")?,
         control_count: r.try_get("control_count")?,
+        release_label: r.try_get("release_label")?,
     })
 }
 
@@ -2380,10 +2430,10 @@ impl Store {
         }
         let row = sqlx::query(
             "INSERT INTO tm_baselines (id, threat_model_id, name, note, created_by,
-                 schema_version, threat_count, control_count, snapshot)
-             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+                 schema_version, threat_count, control_count, snapshot, release_label)
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
              RETURNING id, name, note, created_by, created_at, schema_version, threat_count,
-                 control_count",
+                 control_count, release_label",
         )
         .bind(Uuid::new_v4())
         .bind(tm)
@@ -2394,6 +2444,7 @@ impl Store {
         .bind(b.threat_count)
         .bind(b.control_count)
         .bind(&b.snapshot)
+        .bind(&b.release_label)
         .fetch_one(&mut *tx)
         .await
         .map_err(|e| {
@@ -2410,7 +2461,7 @@ impl Store {
     pub async fn list_baselines(&self, tm: Uuid) -> Result<Vec<BaselineMeta>> {
         let rows = sqlx::query(
             "SELECT id, name, note, created_by, created_at, schema_version, threat_count,
-                 control_count
+                 control_count, release_label
              FROM tm_baselines WHERE threat_model_id = $1 ORDER BY created_at DESC, id",
         )
         .bind(tm)

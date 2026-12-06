@@ -3,6 +3,9 @@
                  [selectedId]="editor.editing()?.item?.id ?? null"
                  emptyText="No components yet. Register the services, data stores, identity providers and external users of the system."
                  (open)="edit($event)">
+  @if (store.model()?.aiEnabled) {
+    <button toolbar matButton="outlined" type="button" (click)="describe()"><mat-icon>auto_awesome</mat-icon>Describe your service</button>
+  }
   <button toolbar matButton="filled" type="button" (click)="add()">Add component</button>
 </tm-entity-table>
 }
@@ -97,5 +100,6 @@
         @for (w of e.item!.warnings; track w.code) { <li>Warning: {{ w.message }}</li> }
       </ul>
     }
+    @if (e.item) { <tm-comments kind="component" [targetId]="e.item.id" /> }
   </tm-editor-drawer>
 }

@@ -181,6 +181,10 @@ level); leave out what you do not want and then **Create from proposal**. Nothin
 one element: `kind` is `zone`, `component` or `flow`, with the columns `name`, `type`, `zone`, `source`, `target`, `label`,
 `protocol`, `internetFacing` and `trust`.
 
+Infrastructure code works the same way: choose **Terraform**, **CloudFormation** or **Bicep**, add the file and press **Preview**.
+Networks become zones, resources become components and references become dependency flows. Check them: a reference is a
+dependency, not necessarily a data flow, and trust levels are yours to set.
+
 ### Find drift
 
 When the real system changes, open **Import**, give the new source and press **Compare with the model**. You see what was
@@ -193,6 +197,33 @@ tasks → Unmodelled changes** until the next comparison. To take over what was 
 tenant. *Use in this model* adds them to another model (controls start as planned; threats and ratings are never copied).
 For a large system, add a component of type **Linked threat model** and choose the other model: the dialog shows its open
 threats and says when it changed since you last saved the component.
+
+### Management view and pipeline gate
+
+The **Management** tab (Report phase) shows open threats by level, the highest risks, how the open threats changed between your
+baselines, and the **security debt**: threats you accepted until a date, which are open again after it. A pipeline can ask
+`GET /threat-models/{id}/gate?level=high` and stop when `pass` is false; the answer lists the blocking threats.
+
+### Attack trees
+
+To think like an attacker, open a threat and choose its **Goal**: the threat it is a way to reach. On the goal choose whether
+**all steps** or **any one step** are needed. The **Attack trees** tab shows each goal with its steps and what their likelihood
+implies. This is a reading aid: it never changes a rating.
+
+### Releases
+
+Give a baseline a **Release label** (for example `2.3.0`) when you create it at a release. The **Management** tab then shows what
+changed **since the last release**: threats and controls added, removed or changed, and the items created or updated since. The
+model does not record who made a change.
+
+### Comments and describing your service
+
+Open a threat, control, component or flow and use **Comments** to ask a question or ask someone to look at it. Name the person in
+*Assign to*; **Resolve** the comment when it is dealt with. Only you can edit or delete your own comment. If someone else saved
+the same item first, you are told to reload instead of overwriting their change.
+
+If the assistant is enabled, **Describe your service** (Components) takes a few sentences and proposes zones, components and flows.
+Nothing is saved until you accept the proposal.
 
 ### Architecture tasks
 

@@ -139,5 +139,6 @@
       <textarea matInput rows="3" [value]="e.draft.description ?? ''" (input)="e.draft.description = v.str($event)"></textarea>
       <mat-hint>Optional</mat-hint>
     </mat-form-field>
+    @if (e.item) { <tm-comments kind="control" [targetId]="e.item.id" /> }
   </tm-editor-drawer>
 }

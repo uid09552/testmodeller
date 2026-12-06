@@ -815,6 +815,13 @@ pub async fn create_baseline(
     if let Some(n) = &input.note {
         check_len("note", n, 0, 2000)?;
     }
+    let release_label = input
+        .release_label
+        .map(|l| l.trim().to_owned())
+        .filter(|l| !l.is_empty());
+    if let Some(l) = &release_label {
+        check_len("releaseLabel", l, 1, 80)?;
+    }
     let agg = load(&state, tm).await?;
     let snapshot = view(&agg).snapshot();
     let meta = state
@@ -824,6 +831,7 @@ pub async fn create_baseline(
             NewBaseline {
                 name: input.name.trim().to_owned(),
                 note: input.note.filter(|n| !n.trim().is_empty()),
+                release_label,
                 created_by: identity.subject,
                 schema_version: SNAPSHOT_VERSION,
                 threat_count: i32::try_from(snapshot.threats.len()).unwrap_or(i32::MAX),
@@ -836,7 +844,7 @@ pub async fn create_baseline(
     Ok((StatusCode::CREATED, Json((&meta).into())))
 }
 
-async fn snapshot_of(
+pub(super) async fn snapshot_of(
     state: &AppState,
     tm: Uuid,
     id: Uuid,

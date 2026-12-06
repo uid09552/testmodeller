@@ -168,6 +168,10 @@ export class FakeThreatModelApi {
 
   tasksValue: ArchitectureTasks = { rulesetVersion: 1, open: 0, done: 0, dismissed: 0, tasks: [] };
 
+  async comments(): Promise<never[]> {
+    return [];
+  }
+
   async tasks(): Promise<ArchitectureTasks> {
     return this.tasksValue;
   }

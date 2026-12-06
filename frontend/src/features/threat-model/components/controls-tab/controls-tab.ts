@@ -2,6 +2,7 @@ import {
   ChangeDetectionStrategy, Component, computed, effect, inject, input, signal, untracked,
 } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
+import { CommentsComponent } from '../comments/comments';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
@@ -28,7 +29,7 @@ type Gap = '' | 'no-threats' | 'no-tests';
 /** Security controls and what they cover (FR-072). */
 @Component({
   selector: 'tm-controls-tab',
-  imports: [InvalidFieldDirective, 
+  imports: [CommentsComponent, InvalidFieldDirective, 
     AiBadgeComponent, EntityTableComponent, EditorDrawerComponent, MultiPickComponent, TicketComponent, MessageBarComponent,
     MatButtonModule, MatFormFieldModule, MatInputModule, MatSelectModule,
   ],

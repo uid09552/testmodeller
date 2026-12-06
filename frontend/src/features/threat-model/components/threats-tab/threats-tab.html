@@ -212,11 +212,27 @@
         <mat-hint>Set by hand; there are no ratings in a STRIDE review.</mat-hint>
       </mat-form-field>
     }
+    <mat-form-field>
+      <mat-label>Goal</mat-label>
+      <mat-select [value]="e.draft.parentId ?? v.none" (selectionChange)="e.draft.parentId = v.nul($event)">
+        <mat-option [value]="v.none">None, this is a goal itself</mat-option>
+        @for (o of goalOptions(e.item?.id); track o.id) { <mat-option [value]="o.id">{{ o.label }}</mat-option> }
+      </mat-select>
+      <mat-hint>Optional: the threat this one is a step towards (attack tree).</mat-hint>
+    </mat-form-field>
+    <mat-form-field>
+      <mat-label>Steps below this threat combine</mat-label>
+      <mat-select [value]="e.draft.childOperator ?? 'or'" (selectionChange)="e.draft.childOperator = $event.value">
+        <mat-option value="or">Any one step is enough</mat-option>
+        <mat-option value="and">All steps are needed</mat-option>
+      </mat-select>
+    </mat-form-field>
     <tm-multi-pick legend="Affected assets" [options]="assetOptions()" [(value)]="e.draft.assetIds" />
     <tm-multi-pick legend="Addressed by controls" [options]="controlOptions()" [(value)]="e.draft.controlIds"
                    emptyText="No controls yet." />
     @if (e.item) { <tm-covering-tests [testCaseIds]="e.item.testCaseIds ?? []" /> }
     @if (e.item) { <tm-ticket kind="threat" [targetId]="e.item.id" /> }
     @if (!stride()) { <p class="tm-hint tm-body-sm">Rate the risk and decide its treatment on the Risks tab.</p> }
+    @if (e.item) { <tm-comments kind="threat" [targetId]="e.item.id" /> }
   </tm-editor-drawer>
 }

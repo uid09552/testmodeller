@@ -71,6 +71,9 @@ export type ArchitectureImport = Schemas['ArchitectureImport'];
 export type DriftReport = Schemas['DriftReport'];
 export type ImportResult = Schemas['ImportResult'];
 export type ThreatModelTemplate = Schemas['ThreatModelTemplate'];
+export type ManagementView = Schemas['ManagementView'];
+export type GateResult = Schemas['GateResult'];
+export type SecurityDebtItem = Schemas['SecurityDebtItem'];
 export type TemplateInput = Schemas['TemplateInput'];
 export type InstantiateResult = Schemas['InstantiateResult'];
 export type LinkedSummary = Schemas['LinkedSummary'];
@@ -221,6 +224,9 @@ export interface ThreatInput {
   treatment: RiskTreatment;
   /** Set by hand; used by a STRIDE review instead of a rating (ADR 0050). */
   priority?: ThreatPriority | null;
+  /** The goal this threat is a way to reach (attack tree, ADR 0061). */
+  parentId?: string | null;
+  childOperator?: ChildOperator;
   riskOwner?: string | null;
   dueDate?: string | null;
   acceptanceRationale?: string | null;
@@ -255,6 +261,9 @@ export interface ThreatPage {
   /** Threats that match the filters. */
   total: number;
 }
+export type ChildOperator = Schemas['ChildOperator'];
+export type AttackTrees = Schemas['AttackTrees'];
+export type AttackTreeNode = Schemas['AttackTreeNode'];
 export type ThreatGroupBy = Schemas['ThreatGroups']['by'] & (
   'status' | 'category' | 'origin' | 'currentLevel' | 'inherentLevel' | 'treatment' | 'priority' | 'owner');
 export type ThreatGroups = Schemas['ThreatGroups'];
@@ -284,6 +293,11 @@ export type EvidenceInput = Schemas['EvidenceInput'];
 export type Evidence = Schemas['Evidence'];
 
 export type BaselineInput = Schemas['BaselineInput'];
+export type ChangeLog = Schemas['ChangeLog'];
+export type TmComment = Schemas['Comment'];
+export type CommentTargetKind = Schemas['CommentTargetKind'];
+export type CommentPatch = Schemas['CommentPatch'];
+export type ChangeItem = Schemas['ChangeItem'];
 export interface Baseline {
   id: string;
   name: string;
@@ -293,6 +307,12 @@ export interface Baseline {
   threatCount: number;
   controlCount: number;
   schemaVersion: number;
+  /** Marks the baseline as a release (ADR 0062). */
+  releaseLabel?: string | null;
+}
+export interface ReleaseSummary {
+  release?: Baseline | null;
+  comparison?: BaselineComparison | null;
 }
 export interface ThreatModelSnapshot {
   threatModel: ThreatModel;
@@ -476,6 +496,47 @@ export class ThreatModelApi {
       if (e instanceof ApiError && e.status === 404) return null;
       throw e;
     }
+  }
+
+  /** The last release baseline and what changed since (ADR 0062). */
+  releaseSummary(id: string): Promise<ReleaseSummary> {
+    return this.api.get<ReleaseSummary>(`/threat-models/${id}/release-summary`);
+  }
+
+  changes(id: string): Promise<ChangeLog> {
+    return this.api.get<ChangeLog>(`/threat-models/${id}/changes`);
+  }
+
+  comments(id: string, kind: CommentTargetKind, targetId: string): Promise<TmComment[]> {
+    return this.api.get<TmComment[]>(`/threat-models/${id}/comments?targetKind=${kind}&targetId=${targetId}`);
+  }
+
+  addComment(id: string, input: { targetKind: CommentTargetKind; targetId: string; body: string; assignee?: string | null }): Promise<TmComment> {
+    return this.api.post<TmComment>(`/threat-models/${id}/comments`, input);
+  }
+
+  patchComment(id: string, commentId: string, patch: CommentPatch): Promise<TmComment> {
+    return this.api.patch<TmComment>(`/threat-models/${id}/comments/${commentId}`, patch);
+  }
+
+  deleteComment(id: string, commentId: string): Promise<void> {
+    return this.api.delete(`/threat-models/${id}/comments/${commentId}`);
+  }
+
+  attackTrees(id: string): Promise<AttackTrees> {
+    return this.api.get<AttackTrees>(`/threat-models/${id}/attack-trees`);
+  }
+
+  management(id: string): Promise<ManagementView> {
+    return this.api.get<ManagementView>(`/threat-models/${id}/management`);
+  }
+
+  gate(id: string, level: RiskLevel): Promise<GateResult> {
+    return this.api.get<GateResult>(`/threat-models/${id}/gate?level=${level}`);
+  }
+
+  securityDebt(id: string): Promise<SecurityDebtItem[]> {
+    return this.api.get<SecurityDebtItem[]>(`/threat-models/${id}/security-debt`);
   }
 
   templates(): Promise<ThreatModelTemplate[]> {

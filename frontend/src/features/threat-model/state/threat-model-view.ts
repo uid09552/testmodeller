@@ -23,12 +23,14 @@ export const TABS = [
   { slug: 'threats', label: 'Threats' },
   { slug: 'stride', label: 'STRIDE matrix' },
   { slug: 'stride-walkthrough', label: 'STRIDE walkthrough' },
+  { slug: 'attack-trees', label: 'Attack trees' },
   { slug: 'risks', label: 'Risks' },
   { slug: 'controls', label: 'Controls' },
   { slug: 'patterns', label: 'Control patterns' },
   { slug: 'requirements', label: 'Requirements' },
   { slug: 'security-tests', label: 'Security tests' },
   { slug: 'baselines', label: 'Baselines' },
+  { slug: 'management', label: 'Management' },
   { slug: 'report', label: 'Report' },
 ] as const;
 export type TabSlug = (typeof TABS)[number]['slug'];
@@ -49,6 +51,7 @@ export const TM_PHASES: PhaseDef[] = [
     { key: 'use-cases', label: 'Use cases', icon: 'route' },
     { key: 'threats', label: 'Threats', icon: 'bolt' },
     { key: 'stride-walkthrough', label: 'STRIDE walkthrough', icon: 'route' },
+    { key: 'attack-trees', label: 'Attack trees', icon: 'account_tree' },
     { key: 'stride', label: 'STRIDE matrix', icon: 'grid_on' },
     { key: 'risks', label: 'Risks', icon: 'warning' },
   ] },
@@ -60,6 +63,7 @@ export const TM_PHASES: PhaseDef[] = [
   ] },
   { key: 'report', label: 'Report', items: [
     { key: 'baselines', label: 'Baselines', icon: 'bookmark' },
+    { key: 'management', label: 'Management', icon: 'monitoring' },
     { key: 'report', label: 'Report', icon: 'description' },
   ] },
 ];
@@ -156,6 +160,8 @@ export function tabState(slug: TabSlug, f: TabFacts): DotState | null {
       return !r || r.total === 0 || r.covered === 0 ? 'open' : r.covered >= r.total ? 'done' : 'started';
     }
     case 'baselines': return count(f.baselines.length);
+    case 'attack-trees': return null;
+    case 'management': return null;
     case 'report': return null;
   }
 }

@@ -5394,6 +5394,417 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/threat-models/{threatModelId}/management": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                threatModelId: components["parameters"]["ThreatModelId"];
+            };
+            cookie?: never;
+        };
+        /** The management view (open threats by level, top risks, trend between baselines, security debt) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    threatModelId: components["parameters"]["ThreatModelId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ManagementView"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/threat-models/{threatModelId}/gate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                threatModelId: components["parameters"]["ThreatModelId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Pipeline gate, pass or fail with the blocking threats
+         * @description Fails while a threat is open at or above `level` (default `high`) by its current rating. A threat whose acceptance is still valid is not open; one whose acceptance lapsed is. Always `200`; the pipeline reads `pass`. Nothing is changed.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    level?: components["schemas"]["RiskLevel"];
+                };
+                header?: never;
+                path: {
+                    threatModelId: components["parameters"]["ThreatModelId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["GateResult"];
+                    };
+                };
+                400: components["responses"]["Problem"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/threat-models/{threatModelId}/security-debt": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                threatModelId: components["parameters"]["ThreatModelId"];
+            };
+            cookie?: never;
+        };
+        /** Accepted threats with the date the acceptance lapses (security debt), earliest first */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    threatModelId: components["parameters"]["ThreatModelId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SecurityDebtItem"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/threat-models/{threatModelId}/attack-trees": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                threatModelId: components["parameters"]["ThreatModelId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Every goal (a threat with steps and no goal above it) as a tree
+         * @description Read only. `rolledUpLikelihood` is shown for display (highest step for `or`, lowest for `and`, dismissed steps ignored) and never changes a rating.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    threatModelId: components["parameters"]["ThreatModelId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AttackTrees"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/threat-models/{threatModelId}/release-summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                threatModelId: components["parameters"]["ThreatModelId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * What changed since the last release baseline
+         * @description The release is the newest baseline that has a `releaseLabel`. Without one, `release` and `comparison` are null.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    threatModelId: components["parameters"]["ThreatModelId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ReleaseSummary"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/threat-models/{threatModelId}/changes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                threatModelId: components["parameters"]["ThreatModelId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Change log of the model's items since a time
+         * @description Threats, controls, components, flows, zones and assets created or updated after `since` (default the last release baseline; without one, everything), newest first, at most 200. The model records no author, so the log has none.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    since?: string;
+                };
+                header?: never;
+                path: {
+                    threatModelId: components["parameters"]["ThreatModelId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ChangeLog"];
+                    };
+                };
+                400: components["responses"]["Problem"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/threat-models/{threatModelId}/comments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                threatModelId: components["parameters"]["ThreatModelId"];
+            };
+            cookie?: never;
+        };
+        /** Comments of the threat model, oldest first */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description Goes with `targetId` */
+                    targetKind?: components["schemas"]["CommentTargetKind"];
+                    targetId?: components["schemas"]["Id"];
+                    resolved?: boolean;
+                };
+                header?: never;
+                path: {
+                    threatModelId: components["parameters"]["ThreatModelId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Comment"][];
+                    };
+                };
+                400: components["responses"]["Problem"];
+            };
+        };
+        put?: never;
+        /**
+         * Comment on a threat, control, component or flow
+         * @description The item must belong to this threat model (`404`). At most 200 comments per item.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    threatModelId: components["parameters"]["ThreatModelId"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["CommentInput"];
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Comment"];
+                    };
+                };
+                400: components["responses"]["Problem"];
+                404: components["responses"]["Problem"];
+                422: components["responses"]["Problem"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/threat-models/{threatModelId}/comments/{commentId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                threatModelId: components["parameters"]["ThreatModelId"];
+                commentId: components["schemas"]["Id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete a comment (author only) */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    threatModelId: components["parameters"]["ThreatModelId"];
+                    commentId: components["schemas"]["Id"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Deleted */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                403: components["responses"]["Problem"];
+                404: components["responses"]["Problem"];
+            };
+        };
+        options?: never;
+        head?: never;
+        /**
+         * Change the text, assign, resolve or reopen a comment
+         * @description Only the author changes the text (`403` otherwise). Anyone who may write can assign, resolve or reopen. `assignee` absent leaves it, `null` clears it.
+         */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    threatModelId: components["parameters"]["ThreatModelId"];
+                    commentId: components["schemas"]["Id"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["CommentPatch"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Comment"];
+                    };
+                };
+                400: components["responses"]["Problem"];
+                403: components["responses"]["Problem"];
+                404: components["responses"]["Problem"];
+            };
+        };
+        trace?: never;
+    };
     "/threat-models/{threatModelId}/summary": {
         parameters: {
             query?: never;
@@ -8126,6 +8537,121 @@ export interface components {
             changed: number;
             findings: components["schemas"]["DriftFinding"][];
         };
+        /** @enum {string} */
+        CommentTargetKind: "threat" | "control" | "component" | "flow";
+        CommentInput: {
+            targetKind: components["schemas"]["CommentTargetKind"];
+            targetId: components["schemas"]["Id"];
+            body: string;
+            /** @description Who is asked to look at it */
+            assignee?: string | null;
+        };
+        CommentPatch: {
+            body?: string;
+            assignee?: string | null;
+            resolved?: boolean;
+        };
+        Comment: {
+            id: components["schemas"]["Id"];
+            targetKind: components["schemas"]["CommentTargetKind"];
+            targetId: components["schemas"]["Id"];
+            body: string;
+            author?: string | null;
+            assignee?: string | null;
+            resolved: boolean;
+            /** Format: date-time */
+            resolvedAt?: string | null;
+            resolvedBy?: string | null;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        ReleaseSummary: {
+            release?: components["schemas"]["Baseline"] | null;
+            comparison?: components["schemas"]["BaselineComparison"] | null;
+        };
+        ChangeItem: {
+            /** @enum {string} */
+            kind: "threat" | "control" | "component" | "flow" | "zone" | "asset";
+            id: components["schemas"]["Id"];
+            displayId?: string;
+            name: string;
+            /** @enum {string} */
+            change: "added" | "updated";
+            /** Format: date-time */
+            at: string;
+        };
+        ChangeLog: {
+            /** Format: date-time */
+            since?: string | null;
+            items: components["schemas"]["ChangeItem"][];
+            truncated: boolean;
+        };
+        AttackTrees: {
+            trees: components["schemas"]["AttackTreeNode"][];
+            /** @description Threats that are neither a goal nor a step */
+            standalone: number;
+        };
+        AttackTreeNode: {
+            id: components["schemas"]["Id"];
+            displayId: string;
+            title: string;
+            status: components["schemas"]["ThreatStatus"];
+            level?: components["schemas"]["RiskLevel"];
+            /** @description The threat's own current likelihood */
+            likelihood?: number;
+            operator: components["schemas"]["ChildOperator"];
+            rolledUpLikelihood?: number;
+            /** @description Some steps are not rated */
+            partial: boolean;
+            children: components["schemas"]["AttackTreeNode"][];
+        };
+        ThreatRef: {
+            id: components["schemas"]["Id"];
+            displayId: string;
+            title: string;
+            level?: components["schemas"]["RiskLevel"];
+        };
+        GateResult: {
+            pass: boolean;
+            threshold: components["schemas"]["RiskLevel"];
+            blocking: components["schemas"]["ThreatRef"][];
+            /** @description Open threats without a current rating; not judged by the gate */
+            unassessed: number;
+        };
+        SecurityDebtItem: components["schemas"]["ThreatRef"] & {
+            /** Format: date */
+            acceptanceExpires: string;
+            acceptedBy?: string | null;
+            rationale?: string | null;
+            /**
+             * @description expiring = within 30 days; expired = the threat is open again
+             * @enum {string}
+             */
+            state: "active" | "expiring" | "expired";
+        };
+        ManagementView: {
+            openByLevel: {
+                [key: string]: number;
+            };
+            topRisks: components["schemas"]["ThreatRef"][];
+            /** @description The last 12 baselines, oldest first, then "Now" */
+            trend: {
+                label: string;
+                baselineId?: components["schemas"]["Id"];
+                /** Format: date-time */
+                at: string;
+                openByLevel: {
+                    [key: string]: number;
+                };
+            }[];
+            debt: {
+                active: number;
+                expiring: number;
+                expired: number;
+            };
+        };
         TemplateInput: {
             name: string;
             description?: string;
@@ -8159,7 +8685,7 @@ export interface components {
         };
         ImportSource: {
             /** @enum {string} */
-            format: "tm7" | "json" | "csv";
+            format: "tm7" | "json" | "csv" | "terraform" | "cloudformation" | "bicep";
             content: string;
         };
         ImportZone: {
@@ -8637,6 +9163,11 @@ export interface components {
         };
         /** @enum {string} */
         ArchComponentType: "web-frontend" | "mobile-app" | "desktop-client" | "browser-extension" | "api-gateway" | "api" | "message-broker" | "webhook" | "external-connector" | "service" | "worker" | "scheduler" | "serverless-function" | "relational-database" | "object-storage" | "cache" | "search-index" | "file-store" | "backup" | "identity-provider" | "authorization-service" | "secrets-manager" | "key-management" | "audit-service" | "cloud-service" | "container-platform" | "cicd-pipeline" | "third-party-saas" | "library" | "human-user" | "external-system" | "linked-threat-model";
+        /**
+         * @description How the steps below a goal combine: all of them (and) or any one (or)
+         * @enum {string}
+         */
+        ChildOperator: "and" | "or";
         /** @enum {string} */
         ArchLayer: "client" | "integration" | "logic" | "data" | "identity-security" | "platform" | "external";
         /** @enum {string} */
@@ -8904,6 +9435,10 @@ export interface components {
             treatment?: components["schemas"]["RiskTreatment"];
             /** @description Set by hand; used by a STRIDE review instead of likelihood times impact (ADR 0050) */
             priority?: components["schemas"]["ThreatPriority"] | null;
+            /** @description The goal this threat is a way to reach: another threat of this model, not itself or one of its own steps (attack tree, ADR 0061) */
+            parentId?: components["schemas"]["Id"] | null;
+            /** @description How the steps below this threat combine; default or */
+            childOperator?: components["schemas"]["ChildOperator"];
             riskOwner?: string;
             /** Format: date */
             dueDate?: string | null;
@@ -9053,6 +9588,8 @@ export interface components {
         BaselineInput: {
             name: string;
             note?: string | null;
+            /** @description Marks the baseline as a release, for example 2.3.0 (ADR 0062) */
+            releaseLabel?: string | null;
         };
         Baseline: components["schemas"]["BaselineInput"] & {
             id: components["schemas"]["Id"];
