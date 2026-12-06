@@ -2,6 +2,7 @@ import {
   ChangeDetectionStrategy, Component, computed, effect, inject, input, signal, TemplateRef, untracked,
 } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
+import { CommentsComponent } from '../comments/comments';
 import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
@@ -34,7 +35,7 @@ type FlowDraft = FlowInput & { authMode: AuthMode; method: string };
 /** Data flows between components; crossings are computed by the server (FR-064, FR-065). */
 @Component({
   selector: 'tm-flows-tab',
-  imports: [
+  imports: [CommentsComponent, 
     AiBadgeComponent, EntityTableComponent, EditorDrawerComponent, MultiPickComponent,
     MatButtonModule, MatCheckboxModule, MatFormFieldModule, MatInputModule, MatSelectModule,
   ],

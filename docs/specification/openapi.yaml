@@ -36,6 +36,7 @@ tags:
   - name: Management
   - name: AttackTrees
   - name: Releases
+  - name: Comments
   - name: ApiKeys
   - name: Webhooks
   - name: Tracker
@@ -1398,6 +1399,51 @@ paths:
         '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/ChangeLog' } } } }
         '400': { $ref: '#/components/responses/Problem' }
 
+  /threat-models/{threatModelId}/comments:
+    parameters: [ { $ref: '#/components/parameters/ThreatModelId' } ]
+    get:
+      tags: [Comments]
+      summary: Comments of the threat model, oldest first
+      parameters:
+        - { name: targetKind, in: query, schema: { $ref: '#/components/schemas/CommentTargetKind' }, description: Goes with `targetId` }
+        - { name: targetId, in: query, schema: { $ref: '#/components/schemas/Id' } }
+        - { name: resolved, in: query, schema: { type: boolean } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Comment' } } } } }
+        '400': { $ref: '#/components/responses/Problem' }
+    post:
+      tags: [Comments]
+      summary: Comment on a threat, control, component or flow
+      description: The item must belong to this threat model (`404`). At most 200 comments per item.
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/CommentInput' } } } }
+      responses:
+        '201': { description: Created, content: { application/json: { schema: { $ref: '#/components/schemas/Comment' } } } }
+        '400': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+
+  /threat-models/{threatModelId}/comments/{commentId}:
+    parameters:
+      - { $ref: '#/components/parameters/ThreatModelId' }
+      - { name: commentId, in: path, required: true, schema: { $ref: '#/components/schemas/Id' } }
+    patch:
+      tags: [Comments]
+      summary: Change the text, assign, resolve or reopen a comment
+      description: Only the author changes the text (`403` otherwise). Anyone who may write can assign, resolve or reopen. `assignee` absent leaves it, `null` clears it.
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/CommentPatch' } } } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Comment' } } } }
+        '400': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+    delete:
+      tags: [Comments]
+      summary: Delete a comment (author only)
+      responses:
+        '204': { description: Deleted }
+        '403': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+
   /threat-models/{threatModelId}/summary:
     parameters: [ { $ref: '#/components/parameters/ThreatModelId' } ]
     get:
@@ -2523,6 +2569,36 @@ components:
         removed: { type: integer }
         changed: { type: integer }
         findings: { type: array, items: { $ref: '#/components/schemas/DriftFinding' } }
+    CommentTargetKind: { type: string, enum: [threat, control, component, flow] }
+    CommentInput:
+      type: object
+      required: [targetKind, targetId, body]
+      properties:
+        targetKind: { $ref: '#/components/schemas/CommentTargetKind' }
+        targetId: { $ref: '#/components/schemas/Id' }
+        body: { type: string, minLength: 1, maxLength: 4000 }
+        assignee: { type: [string, 'null'], maxLength: 200, description: Who is asked to look at it }
+    CommentPatch:
+      type: object
+      properties:
+        body: { type: string, minLength: 1, maxLength: 4000 }
+        assignee: { type: [string, 'null'], maxLength: 200 }
+        resolved: { type: boolean }
+    Comment:
+      type: object
+      required: [id, targetKind, targetId, body, resolved, createdAt, updatedAt]
+      properties:
+        id: { $ref: '#/components/schemas/Id' }
+        targetKind: { $ref: '#/components/schemas/CommentTargetKind' }
+        targetId: { $ref: '#/components/schemas/Id' }
+        body: { type: string }
+        author: { type: [string, 'null'] }
+        assignee: { type: [string, 'null'] }
+        resolved: { type: boolean }
+        resolvedAt: { type: [string, 'null'], format: date-time }
+        resolvedBy: { type: [string, 'null'] }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
     ReleaseSummary:
       type: object
       properties:

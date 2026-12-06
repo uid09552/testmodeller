@@ -45,6 +45,7 @@ REST/JSON under `/api/v1`. Errors use RFC 7807 problem details. Updates of versi
 | Management | Management view, gate, security debt. See [Management](#management) |
 | AttackTrees | Goals and steps. See [Attack trees](#attack-trees) |
 | Releases | Release baselines and the change log. See [Releases](#releases) |
+| Comments | Comments on threats, controls, components and flows. See [Comments](#comments) |
 | Mcp | Model Context Protocol endpoint for AI clients such as VS Code (`POST /mcp`); see [MCP tools](#mcp-tools) |
 | System | Health |
 
@@ -214,3 +215,10 @@ A project may have up to 10 webhooks (`/projects/{projectId}/webhooks`, Editor r
 - A baseline takes an optional `releaseLabel` (1 to 80 characters) in `POST …/baselines`; the baseline returns it. The newest baseline with a label is the last release.
 - `GET /threat-models/{id}/release-summary`: `{release, comparison}`, the baseline and its comparison with the live model (added, removed, changed threats and controls); both null when no baseline has a label.
 - `GET /threat-models/{id}/changes?since=<RFC 3339>`: `{since, items[{kind, id, displayId?, name, change: added|updated, at}], truncated}` for threats, controls, components, flows, zones and assets; default `since` is the last release baseline, else everything. At most 200 items, newest first. There is no author.
+
+## Comments
+
+- `GET /threat-models/{id}/comments?targetKind=&targetId=&resolved=`: comments oldest first; `targetKind` (`threat`, `control`, `component`, `flow`) and `targetId` go together.
+- `POST …/comments` with `{targetKind, targetId, body, assignee?}`: the item must be in this threat model (`404`); at most 200 comments per item.
+- `PATCH …/comments/{commentId}` with `{body?, assignee?, resolved?}`: only the author changes the text (`403`); anyone who may write assigns, resolves or reopens; `assignee: null` clears it.
+- `DELETE …/comments/{commentId}`: author only. A comment is deleted with its item.

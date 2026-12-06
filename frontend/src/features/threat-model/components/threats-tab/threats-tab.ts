@@ -2,6 +2,7 @@ import {
   ChangeDetectionStrategy, Component, computed, effect, inject, input, signal, untracked, viewChild,
 } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
+import { CommentsComponent } from '../comments/comments';
 import { MatIconModule } from '@angular/material/icon';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
@@ -53,7 +54,7 @@ type ThreatDraft = ThreatInput & { targetIds: string[] };
 /** Threats, manual or suggested by STRIDE rules (FR-068, FR-069). */
 @Component({
   selector: 'tm-threats-tab',
-  imports: [
+  imports: [CommentsComponent, 
     AiBadgeComponent, MatButtonModule, MatIconModule, MatFormFieldModule, MatInputModule, MatSelectModule, MessageBarComponent, StatusPillComponent, InvalidFieldDirective,
     ThreatGridComponent, EditorDrawerComponent, MultiPickComponent,
     CoveringTestsComponent, TicketComponent,

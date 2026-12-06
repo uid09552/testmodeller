@@ -294,6 +294,9 @@ export type Evidence = Schemas['Evidence'];
 
 export type BaselineInput = Schemas['BaselineInput'];
 export type ChangeLog = Schemas['ChangeLog'];
+export type TmComment = Schemas['Comment'];
+export type CommentTargetKind = Schemas['CommentTargetKind'];
+export type CommentPatch = Schemas['CommentPatch'];
 export type ChangeItem = Schemas['ChangeItem'];
 export interface Baseline {
   id: string;
@@ -502,6 +505,22 @@ export class ThreatModelApi {
 
   changes(id: string): Promise<ChangeLog> {
     return this.api.get<ChangeLog>(`/threat-models/${id}/changes`);
+  }
+
+  comments(id: string, kind: CommentTargetKind, targetId: string): Promise<TmComment[]> {
+    return this.api.get<TmComment[]>(`/threat-models/${id}/comments?targetKind=${kind}&targetId=${targetId}`);
+  }
+
+  addComment(id: string, input: { targetKind: CommentTargetKind; targetId: string; body: string; assignee?: string | null }): Promise<TmComment> {
+    return this.api.post<TmComment>(`/threat-models/${id}/comments`, input);
+  }
+
+  patchComment(id: string, commentId: string, patch: CommentPatch): Promise<TmComment> {
+    return this.api.patch<TmComment>(`/threat-models/${id}/comments/${commentId}`, patch);
+  }
+
+  deleteComment(id: string, commentId: string): Promise<void> {
+    return this.api.delete(`/threat-models/${id}/comments/${commentId}`);
   }
 
   attackTrees(id: string): Promise<AttackTrees> {
