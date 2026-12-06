@@ -26,6 +26,8 @@ pub struct ProposalContext {
     pub model: Option<(String, ModelGraph)>,
     /// Names of existing test cases (to avoid duplicates).
     pub existing_test_cases: Vec<String>,
+    /// Tags already used by the feature and its test cases, so proposals reuse them (ADR 0046).
+    pub existing_tags: Vec<String>,
 }
 
 /// Everything needed to build a prompt.
@@ -62,6 +64,7 @@ fn context_json(ctx: &ProposalContext) -> serde_json::Value {
         },
         "model": model,
         "existingTestCases": ctx.existing_test_cases,
+        "existingTags": ctx.existing_tags,
     })
 }
 

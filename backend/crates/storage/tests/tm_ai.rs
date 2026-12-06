@@ -32,6 +32,7 @@ async fn model(s: &Store) -> Uuid {
             NamedFields {
                 name: "P".into(),
                 description: None,
+                tags: None,
             },
         )
         .await

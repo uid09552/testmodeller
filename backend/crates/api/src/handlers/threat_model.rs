@@ -25,6 +25,7 @@ use crate::error::{ApiError, ApiResult};
 use crate::extract::{optional_json, ApiJson, ApiPath, ApiQuery, IfMatch};
 use crate::paging::{self, PageParams};
 use crate::threat_dto::*;
+use crate::threat_query::{self, ThreatFilter, ThreatGroupsDto, ThreatPageDto, ThreatQuery};
 use crate::AppState;
 
 async fn load(state: &AppState, tm: Uuid) -> ApiResult<ThreatModelAggregate> {
@@ -58,7 +59,7 @@ pub async fn create(
     ApiPath(project_id): ApiPath<Uuid>,
     ApiJson(input): ApiJson<ThreatModelInput>,
 ) -> ApiResult<(StatusCode, Json<ThreatModelDto>)> {
-    let (fields, thresholds) = input.into_parts(Default::default(), false)?;
+    let (fields, thresholds) = input.into_parts(Default::default(), false, Vec::new())?;
     let m = state
         .store
         .create_threat_model(project_id, fields, thresholds)
@@ -82,7 +83,11 @@ pub async fn replace(
     ApiJson(input): ApiJson<ThreatModelInput>,
 ) -> ApiResult<Json<ThreatModelDto>> {
     let current = state.store.get_threat_model(id).await?;
-    let (fields, thresholds) = input.into_parts(current.thresholds, current.fields.ai_enabled)?;
+    let (fields, thresholds) = input.into_parts(
+        current.thresholds,
+        current.fields.ai_enabled,
+        current.fields.tags,
+    )?;
     let m = state
         .store
         .update_threat_model(id, version, fields, thresholds)
@@ -296,11 +301,43 @@ async fn threat_dtos(state: &AppState, tm: Uuid, ids: &[Uuid]) -> ApiResult<Vec<
 pub async fn list_threats(
     State(state): State<AppState>,
     ApiPath(tm): ApiPath<Uuid>,
-    ApiQuery(q): ApiQuery<PageParams>,
-) -> ApiResult<Json<PageDto<ThreatDto>>> {
-    let agg = load(&state, tm).await?;
+    ApiQuery(q): ApiQuery<ThreatQuery>,
+) -> ApiResult<Json<ThreatPageDto>> {
+    let (rows, filter) = threat_rows(&state, tm, &q).await?;
+    Ok(Json(threat_query::page(rows, &q, &filter)?))
+}
+
+/// `GET /threat-models/{id}/threats/groups` — counts per value of `by` (ADR 0047).
+pub async fn threat_groups(
+    State(state): State<AppState>,
+    ApiPath(tm): ApiPath<Uuid>,
+    ApiQuery(q): ApiQuery<ThreatQuery>,
+) -> ApiResult<Json<ThreatGroupsDto>> {
+    let (rows, filter) = threat_rows(&state, tm, &q).await?;
+    Ok(Json(threat_query::groups(&rows, &q, &filter)?))
+}
+
+/// The computed threats of a threat model and the checked query. Target ids in the query are
+/// accepted only when they are components or flows of this (tenant-checked) threat model.
+async fn threat_rows(
+    state: &AppState,
+    tm: Uuid,
+    q: &ThreatQuery,
+) -> ApiResult<(Vec<ThreatDto>, ThreatFilter)> {
+    let agg = load(state, tm).await?;
+    let known: HashSet<Uuid> = agg
+        .arch
+        .components
+        .iter()
+        .map(|c| c.audit.id)
+        .chain(agg.arch.flows.iter().map(|f| f.audit.id))
+        .collect();
+    let filter = ThreatFilter::parse(q, &known)?;
     let v = view(&agg);
-    Ok(Json(paging::page(&agg.threats, &q, |t| v.threat_dto(t))?))
+    Ok((
+        agg.threats.iter().map(|t| v.threat_dto(t)).collect(),
+        filter,
+    ))
 }
 
 /// `POST /threat-models/{id}/threats` — a manual threat.

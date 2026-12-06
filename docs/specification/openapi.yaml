@@ -1008,11 +1008,30 @@ paths:
     parameters: [ { $ref: '#/components/parameters/ThreatModelId' } ]
     get:
       tags: [ThreatModel]
-      summary: List threats (with computed level and flags), paged
-      parameters: [ { $ref: '#/components/parameters/TmLimit' }, { $ref: '#/components/parameters/Cursor' } ]
+      summary: List threats (with computed level and flags), filtered, sorted and paged
+      description: >-
+        Filters, sorts and pages on the server (ADR 0047). List parameters take several values separated by commas;
+        values of one parameter are alternatives (OR), different parameters must all match (AND). In `level` and
+        `owner`, the value `none` means "not set". `offset` and `cursor` cannot be combined.
+      parameters:
+        - { $ref: '#/components/parameters/TmLimit' }
+        - { $ref: '#/components/parameters/Cursor' }
+        - { name: offset, in: query, schema: { type: integer, minimum: 0 }, description: 'Start at this row of the filtered, sorted list (random access for a lazily loaded table)' }
+        - { name: sort, in: query, schema: { type: string, example: 'currentScore:desc,displayId:asc' }, description: 'Comma-separated `field:asc|desc`. Fields: displayId, title, category, status, origin, currentScore, inherentScore, treatment, riskOwner, dueDate, updatedAt. Missing values sort first ascending, last descending; ties fall back to the number. Default: by number' }
+        - { $ref: '#/components/parameters/ThreatFilterQ' }
+        - { $ref: '#/components/parameters/ThreatFilterStatus' }
+        - { $ref: '#/components/parameters/ThreatFilterCategory' }
+        - { $ref: '#/components/parameters/ThreatFilterOrigin' }
+        - { $ref: '#/components/parameters/ThreatFilterLevel' }
+        - { $ref: '#/components/parameters/ThreatFilterLevelView' }
+        - { $ref: '#/components/parameters/ThreatFilterTarget' }
+        - { $ref: '#/components/parameters/ThreatFilterFlag' }
+        - { $ref: '#/components/parameters/ThreatFilterTreatment' }
+        - { $ref: '#/components/parameters/ThreatFilterOwner' }
       responses:
         '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/ThreatPage' } } } }
         '400': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
     post:
       tags: [ThreatModel]
       summary: Create manual threat
@@ -1036,6 +1055,31 @@ paths:
       tags: [ThreatModel]
       summary: Delete threat (a rule-created threat's rule key is kept, so the rule does not suggest it again)
       responses: { '204': { description: Deleted } }
+  /threat-models/{threatModelId}/threats/groups:
+    parameters: [ { $ref: '#/components/parameters/ThreatModelId' } ]
+    get:
+      tags: [ThreatModel]
+      summary: Count the threats that match the filters per value of one field (ADR 0047)
+      description: >-
+        Takes the same filters as the threat list. Load a group's threats by passing its `key` as the filter of the
+        grouped field (`currentLevel` and `inherentLevel` → `level` with `levelView`). Groups come in a fixed order:
+        enum order, the most severe level first, owners alphabetically, `none` last.
+      parameters:
+        - { name: by, in: query, required: true, schema: { type: string, enum: [status, category, origin, currentLevel, inherentLevel, treatment, owner] } }
+        - { $ref: '#/components/parameters/ThreatFilterQ' }
+        - { $ref: '#/components/parameters/ThreatFilterStatus' }
+        - { $ref: '#/components/parameters/ThreatFilterCategory' }
+        - { $ref: '#/components/parameters/ThreatFilterOrigin' }
+        - { $ref: '#/components/parameters/ThreatFilterLevel' }
+        - { $ref: '#/components/parameters/ThreatFilterLevelView' }
+        - { $ref: '#/components/parameters/ThreatFilterTarget' }
+        - { $ref: '#/components/parameters/ThreatFilterFlag' }
+        - { $ref: '#/components/parameters/ThreatFilterTreatment' }
+        - { $ref: '#/components/parameters/ThreatFilterOwner' }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/ThreatGroups' } } } }
+        '400': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
   /threat-models/{threatModelId}/threats/suggest:
     parameters: [ { $ref: '#/components/parameters/ThreatModelId' } ]
     post:
@@ -1314,6 +1358,16 @@ components:
       schema: { type: integer, minimum: 1 }
     Limit: { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 200, default: 50 } }
     Cursor: { name: cursor, in: query, schema: { type: string } }
+    ThreatFilterQ: { name: q, in: query, schema: { type: string }, description: 'Text in the display id, title or scenario (case-insensitive)' }
+    ThreatFilterStatus: { name: status, in: query, schema: { type: string }, description: 'ThreatStatus values, comma-separated (the stored status)' }
+    ThreatFilterCategory: { name: category, in: query, schema: { type: string }, description: 'StrideCategory values, comma-separated' }
+    ThreatFilterOrigin: { name: origin, in: query, schema: { type: string }, description: 'ThreatOrigin values, comma-separated' }
+    ThreatFilterLevel: { name: level, in: query, schema: { type: string }, description: 'RiskLevel values or `none` (not assessed), comma-separated; read from the rating `levelView` names' }
+    ThreatFilterLevelView: { name: levelView, in: query, schema: { type: string, enum: [current, inherent], default: current } }
+    ThreatFilterTarget: { name: target, in: query, schema: { type: string }, description: 'Ids of components or flows of this threat model, comma-separated; an id that is not one of them is 404' }
+    ThreatFilterFlag: { name: flag, in: query, schema: { type: string }, description: 'ThreatFlag values, comma-separated; a threat matches when it has any of them' }
+    ThreatFilterTreatment: { name: treatment, in: query, schema: { type: string }, description: 'RiskTreatment values, comma-separated' }
+    ThreatFilterOwner: { name: owner, in: query, schema: { type: string }, description: 'Risk owners (exact), or `none` for no owner, comma-separated' }
     TmLimit: { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 500, default: 100 }, description: Items per page of a threat model list }
     Cascade: { name: cascade, in: query, schema: { type: boolean, default: false } }
     WebhookId: { name: webhookId, in: path, required: true, schema: { $ref: '#/components/schemas/Id' } }
@@ -1361,12 +1415,28 @@ components:
         createdAt: { $ref: '#/components/schemas/Timestamp' }
         updatedAt: { $ref: '#/components/schemas/Timestamp' }
 
+    Tags:
+      type: array
+      maxItems: 20
+      items: { type: string, maxLength: 40 }
+      description: >-
+        Tags (labels) of an element, the same on projects, components, features, models, test cases and
+        threat models (ADR 0046). Each tag is trimmed; empty tags and duplicates (compared ignoring case,
+        the first spelling wins) are dropped and the order is kept. More than 20 tags, or a tag longer than
+        40 characters, is a 400 whose error is on the field `tags`. On create an absent `tags` means none;
+        on update an absent `tags` keeps the stored tags and `[]` clears them. Search finds elements by tag.
     ProjectInput:
       type: object
       required: [name]
-      properties: { name: { type: string, minLength: 1, maxLength: 200 }, description: { type: string } }
+      properties:
+        name: { type: string, minLength: 1, maxLength: 200 }
+        description: { type: string }
+        tags: { $ref: '#/components/schemas/Tags' }
     Project:
-      allOf: [ { $ref: '#/components/schemas/Audit' }, { $ref: '#/components/schemas/ProjectInput' } ]
+      allOf:
+        - { $ref: '#/components/schemas/Audit' }
+        - { $ref: '#/components/schemas/ProjectInput' }
+        - { type: object, required: [tags] }
     ProjectPage:
       type: object
       properties: { items: { type: array, items: { $ref: '#/components/schemas/Project' } }, nextCursor: { type: [string, 'null'] } }
@@ -1374,12 +1444,15 @@ components:
     ComponentInput:
       type: object
       required: [name]
-      properties: { name: { type: string, minLength: 1, maxLength: 200 }, description: { type: string } }
+      properties:
+        name: { type: string, minLength: 1, maxLength: 200 }
+        description: { type: string }
+        tags: { $ref: '#/components/schemas/Tags' }
     Component:
       allOf:
         - { $ref: '#/components/schemas/Audit' }
         - { $ref: '#/components/schemas/ComponentInput' }
-        - { type: object, required: [projectId], properties: { projectId: { $ref: '#/components/schemas/Id' } } }
+        - { type: object, required: [projectId, tags], properties: { projectId: { $ref: '#/components/schemas/Id' } } }
     ComponentPage:
       type: object
       properties: { items: { type: array, items: { $ref: '#/components/schemas/Component' } }, nextCursor: { type: [string, 'null'] } }
@@ -1391,7 +1464,7 @@ components:
         name: { type: string, minLength: 1, maxLength: 200 }
         description: { type: string }
         scenarioDescription: { type: string, description: Free-text (markdown) description of the scenarios this feature's models represent }
-        tags: { type: array, items: { type: string } }
+        tags: { $ref: '#/components/schemas/Tags' }
     Feature:
       allOf:
         - { $ref: '#/components/schemas/Audit' }
@@ -1408,6 +1481,7 @@ components:
         name: { type: string, minLength: 1, maxLength: 200 }
         description: { type: string }
         status: { $ref: '#/components/schemas/ModelStatus' }
+        tags: { $ref: '#/components/schemas/Tags' }
     StateKind: { type: string, enum: [initial, normal, final] }
     Position:
       type: object
@@ -1509,7 +1583,7 @@ components:
         - { $ref: '#/components/schemas/Audit' }
         - { $ref: '#/components/schemas/ModelMetaInput' }
         - type: object
-          required: [featureId, stateCount, transitionCount, testCaseCount]
+          required: [featureId, tags, stateCount, transitionCount, testCaseCount]
           properties:
             featureId: { $ref: '#/components/schemas/Id' }
             stateCount: { type: integer }
@@ -1564,7 +1638,7 @@ components:
         preconditions: { type: string }
         priority: { type: string, enum: [low, medium, high] }
         status: { $ref: '#/components/schemas/TestCaseStatus' }
-        tags: { type: array, items: { type: string } }
+        tags: { $ref: '#/components/schemas/Tags' }
         implementationUrl: { type: string, format: uri, maxLength: 2048, pattern: '^https?://', description: Optional http(s) link to the implementation }
         backlogUrl: { type: string, format: uri, maxLength: 2048, pattern: '^https?://', description: Optional http(s) link to the backlog item (the requirement) }
         steps: { type: array, items: { $ref: '#/components/schemas/TestStepInput' } }
@@ -1582,7 +1656,7 @@ components:
             preconditions: { type: string }
             priority: { type: string, enum: [low, medium, high] }
             status: { $ref: '#/components/schemas/TestCaseStatus' }
-            tags: { type: array, items: { type: string } }
+            tags: { $ref: '#/components/schemas/Tags' }
             implementationUrl: { type: string, format: uri, maxLength: 2048, pattern: '^https?://', description: Optional http(s) link to the implementation }
             backlogUrl: { type: string, format: uri, maxLength: 2048, pattern: '^https?://', description: Optional http(s) link to the backlog item (the requirement) }
             origin: { $ref: '#/components/schemas/Origin' }
@@ -1675,8 +1749,26 @@ components:
               fields: { type: array, items: { type: string }, description: Names of the fields that differ }
     ThreatPage:
       type: object
-      required: [items]
-      properties: { items: { type: array, items: { $ref: '#/components/schemas/Threat' } }, nextCursor: { type: [string, 'null'] } }
+      required: [items, total]
+      properties:
+        items: { type: array, items: { $ref: '#/components/schemas/Threat' } }
+        nextCursor: { type: [string, 'null'] }
+        total: { type: integer, minimum: 0, description: Number of threats that match the filters }
+    ThreatGroups:
+      type: object
+      required: [by, total, groups]
+      properties:
+        by: { type: string }
+        total: { type: integer, minimum: 0, description: Number of threats that match the filters }
+        groups:
+          type: array
+          items:
+            type: object
+            required: [key, label, count]
+            properties:
+              key: { type: string, description: 'The filter value that loads the group; `none` for not set' }
+              label: { type: string }
+              count: { type: integer, minimum: 1 }
     SecurityControlPage:
       type: object
       required: [items]
@@ -2032,12 +2124,13 @@ components:
           description: Must cover 1–25 contiguously without overlap; omitted on create means the defaults
           items: { $ref: '#/components/schemas/RiskThreshold' }
         aiEnabled: { type: boolean, default: false, description: AI assistance for this threat model; off until an editor enables it }
+        tags: { $ref: '#/components/schemas/Tags' }
     ThreatModel:
       allOf:
         - { $ref: '#/components/schemas/Audit' }
         - { $ref: '#/components/schemas/ThreatModelInput' }
         - type: object
-          required: [projectId, thresholds, layoutVersion]
+          required: [projectId, thresholds, tags, layoutVersion]
           properties:
             projectId: { $ref: '#/components/schemas/Id' }
             layout: { type: [object, 'null'], description: 'Diagram layout, opaque to the backend' }

@@ -3,7 +3,7 @@ import { ApiError } from '../../../core/api/api-error';
 import {
   ArchComponent, Asset, CollectionName, Collections, Control, Flow, SecurityTest, Threat,
   ThreatModel, ThreatModelSummary, Zone, Baseline, BaselineComparison, BaselineDetail, Evidence,
-  EvidenceInput, TmContextPreview, TmJob, TmProposal,
+  EvidenceInput, ThreatGroups, ThreatPage, TmContextPreview, TmJob, TmProposal,
 } from '../../../core/api/threat-model-api';
 
 const audit = (id: string) => ({ id, version: 1, createdAt: '2026-10-01T00:00:00Z', updatedAt: '2026-10-01T00:00:00Z' });
@@ -168,6 +168,28 @@ export class FakeThreatModelApi {
 
   async list<C extends CollectionName>(_: string, c: C): Promise<Collections[C]['item'][]> {
     return [...this.data[c]] as Collections[C]['item'][];
+  }
+
+  /** A page of threats; filters by status, category and target only, as a stand-in for the server. */
+  async threatPage(_: string, params: Record<string, string>): Promise<ThreatPage> {
+    this.calls.push({ op: 'threatPage', args: [params] });
+    const has = (k: string, v: string) => !params[k] || params[k].split(',').includes(v);
+    const all = this.data.threats.filter(t => has('status', t.status) && has('category', t.category)
+      && (!params['target'] || t.targets.some(x => params['target'].split(',').includes(x.id))));
+    const offset = Number(params['offset'] ?? 0);
+    const limit = Number(params['limit'] ?? 100);
+    return { items: all.slice(offset, offset + limit), nextCursor: null, total: all.length };
+  }
+
+  async threatGroups(_: string, by: string, params: Record<string, string>): Promise<ThreatGroups> {
+    this.calls.push({ op: 'threatGroups', args: [by, params] });
+    const counts = new Map<string, number>();
+    for (const t of this.data.threats) {
+      const key = String((t as unknown as Record<string, unknown>)[by] ?? 'none');
+      counts.set(key, (counts.get(key) ?? 0) + 1);
+    }
+    const groups = [...counts].map(([key, count]) => ({ key, label: key, count }));
+    return { by, total: this.data.threats.length, groups };
   }
 
   async createItem<C extends CollectionName>(_: string, c: C, input: Collections[C]['input']): Promise<Collections[C]['item']> {

@@ -140,6 +140,8 @@ pub struct Project {
     pub name: String,
     /// Optional description.
     pub description: Option<String>,
+    /// Tags (labels), see [`crate::tags`].
+    pub tags: Vec<String>,
 }
 
 /// Part of the system under test.
@@ -153,6 +155,8 @@ pub struct Component {
     pub name: String,
     /// Optional description.
     pub description: Option<String>,
+    /// Tags (labels), see [`crate::tags`].
+    pub tags: Vec<String>,
 }
 
 /// Capability within a component.
@@ -185,6 +189,8 @@ pub struct ModelSummary {
     pub description: Option<String>,
     /// Draft or ready.
     pub status: ModelStatus,
+    /// Tags (labels), see [`crate::tags`].
+    pub tags: Vec<String>,
     /// Number of states.
     pub state_count: i64,
     /// Number of transitions.

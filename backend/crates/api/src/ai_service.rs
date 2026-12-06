@@ -28,6 +28,8 @@ const DEFAULT_MAX_TOKENS: u32 = 16_000;
 const DEFAULT_COUNT: u32 = 3;
 /// Upper bound on existing test case names sent as context.
 const MAX_CONTEXT_TEST_CASES: i64 = 100;
+/// Most existing tags put into a prompt.
+const MAX_CONTEXT_TAGS: usize = 50;
 
 /// Shared AI state.
 pub struct AiService {
@@ -321,6 +323,10 @@ impl AiService {
                     .as_ref()
                     .map(|m| (m.summary.name.clone(), m.graph.clone())),
                 existing_test_cases: existing.items.iter().map(|t| t.data.name.clone()).collect(),
+                existing_tags: context_tags(
+                    &feature.tags,
+                    existing.items.iter().flat_map(|t| t.data.tags.iter()),
+                ),
             },
             prompt: req.prompt,
             count: req.count.unwrap_or(DEFAULT_COUNT),
@@ -403,6 +409,24 @@ impl AiService {
 }
 
 /// Serializes validated content in the shape of the target entity input.
+/// The tags the feature and its test cases already use, first spelling wins, so a proposal
+/// reuses the team's vocabulary instead of inventing near-duplicates (ADR 0046).
+fn context_tags<'a>(
+    feature_tags: &'a [String],
+    test_case_tags: impl Iterator<Item = &'a String>,
+) -> Vec<String> {
+    let mut out: Vec<String> = Vec::new();
+    for tag in feature_tags.iter().chain(test_case_tags) {
+        if out.len() >= MAX_CONTEXT_TAGS {
+            break;
+        }
+        if !out.iter().any(|o| o.to_lowercase() == tag.to_lowercase()) {
+            out.push(tag.clone());
+        }
+    }
+    out
+}
+
 fn payload_of(content: &ProposalContent) -> serde_json::Value {
     let value = match content {
         ProposalContent::Model {
@@ -772,5 +796,32 @@ impl AiService {
                 Err(ApiError::new(StatusCode::BAD_GATEWAY, e.to_string()))
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn context_tags_merge_feature_and_test_case_tags_ignoring_case() {
+        let feature = vec!["Payments".to_owned(), "smoke".to_owned()];
+        let cases = [
+            vec!["payments".to_owned(), "nightly".to_owned()],
+            vec!["SMOKE".to_owned()],
+        ];
+        let got = context_tags(&feature, cases.iter().flatten());
+        assert_eq!(got, vec!["Payments", "smoke", "nightly"]);
+    }
+
+    #[test]
+    fn context_tags_are_capped() {
+        let many: Vec<String> = (0..MAX_CONTEXT_TAGS + 20)
+            .map(|i| format!("t{i}"))
+            .collect();
+        assert_eq!(
+            context_tags(&many, std::iter::empty()).len(),
+            MAX_CONTEXT_TAGS
+        );
     }
 }

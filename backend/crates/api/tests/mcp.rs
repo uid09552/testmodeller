@@ -113,7 +113,7 @@ async fn api_keys_drive_the_mcp_endpoint_within_their_tenant_and_role() {
         json!({ "jsonrpc": "2.0", "id": 2, "method": "tools/list" }),
     )
     .await;
-    assert_eq!(list["result"]["tools"].as_array().unwrap().len(), 36);
+    assert_eq!(list["result"]["tools"].as_array().unwrap().len(), 37);
 
     // ── Tools run through the real API ──────────────────────────────────────
     let projects = tool(&app, &key, "tm_list_projects", json!({})).await;
@@ -139,6 +139,43 @@ async fn api_keys_drive_the_mcp_endpoint_within_their_tenant_and_role() {
         model["structuredContent"]["validation"].is_array(),
         "issues, empty when valid"
     );
+
+    // Tags (ADR 0046): set on each kind through the real API, then found by the search tool.
+    for (kind, element) in [
+        ("project", tree.project),
+        ("component", tree.component),
+        ("feature", tree.feature),
+        ("model", tree.model),
+    ] {
+        let set = tool(
+            &app,
+            &key,
+            "tm_set_tags",
+            json!({ "kind": kind, "id": element, "add": ["mcp-label"] }),
+        )
+        .await;
+        assert_eq!(set["isError"], false, "{kind}: {set}");
+        assert_eq!(
+            set["structuredContent"]["tags"],
+            json!(["mcp-label"]),
+            "{kind}"
+        );
+    }
+    let found = tool(
+        &app,
+        &key,
+        "tm_search",
+        json!({ "projectId": tree.project, "query": "MCP-LABEL" }),
+    )
+    .await;
+    assert_eq!(found["isError"], false, "{found}");
+    let hits = found["structuredContent"]["hits"].as_array().unwrap();
+    for element in [tree.component, tree.feature, tree.model] {
+        assert!(
+            hits.iter().any(|h| h["id"] == json!(element)),
+            "{element} not found by its tag in {hits:?}"
+        );
+    }
 
     let generated = tool(
         &app,

@@ -26,11 +26,13 @@ erDiagram
 
 All entities: `id` (UUID), `name`, `description`, `createdAt`, `updatedAt`, `version`.
 
-- **Project**
-- **Component**: `projectId`
+**Tags** (ADR 0046): projects, components, features, models, test cases and threat models carry `tags[]`, free-text labels with one rule: at most 20, each at most 40 characters, trimmed, empty ones and duplicates (ignoring case, first spelling wins) dropped, order kept.
+
+- **Project**: `tags[]`; also the IT service of its disaster recovery plan (ADR 0033)
+- **Component**: `projectId`, `tags[]`
 - **Feature**: `componentId`, `scenarioDescription` (markdown text describing the scenarios), `tags[]`
 - **Variable** (of a model): `name`, `type` (boolean|integer|string), `initial?`, `partitions[]?` — equivalence classes of the input domain (`name`, `valid`, integer `min`/`max` or listed `values`); a variable with partitions is a *test parameter*.
-- **Model**: `featureId`, `variables[]`, `status` (draft|ready); a state machine formerly called "scenario"; `layout?`: the editor's presentation (opaque to the backend, kept in versions, duplicates and JSON export), never used by validation, generation or coverage
+- **Model**: `featureId`, `variables[]`, `status` (draft|ready), `tags[]` (metadata, not kept in versions: restoring a version leaves them); a state machine formerly called "scenario"; `layout?`: the editor's presentation (opaque to the backend, kept in versions, duplicates and JSON export), never used by validation, generation or coverage
 - **State**: `modelId`, `kind` (normal|initial|final), `sharedState?` (a key linking it to same-key states of other models of the feature, ADR 0030), `position {x,y}`, `requirements[]?` (backlog URLs or short keys such as `REQ-12`; at most 50, each at most 2048 characters; trimmed, blanks and duplicates dropped)
 - **Transition** (model step): `modelId`, `from`, `to`, `event`, `guard?`, `action?`, `expected?`, `weight?` (relative likelihood in a random walk; default 1), `requirements[]?` (as for states)
 - **TestCase**: `featureId`, `steps[]`, `status`, `priority`, `tags[]`, `origin` (manual|generated|ai), `generatedFromModelId?`, `implementationUrl?`, `backlogUrl?` (http(s), max 2048 chars). A *requirement* is a backlog item identified by its normalised `backlogUrl`, or a tag in a state's or transition's `requirements[]` (compared as trimmed text); there is no separate requirement entity. A tag is covered when a test case is assigned to a tagged element or links the tag as its `backlogUrl`.

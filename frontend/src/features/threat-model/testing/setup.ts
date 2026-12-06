@@ -5,7 +5,9 @@ import { ThreatModelApi } from '../../../core/api/threat-model-api';
 import { ExplorerStore } from '../../explorer/state/explorer.store';
 import { OrgApi } from '../../../core/api/org-api';
 import { MatDialog } from '@angular/material/dialog';
+import { By } from '@angular/platform-browser';
 import { ConfirmService } from '../../../core/ui/confirm';
+import { ThreatGridComponent } from '../components/threat-grid/threat-grid';
 import { ToastService } from '../../../core/ui/toast';
 import { AiTranscript } from '../state/ai-transcript';
 import { ThreatModelIndex } from '../state/threat-model-index';
@@ -23,7 +25,11 @@ export interface Harness<T> {
   org: { getTestCase: ReturnType<typeof vi.fn> };
   toasts: { show: ReturnType<typeof vi.fn> };
   /** Answers every destructive confirmation with `answer` (default: yes). */
-  confirm: { danger: ReturnType<typeof vi.fn>; ask: ReturnType<typeof vi.fn>; answer: boolean };
+  confirm: {
+    danger: ReturnType<typeof vi.fn>; ask: ReturnType<typeof vi.fn>; answer: boolean;
+    /** Answers the reason dialog with `reasonAnswer` (default: Cancel). */
+    reason: ReturnType<typeof vi.fn>; reasonAnswer: string | null;
+  };
   /** Fake `MatDialog`: `open` records its component and config; `closeWith(v)` fires `afterClosed`. */
   modals: { open: ReturnType<typeof vi.fn>; closeWith(v: unknown): void };
   settle(): Promise<void>;
@@ -64,6 +70,9 @@ export async function mount<T>(
     answer: true,
     danger: vi.fn(async () => confirm.answer),
     ask: vi.fn(async () => confirm.answer),
+    /** What the reason dialog answers; `null` is Cancel. */
+    reasonAnswer: null as string | null,
+    reason: vi.fn(async () => confirm.reasonAnswer),
   };
   let onClose: ((v: unknown) => void) | undefined;
   const modals = {
@@ -105,3 +114,13 @@ export async function mount<T>(
 
 /** Re-exported so specs of this feature import their helpers from one place; see `core/ui/testing`. */
 export { byText, fieldByLabel, inputByLabel, typeInto, pickOption, optionsOf, openDialog, snackText } from '../../../core/ui/testing';
+
+/**
+ * Opens a threat's editor the way a double-click on its row in the threat grid does. The grid
+ * renders outside Angular, so specs of the editor use its output instead of the row.
+ */
+export async function openThreat(h: Harness<unknown>, id: string): Promise<void> {
+  const grid = h.fixture.debugElement.query(By.directive(ThreatGridComponent)).componentInstance as ThreatGridComponent;
+  grid.open.emit(h.store.threats().find(t => t.id === id)!);
+  await h.settle();
+}

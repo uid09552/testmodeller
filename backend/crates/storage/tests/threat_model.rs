@@ -38,6 +38,7 @@ async fn project(s: &Store, tenant: &str) -> Uuid {
         NamedFields {
             name: "P".into(),
             description: None,
+            tags: None,
         },
     )
     .await
@@ -308,6 +309,7 @@ async fn architecture_links_and_cascades() {
             NamedFields {
                 name: "Payments".into(),
                 description: None,
+                tags: None,
             },
         )
         .await
@@ -318,6 +320,7 @@ async fn architecture_links_and_cascades() {
             NamedFields {
                 name: "Other".into(),
                 description: None,
+                tags: None,
             },
         )
         .await

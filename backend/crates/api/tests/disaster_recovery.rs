@@ -47,6 +47,7 @@ async fn foreign_service(app: &common::App) -> String {
             tm_storage::NamedFields {
                 name: "Theirs".into(),
                 description: None,
+                tags: None,
             },
         )
         .await
@@ -610,6 +611,7 @@ async fn creating_and_deleting_a_plan_respects_tenants_and_the_cockpit_lists_pla
             tm_storage::NamedFields {
                 name: "Their project".into(),
                 description: None,
+                tags: None,
             },
         )
         .await

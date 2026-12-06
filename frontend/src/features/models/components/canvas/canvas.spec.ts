@@ -893,15 +893,20 @@ describe('CanvasComponent navigation', () => {
     expect(root.querySelector('textarea.node-edit-input')).not.toBeNull();
   });
 
-  it('lists every shortcut in the help on ?', () => {
+  it('lists every shortcut in a Material dialog on ?, and Escape closes it', async () => {
     key('?');
     fixture.detectChanges();
-    const rows = root.querySelectorAll('.shortcuts tr');
+    await fixture.whenStable();
+    // MatDialog renders into the overlay container, outside the fixture's element.
+    const rows = document.querySelectorAll('.shortcuts tr');
     expect(rows.length).toBe(c.helpRows.length);
-    expect(root.querySelector('.shortcuts')!.textContent).toContain('Zoom to fit the model');
+    expect(document.querySelector('.shortcuts')!.textContent).toContain('Zoom to fit the model');
     key('Escape');
+    await fixture.whenStable();
     fixture.detectChanges();
-    expect(root.querySelector('.shortcuts')).toBeNull();
+    // jsdom never finishes the close animation, so the canvas state is what the test can check.
+    expect(c.helpOpen()).toBe(false);
+    document.querySelectorAll('.cdk-overlay-container').forEach(o => o.replaceChildren());
   });
 
   it('leaves Tab and arrows alone when the canvas does not have focus', () => {

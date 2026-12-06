@@ -5,7 +5,7 @@ import { ReportTabComponent } from './report-tab/report-tab';
 import { RisksTabComponent } from './risks-tab/risks-tab';
 import { ThreatsTabComponent } from './threats-tab/threats-tab';
 import { component, control, flow, model, summary, threat } from '../testing/fixtures';
-import { byText, fieldByLabel, Harness, mount, pickOption, typeInto } from '../testing/setup';
+import { byText, fieldByLabel, Harness, mount, openThreat, pickOption, typeInto } from '../testing/setup';
 
 /** Whether the "Verified" option of the control editor's status select is disabled (opens and closes the panel). */
 async function verifiedDisabled(h: Harness<unknown>): Promise<boolean> {
@@ -234,7 +234,7 @@ describe('assurance', () => {
         api.data.flows = [flow('f1', 'a', 'a')];
         api.data.threats = [t];
       });
-      h.root.querySelector<HTMLElement>('tbody .et__open')!.click();
+      await openThreat(h, t.id);
       await h.settle();
       expect(h.root.querySelector('[aria-label="Affected trust boundaries"]')!.textContent).toContain('Trust 3 to 0');
       typeInto(h.root, 'Threat source', 'malicious tenant admin');

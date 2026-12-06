@@ -2,6 +2,7 @@ import { inject, Injectable } from '@angular/core';
 import { MatDialog } from '@angular/material/dialog';
 import { firstValueFrom } from 'rxjs';
 import { ConfirmDialogComponent } from './confirm-dialog';
+import { ReasonDialogComponent } from './reason-dialog';
 
 /**
  * Asks before a destructive action with a Material dialog (DESIGN.md → Dialogs),
@@ -19,6 +20,19 @@ export class ConfirmService {
 
   danger(title: string, message: string, action = 'Delete'): Promise<boolean> {
     return this.open(true, title, message, action);
+  }
+
+  /**
+   * Asks for a reason before an action (e.g. dismissing threats), instead of the browser's `prompt()`.
+   * Resolves the trimmed reason, or `null` when the user cancels.
+   */
+  async reason(title: string, message: string, action: string, label = 'Reason'): Promise<string | null> {
+    const ref = this.dialog.open(ReasonDialogComponent, {
+      data: { title, message, label, action },
+      width: '28rem',
+    });
+    const r = await firstValueFrom(ref.afterClosed(), { defaultValue: null });
+    return typeof r === 'string' && r.trim() ? r.trim() : null;
   }
 
   private async open(danger: boolean, title: string, message: string, action: string): Promise<boolean> {

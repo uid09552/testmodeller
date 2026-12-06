@@ -15,9 +15,10 @@ REST/JSON under `/api/v1`. Errors use RFC 7807 problem details. Updates of versi
 ## Resource groups
 | Tag | Scope |
 | --- | --- |
-| Projects | CRUD, explorer tree, search |
+| Projects | CRUD, explorer tree, search (names, descriptions and tags) |
 | Components | CRUD under a project, delete with `cascade` |
 | Features | CRUD under a component, move, `scenarioDescription`, tags |
+| Tags | `tags[]` on projects, components, features, models, test cases and threat models; one rule and the update semantics in the `Tags` schema (ADR 0046) |
 | Models | CRUD under a feature, atomic graph save (`PUT`, with the editor's opaque `layout`), duplicate, validate, versions, compare two versions, restore |
 | States / Transitions | Fine-grained CRUD within a model (transition = model step) |
 | TestCases | CRUD under a feature (manual), move, steps embedded, optional `implementationUrl` and `backlogUrl`, `threatIds` (threats of the project's threat model it covers), read-only `lastResult` |
@@ -49,7 +50,7 @@ error. Tools that write (marked ✎) need a key with the `Editor` role.
 | Tool | Arguments | Aggregates |
 | --- | --- | --- |
 | `tm_list_projects` | `limit?`, `detail?` | `GET /projects` (pages up to `limit`) and `GET /projects/{id}/tree` for each |
-| `tm_search` | `projectId`, `query`, `types?`, `limit?` | `GET /projects/{id}/search` |
+| `tm_search` | `projectId`, `query`, `types?`, `limit?` | `GET /projects/{id}/search`; matches names, descriptions and tags |
 | `tm_get_model` | `modelId` | `GET /models/{id}`, `POST /models/{id}/validate`, `GET /models/{id}/coverage` |
 | `tm_save_model` ✎ | `featureId` (create) or `modelId` (replace), `name`, `states`, `transitions`, `description?` | `POST /features/{id}/models`, or `GET` + `PUT /models/{id}` with the current version |
 | `tm_generate_test_cases` ✎ | `modelId`, `criterion?` (default `transition`; also `requirement`, `sneak-path`), `seed?`, `maxPathLength?`, `data?`, `maxDataRows?`, `compose?`, `save?` | `POST /models/{id}/generate` |
@@ -66,6 +67,7 @@ error. Tools that write (marked ✎) need a key with the `Editor` role.
 | `tm_get_project_status` | `projectId` | `GET /projects/{id}/tree`, per model `GET /models/{id}`, `POST /models/{id}/validate` and `GET /models/{id}/coverage` (at most 50 models), `GET /projects/{id}/traceability` and `GET /projects/{id}/proposals?status=pending` |
 | `tm_triage_failures` | `projectId`, `limit?` | `GET /projects/{id}/traceability` and `GET /models/{id}`: failed or errored last results grouped by the state or transition their test case is assigned to, most failures first; failures with no assignment are listed apart |
 | `tm_update_test_case` ✎ | `testCaseId`, any of `name`, `description`, `preconditions`, `priority`, `status`, `tags`, `implementationUrl`, `backlogUrl`, `steps` | `GET` + `PUT /test-cases/{id}` with the current version; omitted fields, assignments and threat links are kept |
+| `tm_set_tags` ✎ | `kind` (`project`, `component`, `feature`, `model`, `testCase`, `threatModel`), `id`, and `tags` (replace all) or `add` and `remove` | `GET` + `PATCH` of `/projects/{id}`, `/components/{id}`, `/features/{id}`, `/models/{id}`, `PUT /test-cases/{id}` or `PUT /threat-models/{id}` with the current version; everything else of the element is kept; tags are cleaned as in ADR 0046 (trimmed, de-duplicated ignoring case, at most 20 of 40 characters) |
 | `tm_compare_model_versions` | `modelId`, `from`, `to?` | `GET /models/{id}/versions/compare` |
 | `tm_patch_model` ✎ | `modelId`, `name?`, `description?`, `addStates?`, `addTransitions?`, `removeStateIds?`, `removeTransitionIds?` | `GET` + `PUT /models/{id}` with the current version; removing a state removes its transitions |
 | `tm_tra_create` ✎ | `projectId`, `name?`, `scope?`, `objectives?`, `assumptions?`, `exclusions?` | `GET /projects/{id}` (for the default name), `POST /projects/{id}/threat-model` (409 when it has one) |
@@ -112,7 +114,7 @@ separate, explicit call
   - `PUT /test-cases/{id}/assignments`, `PUT /states/{id}/test-cases/{tcId}` and `PUT /transitions/{id}/test-cases/{tcId}`: assignment links, which carry no version; the assign and unassign calls are idempotent.
   - `PUT /settings/ai`: a singleton without a version; the last write wins.
 - Assignment targets must belong to a model of the test case's feature, otherwise `422`.
-- The threat model lists of threats, controls, security tests and AI proposals are paged (`?limit=` 1–500, default 100, and an opaque `?cursor=`; the answer is `{items, nextCursor}`; a bad limit or cursor is `400`, [ADR 0027](../adr/0027-threat-model-list-paging.md)). The other threat model collections (zones, components, assets, flows, baselines, evidence) return plain arrays. An item path whose item belongs to another threat model returns `404`. Link lists in an input (`assetIds`, `targets`, `controlIds`, …) replace the stored links as a whole; ids outside the threat model return `422`.
+- The threat model lists of threats, controls, security tests and AI proposals are paged (`?limit=` 1–500, default 100, and an opaque `?cursor=`; the answer is `{items, nextCursor}`; a bad limit or cursor is `400`, [ADR 0027](../adr/0027-threat-model-list-paging.md)). The threat list also filters, sorts and jumps on the server ([ADR 0047](../adr/0047-server-side-threat-table.md)): `q`, `status`, `category`, `origin`, `level` (`levelView` `current` or `inherent`), `target`, `flag`, `treatment`, `owner` (comma-separated, OR within and AND between parameters, `none` for not set), `sort=field:asc|desc,…` and `offset`; its page adds `total`. `GET /threat-models/{id}/threats/groups?by=status|category|origin|currentLevel|inherentLevel|treatment|owner` counts the matches per group (`{by, total, groups: [{key, label, count}]}`). A `target` that is not a component or flow of the threat model is `404`; `offset` with `cursor` is `400`. The other threat model collections (zones, components, assets, flows, baselines, evidence) return plain arrays. An item path whose item belongs to another threat model returns `404`. Link lists in an input (`assetIds`, `targets`, `controlIds`, …) replace the stored links as a whole; ids outside the threat model return `422`.
 - Evidence (`/controls/{id}/evidence`, `/security-tests/{id}/results/{rid}/evidence`, `DELETE /evidence/{id}`) holds references only. Setting a control to `verified` without evidence returns `422`; deleting the last evidence of a verified control sets it to `implemented`. Baselines (`/baselines`, `/baselines/{id}`, `/baselines/{id}/compare`) are immutable; a duplicate name returns `409`, more than 50 per threat model `422`. Accepting a threat needs `acceptedBy`, `acceptanceRationale` and `acceptanceExpires` (after today, at most 3 years ahead), otherwise `422`.
 - AI proposals of a threat model are addressed under it (`/threat-models/{id}/ai/proposals[/{pid}[/accept|/reject]]`); a request needs a configured provider (`503`) and `aiEnabled` on the threat model (`409`), is rate limited (`429`), runs as a job (`202`, poll `/jobs/{id}`) and with `previewContext` returns the context instead (`200`). Accepting validates against the current state and returns `422` with the proposal left pending. Read DTOs of AI-created entities carry `origin: ai` and `source` (the model id).
 - Computed fields (a flow's `crossing`, `warnings`, a threat's scores, levels, `flags` and `testCaseIds`, a security test's `stale`, `lastResult` and `convertedToTestCaseId`) are derived on every read and ignored on input.

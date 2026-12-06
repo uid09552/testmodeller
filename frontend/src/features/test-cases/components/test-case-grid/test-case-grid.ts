@@ -4,6 +4,7 @@ import {
 import type {
   ColDef, GridApi, ICellRendererParams, Theme,
 } from 'ag-grid-community';
+import { gridTheme } from '../../../../shared/grid/grid-theme';
 import { resultLabel, safeExternalUrl } from '../../../models/state/model-editor.store';
 import { GridLine, SortKey, SortState, TestRow } from '../../state/test-case-view';
 
@@ -32,23 +33,6 @@ function pill(text: string, variant: string, title?: string, icon?: string): HTM
   p.append(el('span', text));
   if (title) p.title = title;
   return p;
-}
-
-/** The grid theme: Quartz, coloured by the Material system tokens so both colour schemes work. */
-function gridTheme(ag: typeof import('ag-grid-community')): Theme {
-  return ag.themeQuartz.withParams({
-    backgroundColor: 'var(--mat-sys-surface-container-low)',
-    foregroundColor: 'var(--mat-sys-on-surface)',
-    accentColor: 'var(--mat-sys-primary)',
-    borderColor: 'var(--mat-sys-outline-variant)',
-    headerBackgroundColor: 'var(--mat-sys-surface-container)',
-    headerTextColor: 'var(--mat-sys-on-surface)',
-    oddRowBackgroundColor: 'var(--mat-sys-surface-container-low)',
-    rowHoverColor: 'var(--tm-hover)',
-    selectedRowBackgroundColor: 'var(--mat-sys-secondary-container)',
-    fontFamily: 'inherit',
-    browserColorScheme: 'inherit',
-  });
 }
 
 /** The test case table (ADR 0025 follow-up): AG Grid with a Material-token theme, loaded on first view. */

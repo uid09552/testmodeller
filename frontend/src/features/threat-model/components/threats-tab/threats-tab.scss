@@ -11,3 +11,19 @@
   ul { margin: 0; padding-left: var(--tm-space-40); }
   li { margin: var(--tm-space-10) 0; }
 }
+
+.tt__search { min-width: var(--tm-size-160); }
+
+.tt__toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--tm-space-30);
+  margin-bottom: var(--tm-space-30);
+}
+
+.tt__count { color: var(--mat-sys-on-surface-variant); }
+
+.tt__spacer { flex: 1; }
+
+.tt__error { display: block; margin-bottom: var(--tm-space-30); }

@@ -15,6 +15,7 @@ pub mod results_import;
 pub mod secrets;
 pub mod tenant_guard;
 pub mod threat_dto;
+pub mod threat_query;
 pub mod webhooks;
 
 use std::sync::Arc;
@@ -380,6 +381,10 @@ fn api(state: AppState, auth: AuthMode, mcp: Option<mcp_http::McpState>) -> Rout
         .route(
             "/threat-models/{id}/threats",
             get(tmh::list_threats).post(tmh::create_threat),
+        )
+        .route(
+            "/threat-models/{id}/threats/groups",
+            get(tmh::threat_groups),
         )
         .route(
             "/threat-models/{id}/threats/suggest",

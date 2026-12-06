@@ -92,6 +92,12 @@ control not being documented is a question to check, not proof that it is
 missing. Confirm the ones that apply, or dismiss them with a reason. A rule
 suggests a threat for a given target once; dismissing it does not bring it back.
 
+The table works like a spreadsheet and stays fast with thousands of threats: it loads rows as you scroll.
+Search by ID, title or scenario; filter by status, category, origin, current risk level, target or flag (pick
+several values in one filter); click a column header to sort (shift-click to add a second column); and use
+**Group by** to put the threats under collapsible headers with counts, for example per risk level. Tick rows
+to **Confirm** or **Dismiss** several at once. The table remembers your filters, grouping, sort and column widths.
+
 ![The Threats tab: manual threats with ratings and flags, followed by rule-suggested candidates](../screenshots/12-threat-threats.png)
 
 A threat moves through `candidate → open → mitigated | accepted | dismissed`.

@@ -89,7 +89,8 @@ const TOOLS: &[Tool] = &[
     Tool {
         name: "tm_search",
         title: "Search a project",
-        description: "Search a project's components, features, models and test cases by text.",
+        description: "Search a project's components, features, models and test cases by text; \
+                      matches names, descriptions and tags.",
         read_only: true,
         destructive: false,
         idempotent: true,
@@ -476,6 +477,34 @@ const TOOLS: &[Tool] = &[
         },
     },
     Tool {
+        name: "tm_set_tags",
+        title: "Set tags on an element",
+        description: "Tags (labels) of any element: a project, component, feature, model, test case \
+                      or threat model. Give `tags` to replace them all, or `add` and `remove` to \
+                      change some; the rest of the element is kept. Tags are trimmed, de-duplicated \
+                      ignoring case, at most 20 per element and 40 characters each. `tm_search` \
+                      finds elements by their tags.",
+        read_only: false,
+        destructive: true,
+        idempotent: true,
+        schema: || {
+            json!({ "type": "object", "required": ["kind", "id"], "properties": {
+                "kind": { "enum": TAGGED_KINDS, "description": "What kind of element `id` is" },
+                "id": id_prop("The element"),
+                "tags": { "type": "array", "items": { "type": "string" },
+                          "description": "The complete new list; [] clears all tags" },
+                "add": { "type": "array", "items": { "type": "string" } },
+                "remove": { "type": "array", "items": { "type": "string" } }
+            } })
+        },
+        output: || {
+            json!({ "type": "object", "required": ["kind", "id", "tags", "element"], "properties": {
+                "kind": { "type": "string" }, "id": { "type": "string" },
+                "tags": { "type": "array", "items": { "type": "string" } },
+                "element": { "type": "object" } } })
+        },
+    },
+    Tool {
         name: "tm_compare_model_versions",
         title: "Compare model versions",
         description: "What changed between two versions of a model: added, removed and changed \
@@ -578,6 +607,7 @@ pub(crate) async fn run(backend: &dyn Backend, name: &str, args: &Args) -> ToolO
         "tm_get_project_status" => project_status(backend, args).await,
         "tm_triage_failures" => triage_failures(backend, args).await,
         "tm_update_test_case" => update_test_case(backend, args).await,
+        "tm_set_tags" => set_tags(backend, args).await,
         "tm_patch_model" => patch_model(backend, args).await,
         "tm_compare_model_versions" => compare_versions(backend, args).await,
         other => match risk::run(backend, other, args).await {
@@ -1522,6 +1552,114 @@ async fn update_test_case(backend: &dyn Backend, args: &Args) -> Out {
     request.if_match = Some(version);
     let testcase = send(backend, request).await?;
     Ok(json!({ "testCase": testcase }))
+}
+
+/// The element kinds that carry tags (ADR 0046).
+const TAGGED_KINDS: [&str; 6] = [
+    "project",
+    "component",
+    "feature",
+    "model",
+    "testCase",
+    "threatModel",
+];
+
+/// An optional array of strings argument.
+fn opt_strings(args: &Args, key: &str) -> Result<Option<Vec<String>>, Fail> {
+    match args.get(key) {
+        None | Some(Value::Null) => Ok(None),
+        Some(Value::Array(items)) => items
+            .iter()
+            .map(|v| {
+                v.as_str()
+                    .map(str::to_owned)
+                    .ok_or_else(|| Fail(format!("\"{key}\" must be an array of strings")))
+            })
+            .collect::<Result<Vec<_>, _>>()
+            .map(Some),
+        Some(_) => Err(Fail(format!("\"{key}\" must be an array of strings"))),
+    }
+}
+
+async fn set_tags(backend: &dyn Backend, args: &Args) -> Out {
+    let kind = choice(args, "kind", &TAGGED_KINDS, None)?;
+    let eid = id(args, "id")?;
+    let replace = opt_strings(args, "tags")?;
+    let add = opt_strings(args, "add")?.unwrap_or_default();
+    let remove = opt_strings(args, "remove")?.unwrap_or_default();
+    if replace.is_none() && add.is_empty() && remove.is_empty() {
+        return Err(Fail(
+            "give \"tags\" to replace them, or \"add\" and \"remove\" to change some".into(),
+        ));
+    }
+    let collection = match kind {
+        "project" => "projects",
+        "component" => "components",
+        "feature" => "features",
+        "model" => "models",
+        "testCase" => "test-cases",
+        _ => "threat-models",
+    };
+    let path = format!("/{collection}/{eid}");
+    let current = get(backend, path.clone()).await?;
+    let version = current
+        .get("version")
+        .and_then(Value::as_i64)
+        .ok_or_else(|| Fail("the element has no version".into()))?;
+    let mut tags = replace.unwrap_or_else(|| {
+        current
+            .get("tags")
+            .and_then(Value::as_array)
+            .into_iter()
+            .flatten()
+            .filter_map(|t| t.as_str().map(str::to_owned))
+            .collect()
+    });
+    tags.retain(|t| {
+        !remove
+            .iter()
+            .any(|r| r.trim().to_lowercase() == t.to_lowercase())
+    });
+    tags.extend(add);
+
+    let keep = |fields: &[&str]| {
+        let mut body = Map::new();
+        for f in fields {
+            if let Some(v) = current.get(*f).filter(|v| !v.is_null()) {
+                body.insert((*f).to_owned(), v.clone());
+            }
+        }
+        body
+    };
+    let (method, mut body) = match kind {
+        "project" | "component" => (Method::Patch, keep(&["name", "description"])),
+        "feature" => (
+            Method::Patch,
+            keep(&["name", "description", "scenarioDescription"]),
+        ),
+        "model" => (Method::Patch, Map::new()),
+        // A threat model is replaced as a whole: send the text fields back unchanged.
+        "threatModel" => (
+            Method::Put,
+            keep(&["name", "scope", "objectives", "assumptions", "exclusions"]),
+        ),
+        _ => {
+            // Test cases keep their own update, which also keeps steps and links.
+            let mut inner = Map::new();
+            inner.insert("testCaseId".into(), json!(eid));
+            inner.insert("tags".into(), json!(tags));
+            let updated = update_test_case(backend, &inner).await?;
+            let element = updated.get("testCase").cloned().unwrap_or(Value::Null);
+            let tags = element.get("tags").cloned().unwrap_or_else(|| json!([]));
+            return Ok(json!({ "kind": kind, "id": eid, "tags": tags, "element": element }));
+        }
+    };
+    body.insert("tags".into(), json!(tags));
+    let mut request = ApiRequest::new(method, path).json(Value::Object(body));
+    request.if_match = Some(version);
+    let element = send(backend, request).await?;
+    let tags = element.get("tags").cloned().unwrap_or_else(|| json!([]));
+    Ok(json!({ "kind": kind, "id": eid, "tags": tags, "element": element }))
 }
 
 async fn patch_model(backend: &dyn Backend, args: &Args) -> Out {

@@ -8,7 +8,7 @@ use tm_domain::{
 };
 use uuid::Uuid;
 
-use crate::models::{append_elements, insert_model, set_partitions};
+use crate::models::{append_elements, insert_model, set_partitions, NewModel};
 use crate::test_cases::insert_test_case;
 use crate::{into_page, keyset, parse_col, Page, PageRequest, Result, StorageError, Store};
 
@@ -285,9 +285,12 @@ impl Store {
                 insert_model(
                     &mut tx,
                     feature_id,
-                    &name,
-                    description.as_deref(),
-                    ModelStatus::Draft,
+                    NewModel {
+                        name: &name,
+                        description: description.as_deref(),
+                        status: ModelStatus::Draft,
+                        tags: &[],
+                    },
                     &graph,
                     None,
                 )
