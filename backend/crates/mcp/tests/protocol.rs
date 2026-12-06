@@ -172,6 +172,7 @@ fn the_catalogue_matches_the_spec_and_marks_writes() {
             "tm_tra_create",
             "tm_tra_summary",
             "tm_tra_get_stride_matrix",
+            "tm_tra_get_requirements",
             "tm_tra_set_stride_cell_not_applicable",
             "tm_tra_list",
             "tm_tra_save_item",

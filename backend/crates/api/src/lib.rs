@@ -29,8 +29,9 @@ use tm_storage::Store;
 use crate::ai_service::AiService;
 use crate::auth::{AuthMode, Authenticator};
 use crate::handlers::{
-    ai, api_keys as keys, dr, export, models, organization as org, test_cases as tc,
-    test_results as results, threat_ai, threat_model as tmh, tracker as trk, webhooks as wh,
+    ai, api_keys as keys, dr, export, models, organization as org, requirements as req,
+    test_cases as tc, test_results as results, threat_ai, threat_model as tmh, tracker as trk,
+    webhooks as wh,
 };
 
 /// Maximum request body size for most routes: a model, layout or threat model.
@@ -175,6 +176,18 @@ fn api(state: AppState, auth: AuthMode, mcp: Option<mcp_http::McpState>) -> Rout
         .route(
             "/projects/{id}/tracker/tickets/{item}",
             axum::routing::delete(trk::delete_ticket),
+        )
+        .route("/requirement-catalogs", get(req::list).post(req::create))
+        .route(
+            "/requirement-catalogs/{id}",
+            get(req::get).delete(req::delete),
+        )
+        .route("/requirement-catalogs/{id}/import", post(req::import))
+        .route("/threat-models/{id}/requirements", get(req::mapping))
+        .route("/threat-models/{id}/requirements/report", get(req::report))
+        .route(
+            "/threat-models/{id}/requirements/{item}",
+            axum::routing::put(req::set_mapping),
         )
         .route("/threat-models/{id}/stride-matrix", get(tmh::stride_matrix))
         .route(

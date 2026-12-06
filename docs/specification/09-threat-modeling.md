@@ -256,6 +256,14 @@ Prompt questions, version 1 (`questionsVersion`; raise it when a question change
 | Completeness findings for ratings, treatment, owner | reported | not reported |
 | Security test generation | unchanged | unchanged |
 
+## Requirements and benchmarks
+
+Catalogues are the tenant's (ADR 0052, FR-131). A threat model maps each item to a status (compliant, non-compliant, open,
+recommended, unable-to-test), a note, and threats and controls of that threat model. **An item is covered only when a
+linked control is verified**; a status alone never closes a gap. The report lists per catalogue the totals, the covered
+items, counts per status and the gaps. A benchmark item can name component types, so a benchmark reads per type. Data
+classified restricted counts as high confidentiality for the rules.
+
 ## Issue tracker tickets
 
 A project can be connected to Jira (Cloud or Data Center) or Azure DevOps ([ADR 0048](../adr/0048-issue-tracker-tickets.md), API in [05-api.md](05-api.md#issue-tracker), FR-126). A threat or a control then has a **Create ticket** action; the ticket (key, link, status) is shown on it, and reading the tracker again keeps the status in step. A ticket is never required, never part of a baseline or an export, and never changes a rating or a threat. When the ticket of a **planned** control is done, the control becomes **implemented**; verifying it still needs evidence. Creating a ticket is a decision of a person: no AI proposal creates one.

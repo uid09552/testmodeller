@@ -32,6 +32,8 @@ pub enum TenantScope {
     Job,
     /// `/threat-models/{id}`
     ThreatModel,
+    /// `/requirement-catalogs/{id}`: a catalogue of a tenant.
+    Catalog,
     /// A threat, named in a request body (`threatIds`, ADR 0016); never a path collection.
     Threat,
     /// A security control, named in a request body (a tracker ticket); never a path collection.
@@ -55,6 +57,7 @@ impl TenantScope {
             Self::Proposal => "proposal",
             Self::Job => "job",
             Self::ThreatModel => "threat model",
+            Self::Catalog => "catalogue",
             Self::Threat => "threat",
             Self::Control => "control",
             Self::DrItem => "item",
@@ -115,6 +118,7 @@ impl TenantScope {
                  WHERE pr.id = $1"
             }
             Self::Job => "SELECT tenant_id FROM jobs WHERE id = $1",
+            Self::Catalog => "SELECT tenant_id FROM requirement_catalogs WHERE id = $1",
             Self::ThreatModel => {
                 "SELECT p.tenant_id FROM threat_models t
                  JOIN projects p ON p.id = t.project_id

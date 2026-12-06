@@ -113,7 +113,7 @@ async fn api_keys_drive_the_mcp_endpoint_within_their_tenant_and_role() {
         json!({ "jsonrpc": "2.0", "id": 2, "method": "tools/list" }),
     )
     .await;
-    assert_eq!(list["result"]["tools"].as_array().unwrap().len(), 39);
+    assert_eq!(list["result"]["tools"].as_array().unwrap().len(), 40);
 
     // ── Tools run through the real API ──────────────────────────────────────
     let projects = tool(&app, &key, "tm_list_projects", json!({})).await;
@@ -709,6 +709,7 @@ async fn threat_model_and_disaster_recovery_tools_work_within_tenant_and_role() 
     let other = theirs.project.to_string();
     for (name, args) in [
         ("tm_tra_get_stride_matrix", json!({ "projectId": other })),
+        ("tm_tra_get_requirements", json!({ "projectId": other })),
         (
             "tm_tra_set_stride_cell_not_applicable",
             json!({ "projectId": other, "kind": "component", "targetId": comp, "category": "spoofing", "reason": "x" }),

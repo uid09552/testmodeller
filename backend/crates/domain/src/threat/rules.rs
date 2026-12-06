@@ -8,8 +8,9 @@ use uuid::Uuid;
 use super::arch::{crossing, layer, Architecture, CrossingDirection};
 use super::stride::{class_of, ElementClass};
 use super::{
-    ArchComponent, ArchComponentType, ArchLayer, Asset, AuthState, CiaLevel, Criticality, Flow,
-    FlowRelationship, RuleExplanation, StrideCategory, TargetKind, ThreatTarget, TriState,
+    ArchComponent, ArchComponentType, ArchLayer, Asset, AuthState, CiaLevel, Classification,
+    Criticality, Flow, FlowRelationship, RuleExplanation, StrideCategory, TargetKind, ThreatTarget,
+    TriState,
 };
 
 /// Version of the ruleset; stored with every explanation.
@@ -254,8 +255,10 @@ fn assets_where<'a>(
         .collect()
 }
 
+/// High confidentiality, or data classified restricted (ADR 0052).
 fn conf_high(a: &Asset) -> bool {
     a.fields.confidentiality == Some(CiaLevel::High)
+        || a.fields.classification == Some(Classification::Restricted)
 }
 
 fn integ_high(a: &Asset) -> bool {
@@ -277,7 +280,15 @@ fn crossing_fact(arch: &Architecture, f: &Flow) -> String {
 fn asset_facts(assets: &[&Asset], attr: &str) -> Vec<String> {
     assets
         .iter()
-        .map(|a| format!("asset {}: {attr} high", a.fields.name))
+        .map(|a| {
+            if attr == "confidentiality"
+                && a.fields.classification == Some(Classification::Restricted)
+            {
+                format!("asset {}: classified restricted", a.fields.name)
+            } else {
+                format!("asset {}: {attr} high", a.fields.name)
+            }
+        })
         .collect()
 }
 
@@ -758,5 +769,27 @@ mod tests {
         let used: HashSet<String> = s.candidates.iter().map(|c| c.rule_key.clone()).collect();
         assert!(suggest(&a, &used).candidates.is_empty());
         assert_eq!(eop.rule_key, format!("EOP-PUBLIC-PROCESS:component:{api}"));
+    }
+
+    #[test]
+    fn restricted_data_counts_as_high_confidentiality() {
+        let mut a = Architecture::default();
+        component(&mut a, "Customer API", ArchComponentType::Api, None);
+        a.components[0].fields.internet_facing = true;
+        let rec = asset(&mut a, "Customer records", None, None);
+        a.components[0].fields.asset_ids = vec![rec];
+        assert!(!ids(&suggest(&a, &none())).contains(&"INFO-PUBLIC-SENSITIVE"));
+        a.assets[0].fields.classification = Some(Classification::Restricted);
+        let s = suggest(&a, &none());
+        let c = s
+            .candidates
+            .iter()
+            .find(|c| c.explanation.rule_id == "INFO-PUBLIC-SENSITIVE")
+            .unwrap();
+        assert!(c
+            .explanation
+            .facts
+            .iter()
+            .any(|f| f.contains("classified restricted")));
     }
 }

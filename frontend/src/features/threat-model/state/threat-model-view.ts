@@ -23,6 +23,7 @@ export const TABS = [
   { slug: 'stride-walkthrough', label: 'STRIDE walkthrough' },
   { slug: 'risks', label: 'Risks' },
   { slug: 'controls', label: 'Controls' },
+  { slug: 'requirements', label: 'Requirements' },
   { slug: 'security-tests', label: 'Security tests' },
   { slug: 'baselines', label: 'Baselines' },
   { slug: 'report', label: 'Report' },
@@ -48,6 +49,7 @@ export const TM_PHASES: PhaseDef[] = [
   ] },
   { key: 'mitigate', label: 'Mitigate', items: [
     { key: 'controls', label: 'Controls', icon: 'verified_user' },
+    { key: 'requirements', label: 'Requirements', icon: 'rule' },
     { key: 'security-tests', label: 'Security tests', icon: 'fact_check' },
   ] },
   { key: 'report', label: 'Report', items: [
@@ -79,6 +81,8 @@ export interface TabFacts {
   warnings: number | null;
   /** Applicable and considered cells of the STRIDE matrix; null while it is not read. */
   stride?: { applicable: number; considered: number } | null;
+  /** Items covered by a verified control and all items of the catalogues; null while not read. */
+  requirements?: { covered: number; total: number } | null;
   /** Flows reviewed and all flows of the STRIDE walkthrough; null while it is not read. */
   walk?: { reviewed: number; flows: number } | null;
   /** Scope, objectives, assumptions and exclusions of the threat model, in this order. */
@@ -128,6 +132,10 @@ export function tabState(slug: TabSlug, f: TabFacts): DotState | null {
     case 'security-tests': {
       const live = f.tests.filter(t => t.status !== 'obsolete');
       return live.length === 0 ? 'open' : live.every(t => t.lastResult) ? 'done' : 'started';
+    }
+    case 'requirements': {
+      const r = f.requirements;
+      return !r || r.total === 0 || r.covered === 0 ? 'open' : r.covered >= r.total ? 'done' : 'started';
     }
     case 'baselines': return count(f.baselines.length);
     case 'report': return null;

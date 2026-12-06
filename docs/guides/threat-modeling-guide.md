@@ -173,6 +173,14 @@ on-premises server on a private address needs `TM_WEBHOOK_ALLOW_PRIVATE=true`.
 From a candidate's editor, **Add as control** creates a planned control linked
 to that threat from the rule's recommendations.
 
+### Requirements and benchmarks
+
+Add a standard (OWASP ASVS or PCI DSS starter set) or import your own list, such as a CIS benchmark, as CSV with the
+columns `ref,text,level,componentTypes` under **Requirements → Manage catalogues**. For each item set a status, link the
+controls and threats that answer it, and add a note. An item counts as covered only when a linked control is **verified**,
+so the *Gaps only* filter shows what still needs a control with evidence. The starter sets are short summaries; check the
+official publication before you claim compliance.
+
 ## 6. Test it
 
 **Security Tests** are a list of their own: they belong to the threat model and

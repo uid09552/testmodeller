@@ -4120,6 +4120,310 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/requirement-catalogs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the requirement catalogues and benchmarks of the tenant */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RequirementCatalog"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /**
+         * Create a catalogue from a starter set or from CSV
+         * @description Give `starter` (`owasp-asvs`, `pci-dss`; texts are summaries, check the official publication) or `csv` (`ref,text,level,componentTypes`; `level` is 1 or 2, `componentTypes` are separated by `;`). At most 5000 items. `422` for bad CSV.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["RequirementCatalogInput"];
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RequirementCatalog"];
+                    };
+                };
+                422: components["responses"]["Problem"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/requirement-catalogs/{catalogId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                catalogId: components["schemas"]["Id"];
+            };
+            cookie?: never;
+        };
+        /** A catalogue with its items */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    catalogId: components["schemas"]["Id"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RequirementCatalogDetail"];
+                    };
+                };
+                404: components["responses"]["Problem"];
+            };
+        };
+        put?: never;
+        post?: never;
+        /** Delete a catalogue with its items and mappings */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    catalogId: components["schemas"]["Id"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Deleted */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                404: components["responses"]["Problem"];
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/requirement-catalogs/{catalogId}/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                catalogId: components["schemas"]["Id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add or update items from CSV (by `ref`) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    catalogId: components["schemas"]["Id"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        csv: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RequirementCatalog"];
+                    };
+                };
+                404: components["responses"]["Problem"];
+                422: components["responses"]["Problem"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/threat-models/{threatModelId}/requirements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                threatModelId: components["parameters"]["ThreatModelId"];
+            };
+            cookie?: never;
+        };
+        /** Every item of the tenant's catalogues with where this threat model stands (`open` where nothing was recorded) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    threatModelId: components["parameters"]["ThreatModelId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RequirementMapping"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/threat-models/{threatModelId}/requirements/report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                threatModelId: components["parameters"]["ThreatModelId"];
+            };
+            cookie?: never;
+        };
+        /** The compliance gaps by catalogue, an item being a gap when no verified control is linked to it */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    threatModelId: components["parameters"]["ThreatModelId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RequirementReport"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/threat-models/{threatModelId}/requirements/{itemId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                threatModelId: components["parameters"]["ThreatModelId"];
+                itemId: components["schemas"]["Id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Record the status of an item and link threats and controls
+         * @description The item must be in a catalogue of the tenant and every threat and control in this threat model (`404` otherwise).
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    threatModelId: components["parameters"]["ThreatModelId"];
+                    itemId: components["schemas"]["Id"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["RequirementMappingInput"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RequirementMapping"];
+                    };
+                };
+                404: components["responses"]["Problem"];
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/threat-models/{threatModelId}/summary": {
         parameters: {
             query?: never;
@@ -6732,6 +7036,88 @@ export interface components {
             applicable: number;
             /** @description Of those */
             considered: number;
+        };
+        /** @enum {string} */
+        RequirementStatus: "compliant" | "non-compliant" | "open" | "recommended" | "unable-to-test";
+        RequirementCatalog: {
+            id: components["schemas"]["Id"];
+            name: string;
+            standard: string;
+            /** @enum {string} */
+            kind: "requirements" | "benchmark";
+            version?: string;
+            itemCount: number;
+        };
+        RequirementCatalogInput: {
+            name?: string;
+            standard?: string;
+            /**
+             * @default requirements
+             * @enum {string}
+             */
+            kind?: "requirements" | "benchmark";
+            version?: string;
+            /** @enum {string} */
+            starter?: "owasp-asvs" | "pci-dss";
+            csv?: string;
+        };
+        RequirementItem: {
+            id: components["schemas"]["Id"];
+            ref: string;
+            text: string;
+            /**
+             * @description Benchmark level
+             * @enum {integer}
+             */
+            level?: 1 | 2;
+            /** @description Component types the item applies to; empty for all */
+            componentTypes: string[];
+        };
+        RequirementCatalogDetail: components["schemas"]["RequirementCatalog"] & {
+            items: components["schemas"]["RequirementItem"][];
+        };
+        RequirementMappingInput: {
+            status: components["schemas"]["RequirementStatus"];
+            note?: string;
+            threatIds?: components["schemas"]["Id"][];
+            controlIds?: components["schemas"]["Id"][];
+        };
+        RequirementMapping: {
+            itemId: components["schemas"]["Id"];
+            catalogId: components["schemas"]["Id"];
+            catalogName: string;
+            standard: string;
+            /** @enum {string} */
+            kind: "requirements" | "benchmark";
+            ref: string;
+            text: string;
+            level?: number;
+            componentTypes: string[];
+            status: components["schemas"]["RequirementStatus"];
+            note?: string;
+            threatIds: components["schemas"]["Id"][];
+            controlIds: components["schemas"]["Id"][];
+            /** @description A verified control is linked */
+            covered: boolean;
+        };
+        RequirementReport: {
+            catalogs: {
+                catalogId: components["schemas"]["Id"];
+                name: string;
+                standard: string;
+                kind: string;
+                total: number;
+                covered: number;
+                byStatus: {
+                    [key: string]: number;
+                };
+                gaps: {
+                    itemId: components["schemas"]["Id"];
+                    ref: string;
+                    text: string;
+                    status: components["schemas"]["RequirementStatus"];
+                }[];
+            }[];
         };
         TrackerInput: {
             /** @enum {string} */

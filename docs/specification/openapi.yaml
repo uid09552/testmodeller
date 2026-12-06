@@ -26,6 +26,7 @@ tags:
   - name: AI
   - name: Settings
   - name: ThreatModel
+  - name: Requirements
   - name: ApiKeys
   - name: Webhooks
   - name: Tracker
@@ -1033,6 +1034,73 @@ paths:
         '204': { description: Removed }
         '404': { $ref: '#/components/responses/Problem' }
 
+  /requirement-catalogs:
+    get:
+      tags: [Requirements]
+      summary: List the requirement catalogues and benchmarks of the tenant
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/RequirementCatalog' } } } } }
+    post:
+      tags: [Requirements]
+      summary: Create a catalogue from a starter set or from CSV
+      description: >-
+        Give `starter` (`owasp-asvs`, `pci-dss`; texts are summaries, check the official publication) or `csv`
+        (`ref,text,level,componentTypes`; `level` is 1 or 2, `componentTypes` are separated by `;`). At most 5000 items. `422` for bad CSV.
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/RequirementCatalogInput' } } } }
+      responses:
+        '201': { description: Created, content: { application/json: { schema: { $ref: '#/components/schemas/RequirementCatalog' } } } }
+        '422': { $ref: '#/components/responses/Problem' }
+  /requirement-catalogs/{catalogId}:
+    parameters: [ { name: catalogId, in: path, required: true, schema: { $ref: '#/components/schemas/Id' } } ]
+    get:
+      tags: [Requirements]
+      summary: A catalogue with its items
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/RequirementCatalogDetail' } } } }
+        '404': { $ref: '#/components/responses/Problem' }
+    delete:
+      tags: [Requirements]
+      summary: Delete a catalogue with its items and mappings
+      responses:
+        '204': { description: Deleted }
+        '404': { $ref: '#/components/responses/Problem' }
+  /requirement-catalogs/{catalogId}/import:
+    parameters: [ { name: catalogId, in: path, required: true, schema: { $ref: '#/components/schemas/Id' } } ]
+    post:
+      tags: [Requirements]
+      summary: Add or update items from CSV (by `ref`)
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [csv], properties: { csv: { type: string } } } } } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/RequirementCatalog' } } } }
+        '404': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+  /threat-models/{threatModelId}/requirements:
+    parameters: [ { $ref: '#/components/parameters/ThreatModelId' } ]
+    get:
+      tags: [Requirements]
+      summary: Every item of the tenant's catalogues with where this threat model stands (`open` where nothing was recorded)
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/RequirementMapping' } } } } }
+  /threat-models/{threatModelId}/requirements/report:
+    parameters: [ { $ref: '#/components/parameters/ThreatModelId' } ]
+    get:
+      tags: [Requirements]
+      summary: The compliance gaps by catalogue, an item being a gap when no verified control is linked to it
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/RequirementReport' } } } }
+  /threat-models/{threatModelId}/requirements/{itemId}:
+    parameters:
+      - { $ref: '#/components/parameters/ThreatModelId' }
+      - { name: itemId, in: path, required: true, schema: { $ref: '#/components/schemas/Id' } }
+    put:
+      tags: [Requirements]
+      summary: Record the status of an item and link threats and controls
+      description: The item must be in a catalogue of the tenant and every threat and control in this threat model (`404` otherwise).
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/RequirementMappingInput' } } } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/RequirementMapping' } } } }
+        '404': { $ref: '#/components/responses/Problem' }
+
   /threat-models/{threatModelId}/summary:
     parameters: [ { $ref: '#/components/parameters/ThreatModelId' } ]
     get:
@@ -2027,6 +2095,95 @@ components:
         rows: { type: array, items: { $ref: '#/components/schemas/StrideRow' } }
         applicable: { type: integer, description: Cells the STRIDE-per-element table applies }
         considered: { type: integer, description: Of those, cells that are not `not-considered` }
+    RequirementStatus: { type: string, enum: [compliant, non-compliant, open, recommended, unable-to-test] }
+    RequirementCatalog:
+      type: object
+      required: [id, name, standard, kind, itemCount]
+      properties:
+        id: { $ref: '#/components/schemas/Id' }
+        name: { type: string }
+        standard: { type: string }
+        kind: { type: string, enum: [requirements, benchmark] }
+        version: { type: string }
+        itemCount: { type: integer }
+    RequirementCatalogInput:
+      type: object
+      properties:
+        name: { type: string, maxLength: 200 }
+        standard: { type: string, maxLength: 200 }
+        kind: { type: string, enum: [requirements, benchmark], default: requirements }
+        version: { type: string }
+        starter: { type: string, enum: [owasp-asvs, pci-dss] }
+        csv: { type: string }
+    RequirementItem:
+      type: object
+      required: [id, ref, text, componentTypes]
+      properties:
+        id: { $ref: '#/components/schemas/Id' }
+        ref: { type: string }
+        text: { type: string }
+        level: { type: integer, enum: [1, 2], description: Benchmark level }
+        componentTypes: { type: array, items: { type: string }, description: Component types the item applies to; empty for all }
+    RequirementCatalogDetail:
+      allOf:
+        - { $ref: '#/components/schemas/RequirementCatalog' }
+        - type: object
+          required: [items]
+          properties:
+            items: { type: array, items: { $ref: '#/components/schemas/RequirementItem' } }
+    RequirementMappingInput:
+      type: object
+      required: [status]
+      properties:
+        status: { $ref: '#/components/schemas/RequirementStatus' }
+        note: { type: string, maxLength: 2000 }
+        threatIds: { type: array, maxItems: 200, items: { $ref: '#/components/schemas/Id' } }
+        controlIds: { type: array, maxItems: 200, items: { $ref: '#/components/schemas/Id' } }
+    RequirementMapping:
+      type: object
+      required: [itemId, catalogId, catalogName, standard, kind, ref, text, componentTypes, status, threatIds, controlIds, covered]
+      properties:
+        itemId: { $ref: '#/components/schemas/Id' }
+        catalogId: { $ref: '#/components/schemas/Id' }
+        catalogName: { type: string }
+        standard: { type: string }
+        kind: { type: string, enum: [requirements, benchmark] }
+        ref: { type: string }
+        text: { type: string }
+        level: { type: integer }
+        componentTypes: { type: array, items: { type: string } }
+        status: { $ref: '#/components/schemas/RequirementStatus' }
+        note: { type: string }
+        threatIds: { type: array, items: { $ref: '#/components/schemas/Id' } }
+        controlIds: { type: array, items: { $ref: '#/components/schemas/Id' } }
+        covered: { type: boolean, description: A verified control is linked }
+    RequirementReport:
+      type: object
+      required: [catalogs]
+      properties:
+        catalogs:
+          type: array
+          items:
+            type: object
+            required: [catalogId, name, standard, kind, total, covered, byStatus, gaps]
+            properties:
+              catalogId: { $ref: '#/components/schemas/Id' }
+              name: { type: string }
+              standard: { type: string }
+              kind: { type: string }
+              total: { type: integer }
+              covered: { type: integer }
+              byStatus: { type: object, additionalProperties: { type: integer } }
+              gaps:
+                type: array
+                items:
+                  type: object
+                  required: [itemId, ref, text, status]
+                  properties:
+                    itemId: { $ref: '#/components/schemas/Id' }
+                    ref: { type: string }
+                    text: { type: string }
+                    status: { $ref: '#/components/schemas/RequirementStatus' }
     TrackerInput:
       type: object
       required: [provider, baseUrl, projectKey]

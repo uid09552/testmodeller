@@ -32,6 +32,7 @@ fn scope_for(segment: &str) -> Option<TenantScope> {
         "proposals" => Some(TenantScope::Proposal),
         "jobs" => Some(TenantScope::Job),
         "threat-models" => Some(TenantScope::ThreatModel),
+        "requirement-catalogs" => Some(TenantScope::Catalog),
         _ => None,
     }
 }

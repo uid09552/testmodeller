@@ -114,6 +114,18 @@ pub(super) const TOOLS: &[Tool] = &[
         },
     },
     Tool {
+        name: "tm_tra_get_requirements",
+        title: "Get the requirements report",
+        description: "How the threat model stands against the requirement catalogues and benchmarks of the tenant (OWASP ASVS, \
+            PCI DSS, CIS, own lists): per catalogue the items by status and the gaps, that is the items without a \
+            verified control. Read only; catalogues are managed in the app.",
+        read_only: true,
+        destructive: false,
+        idempotent: true,
+        schema: || json!({ "type": "object", "required": ["projectId"], "properties": { "projectId": project_prop() } }),
+        output: || json!({ "type": "object", "required": ["catalogs"], "properties": { "catalogs": { "type": "array" } } }),
+    },
+    Tool {
         name: "tm_tra_set_stride_cell_not_applicable",
         title: "Mark a STRIDE cell as not applicable",
         description: "Records that a STRIDE category does not apply to a component or flow, with the reason. A second call for \
@@ -341,6 +353,7 @@ pub(super) async fn run(backend: &dyn Backend, name: &str, args: &Args) -> Optio
         "tm_tra_create" => tra_create(backend, args).await,
         "tm_tra_summary" => tra_summary(backend, args).await,
         "tm_tra_get_stride_matrix" => tra_stride_matrix(backend, args).await,
+        "tm_tra_get_requirements" => tra_requirements(backend, args).await,
         "tm_tra_set_stride_cell_not_applicable" => tra_stride_na(backend, args).await,
         "tm_tra_list" => tra_list(backend, args).await,
         "tm_tra_save_item" => tra_save_item(backend, args).await,
@@ -447,6 +460,12 @@ async fn tra_stride_matrix(backend: &dyn Backend, args: &Args) -> Out {
     let tid = uuid_of(&tm, "id")?;
     let matrix = get(backend, format!("/threat-models/{tid}/stride-matrix")).await?;
     Ok(json!({ "method": tm["method"], "matrix": matrix }))
+}
+
+async fn tra_requirements(backend: &dyn Backend, args: &Args) -> Out {
+    let pid = id(args, "projectId")?;
+    let tid = tm_of(backend, pid).await?;
+    get(backend, format!("/threat-models/{tid}/requirements/report")).await
 }
 
 async fn tra_stride_na(backend: &dyn Backend, args: &Args) -> Out {

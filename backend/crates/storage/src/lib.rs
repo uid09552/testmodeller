@@ -7,6 +7,7 @@ mod dr;
 mod export;
 mod models;
 mod organization;
+mod requirements;
 mod results;
 mod tenancy;
 mod test_cases;
@@ -35,6 +36,7 @@ pub use models::{ModelMeta, StateRecord, TransitionRecord};
 pub use organization::{
     FeatureFields, NamedFields, SearchHit, SearchType, TreeComponent, TreeFeature, TreeModel,
 };
+pub use requirements::{Catalog, Item as RequirementItem, Mapped};
 pub use results::NewResult;
 pub use tenancy::TenantScope;
 pub use test_cases::{NewAssignment, TestCaseFilter};

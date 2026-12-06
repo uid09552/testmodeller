@@ -35,6 +35,7 @@ REST/JSON under `/api/v1`. Errors use RFC 7807 problem details. Updates of versi
 | Webhooks | Signed outbound webhooks of a project (`/projects/{id}/webhooks`): CRUD, rotate the secret, send a test, list deliveries. Events `testCases.generated`, `results.imported`, `proposal.decided`. See [Webhooks](#webhooks) |
 | StrideMatrix | STRIDE per element of a threat model: `GET /threat-models/{id}/stride-matrix`, the walkthrough of the data flows (`GET …/stride-walkthrough`), record "considered, no threat" (`POST …/stride-matrix/considered`, note optional, `DELETE …/considered/{item}`), record (`POST …/stride-matrix/not-applicable`, reason required) or take back (`DELETE …/not-applicable/{item}`) a not-applicable decision. The threat model's `method` (`tra` or `stride`) is set on create and replace. See [09](09-threat-modeling.md#stride-method) |
 | Tracker | Issue tracker of a project (`/projects/{id}/tracker`): Jira Cloud, Jira Data Center or Azure DevOps (PAT) connection, test, create a ticket for a threat or control, sync status, inbound webhook. See [Issue tracker](#issue-tracker) |
+| Requirements | Tenant catalogues (`/requirement-catalogs`: starter or CSV, import, delete) and the mapping of a threat model (`/threat-models/{id}/requirements`, `…/report`, `PUT …/{item}`). See [Requirements](#requirements) |
 | Mcp | Model Context Protocol endpoint for AI clients such as VS Code (`POST /mcp`); see [MCP tools](#mcp-tools) |
 | System | Health |
 
@@ -75,6 +76,7 @@ error. Tools that write (marked ✎) need a key with the `Editor` role.
 | `tm_tra_create` ✎ | `projectId`, `name?`, `scope?`, `objectives?`, `assumptions?`, `exclusions?` | `GET /projects/{id}` (for the default name), `POST /projects/{id}/threat-model` (409 when it has one) |
 | `tm_tra_get_stride_matrix` | `projectId` | `GET /projects/{id}/threat-model`, `GET /threat-models/{id}/stride-matrix`; returns the `method` and the matrix |
 | `tm_tra_set_stride_cell_not_applicable` ✎ | `projectId`, `kind`, `targetId`, `category`, `reason` (or `remove` with a decision id) | `POST` and `DELETE …/stride-matrix/not-applicable`; Editor |
+| `tm_tra_get_requirements` | `projectId` | `GET /projects/{id}/threat-model`, `GET /threat-models/{id}/requirements/report`; per catalogue the items, those covered by a verified control, counts per status and the gaps |
 | `tm_tra_summary` | `projectId` | `GET /projects/{id}/threat-model`, `GET /threat-models/{id}/summary` |
 | `tm_tra_list` | `projectId`, `collection` (`zones`, `components`, `assets`, `flows`, `threats`, `controls`, `security-tests`, `baselines`), `limit?`, `detail?` | `GET /threat-models/{id}/{collection}`, following the pages of threats, controls and security tests |
 | `tm_tra_save_item` ✎ | `projectId`, `collection` (the first seven above), `item`, `itemId?` | `POST /threat-models/{id}/{collection}`, or with `itemId` `GET` + `PUT` with the current version, the given fields over the stored ones |
@@ -142,3 +144,8 @@ A project may have up to 10 webhooks (`/projects/{projectId}/webhooks`, Editor r
 - **Delivery:** queued in the request that causes the event and sent by a worker, so a slow receiver never delays a request. A `2xx` is success; anything else, a timeout (5 s) or a refused connection is retried after 1 min, 5 min, 30 min and 2 h, then given up (`failed`). Deliveries are kept 30 days.
 - **SSRF:** the URL must be `https`, carry no credentials and resolve only to public addresses; loopback, private, link-local (cloud metadata), carrier-grade NAT, multicast, unspecified and reserved ranges, and IPv4-mapped or translated forms of them, are refused with `422` when saved and again for every delivery. The connection goes to the address that was checked, redirects are not followed, no proxy is used. `TM_WEBHOOK_ALLOW_PRIVATE=true` lifts the restriction for development. See [ADR 0028](../adr/0028-signed-webhooks.md).
 
+## Requirements
+
+- `POST /requirement-catalogs` with `{starter: owasp-asvs|pci-dss}` or `{name, standard?, kind?, version?, csv}`; `POST …/{id}/import` with `{csv}` adds or updates by reference. CSV header `ref,text,level,componentTypes` (types separated by `;`). Bad input is `422`.
+- `GET/PUT /threat-models/{id}/requirements[/{item}]`: status, note and links to threats and controls of that threat model; an item or link of another tenant or threat model is `404`. `covered` is true when a linked control is `verified`.
+- `GET …/requirements/report`: per catalogue totals, covered, per status and the gaps.

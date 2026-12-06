@@ -74,6 +74,7 @@
         @case ('stride-walkthrough') { <tm-stride-walk-tab /> }
         @case ('risks') { <tm-risks-tab /> }
         @case ('controls') { <tm-controls-tab [selectId]="query().get('select')" /> }
+        @case ('requirements') { <tm-requirements-tab /> }
         @case ('security-tests') { <tm-security-tests-tab [selectId]="query().get('select')" /> }
         @case ('baselines') { <tm-baselines-tab /> }
         @case ('report') { <tm-report-tab [baselineId]="query().get('baseline')" /> }

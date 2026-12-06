@@ -1,0 +1,103 @@
+@if (req.error(); as err) { <tm-message-bar type="danger" role="alert">{{ err }}</tm-message-bar> }
+
+@if (req.catalogs().length === 0 && req.loaded()) {
+  <tm-empty-state icon="rule" header="No requirement catalogues yet"
+                  description="Add a standard such as OWASP ASVS or PCI DSS, or import a benchmark such as a CIS benchmark from CSV, then map your controls to it.">
+    <button type="button" matButton="filled" (click)="manage()">Add a catalogue</button>
+  </tm-empty-state>
+} @else {
+  <div class="rq__head">
+    <h2 class="tm-h5">Requirements</h2>
+    <span class="tm-body-sm rq__summary" role="status">{{ summary() }}</span>
+    <mat-progress-bar mode="determinate" class="rq__bar" [value]="percent()" aria-label="Covered by a verified control" />
+    <button type="button" matButton (click)="exportCsv()"><mat-icon>download</mat-icon>Export CSV</button>
+    <button type="button" matButton="outlined" (click)="manage()"><mat-icon>library_books</mat-icon>Manage catalogues</button>
+  </div>
+
+  <div class="rq__filters">
+    <mat-form-field>
+      <mat-label>Catalogue</mat-label>
+      <mat-select [value]="catalog()" (selectionChange)="catalog.set($event.value); byType.set(false)">
+        <mat-option [value]="v.none">All catalogues</mat-option>
+        @for (c of req.catalogs(); track c.id) { <mat-option [value]="c.id">{{ c.name }}</mat-option> }
+      </mat-select>
+    </mat-form-field>
+    <mat-form-field>
+      <mat-label>Status</mat-label>
+      <mat-select [value]="status()" (selectionChange)="status.set($event.value)">
+        <mat-option [value]="v.none">Any status</mat-option>
+        @for (s of statuses; track s) { <mat-option [value]="s">{{ humanize(s) }}</mat-option> }
+      </mat-select>
+    </mat-form-field>
+    <mat-slide-toggle [checked]="gapsOnly()" (change)="gapsOnly.set($event.checked)">Gaps only</mat-slide-toggle>
+    @if (benchmark()) {
+      <mat-button-toggle-group aria-label="Benchmark view" [value]="byType() ? 'type' : 'list'"
+                               (change)="byType.set($event.value === 'type')">
+        <mat-button-toggle value="list">List</mat-button-toggle>
+        <mat-button-toggle value="type">By component type</mat-button-toggle>
+      </mat-button-toggle-group>
+    }
+  </div>
+
+  @for (g of groups(); track g.title) {
+    <div class="rq__scroll">
+      <table class="tm-table rq__table">
+        <caption class="rq__caption tm-body-sm">
+          @if (g.title) { <strong>{{ g.title }}</strong> – }
+          An item is a gap until a verified control is linked to it.
+        </caption>
+        <thead>
+          <tr>
+            <th scope="col">Ref</th><th scope="col">Requirement</th><th scope="col">Status</th>
+            <th scope="col">Controls</th><th scope="col">Coverage</th><th scope="col">Note</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (r of g.rows; track r.itemId) {
+            <tr>
+              <th scope="row" class="tm-code-sm">{{ r.ref }}</th>
+              <td class="rq__text">
+                <span class="tm-body">{{ r.text }}</span>
+                @if (r.level) { <span class="tm-body-sm rq__level">Level {{ r.level }}</span> }
+                @if (!benchmark() || !byType()) {
+                  <span class="tm-body-sm rq__level">{{ r.catalogName }}</span>
+                }
+              </td>
+              <td>
+                <mat-form-field subscriptSizing="dynamic">
+                  <mat-label>Status of {{ r.ref }}</mat-label>
+                  <mat-select [value]="r.status" (selectionChange)="setStatus(r, $event.value)">
+                    @for (s of statuses; track s) { <mat-option [value]="s">{{ humanize(s) }}</mat-option> }
+                  </mat-select>
+                </mat-form-field>
+              </td>
+              <td>
+                <mat-form-field subscriptSizing="dynamic">
+                  <mat-label>Controls of {{ r.ref }}</mat-label>
+                  <mat-select multiple [value]="r.controlIds" (selectionChange)="setControls(r, $event.value)">
+                    @for (c of controlOptions(); track c.id) { <mat-option [value]="c.id">{{ c.label }}</mat-option> }
+                  </mat-select>
+                </mat-form-field>
+              </td>
+              <td>
+                @if (r.covered) {
+                  <span class="rq__covered"><mat-icon aria-hidden="true">verified_user</mat-icon><span class="tm-body-sm">Verified control</span></span>
+                } @else {
+                  <span class="rq__gap"><mat-icon aria-hidden="true">warning</mat-icon><span class="tm-body-sm">Gap</span></span>
+                }
+              </td>
+              <td>
+                <mat-form-field subscriptSizing="dynamic">
+                  <mat-label>Note on {{ r.ref }}</mat-label>
+                  <input matInput [value]="r.note ?? ''" (change)="setNote(r, $event)">
+                </mat-form-field>
+              </td>
+            </tr>
+          } @empty {
+            <tr><td colspan="6" class="tm-body-sm">No items match the filters.</td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+}
