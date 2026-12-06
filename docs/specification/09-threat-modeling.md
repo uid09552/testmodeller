@@ -271,6 +271,11 @@ of zones, components and flows by name with warnings and writes nothing; accepti
 one transaction and checks it again. Components and zones whose names exist are left out of a preview. Sources are at most 2 MiB and XML with a DOCTYPE
 is refused.
 
+## Drift
+
+Comparing a source with the model (FR-136, ADR 0057) matches by name and lists `added`, `removed` and `changed` zones, components
+and flows. The model is not changed; the findings are stored (last comparison only) and shown as unmodelled changes.
+
 ## Architecture tasks
 
 Architecture tasks (FR-134, ADR 0055) come from a versioned rule set (version 1, ten rules) per component type and flow. A task is

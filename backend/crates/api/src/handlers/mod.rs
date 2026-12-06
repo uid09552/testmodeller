@@ -4,6 +4,7 @@ pub mod ai;
 pub mod api_keys;
 pub mod arch_tasks;
 pub mod dr;
+pub mod drift;
 pub mod export;
 pub mod imports;
 pub mod models;

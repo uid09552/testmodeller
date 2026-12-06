@@ -17,6 +17,7 @@ const tasks: ArchitectureTasks = {
 
 async function mount() {
   const api = {
+    driftLast: vi.fn(async () => ({ comparedAt: '2026-12-06T10:00:00Z', sourceFormat: 'csv', added: 1, removed: 0, changed: 0, findings: [{ change: 'added', kind: 'component', name: 'Queue' }] })),
     componentTypes: vi.fn(async (q: string) => [{ type: 'cache', label: 'Cache', layer: 'data', examples: q ? ['Redis'] : [] }]),
   };
   const store = {
@@ -44,6 +45,12 @@ describe('TasksTabComponent', () => {
     expect(root.textContent).toContain('Add a backup for the database');
     expect(root.textContent).toContain('Open');
     expect(root.textContent).not.toContain('Set the criticality');
+  });
+
+  it('lists the unmodelled changes of the last comparison', async () => {
+    const { root } = await mount();
+    expect(root.textContent).toContain('Unmodelled changes');
+    expect(root.textContent).toContain('added component: Queue');
   });
 
   it('dismisses with a reason', async () => {

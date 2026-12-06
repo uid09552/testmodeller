@@ -5104,6 +5104,78 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/threat-models/{threatModelId}/drift": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                threatModelId: components["parameters"]["ThreatModelId"];
+            };
+            cookie?: never;
+        };
+        /** The findings of the last comparison (`404` when none was made) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    threatModelId: components["parameters"]["ThreatModelId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["DriftReport"];
+                    };
+                };
+                404: components["responses"]["Problem"];
+            };
+        };
+        put?: never;
+        /**
+         * Compare a source with the model and keep the findings
+         * @description The source is read like an import (`tm7`, `json`, `csv`) and matched by name; flows by their two ends. Nothing in the model changes. Added elements can then be created with the import accept call; removed and changed ones are findings only.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    threatModelId: components["parameters"]["ThreatModelId"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ImportSource"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["DriftReport"];
+                    };
+                };
+                413: components["responses"]["Problem"];
+                422: components["responses"]["Problem"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/threat-models/{threatModelId}/summary": {
         parameters: {
             query?: never;
@@ -7818,6 +7890,23 @@ export interface components {
             flowIds: components["schemas"]["Id"][];
             threatIds: components["schemas"]["Id"][];
             unreviewed: number[];
+        };
+        DriftFinding: {
+            /** @enum {string} */
+            change: "added" | "removed" | "changed";
+            /** @enum {string} */
+            kind: "zone" | "component" | "flow";
+            name: string;
+            detail?: string;
+        };
+        DriftReport: {
+            /** Format: date-time */
+            comparedAt: string;
+            sourceFormat: string;
+            added: number;
+            removed: number;
+            changed: number;
+            findings: components["schemas"]["DriftFinding"][];
         };
         ImportSource: {
             /** @enum {string} */

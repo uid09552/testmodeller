@@ -1,3 +1,4 @@
+import { ApiError } from './api-error';
 import { inject, Injectable } from '@angular/core';
 import { ApiClient } from './api-client';
 import type { components } from './generated/openapi';
@@ -67,6 +68,7 @@ export type StrideWalkthrough = Schemas['StrideWalkthrough'];
 export type ImportSource = Schemas['ImportSource'];
 export type ImportPreview = Schemas['ImportPreview'];
 export type ArchitectureImport = Schemas['ArchitectureImport'];
+export type DriftReport = Schemas['DriftReport'];
 export type ImportResult = Schemas['ImportResult'];
 export type ArchitectureTasks = Schemas['ArchitectureTasks'];
 export type ArchitectureTask = Schemas['ArchitectureTask'];
@@ -454,6 +456,21 @@ export class ThreatModelApi {
   /** Reads a source into a proposal; nothing is saved (ADR 0056). */
   importPreview(id: string, source: ImportSource): Promise<ImportPreview> {
     return this.api.post<ImportPreview>(`/threat-models/${id}/imports/preview`, source);
+  }
+
+  /** Compares a source with the model and keeps the findings (ADR 0057). */
+  driftCompare(id: string, source: ImportSource): Promise<DriftReport> {
+    return this.api.post<DriftReport>(`/threat-models/${id}/drift`, source);
+  }
+
+  /** The last comparison; null when none was made. */
+  async driftLast(id: string): Promise<DriftReport | null> {
+    try {
+      return await this.api.get<DriftReport>(`/threat-models/${id}/drift`);
+    } catch (e) {
+      if (e instanceof ApiError && e.status === 404) return null;
+      throw e;
+    }
   }
 
   importAccept(id: string, proposal: ArchitectureImport): Promise<ImportResult> {

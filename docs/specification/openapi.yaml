@@ -31,6 +31,7 @@ tags:
   - name: ControlPatterns
   - name: ArchitectureTasks
   - name: Imports
+  - name: Drift
   - name: ApiKeys
   - name: Webhooks
   - name: Tracker
@@ -1263,6 +1264,24 @@ paths:
         '409': { $ref: '#/components/responses/Problem' }
         '422': { $ref: '#/components/responses/Problem' }
 
+  /threat-models/{threatModelId}/drift:
+    parameters: [ { $ref: '#/components/parameters/ThreatModelId' } ]
+    get:
+      tags: [Drift]
+      summary: The findings of the last comparison (`404` when none was made)
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/DriftReport' } } } }
+        '404': { $ref: '#/components/responses/Problem' }
+    post:
+      tags: [Drift]
+      summary: Compare a source with the model and keep the findings
+      description: The source is read like an import (`tm7`, `json`, `csv`) and matched by name; flows by their two ends. Nothing in the model changes. Added elements can then be created with the import accept call; removed and changed ones are findings only.
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/ImportSource' } } } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/DriftReport' } } } }
+        '413': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+
   /threat-models/{threatModelId}/summary:
     parameters: [ { $ref: '#/components/parameters/ThreatModelId' } ]
     get:
@@ -2370,6 +2389,24 @@ components:
         flowIds: { type: array, items: { $ref: '#/components/schemas/Id' } }
         threatIds: { type: array, items: { $ref: '#/components/schemas/Id' } }
         unreviewed: { type: array, items: { type: integer } }
+    DriftFinding:
+      type: object
+      required: [change, kind, name]
+      properties:
+        change: { type: string, enum: [added, removed, changed] }
+        kind: { type: string, enum: [zone, component, flow] }
+        name: { type: string }
+        detail: { type: string }
+    DriftReport:
+      type: object
+      required: [comparedAt, sourceFormat, added, removed, changed, findings]
+      properties:
+        comparedAt: { type: string, format: date-time }
+        sourceFormat: { type: string }
+        added: { type: integer }
+        removed: { type: integer }
+        changed: { type: integer }
+        findings: { type: array, items: { $ref: '#/components/schemas/DriftFinding' } }
     ImportSource:
       type: object
       required: [format, content]

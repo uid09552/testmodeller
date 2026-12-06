@@ -5,7 +5,7 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
-import { ArchitectureImport, ThreatModelApi } from '../../../../core/api/threat-model-api';
+import { ArchitectureImport, DriftReport, ThreatModelApi } from '../../../../core/api/threat-model-api';
 import { fv } from '../../../../core/ui/form-events';
 import { ToastService } from '../../../../core/ui/toast';
 import { MessageBarComponent } from '../../../../shared/components/message-bar/message-bar';
@@ -43,7 +43,19 @@ type Format = 'tm7' | 'json' | 'csv';
         <mat-label>Content</mat-label>
         <textarea matInput rows="5" [value]="content()" (input)="content.set(fv.str($event)); proposal.set(null)"></textarea>
       </mat-form-field>
-      <button type="button" matButton="outlined" [disabled]="!content().trim() || busy()" [attr.aria-busy]="busy()" (click)="preview()">Preview</button>
+      <div class="row-fields">
+        <button type="button" matButton="outlined" [disabled]="!content().trim() || busy()" [attr.aria-busy]="busy()" (click)="preview()">Preview</button>
+        <button type="button" matButton [disabled]="!content().trim() || busy()" (click)="compare()">Compare with the model</button>
+      </div>
+      @if (drift(); as d) {
+        <h3 class="tm-h6">Drift</h3>
+        <p class="tm-body" role="status">{{ d.added }} added, {{ d.removed }} removed, {{ d.changed }} changed compared with the model. Nothing was changed.</p>
+        <ul class="list tm-body">
+          @for (f of d.findings; track f.kind + f.name + f.change) {
+            <li><span><strong>{{ f.change }}</strong> {{ f.kind }} {{ f.name }} <span class="tm-body-sm muted">{{ f.detail }}</span></span></li>
+          }
+        </ul>
+      }
 
       @if (proposal(); as p) {
         <h3 class="tm-h6">Proposal</h3>
@@ -87,6 +99,7 @@ export class ImportDialogComponent {
   readonly content = signal('');
   readonly proposal = signal<ArchitectureImport | null>(null);
   readonly warnings = signal<string[]>([]);
+  readonly drift = signal<DriftReport | null>(null);
   readonly error = signal<string | null>(null);
   readonly busy = signal(false);
   readonly canCreate = computed(() => {
@@ -109,6 +122,12 @@ export class ImportDialogComponent {
       this.proposal.set(r.proposal);
       this.warnings.set(r.warnings);
     });
+  }
+
+  async compare(): Promise<void> {
+    const id = this.store.model()?.id;
+    if (!id) return;
+    await this.run(async () => this.drift.set(await this.api.driftCompare(id, { format: this.format(), content: this.content() })));
   }
 
   /** Leaves a component out, with the flows that touch it. */

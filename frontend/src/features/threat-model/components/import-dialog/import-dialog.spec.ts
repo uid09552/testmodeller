@@ -12,7 +12,9 @@ async function mount() {
     components: [{ name: 'Web', type: 'web-frontend', zone: 'Internal' }, { name: 'API', type: 'api' }],
     flows: [{ source: 'Web', target: 'API' }],
   };
-  const api = { importPreview: vi.fn(async () => ({ proposal, warnings: ['Review the trust level of each zone.'] })) };
+  const api = {
+    driftCompare: vi.fn(async () => ({ comparedAt: 'x', sourceFormat: 'csv', added: 1, removed: 1, changed: 0, findings: [{ change: 'removed', kind: 'component', name: 'Old' }] })),
+    importPreview: vi.fn(async () => ({ proposal, warnings: ['Review the trust level of each zone.'] })) };
   const store = { model: signal({ id: 'tm1' }), importArchitecture: vi.fn(async () => ({ zones: 1, components: 1, flows: 0 })) };
   const close = vi.fn();
   const toasts = { show: vi.fn() };
@@ -59,5 +61,16 @@ describe('ImportDialogComponent', () => {
     await settle();
     expect(store.importArchitecture).toHaveBeenCalledWith(expect.objectContaining({ flows: [] }));
     expect(close).toHaveBeenCalledWith(true);
+  });
+
+  it('compares with the model without creating anything', async () => {
+    const { root, api, store, button, settle, type } = await mount();
+    await type('kind,name,type\ncomponent,Web,api');
+    button('Compare with the model').click();
+    await settle();
+    expect(api.driftCompare).toHaveBeenCalledWith('tm1', { format: 'csv', content: 'kind,name,type\ncomponent,Web,api' });
+    expect(root.textContent).toContain('1 added, 1 removed, 0 changed');
+    expect(root.textContent).toContain('removed component Old');
+    expect(store.importArchitecture).not.toHaveBeenCalled();
   });
 });

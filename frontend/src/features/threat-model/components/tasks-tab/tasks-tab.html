@@ -35,6 +35,17 @@
         <tm-empty-state icon="task_alt" header="Nothing here"
                         description="Add components to get tasks, or switch the filter to see done and dismissed ones." />
       }
+      @if (drift(); as d) {
+        <h3 class="tm-h6 tk__component">Unmodelled changes</h3>
+        <p class="tm-body-sm tk__muted" role="status">{{ d.added }} added, {{ d.removed }} removed, {{ d.changed }} changed in the last comparison.</p>
+        <ul class="tk__list">
+          @for (f of d.findings; track f.kind + f.name + f.change) {
+            <li><mat-icon aria-hidden="true">compare_arrows</mat-icon>
+              <span class="tk__text"><span class="tm-body">{{ f.change }} {{ f.kind }}: {{ f.name }}</span>
+                @if (f.detail) { <span class="tm-body-sm tk__muted">{{ f.detail }}</span> }</span></li>
+          }
+        </ul>
+      }
     </div>
   </section>
 

@@ -40,6 +40,7 @@ REST/JSON under `/api/v1`. Errors use RFC 7807 problem details. Updates of versi
 | ControlPatterns | Built-in control patterns (`/control-patterns`), suggestions per component and accepting one threat. See [Control patterns](#control-patterns) |
 | ArchitectureTasks | Tasks computed from the architecture (`/threat-models/{id}/tasks`, dismiss and reopen) and the component type palette (`/component-types`). See [Architecture tasks](#architecture-tasks) |
 | Imports | Import an architecture from `.tm7`, JSON or CSV with a preview (`/threat-models/{id}/imports/preview`, `…/accept`). See [Imports](#imports) |
+| Drift | Compare a source with the model (`/threat-models/{id}/drift`). See [Drift](#drift) |
 | Mcp | Model Context Protocol endpoint for AI clients such as VS Code (`POST /mcp`); see [MCP tools](#mcp-tools) |
 | System | Health |
 
@@ -178,3 +179,8 @@ A project may have up to 10 webhooks (`/projects/{projectId}/webhooks`, Editor r
 - `POST /threat-models/{id}/imports/preview` with `{format: tm7|json|csv, content}`: `{proposal: {zones, components, flows}, warnings[]}`. Nothing is saved. Existing names are left out; a source over 2 MiB is `413`, an unreadable one or a DOCTYPE `422`.
 - `POST …/imports/accept` with the proposal: creates it in one transaction and returns `{zones, components, flows}`. It is validated again; a taken name is `409`.
 - CSV header: `kind,name,type,zone,source,target,label,protocol,internetFacing,trust` with `kind` zone, component or flow.
+
+## Drift
+
+- `POST /threat-models/{id}/drift` with the import source `{format, content}`: `{comparedAt, sourceFormat, added, removed, changed, findings[{change, kind, name, detail?}]}`. Stores the findings; changes nothing else.
+- `GET /threat-models/{id}/drift`: the last comparison, `404` when there is none.

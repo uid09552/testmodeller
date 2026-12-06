@@ -4,7 +4,7 @@ import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
-import { ArchComponentInput, ArchitectureTask, ComponentTypeInfo, ThreatModelApi } from '../../../../core/api/threat-model-api';
+import { ArchComponentInput, ArchitectureTask, ComponentTypeInfo, DriftReport, ThreatModelApi } from '../../../../core/api/threat-model-api';
 import { ConfirmService } from '../../../../core/ui/confirm';
 import { fv } from '../../../../core/ui/form-events';
 import { EmptyStateComponent } from '../../../../shared/components/empty-state/empty-state';
@@ -35,6 +35,7 @@ export class TasksTabComponent {
   readonly data = this.store.tasks;
   readonly filter = signal<Filter>('open');
   readonly query = signal('');
+  readonly drift = signal<DriftReport | null>(null);
   readonly types = signal<ComponentTypeInfo[]>([]);
   readonly error = signal<string | null>(null);
 
@@ -51,6 +52,12 @@ export class TasksTabComponent {
     return d ? `${d.open} open, ${d.done} done, ${d.dismissed} dismissed` : '';
   });
 
+  /** The last drift comparison, read again when the model reloads (a comparison is made in the import dialog). */
+  private readonly loadDrift = effect(() => {
+    const id = this.store.model()?.id;
+    this.store.components();
+    if (id) untracked(() => void this.api.driftLast(id).then(d => this.drift.set(d), () => this.drift.set(null)));
+  });
   private readonly loadTypes = effect(() => {
     this.query();
     untracked(() => void this.searchTypes());

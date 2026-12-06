@@ -181,6 +181,12 @@ level); leave out what you do not want and then **Create from proposal**. Nothin
 one element: `kind` is `zone`, `component` or `flow`, with the columns `name`, `type`, `zone`, `source`, `target`, `label`,
 `protocol`, `internetFacing` and `trust`.
 
+### Find drift
+
+When the real system changes, open **Import**, give the new source and press **Compare with the model**. You see what was
+added, removed or changed since the model was made. Nothing changes in the model; the list stays under **Architecture
+tasks → Unmodelled changes** until the next comparison. To take over what was added, use **Preview** and **Create from proposal**.
+
 ### Architecture tasks
 
 **Architecture tasks** lists what a component of its type usually still needs: a backup for a database, an identity
