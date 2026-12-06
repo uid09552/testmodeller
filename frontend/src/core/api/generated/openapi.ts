@@ -3854,6 +3854,139 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/threat-models/{threatModelId}/stride-matrix": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                threatModelId: components["parameters"]["ThreatModelId"];
+            };
+            cookie?: never;
+        };
+        /** The STRIDE-per-element matrix (components and flows against the six categories), computed on every read */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    threatModelId: components["parameters"]["ThreatModelId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StrideMatrix"];
+                    };
+                };
+                404: components["responses"]["Problem"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/threat-models/{threatModelId}/stride-matrix/not-applicable": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                threatModelId: components["parameters"]["ThreatModelId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Decide that a category does not apply to an element, with a reason
+         * @description The element must belong to the threat model (`404` otherwise). A second decision for the same cell replaces the reason. An empty reason is `422`.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    threatModelId: components["parameters"]["ThreatModelId"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["StrideNotApplicableInput"];
+                };
+            };
+            responses: {
+                /** @description Recorded */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            id: components["schemas"]["Id"];
+                        };
+                    };
+                };
+                404: components["responses"]["Problem"];
+                422: components["responses"]["Problem"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/threat-models/{threatModelId}/stride-matrix/not-applicable/{decisionId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                threatModelId: components["parameters"]["ThreatModelId"];
+                decisionId: components["schemas"]["Id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove a "not applicable" decision */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    threatModelId: components["parameters"]["ThreatModelId"];
+                    decisionId: components["schemas"]["Id"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Removed */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                404: components["responses"]["Problem"];
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/threat-models/{threatModelId}/summary": {
         parameters: {
             query?: never;
@@ -6380,6 +6513,42 @@ export interface components {
             items: components["schemas"]["TmProposal"][];
             nextCursor?: string | null;
         };
+        StrideNotApplicableInput: {
+            /** @enum {string} */
+            kind: "component" | "flow";
+            targetId: components["schemas"]["Id"];
+            category: components["schemas"]["StrideCategory"];
+            reason: string;
+        };
+        StrideCell: {
+            category: components["schemas"]["StrideCategory"];
+            /** @description Whether the STRIDE-per-element table applies the category to this kind of element */
+            applicable: boolean;
+            /** @enum {string} */
+            state: "not-considered" | "candidate" | "open" | "mitigated" | "not-applicable";
+            /** @description Threats of the category that target the element */
+            threatIds: components["schemas"]["Id"][];
+            decisionId?: components["schemas"]["Id"];
+            reason?: string;
+        };
+        StrideRow: {
+            /** @enum {string} */
+            kind: "component" | "flow";
+            id: components["schemas"]["Id"];
+            /** @description Component name, or "source → target" for a flow */
+            name: string;
+            /** @enum {string} */
+            elementClass: "external-entity" | "process" | "data-store" | "data-flow";
+            /** @description Six cells: spoofing, tampering, repudiation, information-disclosure, denial-of-service, elevation-of-privilege */
+            cells: components["schemas"]["StrideCell"][];
+        };
+        StrideMatrix: {
+            rows: components["schemas"]["StrideRow"][];
+            /** @description Cells the STRIDE-per-element table applies */
+            applicable: number;
+            /** @description Of those */
+            considered: number;
+        };
         TrackerInput: {
             /** @enum {string} */
             provider: "jira-cloud" | "jira-server" | "azure-devops";
@@ -6822,6 +6991,12 @@ export interface components {
              */
             aiEnabled?: boolean;
             tags?: components["schemas"]["Tags"];
+            /**
+             * @description `tra` is the risk analysis (ratings, treatment, residual risk); `stride` is the lighter STRIDE review (ADR 0049). Absent keeps the stored method. Switching hides, and never deletes, ratings and treatment.
+             * @default tra
+             * @enum {string}
+             */
+            method?: "tra" | "stride";
         };
         ThreatModel: components["schemas"]["Audit"] & components["schemas"]["ThreatModelInput"] & {
             projectId: components["schemas"]["Id"];

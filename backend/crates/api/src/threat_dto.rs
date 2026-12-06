@@ -68,9 +68,23 @@ pub struct ThreatModelInput {
     /// Tags (ADR 0046); absent keeps the stored tags.
     #[serde(default)]
     pub tags: Option<Vec<String>>,
+    /// `tra` or `stride` (ADR 0049); absent keeps the stored method (`tra` for a new model).
+    #[serde(default)]
+    pub method: Option<String>,
 }
 
 impl ThreatModelInput {
+    /// The method asked for, if any.
+    pub fn method(&self) -> Result<Option<t::ThreatModelMethod>, ApiError> {
+        self.method
+            .as_deref()
+            .map(|m| {
+                m.parse()
+                    .map_err(|_| ApiError::unprocessable("method: choose tra or stride"))
+            })
+            .transpose()
+    }
+
     /// Validates; absent thresholds mean `fallback`, an absent `aiEnabled` means `current_ai`
     /// and absent tags mean `current_tags`.
     pub fn into_parts(
@@ -132,6 +146,8 @@ pub struct ThreatModelDto {
     pub ai_enabled: bool,
     #[serde(default)]
     pub tags: Vec<String>,
+    /// `tra` or `stride`.
+    pub method: String,
 }
 
 impl From<&t::ThreatModel> for ThreatModelDto {
@@ -158,6 +174,7 @@ impl From<&t::ThreatModel> for ThreatModelDto {
             layout_version: m.layout_version,
             ai_enabled: m.fields.ai_enabled,
             tags: m.fields.tags.clone(),
+            method: m.method.as_str().to_owned(),
         }
     }
 }
@@ -1718,6 +1735,14 @@ impl<'a> View<'a> {
                 self.today,
             )
             .into_iter()
+            // A STRIDE review has no ratings, treatment or risk owner to be missing (ADR 0049).
+            .filter(|f| {
+                agg.model.method != t::ThreatModelMethod::Stride
+                    || !matches!(
+                        f.code,
+                        "THREAT_NOT_RATED" | "THREAT_NO_TREATMENT" | "THREAT_NO_OWNER"
+                    )
+            })
             .map(|f| FindingDto {
                 code: f.code.to_owned(),
                 message: f.message,
@@ -1869,6 +1894,7 @@ mod tests {
         };
         ThreatModelAggregate {
             model: t::ThreatModel {
+                method: t::ThreatModelMethod::Tra,
                 audit: audit(),
                 project_id: Uuid::nil(),
                 fields: t::ThreatModelFields {
@@ -2026,6 +2052,7 @@ mod tests {
     fn ai_flag_is_kept_unless_the_input_says_otherwise() {
         let input = |ai: Option<bool>| ThreatModelInput {
             name: "TM".into(),
+            method: None,
             scope: None,
             objectives: None,
             assumptions: None,
@@ -2051,6 +2078,7 @@ mod tests {
     fn tags_are_kept_unless_the_input_sets_them() {
         let input = |tags: Option<Vec<&str>>| ThreatModelInput {
             name: "TM".into(),
+            method: None,
             scope: None,
             objectives: None,
             assumptions: None,

@@ -58,4 +58,5 @@ Use [0000-template.md](0000-template.md). Number sequentially.
 | [0046](0046-tags-on-every-element.md) | Tags on every element | Accepted |
 | [0047](0047-server-side-threat-table.md) | Server-side threat table: filter, sort, group, lazy loading | Accepted |
 | [0048](0048-issue-tracker-tickets.md) | Issue tracker tickets for threats and controls (Jira, Azure DevOps) | Accepted |
+| [0049](0049-stride-method-and-matrix.md) | STRIDE per element as an alternative method to TRA | Accepted |
 | [0044](0044-disaster-recovery-plan-is-created.md) | A disaster recovery plan is created, not implied | Accepted |

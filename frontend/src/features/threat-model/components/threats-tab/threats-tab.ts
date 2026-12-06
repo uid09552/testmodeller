@@ -69,6 +69,9 @@ export class ThreatsTabComponent {
   readonly selectId = input<string | null>(null);
   /** Shows only threats on this component or flow (from the diagram). */
   readonly targetId = input<string | null>(null);
+  /** A STRIDE category (`?add=`): opens the editor for a new threat of it, from a cell of the STRIDE matrix. */
+  private readonly modelRead = computed(() => !!this.store.model());
+  readonly addCategory = input<string | null>(null);
   readonly categories = CATEGORIES;
   readonly statuses = STATUSES;
   readonly levels: RiskLevel[] = ['low', 'moderate', 'high', 'critical'];
@@ -162,6 +165,10 @@ export class ThreatsTabComponent {
       if (t) untracked(() => this.edit(t));
     });
     effect(() => {
+      const c = this.addCategory();
+      if (c && this.modelRead()) untracked(() => this.add(c as StrideCategory));
+    });
+    effect(() => {
       const id = this.targetId();
       untracked(() => this.target.set(id ? [id] : []));
     });
@@ -194,9 +201,9 @@ export class ThreatsTabComponent {
     for (const f of [this.status, this.category, this.origin, this.level, this.target, this.flag]) f.set([]);
   }
 
-  add(): void {
+  add(category: StrideCategory = 'spoofing'): void {
     this.editor.open(null, {
-      title: '', category: 'spoofing', scenario: '', attackerObjective: '', preconditions: '',
+      title: '', category, scenario: '', attackerObjective: '', preconditions: '',
       consequences: '', targets: [], targetIds: [...this.target()], assetIds: [],
       controlIds: [], status: 'open', dismissReason: '', inherent: null, current: null,
       threatSource: '', detection: '', existingMitigations: '', confidence: null,

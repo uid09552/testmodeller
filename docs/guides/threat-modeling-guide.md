@@ -140,6 +140,14 @@ gone stale.
 
 ![The Controls tab: type, status, evidence count, and linked threats and security tests](../screenshots/14-threat-controls.png)
 
+### STRIDE instead of risk ratings
+
+If you do not want likelihood and impact, choose the method **STRIDE per element** when you create the threat model or on
+the **Description** tab. The **STRIDE matrix** tab then lists every component and data flow against the categories that
+can happen to its kind. Open a cell to see its threats, add one, or mark the cell *not applicable* with a reason. The header
+counts how many applicable cells you have considered. Ratings and risk views are hidden, not deleted: switching back to TRA
+shows them again.
+
 ### Tickets in Jira or Azure DevOps
 
 Mitigations are usually worked in a ticket system. **Issue tracker** in the page header connects the project to

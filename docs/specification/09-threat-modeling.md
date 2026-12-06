@@ -213,6 +213,10 @@ A baseline is an immutable JSON snapshot (`schemaVersion` 1) of the threat model
 ### Completeness findings
 A list on the summary, not a score: components without owner (`COMPONENT_NO_OWNER`) or zone (`COMPONENT_NO_ZONE`), flows with unknown authentication or encryption, threats without inherent rating (`THREAT_NOT_RATED`) or treatment (`THREAT_NO_TREATMENT`), open threats without owner (`THREAT_NO_OWNER`), verified controls without review-by date or evidence, and expiring (30 days) or expired acceptances.
 
+## STRIDE method
+
+A threat model has a `method`: `tra` (default) or `stride` ([ADR 0049](../adr/0049-stride-method-and-matrix.md), FR-127). In a STRIDE review the Risks tab, the risk matrix and the risk counts are hidden, and the findings `THREAT_NOT_RATED`, `THREAT_NO_TREATMENT` and `THREAT_NO_OWNER` are not reported; switching back shows everything again, nothing is deleted. The **STRIDE matrix** (`GET /threat-models/{id}/stride-matrix`) lists every component and data flow against the six categories. Which categories apply follows the STRIDE-per-element table: external entity S, R; process S, T, R, I, D, E; data store T, R, I, D; data flow T, I, D. A cell is `not-applicable` when a person decided so with a reason, otherwise `open` or `mitigated` from the threats of that category that target the element (dismissed ones are ignored), `candidate` when only candidates exist, else `not-considered`. Coverage is the share of applicable cells that are not `not-considered`.
+
 ## Issue tracker tickets
 
 A project can be connected to Jira (Cloud or Data Center) or Azure DevOps ([ADR 0048](../adr/0048-issue-tracker-tickets.md), API in [05-api.md](05-api.md#issue-tracker), FR-126). A threat or a control then has a **Create ticket** action; the ticket (key, link, status) is shown on it, and reading the tracker again keeps the status in step. A ticket is never required, never part of a baseline or an export, and never changes a rating or a threat. When the ticket of a **planned** control is done, the control becomes **implemented**; verifying it still needs evidence. Creating a ticket is a decision of a person: no AI proposal creates one.

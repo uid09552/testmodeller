@@ -13,7 +13,7 @@ use axum::Json;
 use chrono::Utc;
 use tm_domain::threat::{
     assurance, lifecycle, rules, templates, ControlStatus, EvidenceOwnerKind, SecurityTestStatus,
-    ThreatStatus,
+    StrideCategory, TargetKind, ThreatStatus,
 };
 use tm_storage::ThreatModelAggregate;
 use tm_storage::{EvidenceOwner, NewBaseline};
@@ -59,11 +59,18 @@ pub async fn create(
     ApiPath(project_id): ApiPath<Uuid>,
     ApiJson(input): ApiJson<ThreatModelInput>,
 ) -> ApiResult<(StatusCode, Json<ThreatModelDto>)> {
+    let method = input.method()?;
     let (fields, thresholds) = input.into_parts(Default::default(), false, Vec::new())?;
-    let m = state
+    let mut m = state
         .store
         .create_threat_model(project_id, fields, thresholds)
         .await?;
+    if let Some(method) = method.filter(|x| *x != m.method) {
+        m = state
+            .store
+            .set_threat_model_method(m.audit.id, method)
+            .await?;
+    }
     Ok((StatusCode::CREATED, Json((&m).into())))
 }
 
@@ -83,15 +90,19 @@ pub async fn replace(
     ApiJson(input): ApiJson<ThreatModelInput>,
 ) -> ApiResult<Json<ThreatModelDto>> {
     let current = state.store.get_threat_model(id).await?;
+    let method = input.method()?;
     let (fields, thresholds) = input.into_parts(
         current.thresholds,
         current.fields.ai_enabled,
         current.fields.tags,
     )?;
-    let m = state
+    let mut m = state
         .store
         .update_threat_model(id, version, fields, thresholds)
         .await?;
+    if let Some(method) = method.filter(|x| *x != m.method) {
+        m = state.store.set_threat_model_method(id, method).await?;
+    }
     Ok(Json((&m).into()))
 }
 
@@ -874,4 +885,140 @@ pub async fn compare_baseline(
     Ok(Json(
         assurance::diff(&base_threats, &live_threats, &base_controls, &live_controls).into(),
     ))
+}
+
+// ---------- STRIDE matrix (ADR 0049) ----------
+
+/// One cell of the STRIDE matrix.
+#[derive(Debug, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct StrideCellDto {
+    pub category: String,
+    /// Whether the STRIDE-per-element table applies this category to this kind of element.
+    pub applicable: bool,
+    pub state: String,
+    pub threat_ids: Vec<Uuid>,
+    /// The decision that the category does not apply, when there is one.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub decision_id: Option<Uuid>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub reason: Option<String>,
+}
+
+/// One element of the STRIDE matrix.
+#[derive(Debug, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct StrideRowDto {
+    pub kind: String,
+    pub id: Uuid,
+    pub name: String,
+    pub element_class: String,
+    pub cells: Vec<StrideCellDto>,
+}
+
+/// `StrideMatrix`.
+#[derive(Debug, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct StrideMatrixDto {
+    pub rows: Vec<StrideRowDto>,
+    /// Cells the standard applies to.
+    pub applicable: usize,
+    /// Of those, cells somebody has looked at.
+    pub considered: usize,
+}
+
+/// Body of `POST …/stride-matrix/not-applicable`.
+#[derive(Debug, serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct StrideNaInput {
+    pub kind: String,
+    pub target_id: Uuid,
+    pub category: String,
+    pub reason: String,
+}
+
+/// `GET /threat-models/{id}/stride-matrix`: computed on every read.
+pub async fn stride_matrix(
+    State(state): State<AppState>,
+    ApiPath(id): ApiPath<Uuid>,
+) -> ApiResult<Json<StrideMatrixDto>> {
+    let agg = state.store.load_threat_model(id).await?;
+    let decisions = state.store.list_stride_na(id).await?;
+    let m = tm_domain::threat::stride::matrix(&agg.arch, &agg.threats, &decisions);
+    Ok(Json(StrideMatrixDto {
+        applicable: m.applicable,
+        considered: m.considered,
+        rows: m
+            .rows
+            .into_iter()
+            .map(|r| StrideRowDto {
+                kind: r.kind.as_str().to_owned(),
+                id: r.id,
+                name: r.name,
+                element_class: r.class.as_str().to_owned(),
+                cells: r
+                    .cells
+                    .into_iter()
+                    .map(|c| StrideCellDto {
+                        category: c.category.as_str().to_owned(),
+                        applicable: c.applicable,
+                        state: c.state.as_str().to_owned(),
+                        threat_ids: c.threat_ids,
+                        decision_id: c.decision.as_ref().map(|d| d.0),
+                        reason: c.decision.map(|d| d.1),
+                    })
+                    .collect(),
+            })
+            .collect(),
+    }))
+}
+
+/// `POST /threat-models/{id}/stride-matrix/not-applicable`: a category does not apply to an
+/// element, with a reason; a second call for the same cell replaces the reason. The element
+/// arrives in the body, so storage checks it against the threat model of the path.
+pub async fn stride_not_applicable(
+    State(state): State<AppState>,
+    identity: Identity,
+    ApiPath(id): ApiPath<Uuid>,
+    ApiJson(input): ApiJson<StrideNaInput>,
+) -> ApiResult<(StatusCode, Json<serde_json::Value>)> {
+    let kind: TargetKind = input
+        .kind
+        .parse()
+        .map_err(|_| ApiError::unprocessable("kind: choose component or flow"))?;
+    let category: StrideCategory = input
+        .category
+        .parse()
+        .map_err(|_| ApiError::unprocessable("category: not a STRIDE category"))?;
+    let reason = input.reason.trim();
+    if reason.is_empty() {
+        return Err(ApiError::unprocessable(
+            "reason: say why the category does not apply",
+        ));
+    }
+    check_len("reason", reason, 1, 2000)?;
+    let decision = state
+        .store
+        .set_stride_na(
+            id,
+            kind,
+            input.target_id,
+            category,
+            reason,
+            identity.subject.as_deref(),
+        )
+        .await?;
+    Ok((
+        StatusCode::CREATED,
+        Json(serde_json::json!({ "id": decision })),
+    ))
+}
+
+/// `DELETE /threat-models/{id}/stride-matrix/not-applicable/{decisionId}`
+pub async fn stride_not_applicable_delete(
+    State(state): State<AppState>,
+    ApiPath((id, decision)): ApiPath<(Uuid, Uuid)>,
+) -> ApiResult<StatusCode> {
+    state.store.delete_stride_na(id, decision).await?;
+    Ok(StatusCode::NO_CONTENT)
 }

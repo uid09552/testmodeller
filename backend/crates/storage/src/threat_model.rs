@@ -80,6 +80,7 @@ fn threat_model(row: &PgRow) -> Result<ThreatModel> {
         thresholds: serde_json::from_value::<Thresholds>(thresholds)?,
         layout: row.try_get("layout")?,
         layout_version: row.try_get("layout_version")?,
+        method: parse_col(row, "method")?,
     })
 }
 
@@ -306,6 +307,113 @@ impl Store {
         .await
         .map_err(|e| unique_violation(e, || "the project already has a threat model".into()))?;
         threat_model(&row)
+    }
+
+    /// Sets the method (`tra` or `stride`). Counts as an edit of the threat model.
+    pub async fn set_threat_model_method(
+        &self,
+        id: Uuid,
+        method: tm_domain::threat::ThreatModelMethod,
+    ) -> Result<ThreatModel> {
+        let row = sqlx::query(
+            "UPDATE threat_models SET method = $2, version = version + 1, updated_at = now()
+             WHERE id = $1 RETURNING *",
+        )
+        .bind(id)
+        .bind(method.as_str())
+        .fetch_optional(&self.pool)
+        .await?
+        .ok_or(StorageError::NotFound("threat model"))?;
+        threat_model(&row)
+    }
+
+    /// The "not applicable" decisions of a threat model.
+    pub async fn list_stride_na(
+        &self,
+        tm: Uuid,
+    ) -> Result<Vec<tm_domain::threat::stride::NotApplicable>> {
+        use tm_domain::threat::{stride::NotApplicable, StrideCategory, TargetKind};
+        let rows = sqlx::query(
+            "SELECT * FROM tm_stride_na WHERE threat_model_id = $1 ORDER BY created_at, id",
+        )
+        .bind(tm)
+        .fetch_all(&self.pool)
+        .await?;
+        rows.iter()
+            .map(|r| {
+                let component: Option<Uuid> = r.try_get("component_id")?;
+                let flow: Option<Uuid> = r.try_get("flow_id")?;
+                let category: StrideCategory = parse_col(r, "category")?;
+                Ok(NotApplicable {
+                    id: r.try_get("id")?,
+                    kind: if component.is_some() {
+                        TargetKind::Component
+                    } else {
+                        TargetKind::Flow
+                    },
+                    target_id: component.or(flow).unwrap_or_default(),
+                    category,
+                    reason: r.try_get("reason")?,
+                })
+            })
+            .collect()
+    }
+
+    /// Records that a category does not apply to a component or flow of the threat model. The
+    /// element must belong to the threat model (`NotFound`); a second decision for the same
+    /// cell replaces the reason.
+    pub async fn set_stride_na(
+        &self,
+        tm: Uuid,
+        kind: tm_domain::threat::TargetKind,
+        target: Uuid,
+        category: tm_domain::threat::StrideCategory,
+        reason: &str,
+        decided_by: Option<&str>,
+    ) -> Result<Uuid> {
+        use tm_domain::threat::TargetKind;
+        let (table, label, col) = match kind {
+            TargetKind::Component => ("tm_components", "component", "component_id"),
+            TargetKind::Flow => ("tm_flows", "flow", "flow_id"),
+        };
+        let owned: bool = sqlx::query_scalar(&format!(
+            "SELECT EXISTS (SELECT 1 FROM {table} WHERE id = $1 AND threat_model_id = $2)"
+        ))
+        .bind(target)
+        .bind(tm)
+        .fetch_one(&self.pool)
+        .await?;
+        if !owned {
+            return Err(StorageError::NotFound(label));
+        }
+        let id: Uuid = sqlx::query_scalar(&format!(
+            "INSERT INTO tm_stride_na (id, threat_model_id, {col}, category, reason, decided_by)
+             VALUES ($1, $2, $3, $4, $5, $6)
+             ON CONFLICT ({col}, category) WHERE {col} IS NOT NULL
+             DO UPDATE SET reason = $5, decided_by = $6 RETURNING id"
+        ))
+        .bind(Uuid::new_v4())
+        .bind(tm)
+        .bind(target)
+        .bind(category.as_str())
+        .bind(reason)
+        .bind(decided_by)
+        .fetch_one(&self.pool)
+        .await?;
+        Ok(id)
+    }
+
+    /// Removes a decision of the threat model.
+    pub async fn delete_stride_na(&self, tm: Uuid, id: Uuid) -> Result<()> {
+        let done = sqlx::query("DELETE FROM tm_stride_na WHERE id = $1 AND threat_model_id = $2")
+            .bind(id)
+            .bind(tm)
+            .execute(&self.pool)
+            .await?;
+        if done.rows_affected() == 0 {
+            return Err(StorageError::NotFound("decision"));
+        }
+        Ok(())
     }
 
     /// The threat model of a project.

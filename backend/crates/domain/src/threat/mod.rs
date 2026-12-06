@@ -7,6 +7,7 @@ pub mod lifecycle;
 pub mod risk;
 pub mod rules;
 pub mod staleness;
+pub mod stride;
 pub mod templates;
 #[cfg(test)]
 mod testutil;
@@ -119,6 +120,10 @@ string_enum!(
 string_enum!(
     /// Yes, no or not documented.
     TriState { Yes => "yes", No => "no", Unknown => "unknown" }
+);
+string_enum!(
+    /// How a threat model is worked: the risk analysis (TRA) or the lighter STRIDE review.
+    ThreatModelMethod { Tra => "tra", Stride => "stride" }
 );
 string_enum!(
     /// STRIDE threat category.
@@ -335,6 +340,8 @@ pub struct ThreatModel {
     pub layout: Option<serde_json::Value>,
     /// Version of the layout, independent of `audit.version`.
     pub layout_version: i32,
+    /// Method; `tra` unless the model was switched to STRIDE.
+    pub method: ThreatModelMethod,
 }
 
 /// Editable fields of an exposure zone.

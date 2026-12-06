@@ -29,21 +29,25 @@
               <li><span>{{ label(k) }}</span><strong>{{ s.threatsByStatus[k] || 0 }}</strong></li>
             }
           </ul>
-          <h2 class="tm-h6">Open threats by current risk</h2>
-          <ul class="ov__list tm-body">
-            @for (l of levels; track l) { <li><span>{{ levelText(l) }}</span><strong>{{ s.openByLevel[l] || 0 }}</strong></li> }
-            <li><span>Not assessed</span><strong>{{ s.openByLevel['not-assessed'] || 0 }}</strong></li>
-          </ul>
+          @if (!stride()) {
+            <h2 class="tm-h6">Open threats by current risk</h2>
+            <ul class="ov__list tm-body">
+              @for (l of levels; track l) { <li><span>{{ levelText(l) }}</span><strong>{{ s.openByLevel[l] || 0 }}</strong></li> }
+              <li><span>Not assessed</span><strong>{{ s.openByLevel['not-assessed'] || 0 }}</strong></li>
+            </ul>
+          }
         </section>
       </mat-card-content>
     </mat-card>
 
-    <mat-card appearance="outlined" class="ov__card ov__card--matrix">
-      <mat-card-content>
-        <tm-risk-matrix [cells]="s.currentMatrix" [thresholds]="store.model()!.thresholds"
-                        caption="Open threats by current risk" (pick)="nav.go('risks')" />
-      </mat-card-content>
-    </mat-card>
+    @if (!stride()) {
+      <mat-card appearance="outlined" class="ov__card ov__card--matrix">
+        <mat-card-content>
+          <tm-risk-matrix [cells]="s.currentMatrix" [thresholds]="store.model()!.thresholds"
+                          caption="Open threats by current risk" (pick)="nav.go('risks')" />
+        </mat-card-content>
+      </mat-card>
+    }
 
     <mat-card appearance="outlined" class="ov__card">
       <mat-card-content>

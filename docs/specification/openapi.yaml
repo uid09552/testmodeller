@@ -970,6 +970,38 @@ paths:
           content: { application/json: { schema: { type: object, required: [layoutVersion], properties: { layoutVersion: { type: integer } } } } }
         '412': { $ref: '#/components/responses/Problem' }
 
+  /threat-models/{threatModelId}/stride-matrix:
+    parameters: [ { $ref: '#/components/parameters/ThreatModelId' } ]
+    get:
+      tags: [ThreatModel]
+      summary: The STRIDE-per-element matrix (components and flows against the six categories), computed on every read
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/StrideMatrix' } } } }
+        '404': { $ref: '#/components/responses/Problem' }
+  /threat-models/{threatModelId}/stride-matrix/not-applicable:
+    parameters: [ { $ref: '#/components/parameters/ThreatModelId' } ]
+    post:
+      tags: [ThreatModel]
+      summary: Decide that a category does not apply to an element, with a reason
+      description: >-
+        The element must belong to the threat model (`404` otherwise). A second decision for the same cell replaces the reason.
+        An empty reason is `422`.
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/StrideNotApplicableInput' } } } }
+      responses:
+        '201': { description: Recorded, content: { application/json: { schema: { type: object, required: [id], properties: { id: { $ref: '#/components/schemas/Id' } } } } } }
+        '404': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+  /threat-models/{threatModelId}/stride-matrix/not-applicable/{decisionId}:
+    parameters:
+      - { $ref: '#/components/parameters/ThreatModelId' }
+      - { name: decisionId, in: path, required: true, schema: { $ref: '#/components/schemas/Id' } }
+    delete:
+      tags: [ThreatModel]
+      summary: Remove a "not applicable" decision
+      responses:
+        '204': { description: Removed }
+        '404': { $ref: '#/components/responses/Problem' }
+
   /threat-models/{threatModelId}/summary:
     parameters: [ { $ref: '#/components/parameters/ThreatModelId' } ]
     get:
@@ -1885,6 +1917,40 @@ components:
       type: object
       required: [items]
       properties: { items: { type: array, items: { $ref: '#/components/schemas/TmProposal' } }, nextCursor: { type: [string, 'null'] } }
+    StrideNotApplicableInput:
+      type: object
+      required: [kind, targetId, category, reason]
+      properties:
+        kind: { type: string, enum: [component, flow] }
+        targetId: { $ref: '#/components/schemas/Id' }
+        category: { $ref: '#/components/schemas/StrideCategory' }
+        reason: { type: string, minLength: 1, maxLength: 2000 }
+    StrideCell:
+      type: object
+      required: [category, applicable, state, threatIds]
+      properties:
+        category: { $ref: '#/components/schemas/StrideCategory' }
+        applicable: { type: boolean, description: Whether the STRIDE-per-element table applies the category to this kind of element }
+        state: { type: string, enum: [not-considered, candidate, open, mitigated, not-applicable] }
+        threatIds: { type: array, items: { $ref: '#/components/schemas/Id' }, description: Threats of the category that target the element, not dismissed }
+        decisionId: { $ref: '#/components/schemas/Id' }
+        reason: { type: string }
+    StrideRow:
+      type: object
+      required: [kind, id, name, elementClass, cells]
+      properties:
+        kind: { type: string, enum: [component, flow] }
+        id: { $ref: '#/components/schemas/Id' }
+        name: { type: string, description: 'Component name, or "source → target" for a flow' }
+        elementClass: { type: string, enum: [external-entity, process, data-store, data-flow] }
+        cells: { type: array, items: { $ref: '#/components/schemas/StrideCell' }, description: 'Six cells: spoofing, tampering, repudiation, information-disclosure, denial-of-service, elevation-of-privilege' }
+    StrideMatrix:
+      type: object
+      required: [rows, applicable, considered]
+      properties:
+        rows: { type: array, items: { $ref: '#/components/schemas/StrideRow' } }
+        applicable: { type: integer, description: Cells the STRIDE-per-element table applies }
+        considered: { type: integer, description: Of those, cells that are not `not-considered` }
     TrackerInput:
       type: object
       required: [provider, baseUrl, projectKey]
@@ -2294,12 +2360,19 @@ components:
           items: { $ref: '#/components/schemas/RiskThreshold' }
         aiEnabled: { type: boolean, default: false, description: AI assistance for this threat model; off until an editor enables it }
         tags: { $ref: '#/components/schemas/Tags' }
+        method:
+          type: string
+          enum: [tra, stride]
+          default: tra
+          description: >-
+            `tra` is the risk analysis (ratings, treatment, residual risk); `stride` is the lighter STRIDE review (ADR 0049).
+            Absent keeps the stored method. Switching hides, and never deletes, ratings and treatment.
     ThreatModel:
       allOf:
         - { $ref: '#/components/schemas/Audit' }
         - { $ref: '#/components/schemas/ThreatModelInput' }
         - type: object
-          required: [projectId, thresholds, tags, layoutVersion]
+          required: [projectId, thresholds, tags, layoutVersion, method]
           properties:
             projectId: { $ref: '#/components/schemas/Id' }
             layout: { type: [object, 'null'], description: 'Diagram layout, opaque to the backend' }

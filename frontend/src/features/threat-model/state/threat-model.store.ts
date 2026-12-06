@@ -3,7 +3,7 @@ import { ApiError } from '../../../core/api/api-error';
 import { ThreatModelIndex } from './threat-model-index';
 import {
   ArchComponent, Asset, Baseline, BaselineComparison, BaselineDetail, BaselineInput, CollectionName, Collections, Control, Flow, SecurityTest, Threat,
-  Evidence, EvidenceInput, TmContextPreview, TmJob, TmProposal, TmProposalKind, ThreatModel, ThreatModelApi, ThreatModelInput, ThreatModelSummary, Zone,
+  Evidence, EvidenceInput, TmContextPreview, TmJob, TmProposal, TmProposalKind, ThreatModel, ThreatModelApi, ThreatModelMethod, StrideMatrix, StrideNotApplicableInput, ThreatModelInput, ThreatModelSummary, Zone,
 } from '../../../core/api/threat-model-api';
 
 /** What a reader is told when someone else saved first (412). */
@@ -44,6 +44,8 @@ export class ThreatModelStore {
   readonly tests = signal<SecurityTest[]>([]);
   readonly summary = signal<ThreatModelSummary | null>(null);
   readonly baselines = signal<Baseline[]>([]);
+  /** The STRIDE matrix; read only while the threat model's method is STRIDE (ADR 0049). */
+  readonly strideMatrix = signal<StrideMatrix | null>(null);
   /** Pending AI proposals of this threat model; they are not part of any count. */
   readonly proposals = signal<TmProposal[]>([]);
   readonly aiEnabled = computed(() => this.model()?.aiEnabled ?? false);
@@ -90,6 +92,7 @@ export class ThreatModelStore {
     this.summary.set(null);
     this.baselines.set([]);
     this.proposals.set([]);
+    this.strideMatrix.set(null);
   }
 
   /** Reloads every collection and the summary. */
@@ -122,6 +125,8 @@ export class ThreatModelStore {
     this.summary.set(summary);
     this.baselines.set(baselines);
     this.proposals.set(proposals);
+    const matrix = model.method === 'stride' ? await this.api.strideMatrix(id) : null;
+    if (gen === this.generation) this.strideMatrix.set(matrix);
   }
 
   /** Runs a write, reloads, and reports failure in `error` as well as by rethrowing. */
@@ -140,12 +145,12 @@ export class ThreatModelStore {
   }
 
   /** Creates the project's threat model. */
-  async create(name: string): Promise<void> {
+  async create(name: string, method?: ThreatModelMethod): Promise<void> {
     const projectId = this.projectId();
     if (!projectId) return;
     this.error.set(null);
     try {
-      const created = await this.api.create(projectId, { name });
+      const created = await this.api.create(projectId, method ? { name, method } : { name });
       this.model.set(created);
       this.index.set(projectId, { id: created.id, name: created.name });
       this.missing.set(false);
@@ -153,6 +158,16 @@ export class ThreatModelStore {
     } catch (e) {
       this.error.set(errorMessage(e));
     }
+  }
+
+  /** Decides that a category does not apply to an element; the matrix is read again. */
+  notApplicable(input: StrideNotApplicableInput): Promise<unknown> {
+    return this.write(id => this.api.strideNotApplicable(id, input));
+  }
+
+  /** Takes a "not applicable" decision back. */
+  considerAgain(decisionId: string): Promise<unknown> {
+    return this.write(id => this.api.removeStrideNotApplicable(id, decisionId));
   }
 
   saveModel(input: ThreatModelInput): Promise<ThreatModel> {

@@ -6,6 +6,14 @@
              (input)="draft().name = v.str($event); saved.set(false)">
       <mat-error>Enter a name for the threat model.</mat-error>
     </mat-form-field>
+    <mat-form-field class="dt__method">
+      <mat-label>Method</mat-label>
+      <mat-select [value]="draft().method ?? 'tra'" (selectionChange)="setMethod($event.value)">
+        <mat-option value="tra">Threat and risk analysis (TRA)</mat-option>
+        <mat-option value="stride">STRIDE per element</mat-option>
+      </mat-select>
+      <mat-hint>Switching hides, never deletes, ratings and the matrix.</mat-hint>
+    </mat-form-field>
     <div class="dt__save">
       @if (saved()) { <span class="tm-body-sm dt__saved" role="status">Saved.</span> }
       <button type="button" matButton="filled" [disabled]="saving()" [attr.aria-busy]="saving()" (click)="save()">

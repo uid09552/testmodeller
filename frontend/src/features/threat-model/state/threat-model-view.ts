@@ -5,7 +5,7 @@
  */
 import {
   ArchComponent, ArchComponentType, ArchLayer, Control, ControlFlag, Flow, RiskLevel, SecurityTest, Threat,
-  ThreatFlag, ThreatTarget,
+  ThreatFlag, ThreatModelMethod, ThreatTarget,
 } from '../../../core/api/threat-model-api';
 import type { DotState, PhaseDef } from '../../../shared/components';
 
@@ -19,6 +19,7 @@ export const TABS = [
   { slug: 'zones', label: 'Zones' },
   { slug: 'assets', label: 'Assets' },
   { slug: 'threats', label: 'Threats' },
+  { slug: 'stride', label: 'STRIDE matrix' },
   { slug: 'risks', label: 'Risks' },
   { slug: 'controls', label: 'Controls' },
   { slug: 'security-tests', label: 'Security tests' },
@@ -40,6 +41,7 @@ export const TM_PHASES: PhaseDef[] = [
   ] },
   { key: 'assess', label: 'Assess', items: [
     { key: 'threats', label: 'Threats', icon: 'bolt' },
+    { key: 'stride', label: 'STRIDE matrix', icon: 'grid_on' },
     { key: 'risks', label: 'Risks', icon: 'warning' },
   ] },
   { key: 'mitigate', label: 'Mitigate', items: [
@@ -51,6 +53,15 @@ export const TM_PHASES: PhaseDef[] = [
     { key: 'report', label: 'Report', icon: 'description' },
   ] },
 ];
+
+/**
+ * The phases for a method (ADR 0049): a TRA review has the Risks tab and no STRIDE matrix, a STRIDE review the
+ * matrix and no Risks tab. The hidden tab stays reachable by its address.
+ */
+export function phasesFor(method: ThreatModelMethod | undefined): PhaseDef[] {
+  const hide = method === 'stride' ? 'risks' : 'stride';
+  return TM_PHASES.map(p => ({ ...p, items: p.items.filter(i => i.key !== hide) }));
+}
 
 /** What the tabs' status circles judge: the collections of the threat model. */
 export interface TabFacts {
@@ -64,6 +75,8 @@ export interface TabFacts {
   baselines: readonly unknown[];
   /** Missing-information findings of the summary; null while it is not read. */
   warnings: number | null;
+  /** Applicable and considered cells of the STRIDE matrix; null while it is not read. */
+  stride?: { applicable: number; considered: number } | null;
   /** Scope, objectives, assumptions and exclusions of the threat model, in this order. */
   description: readonly (string | null | undefined)[];
 }
@@ -92,6 +105,10 @@ export function tabState(slug: TabSlug, f: TabFacts): DotState | null {
     case 'threats': {
       const live = f.threats.filter(t => t.status !== 'dismissed');
       return live.length === 0 ? 'open' : live.some(t => t.status === 'candidate') ? 'started' : 'done';
+    }
+    case 'stride': {
+      const m = f.stride;
+      return !m || m.considered === 0 ? 'open' : m.considered >= m.applicable ? 'done' : 'started';
     }
     case 'risks': {
       const rated = f.threats.filter(t => t.status === 'open' || t.status === 'mitigated' || t.status === 'accepted');

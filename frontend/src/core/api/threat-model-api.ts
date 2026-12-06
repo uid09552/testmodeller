@@ -58,8 +58,14 @@ export type SecurityTestOutcome = 'passed' | 'failed' | 'not-run';
 
 export type Audit = Schemas['Audit'];
 
+export type StrideMatrix = Schemas['StrideMatrix'];
+export type StrideRow = Schemas['StrideRow'];
+export type StrideCell = Schemas['StrideCell'];
+export type StrideNotApplicableInput = Schemas['StrideNotApplicableInput'];
+
 export type Warning = Schemas['Warning'];
 
+export type ThreatModelMethod = 'tra' | 'stride';
 export interface RiskThreshold { level: RiskLevel; min: number; max: number }
 
 export interface ThreatModelInput {
@@ -71,6 +77,8 @@ export interface ThreatModelInput {
   thresholds?: RiskThreshold[];
   /** Absent keeps the stored value. */
   aiEnabled?: boolean;
+  /** `tra` (risk analysis) or `stride` (lighter STRIDE review); absent keeps the stored method (ADR 0049). */
+  method?: ThreatModelMethod;
 }
 export interface ThreatModel extends Audit {
   projectId: string;
@@ -83,6 +91,7 @@ export interface ThreatModel extends Audit {
   layout: Record<string, unknown> | null;
   layoutVersion: number;
   aiEnabled: boolean;
+  method: ThreatModelMethod;
 }
 
 /** How an architecture entity or control came into existence. */
@@ -422,6 +431,18 @@ export class ThreatModelApi {
   saveLayout(id: string, layoutVersion: number, layout: Record<string, unknown> | null): Promise<{ layoutVersion: number }> {
     return this.api.put<{ layoutVersion: number }>(
       `/threat-models/${id}/layout`, layout, { version: layoutVersion });
+  }
+
+  strideMatrix(id: string): Promise<StrideMatrix> {
+    return this.api.get<StrideMatrix>(`/threat-models/${id}/stride-matrix`);
+  }
+
+  strideNotApplicable(id: string, input: StrideNotApplicableInput): Promise<{ id: string }> {
+    return this.api.post<{ id: string }>(`/threat-models/${id}/stride-matrix/not-applicable`, input);
+  }
+
+  removeStrideNotApplicable(id: string, decisionId: string): Promise<void> {
+    return this.api.delete<void>(`/threat-models/${id}/stride-matrix/not-applicable/${decisionId}`);
   }
 
   deleteModel(id: string): Promise<void> {

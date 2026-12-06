@@ -32,10 +32,12 @@ import { SecurityTestsTabComponent } from '../components/security-tests-tab/secu
 import { ThreatDiagramComponent } from '../components/threat-diagram/threat-diagram';
 import { ThreatsTabComponent } from '../components/threats-tab/threats-tab';
 import { ZonesTabComponent } from '../components/zones-tab/zones-tab';
+import { StrideTabComponent } from '../components/stride-tab/stride-tab';
 import { ThreatModelStore } from '../state/threat-model.store';
+import { ThreatModelMethod } from '../../../core/api/threat-model-api';
 import { StatusPillComponent } from '../../../shared/components/status-pill/status-pill';
 import { PhaseNavComponent, toPhases, type DotState } from '../../../shared/components';
-import { isTab, TabSlug, TABS, tabState, TM_PHASES } from '../state/threat-model-view';
+import { isTab, phasesFor, TabSlug, TABS, tabState } from '../state/threat-model-view';
 import { AiTranscript } from '../state/ai-transcript';
 import { WorkspaceNav } from '../state/workspace-nav';
 
@@ -46,6 +48,7 @@ import { WorkspaceNav } from '../state/workspace-nav';
 @Component({
   selector: 'tm-workspace-page',
   imports: [
+    StrideTabComponent,
     MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule, MatProgressSpinnerModule, MatSelectModule,
     EmptyStateComponent, MessageBarComponent, PageHeaderComponent, PhaseNavComponent, StatusPillComponent,
     OverviewTabComponent, DescriptionTabComponent, ThreatDiagramComponent, ComponentsTabComponent, FlowsTabComponent,
@@ -94,7 +97,7 @@ export class WorkspacePageComponent {
     const facts = {
       components: this.store.components(), flows: this.store.flows(), zones: this.store.zones(),
       assets: this.store.assets(), threats: this.store.threats(), controls: this.store.controls(),
-      tests: this.store.tests(), baselines: this.store.baselines(),
+      tests: this.store.tests(), baselines: this.store.baselines(), stride: this.store.strideMatrix(),
       warnings: this.store.summary()?.warningCount ?? null,
       description: [model.scope, model.objectives, model.assumptions, model.exclusions],
     };
@@ -107,8 +110,10 @@ export class WorkspacePageComponent {
   });
   readonly phases = computed(() => {
     const id = this.projectId();
-    return id ? toPhases(TM_PHASES, key => ['/threat-modeling', id, key], this.states()) : [];
+    return id ? toPhases(phasesFor(this.store.model()?.method), key => ['/threat-modeling', id, key], this.states()) : [];
   });
+  /** The method a new threat model is created with. */
+  readonly newMethod = signal<ThreatModelMethod>('tra');
   readonly tabLabel = computed(() => TABS.find(t => t.slug === this.tab())?.label ?? '');
 
   constructor() {
@@ -133,6 +138,6 @@ export class WorkspacePageComponent {
 
   async create(): Promise<void> {
     const project = this.projects().find(p => p.id === this.projectId());
-    await this.store.create(this.newName().trim() || `${project?.name ?? 'Project'} threat model`);
+    await this.store.create(this.newName().trim() || `${project?.name ?? 'Project'} threat model`, this.newMethod());
   }
 }

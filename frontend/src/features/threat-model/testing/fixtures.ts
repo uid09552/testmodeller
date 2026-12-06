@@ -2,7 +2,7 @@
 import { ApiError } from '../../../core/api/api-error';
 import {
   ArchComponent, Asset, CollectionName, Collections, Control, Flow, SecurityTest, Threat,
-  ThreatModel, ThreatModelSummary, Zone, Baseline, BaselineComparison, BaselineDetail, Evidence,
+  ThreatModel, ThreatModelSummary, StrideMatrix, ThreatModelMethod, Zone, Baseline, BaselineComparison, BaselineDetail, Evidence,
   EvidenceInput, ThreatGroups, ThreatPage, TmContextPreview, TmJob, TmProposal,
 } from '../../../core/api/threat-model-api';
 
@@ -18,7 +18,7 @@ export const THRESHOLDS = [
 export function model(over: Partial<ThreatModel> = {}): ThreatModel {
   return {
     ...audit('tm1'), projectId: 'p1', name: 'Shop', scope: null, objectives: null, assumptions: null,
-    exclusions: null, thresholds: THRESHOLDS, layout: null, layoutVersion: 0, aiEnabled: false, ...over,
+    exclusions: null, thresholds: THRESHOLDS, layout: null, layoutVersion: 0, aiEnabled: false, method: 'tra', ...over,
   };
 }
 
@@ -143,9 +143,9 @@ export class FakeThreatModelApi {
     return this.model;
   }
 
-  async create(projectId: string, input: { name: string }): Promise<ThreatModel> {
+  async create(projectId: string, input: { name: string; method?: ThreatModelMethod }): Promise<ThreatModel> {
     this.calls.push({ op: 'create', args: [projectId, input] });
-    this.model = model({ projectId, name: input.name });
+    this.model = model({ projectId, name: input.name, method: input.method ?? 'tra' });
     return this.model;
   }
 
@@ -164,6 +164,22 @@ export class FakeThreatModelApi {
 
   async summary(): Promise<ThreatModelSummary> {
     return this.summaryValue;
+  }
+
+  strideMatrixValue: StrideMatrix = { rows: [], applicable: 0, considered: 0 };
+
+  async strideMatrix(): Promise<StrideMatrix> {
+    return this.strideMatrixValue;
+  }
+
+  async strideNotApplicable(_: string, input: unknown): Promise<{ id: string }> {
+    this.calls.push({ op: 'strideNotApplicable', args: [input] });
+    this.fail();
+    return { id: `na${this.seq++}` };
+  }
+
+  async removeStrideNotApplicable(_: string, decisionId: string): Promise<void> {
+    this.calls.push({ op: 'removeStrideNotApplicable', args: [decisionId] });
   }
 
   async list<C extends CollectionName>(_: string, c: C): Promise<Collections[C]['item'][]> {

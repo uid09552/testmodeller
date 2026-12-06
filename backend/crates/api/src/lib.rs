@@ -176,6 +176,15 @@ fn api(state: AppState, auth: AuthMode, mcp: Option<mcp_http::McpState>) -> Rout
             "/projects/{id}/tracker/tickets/{item}",
             axum::routing::delete(trk::delete_ticket),
         )
+        .route("/threat-models/{id}/stride-matrix", get(tmh::stride_matrix))
+        .route(
+            "/threat-models/{id}/stride-matrix/not-applicable",
+            post(tmh::stride_not_applicable),
+        )
+        .route(
+            "/threat-models/{id}/stride-matrix/not-applicable/{item}",
+            axum::routing::delete(tmh::stride_not_applicable_delete),
+        )
         .route("/dr/cockpit", get(dr::cockpit))
         .route(
             "/projects/{id}/dr",
