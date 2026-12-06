@@ -28,6 +28,7 @@ tags:
   - name: ThreatModel
   - name: Requirements
   - name: UseCases
+  - name: ControlPatterns
   - name: ApiKeys
   - name: Webhooks
   - name: Tracker
@@ -1162,6 +1163,44 @@ paths:
         '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/UseCaseMisuse' } } } }
         '404': { $ref: '#/components/responses/Problem' }
 
+  /control-patterns:
+    get:
+      tags: [ControlPatterns]
+      summary: The built-in control patterns (for example an API gateway) with the component types and threat categories they suit
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/ControlPattern' } } } } }
+  /threat-models/{threatModelId}/pattern-controls:
+    parameters: [ { $ref: '#/components/parameters/ThreatModelId' } ]
+    get:
+      tags: [ControlPatterns]
+      summary: Controls that were created from a pattern and the components they sit on (the diagram marker)
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/PatternControl' } } } } }
+  /threat-models/{threatModelId}/components/{itemId}/pattern-suggestions:
+    parameters:
+      - { $ref: '#/components/parameters/ThreatModelId' }
+      - { name: itemId, in: path, required: true, schema: { $ref: '#/components/schemas/Id' } }
+    get:
+      tags: [ControlPatterns]
+      summary: Patterns that could cover open threats on a component, "suggested as covered"
+      description: Computed on read. A suggestion lists the open threats on the component in one of the pattern's categories that are not linked to the pattern's control yet. Nothing changes until a threat is accepted.
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/PatternSuggestion' } } } } }
+        '404': { $ref: '#/components/responses/Problem' }
+  /threat-models/{threatModelId}/components/{itemId}/pattern-suggestions/accept:
+    parameters:
+      - { $ref: '#/components/parameters/ThreatModelId' }
+      - { name: itemId, in: path, required: true, schema: { $ref: '#/components/schemas/Id' } }
+    post:
+      tags: [ControlPatterns]
+      summary: Link one threat to the pattern's control on the component
+      description: The first accept creates the control as `planned` on the component; later ones reuse it. Ratings, status and treatment of the threat never change. The threat must be in this threat model and target the component (`404` otherwise); an unknown pattern is `422`.
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/PatternAcceptInput' } } } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/PatternAccepted' } } } }
+        '404': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+
   /threat-models/{threatModelId}/summary:
     parameters: [ { $ref: '#/components/parameters/ThreatModelId' } ]
     get:
@@ -2269,6 +2308,44 @@ components:
         flowIds: { type: array, items: { $ref: '#/components/schemas/Id' } }
         threatIds: { type: array, items: { $ref: '#/components/schemas/Id' } }
         unreviewed: { type: array, items: { type: integer } }
+    ControlPattern:
+      type: object
+      required: [key, name, description, componentTypes, categories, controlCategory, controlType]
+      properties:
+        key: { type: string }
+        name: { type: string }
+        description: { type: string }
+        componentTypes: { type: array, items: { type: string } }
+        categories: { type: array, items: { $ref: '#/components/schemas/StrideCategory' } }
+        controlCategory: { type: string }
+        controlType: { type: string }
+    PatternControl:
+      type: object
+      required: [controlId, patternKey, componentIds]
+      properties:
+        controlId: { $ref: '#/components/schemas/Id' }
+        patternKey: { type: string }
+        componentIds: { type: array, items: { $ref: '#/components/schemas/Id' } }
+    PatternSuggestion:
+      type: object
+      required: [patternKey, name, threatIds]
+      properties:
+        patternKey: { type: string }
+        name: { type: string }
+        threatIds: { type: array, items: { $ref: '#/components/schemas/Id' } }
+        controlId: { $ref: '#/components/schemas/Id' }
+    PatternAcceptInput:
+      type: object
+      required: [patternKey, threatId]
+      properties:
+        patternKey: { type: string }
+        threatId: { $ref: '#/components/schemas/Id' }
+    PatternAccepted:
+      type: object
+      required: [controlId, created]
+      properties:
+        controlId: { $ref: '#/components/schemas/Id' }
+        created: { type: boolean }
     RequirementReport:
       type: object
       required: [catalogs]

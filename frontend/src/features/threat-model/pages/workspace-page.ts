@@ -33,6 +33,7 @@ import { ThreatDiagramComponent } from '../components/threat-diagram/threat-diag
 import { ThreatsTabComponent } from '../components/threats-tab/threats-tab';
 import { ZonesTabComponent } from '../components/zones-tab/zones-tab';
 import { RequirementsTabComponent } from '../components/requirements-tab/requirements-tab';
+import { PatternsTabComponent } from '../components/patterns-tab/patterns-tab';
 import { UseCasesTabComponent } from '../components/use-cases-tab/use-cases-tab';
 import { UseCasesStore } from '../state/use-cases.store';
 import { RequirementsStore } from '../state/requirements.store';
@@ -53,7 +54,7 @@ import { WorkspaceNav } from '../state/workspace-nav';
 @Component({
   selector: 'tm-workspace-page',
   imports: [
-    StrideTabComponent, StrideWalkTabComponent, RequirementsTabComponent, UseCasesTabComponent,
+    StrideTabComponent, StrideWalkTabComponent, RequirementsTabComponent, UseCasesTabComponent, PatternsTabComponent,
     MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule, MatProgressSpinnerModule, MatSelectModule,
     EmptyStateComponent, MessageBarComponent, PageHeaderComponent, PhaseNavComponent, StatusPillComponent,
     OverviewTabComponent, DescriptionTabComponent, ThreatDiagramComponent, ComponentsTabComponent, FlowsTabComponent,
@@ -106,6 +107,7 @@ export class WorkspacePageComponent {
       walk: this.walkFacts(),
       requirements: this.reqFacts(),
       useCases: this.useCases.items().length,
+      patternControls: this.store.patternControls().length,
       warnings: this.store.summary()?.warningCount ?? null,
       description: [model.scope, model.objectives, model.assumptions, model.exclusions],
     };

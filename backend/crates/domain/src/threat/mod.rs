@@ -4,6 +4,7 @@
 pub mod arch;
 pub mod assurance;
 pub mod lifecycle;
+pub mod patterns;
 pub mod requirements;
 pub mod risk;
 pub mod rules;

@@ -103,7 +103,7 @@ A rating is a likelihood (1 rare, 2 unlikely, 3 possible, 4 likely, 5 almost cer
 
 Thresholds map scores to levels; the default is Low 1–4, Moderate 5–9, High 10–16, Critical 17–25. A threshold set must contain each of the four levels once, in ascending order, covering 1–25 without a gap or overlap; anything else is rejected with `422`. A change reclassifies every threat at once.
 
-**No automatic reduction.** The current rating is the analyst's judgement. Linking a control or changing its status never changes a rating.
+**No automatic reduction.** The current rating is the analyst's judgement. Linking a control or changing its status never changes a rating. This holds for control patterns too: accepting a pattern suggestion only links the threat to the pattern's control.
 
 ### Threat flags
 | Flag | When |
@@ -263,6 +263,15 @@ recommended, unable-to-test), a note, and threats and controls of that threat mo
 linked control is verified**; a status alone never closes a gap. The report lists per catalogue the totals, the covered
 items, counts per status and the gaps. A benchmark item can name component types, so a benchmark reads per type. Data
 classified restricted counts as high confidentiality for the rules.
+
+## Control patterns
+
+A pattern (FR-133, ADR 0054) is a reusable control: key, name, the component types it suits and the STRIDE categories it
+addresses. For a component the server lists, per pattern, the *open* threats on it in those categories that are not linked
+to the pattern's control yet ("suggested as covered"). Accepting one threat links it to the pattern's control on that component and
+creates the control (`planned`) the first time. No rating, status or treatment changes. Built-in patterns: API gateway, web
+application firewall, central authentication, encryption at rest, secrets management, audit logging, input validation,
+message signing.
 
 ## Use cases
 

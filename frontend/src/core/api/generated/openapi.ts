@@ -4678,6 +4678,179 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/control-patterns": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The built-in control patterns (for example an API gateway) with the component types and threat categories they suit */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ControlPattern"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/threat-models/{threatModelId}/pattern-controls": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                threatModelId: components["parameters"]["ThreatModelId"];
+            };
+            cookie?: never;
+        };
+        /** Controls that were created from a pattern and the components they sit on (the diagram marker) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    threatModelId: components["parameters"]["ThreatModelId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PatternControl"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/threat-models/{threatModelId}/components/{itemId}/pattern-suggestions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                threatModelId: components["parameters"]["ThreatModelId"];
+                itemId: components["schemas"]["Id"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Patterns that could cover open threats on a component, "suggested as covered"
+         * @description Computed on read. A suggestion lists the open threats on the component in one of the pattern's categories that are not linked to the pattern's control yet. Nothing changes until a threat is accepted.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    threatModelId: components["parameters"]["ThreatModelId"];
+                    itemId: components["schemas"]["Id"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PatternSuggestion"][];
+                    };
+                };
+                404: components["responses"]["Problem"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/threat-models/{threatModelId}/components/{itemId}/pattern-suggestions/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                threatModelId: components["parameters"]["ThreatModelId"];
+                itemId: components["schemas"]["Id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Link one threat to the pattern's control on the component
+         * @description The first accept creates the control as `planned` on the component; later ones reuse it. Ratings, status and treatment of the threat never change. The threat must be in this threat model and target the component (`404` otherwise); an unknown pattern is `422`.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    threatModelId: components["parameters"]["ThreatModelId"];
+                    itemId: components["schemas"]["Id"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["PatternAcceptInput"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PatternAccepted"];
+                    };
+                };
+                404: components["responses"]["Problem"];
+                422: components["responses"]["Problem"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/threat-models/{threatModelId}/summary": {
         parameters: {
             query?: never;
@@ -7392,6 +7565,34 @@ export interface components {
             flowIds: components["schemas"]["Id"][];
             threatIds: components["schemas"]["Id"][];
             unreviewed: number[];
+        };
+        ControlPattern: {
+            key: string;
+            name: string;
+            description: string;
+            componentTypes: string[];
+            categories: components["schemas"]["StrideCategory"][];
+            controlCategory: string;
+            controlType: string;
+        };
+        PatternControl: {
+            controlId: components["schemas"]["Id"];
+            patternKey: string;
+            componentIds: components["schemas"]["Id"][];
+        };
+        PatternSuggestion: {
+            patternKey: string;
+            name: string;
+            threatIds: components["schemas"]["Id"][];
+            controlId?: components["schemas"]["Id"];
+        };
+        PatternAcceptInput: {
+            patternKey: string;
+            threatId: components["schemas"]["Id"];
+        };
+        PatternAccepted: {
+            controlId: components["schemas"]["Id"];
+            created: boolean;
         };
         RequirementReport: {
             catalogs: {

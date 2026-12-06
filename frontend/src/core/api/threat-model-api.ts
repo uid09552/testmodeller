@@ -64,6 +64,10 @@ export type StrideCell = Schemas['StrideCell'];
 export type StrideNotApplicableInput = Schemas['StrideNotApplicableInput'];
 export type StrideConsideredInput = Schemas['StrideConsideredInput'];
 export type StrideWalkthrough = Schemas['StrideWalkthrough'];
+export type ControlPattern = Schemas['ControlPattern'];
+export type PatternControl = Schemas['PatternControl'];
+export type PatternSuggestion = Schemas['PatternSuggestion'];
+export type PatternAccepted = Schemas['PatternAccepted'];
 export type StrideWalkFlow = Schemas['StrideWalkFlow'];
 export type StrideWalkStep = Schemas['StrideWalkStep'];
 export type ThreatPriority = 'high' | 'medium' | 'low';
@@ -438,6 +442,25 @@ export class ThreatModelApi {
   saveLayout(id: string, layoutVersion: number, layout: Record<string, unknown> | null): Promise<{ layoutVersion: number }> {
     return this.api.put<{ layoutVersion: number }>(
       `/threat-models/${id}/layout`, layout, { version: layoutVersion });
+  }
+
+  /** Built-in control patterns (ADR 0054). */
+  controlPatterns(): Promise<ControlPattern[]> {
+    return this.api.get<ControlPattern[]>('/control-patterns');
+  }
+
+  /** Controls created from a pattern and where they sit. */
+  patternControls(id: string): Promise<PatternControl[]> {
+    return this.api.get<PatternControl[]>(`/threat-models/${id}/pattern-controls`);
+  }
+
+  patternSuggestions(id: string, componentId: string): Promise<PatternSuggestion[]> {
+    return this.api.get<PatternSuggestion[]>(`/threat-models/${id}/components/${componentId}/pattern-suggestions`);
+  }
+
+  acceptPattern(id: string, componentId: string, patternKey: string, threatId: string): Promise<PatternAccepted> {
+    return this.api.post<PatternAccepted>(
+      `/threat-models/${id}/components/${componentId}/pattern-suggestions/accept`, { patternKey, threatId });
   }
 
   strideMatrix(id: string): Promise<StrideMatrix> {

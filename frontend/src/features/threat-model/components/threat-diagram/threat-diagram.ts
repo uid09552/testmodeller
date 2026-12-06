@@ -297,6 +297,11 @@ export class ThreatDiagramComponent {
     return arrowMarkerId(kind, `dg${e.style?.stroke ?? 'default'}`);
   }
 
+  /** Controls on a component that came from a pattern (ADR 0054). */
+  patternCount(id: string): number {
+    return this.store.patternControls().filter(c => c.componentIds.includes(id)).length;
+  }
+
   /** Open threats on an element and their highest current level. */
   badge(id: string): { count: number; level: RiskLevel | null } | null {
     const ts = openThreatsOn(id, this.store.threats());

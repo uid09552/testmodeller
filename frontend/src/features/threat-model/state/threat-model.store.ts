@@ -3,7 +3,7 @@ import { ApiError } from '../../../core/api/api-error';
 import { ThreatModelIndex } from './threat-model-index';
 import {
   ArchComponent, Asset, Baseline, BaselineComparison, BaselineDetail, BaselineInput, CollectionName, Collections, Control, Flow, SecurityTest, Threat,
-  Evidence, EvidenceInput, TmContextPreview, TmJob, TmProposal, TmProposalKind, ThreatModel, ThreatModelApi, ThreatModelMethod, StrideMatrix, StrideNotApplicableInput, StrideConsideredInput, StrideWalkthrough, ThreatModelInput, ThreatModelSummary, Zone,
+  Evidence, EvidenceInput, TmContextPreview, TmJob, TmProposal, TmProposalKind, ThreatModel, ThreatModelApi, ThreatModelMethod, PatternControl, PatternAccepted, StrideMatrix, StrideNotApplicableInput, StrideConsideredInput, StrideWalkthrough, ThreatModelInput, ThreatModelSummary, Zone,
 } from '../../../core/api/threat-model-api';
 
 /** What a reader is told when someone else saved first (412). */
@@ -45,6 +45,8 @@ export class ThreatModelStore {
   readonly summary = signal<ThreatModelSummary | null>(null);
   readonly baselines = signal<Baseline[]>([]);
   /** The STRIDE matrix; read only while the threat model's method is STRIDE (ADR 0049). */
+  /** Controls created from a pattern, for the diagram marker (ADR 0054). */
+  readonly patternControls = signal<PatternControl[]>([]);
   readonly strideMatrix = signal<StrideMatrix | null>(null);
   /** The STRIDE walkthrough of the data flows; read together with the matrix (ADR 0050). */
   readonly strideWalk = signal<StrideWalkthrough | null>(null);
@@ -96,6 +98,12 @@ export class ThreatModelStore {
     this.proposals.set([]);
     this.strideMatrix.set(null);
     this.strideWalk.set(null);
+    this.patternControls.set([]);
+  }
+
+  /** Links one threat to the control of a pattern on a component; the first call creates the control (ADR 0054). */
+  acceptPattern(componentId: string, patternKey: string, threatId: string): Promise<PatternAccepted> {
+    return this.write(id => this.api.acceptPattern(id, componentId, patternKey, threatId));
   }
 
   /** Reloads every collection and the summary. */
@@ -129,11 +137,13 @@ export class ThreatModelStore {
     this.baselines.set(baselines);
     this.proposals.set(proposals);
     const stride = model.method === 'stride';
-    const [matrix, walk] = await Promise.all([
+    const [matrix, walk, marks] = await Promise.all([
       stride ? this.api.strideMatrix(id) : null,
       stride ? this.api.strideWalkthrough(id) : null,
+      this.api.patternControls(id),
     ]);
     if (gen === this.generation) {
+      this.patternControls.set(marks);
       this.strideMatrix.set(matrix);
       this.strideWalk.set(walk);
     }

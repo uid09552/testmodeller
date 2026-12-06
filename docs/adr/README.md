@@ -63,4 +63,5 @@ Use [0000-template.md](0000-template.md). Number sequentially.
 | [0051](0051-stride-rules-ai-and-mcp.md) | Rules, AI assistant and MCP tools follow the method | Accepted |
 | [0052](0052-requirement-catalogues.md) | Requirement catalogues and benchmarks mapped to a threat model | Accepted |
 | [0053](0053-use-cases-and-misuse-view.md) | Use cases and the misuse view | Accepted |
+| [0054](0054-control-patterns.md) | Control patterns suggest, a person links | Accepted |
 | [0044](0044-disaster-recovery-plan-is-created.md) | A disaster recovery plan is created, not implied | Accepted |

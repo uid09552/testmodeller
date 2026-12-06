@@ -1,0 +1,15 @@
+:host { display: block; }
+
+.pt__head { display: flex; align-items: center; gap: var(--tm-space-40); margin-bottom: var(--tm-space-40); }
+.pt__muted { color: var(--mat-sys-on-surface-variant); }
+.pt__card {
+  height: 100%;
+  padding: var(--tm-space-40);
+  border: var(--tm-border-default) solid var(--mat-sys-outline-variant);
+  border-radius: var(--mat-sys-corner-medium);
+  background: var(--mat-sys-surface-container-low);
+}
+.pt__title { display: flex; align-items: center; justify-content: space-between; gap: var(--tm-space-40); }
+.pt__threats { list-style: none; margin: 0 0 var(--tm-space-30); padding: 0; }
+.pt__threats li { display: flex; align-items: center; justify-content: space-between; gap: var(--tm-space-40); padding: var(--tm-space-20) 0; }
+.pt__threats .tm-body { display: inline-flex; align-items: center; gap: var(--tm-space-20); }

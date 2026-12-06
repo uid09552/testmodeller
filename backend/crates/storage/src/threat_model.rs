@@ -1784,7 +1784,11 @@ impl Store {
         Ok(id)
     }
 
-    async fn insert_control(conn: &mut PgConnection, tm: Uuid, f: &ControlFields) -> Result<Uuid> {
+    pub(crate) async fn insert_control(
+        conn: &mut PgConnection,
+        tm: Uuid,
+        f: &ControlFields,
+    ) -> Result<Uuid> {
         Self::check_control(conn, tm, f).await?;
         let number = next_number(conn, tm, "next_control_no").await?;
         let id = Uuid::new_v4();

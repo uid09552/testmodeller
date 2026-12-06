@@ -37,6 +37,7 @@ REST/JSON under `/api/v1`. Errors use RFC 7807 problem details. Updates of versi
 | Tracker | Issue tracker of a project (`/projects/{id}/tracker`): Jira Cloud, Jira Data Center or Azure DevOps (PAT) connection, test, create a ticket for a threat or control, sync status, inbound webhook. See [Issue tracker](#issue-tracker) |
 | Requirements | Tenant catalogues (`/requirement-catalogs`: starter or CSV, import, delete) and the mapping of a threat model (`/threat-models/{id}/requirements`, `…/report`, `PUT …/{item}`). See [Requirements](#requirements) |
 | UseCases | Use cases of a threat model (`/threat-models/{id}/use-cases`, `…/derive`, `…/{item}/misuse`). See [Use cases](#use-cases) |
+| ControlPatterns | Built-in control patterns (`/control-patterns`), suggestions per component and accepting one threat. See [Control patterns](#control-patterns) |
 | Mcp | Model Context Protocol endpoint for AI clients such as VS Code (`POST /mcp`); see [MCP tools](#mcp-tools) |
 | System | Health |
 
@@ -156,3 +157,10 @@ A project may have up to 10 webhooks (`/projects/{projectId}/webhooks`, Editor r
 - `GET/POST /threat-models/{id}/use-cases`, `GET/PUT/DELETE …/{item}`: `{name, actor?, steps[{text, componentId?, flowId?}], assetIds}`; 1 to 50 steps. A component, flow or asset of another threat model is `404`.
 - `GET …/{item}/misuse`: per step the threats on its component or flow, the flows used and the steps without a threat (`unreviewed`). Computed on read.
 - `POST …/derive`: drafts from feature scenarios; nothing is saved.
+
+## Control patterns
+
+- `GET /control-patterns`: the built-in patterns.
+- `GET /threat-models/{id}/components/{item}/pattern-suggestions`: per pattern the open threats it could cover on the component, and the pattern's control there if any. Computed on read.
+- `POST …/pattern-suggestions/accept` with `{patternKey, threatId}`: links the threat to the pattern's control on the component, creating it as `planned` the first time (`{controlId, created}`). Ratings and statuses never change. A threat of another threat model or one that does not target the component is `404`, an unknown pattern `422`.
+- `GET /threat-models/{id}/pattern-controls`: the controls created from a pattern and their components (the diagram marker).

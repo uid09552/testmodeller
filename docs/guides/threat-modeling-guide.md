@@ -173,6 +173,14 @@ on-premises server on a private address needs `TM_WEBHOOK_ALLOW_PRIVATE=true`.
 From a candidate's editor, **Add as control** creates a planned control linked
 to that threat from the rule's recommendations.
 
+### Control patterns
+
+Under **Control patterns** the tool shows where a well-known control, such as an API gateway or encryption at rest, would
+cover open threats on a component. These are only *suggested as covered*. Press **Link control** for each threat you agree
+with: the first time this creates a planned control on the component, then the threat is linked to it. Your ratings and the
+threat's status do not change; verify the control with evidence like any other. The diagram shows *Pattern N* under
+components that have such a control.
+
 ### Use cases
 
 Under **Use cases** write down how an actor uses the system: a name, the actor and the steps. For a step name the

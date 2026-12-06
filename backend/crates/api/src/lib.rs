@@ -29,9 +29,9 @@ use tm_storage::Store;
 use crate::ai_service::AiService;
 use crate::auth::{AuthMode, Authenticator};
 use crate::handlers::{
-    ai, api_keys as keys, dr, export, models, organization as org, requirements as req,
-    test_cases as tc, test_results as results, threat_ai, threat_model as tmh, tracker as trk,
-    use_cases as uc, webhooks as wh,
+    ai, api_keys as keys, dr, export, models, organization as org, patterns as pat,
+    requirements as req, test_cases as tc, test_results as results, threat_ai, threat_model as tmh,
+    tracker as trk, use_cases as uc, webhooks as wh,
 };
 
 /// Maximum request body size for most routes: a model, layout or threat model.
@@ -201,6 +201,16 @@ fn api(state: AppState, auth: AuthMode, mcp: Option<mcp_http::McpState>) -> Rout
         .route(
             "/threat-models/{id}/use-cases/{item}/misuse",
             get(uc::misuse),
+        )
+        .route("/control-patterns", get(pat::list))
+        .route("/threat-models/{id}/pattern-controls", get(pat::controls))
+        .route(
+            "/threat-models/{id}/components/{item}/pattern-suggestions",
+            get(pat::suggestions),
+        )
+        .route(
+            "/threat-models/{id}/components/{item}/pattern-suggestions/accept",
+            post(pat::accept),
         )
         .route("/threat-models/{id}/stride-matrix", get(tmh::stride_matrix))
         .route(
