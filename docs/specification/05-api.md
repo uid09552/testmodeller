@@ -179,6 +179,7 @@ A project may have up to 10 webhooks (`/projects/{projectId}/webhooks`, Editor r
 
 - `POST /threat-models/{id}/imports/preview` with `{format: tm7|json|csv, content}`: `{proposal: {zones, components, flows}, warnings[]}`. Nothing is saved. Existing names are left out; a source over 2 MiB is `413`, an unreadable one or a DOCTYPE `422`.
 - `POST …/imports/accept` with the proposal: creates it in one transaction and returns `{zones, components, flows}`. It is validated again; a taken name is `409`.
+- `format` is `tm7`, `json`, `csv`, `terraform`, `cloudformation` (JSON or YAML) or `bicep`. Infrastructure code gives zones for networks, components for architecture resources and `depends-on` flows where one resource names another; other resources are skipped with a warning (ADR 0059).
 - CSV header: `kind,name,type,zone,source,target,label,protocol,internetFacing,trust` with `kind` zone, component or flow.
 
 ## Drift

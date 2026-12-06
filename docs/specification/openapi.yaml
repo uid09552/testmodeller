@@ -2502,7 +2502,7 @@ components:
       type: object
       required: [format, content]
       properties:
-        format: { type: string, enum: [tm7, json, csv] }
+        format: { type: string, enum: [tm7, json, csv, terraform, cloudformation, bicep] }
         content: { type: string, maxLength: 2097152 }
     ImportZone:
       type: object

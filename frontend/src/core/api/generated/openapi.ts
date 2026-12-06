@@ -8159,7 +8159,7 @@ export interface components {
         };
         ImportSource: {
             /** @enum {string} */
-            format: "tm7" | "json" | "csv";
+            format: "tm7" | "json" | "csv" | "terraform" | "cloudformation" | "bicep";
             content: string;
         };
         ImportZone: {

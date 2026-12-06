@@ -25,6 +25,9 @@ pub enum Format {
     Tm7,
     Json,
     Csv,
+    Terraform,
+    Cloudformation,
+    Bicep,
 }
 
 /// Why a source was refused.
@@ -38,7 +41,7 @@ pub enum ParseError {
     Invalid(String),
 }
 
-fn invalid<T>(m: impl Into<String>) -> Result<T, ParseError> {
+pub(crate) fn invalid<T>(m: impl Into<String>) -> Result<T, ParseError> {
     Err(ParseError::Invalid(m.into()))
 }
 
@@ -131,6 +134,11 @@ pub fn parse(format: Format, content: &str) -> Result<Parsed, ParseError> {
         },
         Format::Csv => parse_csv(content)?,
         Format::Tm7 => parse_tm7(content)?,
+        Format::Terraform => crate::arch_iac::parse(crate::arch_iac::Dialect::Terraform, content)?,
+        Format::Cloudformation => {
+            crate::arch_iac::parse(crate::arch_iac::Dialect::CloudFormation, content)?
+        }
+        Format::Bicep => crate::arch_iac::parse(crate::arch_iac::Dialect::Bicep, content)?,
     };
     tidy(&mut parsed)?;
     Ok(parsed)

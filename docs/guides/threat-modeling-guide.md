@@ -181,6 +181,10 @@ level); leave out what you do not want and then **Create from proposal**. Nothin
 one element: `kind` is `zone`, `component` or `flow`, with the columns `name`, `type`, `zone`, `source`, `target`, `label`,
 `protocol`, `internetFacing` and `trust`.
 
+Infrastructure code works the same way: choose **Terraform**, **CloudFormation** or **Bicep**, add the file and press **Preview**.
+Networks become zones, resources become components and references become dependency flows. Check them: a reference is a
+dependency, not necessarily a data flow, and trust levels are yours to set.
+
 ### Find drift
 
 When the real system changes, open **Import**, give the new source and press **Compare with the model**. You see what was
