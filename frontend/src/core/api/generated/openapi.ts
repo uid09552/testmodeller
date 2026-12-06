@@ -5394,6 +5394,132 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/threat-models/{threatModelId}/management": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                threatModelId: components["parameters"]["ThreatModelId"];
+            };
+            cookie?: never;
+        };
+        /** The management view (open threats by level, top risks, trend between baselines, security debt) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    threatModelId: components["parameters"]["ThreatModelId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ManagementView"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/threat-models/{threatModelId}/gate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                threatModelId: components["parameters"]["ThreatModelId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Pipeline gate, pass or fail with the blocking threats
+         * @description Fails while a threat is open at or above `level` (default `high`) by its current rating. A threat whose acceptance is still valid is not open; one whose acceptance lapsed is. Always `200`; the pipeline reads `pass`. Nothing is changed.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    level?: components["schemas"]["RiskLevel"];
+                };
+                header?: never;
+                path: {
+                    threatModelId: components["parameters"]["ThreatModelId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["GateResult"];
+                    };
+                };
+                400: components["responses"]["Problem"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/threat-models/{threatModelId}/security-debt": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                threatModelId: components["parameters"]["ThreatModelId"];
+            };
+            cookie?: never;
+        };
+        /** Accepted threats with the date the acceptance lapses (security debt), earliest first */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    threatModelId: components["parameters"]["ThreatModelId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SecurityDebtItem"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/threat-models/{threatModelId}/summary": {
         parameters: {
             query?: never;
@@ -8125,6 +8251,51 @@ export interface components {
             removed: number;
             changed: number;
             findings: components["schemas"]["DriftFinding"][];
+        };
+        ThreatRef: {
+            id: components["schemas"]["Id"];
+            displayId: string;
+            title: string;
+            level?: components["schemas"]["RiskLevel"];
+        };
+        GateResult: {
+            pass: boolean;
+            threshold: components["schemas"]["RiskLevel"];
+            blocking: components["schemas"]["ThreatRef"][];
+            /** @description Open threats without a current rating; not judged by the gate */
+            unassessed: number;
+        };
+        SecurityDebtItem: components["schemas"]["ThreatRef"] & {
+            /** Format: date */
+            acceptanceExpires: string;
+            acceptedBy?: string | null;
+            rationale?: string | null;
+            /**
+             * @description expiring = within 30 days; expired = the threat is open again
+             * @enum {string}
+             */
+            state: "active" | "expiring" | "expired";
+        };
+        ManagementView: {
+            openByLevel: {
+                [key: string]: number;
+            };
+            topRisks: components["schemas"]["ThreatRef"][];
+            /** @description The last 12 baselines, oldest first, then "Now" */
+            trend: {
+                label: string;
+                baselineId?: components["schemas"]["Id"];
+                /** Format: date-time */
+                at: string;
+                openByLevel: {
+                    [key: string]: number;
+                };
+            }[];
+            debt: {
+                active: number;
+                expiring: number;
+                expired: number;
+            };
         };
         TemplateInput: {
             name: string;

@@ -86,6 +86,7 @@
         @case ('requirements') { <tm-requirements-tab /> }
         @case ('security-tests') { <tm-security-tests-tab [selectId]="query().get('select')" /> }
         @case ('baselines') { <tm-baselines-tab /> }
+        @case ('management') { <tm-management-tab /> }
         @case ('report') { <tm-report-tab [baselineId]="query().get('baseline')" /> }
       }
     </div>

@@ -42,6 +42,7 @@ REST/JSON under `/api/v1`. Errors use RFC 7807 problem details. Updates of versi
 | Imports | Import an architecture from `.tm7`, JSON or CSV with a preview (`/threat-models/{id}/imports/preview`, `…/accept`). See [Imports](#imports) |
 | Drift | Compare a source with the model (`/threat-models/{id}/drift`). See [Drift](#drift) |
 | Templates | Templates and linked threat models. See [Templates](#templates) |
+| Management | Management view, gate, security debt. See [Management](#management) |
 | Mcp | Model Context Protocol endpoint for AI clients such as VS Code (`POST /mcp`); see [MCP tools](#mcp-tools) |
 | System | Health |
 
@@ -194,3 +195,9 @@ A project may have up to 10 webhooks (`/projects/{projectId}/webhooks`, Editor r
 - `POST /threat-models/{id}/templates/{templateId}/instantiate`: adds the template by name, controls as `planned`; returns `{zones, components, flows, controls}`; a taken name is `409` and nothing is created.
 - Component type `linked-threat-model` with `linkedThreatModelId` (same tenant, not itself, else `404`).
 - `GET /threat-models/{id}/linked-summaries`: `[{componentId, threatModelId, name, openByLevel, changedSinceLinked}]`.
+
+## Management
+
+- `GET /threat-models/{id}/management`: `{openByLevel, topRisks[ThreatRef], trend[{label, baselineId?, at, openByLevel}], debt{active, expiring, expired}}`. The trend is the last 12 baselines, then "Now".
+- `GET /threat-models/{id}/gate?level=low|moderate|high|critical` (default `high`): `{pass, threshold, blocking[ThreatRef], unassessed}`; always `200`, the pipeline reads `pass`; a bad level is `400`.
+- `GET /threat-models/{id}/security-debt`: accepted threats with their lapse date `[{…ThreatRef, acceptanceExpires, acceptedBy, rationale, state: active|expiring|expired}]`.

@@ -7,6 +7,7 @@ pub mod dr;
 pub mod drift;
 pub mod export;
 pub mod imports;
+pub mod management;
 pub mod models;
 pub mod organization;
 pub mod patterns;

@@ -71,6 +71,9 @@ export type ArchitectureImport = Schemas['ArchitectureImport'];
 export type DriftReport = Schemas['DriftReport'];
 export type ImportResult = Schemas['ImportResult'];
 export type ThreatModelTemplate = Schemas['ThreatModelTemplate'];
+export type ManagementView = Schemas['ManagementView'];
+export type GateResult = Schemas['GateResult'];
+export type SecurityDebtItem = Schemas['SecurityDebtItem'];
 export type TemplateInput = Schemas['TemplateInput'];
 export type InstantiateResult = Schemas['InstantiateResult'];
 export type LinkedSummary = Schemas['LinkedSummary'];
@@ -476,6 +479,18 @@ export class ThreatModelApi {
       if (e instanceof ApiError && e.status === 404) return null;
       throw e;
     }
+  }
+
+  management(id: string): Promise<ManagementView> {
+    return this.api.get<ManagementView>(`/threat-models/${id}/management`);
+  }
+
+  gate(id: string, level: RiskLevel): Promise<GateResult> {
+    return this.api.get<GateResult>(`/threat-models/${id}/gate?level=${level}`);
+  }
+
+  securityDebt(id: string): Promise<SecurityDebtItem[]> {
+    return this.api.get<SecurityDebtItem[]>(`/threat-models/${id}/security-debt`);
   }
 
   templates(): Promise<ThreatModelTemplate[]> {
