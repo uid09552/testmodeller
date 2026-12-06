@@ -5563,6 +5563,95 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/threat-models/{threatModelId}/release-summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                threatModelId: components["parameters"]["ThreatModelId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * What changed since the last release baseline
+         * @description The release is the newest baseline that has a `releaseLabel`. Without one, `release` and `comparison` are null.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    threatModelId: components["parameters"]["ThreatModelId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ReleaseSummary"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/threat-models/{threatModelId}/changes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                threatModelId: components["parameters"]["ThreatModelId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Change log of the model's items since a time
+         * @description Threats, controls, components, flows, zones and assets created or updated after `since` (default the last release baseline; without one, everything), newest first, at most 200. The model records no author, so the log has none.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    since?: string;
+                };
+                header?: never;
+                path: {
+                    threatModelId: components["parameters"]["ThreatModelId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ChangeLog"];
+                    };
+                };
+                400: components["responses"]["Problem"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/threat-models/{threatModelId}/summary": {
         parameters: {
             query?: never;
@@ -8295,6 +8384,27 @@ export interface components {
             changed: number;
             findings: components["schemas"]["DriftFinding"][];
         };
+        ReleaseSummary: {
+            release?: components["schemas"]["Baseline"] | null;
+            comparison?: components["schemas"]["BaselineComparison"] | null;
+        };
+        ChangeItem: {
+            /** @enum {string} */
+            kind: "threat" | "control" | "component" | "flow" | "zone" | "asset";
+            id: components["schemas"]["Id"];
+            displayId?: string;
+            name: string;
+            /** @enum {string} */
+            change: "added" | "updated";
+            /** Format: date-time */
+            at: string;
+        };
+        ChangeLog: {
+            /** Format: date-time */
+            since?: string | null;
+            items: components["schemas"]["ChangeItem"][];
+            truncated: boolean;
+        };
         AttackTrees: {
             trees: components["schemas"]["AttackTreeNode"][];
             /** @description Threats that are neither a goal nor a step */
@@ -9295,6 +9405,8 @@ export interface components {
         BaselineInput: {
             name: string;
             note?: string | null;
+            /** @description Marks the baseline as a release, for example 2.3.0 (ADR 0062) */
+            releaseLabel?: string | null;
         };
         Baseline: components["schemas"]["BaselineInput"] & {
             id: components["schemas"]["Id"];

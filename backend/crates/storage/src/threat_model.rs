@@ -2238,6 +2238,8 @@ pub struct BaselineMeta {
     pub threat_count: i32,
     /// Controls in the snapshot.
     pub control_count: i32,
+    /// The release this baseline marks, if any (ADR 0062).
+    pub release_label: Option<String>,
 }
 
 /// A new baseline.
@@ -2255,6 +2257,8 @@ pub struct NewBaseline {
     pub threat_count: i32,
     /// Controls in the snapshot.
     pub control_count: i32,
+    /// The release this baseline marks, if any.
+    pub release_label: Option<String>,
     /// The snapshot.
     pub snapshot: serde_json::Value,
 }
@@ -2272,6 +2276,7 @@ fn baseline_meta(r: &PgRow) -> Result<BaselineMeta, sqlx::Error> {
         schema_version: r.try_get("schema_version")?,
         threat_count: r.try_get("threat_count")?,
         control_count: r.try_get("control_count")?,
+        release_label: r.try_get("release_label")?,
     })
 }
 
@@ -2425,10 +2430,10 @@ impl Store {
         }
         let row = sqlx::query(
             "INSERT INTO tm_baselines (id, threat_model_id, name, note, created_by,
-                 schema_version, threat_count, control_count, snapshot)
-             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+                 schema_version, threat_count, control_count, snapshot, release_label)
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
              RETURNING id, name, note, created_by, created_at, schema_version, threat_count,
-                 control_count",
+                 control_count, release_label",
         )
         .bind(Uuid::new_v4())
         .bind(tm)
@@ -2439,6 +2444,7 @@ impl Store {
         .bind(b.threat_count)
         .bind(b.control_count)
         .bind(&b.snapshot)
+        .bind(&b.release_label)
         .fetch_one(&mut *tx)
         .await
         .map_err(|e| {
@@ -2455,7 +2461,7 @@ impl Store {
     pub async fn list_baselines(&self, tm: Uuid) -> Result<Vec<BaselineMeta>> {
         let rows = sqlx::query(
             "SELECT id, name, note, created_by, created_at, schema_version, threat_count,
-                 control_count
+                 control_count, release_label
              FROM tm_baselines WHERE threat_model_id = $1 ORDER BY created_at DESC, id",
         )
         .bind(tm)

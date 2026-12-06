@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, effect, inject, signal, untracked }
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatSelectModule } from '@angular/material/select';
-import { GateResult, ManagementView, RiskLevel, SecurityDebtItem, ThreatModelApi } from '../../../../core/api/threat-model-api';
+import { ChangeLog, GateResult, ManagementView, ReleaseSummary, RiskLevel, SecurityDebtItem, ThreatModelApi } from '../../../../core/api/threat-model-api';
 import { KpiComponent } from '../../../../shared/components/kpi/kpi';
 import { MessageBarComponent } from '../../../../shared/components/message-bar/message-bar';
 import { errorMessage, ThreatModelStore } from '../../state/threat-model.store';
@@ -30,6 +30,8 @@ export class ManagementTabComponent {
   readonly view = signal<ManagementView | null>(null);
   readonly debt = signal<SecurityDebtItem[]>([]);
   readonly gate = signal<GateResult | null>(null);
+  readonly release = signal<ReleaseSummary | null>(null);
+  readonly log = signal<ChangeLog | null>(null);
   readonly level = signal<RiskLevel>('high');
   readonly error = signal<string | null>(null);
 
@@ -38,8 +40,8 @@ export class ManagementTabComponent {
     const id = this.store.model()?.id;
     this.store.threats();
     if (!id) return;
-    untracked(() => void Promise.all([this.api.management(id), this.api.securityDebt(id)])
-      .then(([v, d]) => { this.view.set(v); this.debt.set(d); this.error.set(null); })
+    untracked(() => void Promise.all([this.api.management(id), this.api.securityDebt(id), this.api.releaseSummary(id), this.api.changes(id)])
+      .then(([v, d, r, l]) => { this.view.set(v); this.debt.set(d); this.release.set(r); this.log.set(l); this.error.set(null); })
       .catch(e => this.error.set(errorMessage(e))));
   });
 

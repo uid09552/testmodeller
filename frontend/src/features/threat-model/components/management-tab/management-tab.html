@@ -63,6 +63,28 @@
     @if (v.trend.length < 2) { <p class="tm-hint tm-body-sm">Create a baseline to see how the open threats change.</p> }
   </section>
 
+  <section aria-labelledby="mg-release" class="mg__section">
+    <h2 id="mg-release" class="tm-h5">Since the last release</h2>
+    @if (release()?.release; as r) {
+      <p class="tm-body">
+        {{ r.name }}{{ r.releaseLabel ? ' (' + r.releaseLabel + ')' : '' }}:
+        {{ release()?.comparison?.added?.length ?? 0 }} threats added, {{ release()?.comparison?.removed?.length ?? 0 }} removed,
+        {{ release()?.comparison?.changed?.length ?? 0 }} changed, {{ release()?.comparison?.controlsChanged?.length ?? 0 }} controls changed.
+      </p>
+      <ul class="mg__list tm-body">
+        @for (i of log()?.items?.slice(0, 10) ?? []; track i.id) {
+          <li>
+            <strong>{{ i.displayId || label(i.kind) }}</strong> {{ i.name }}
+            <span class="tm-body-sm tm-hint">{{ i.change === 'added' ? 'added' : 'updated' }} {{ i.at.slice(0, 10) }}</span>
+          </li>
+        }
+      </ul>
+      @if (log()?.truncated || (log()?.items?.length ?? 0) > 10) { <p class="tm-hint tm-body-sm">The latest 10 changes are shown. The model does not record who made a change.</p> }
+    } @else {
+      <p class="tm-hint tm-body">No release yet. Give a baseline a release label (Baselines tab) to see what changes after it.</p>
+    }
+  </section>
+
   <section aria-labelledby="mg-debt" class="mg__section">
     <h2 id="mg-debt" class="tm-h5">Security debt</h2>
     <p class="tm-hint tm-body-sm">{{ v.debt.active }} active, {{ v.debt.expiring }} expiring within 30 days, {{ v.debt.expired }} expired. An accepted threat is open again after its date.</p>

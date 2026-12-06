@@ -36,6 +36,7 @@ export class BaselinesTabComponent {
   readonly attempted = signal(false);
   readonly name = signal('');
   readonly note = signal('');
+  readonly releaseLabel = signal('');
   readonly message = signal<string | null>(null);
   readonly comparing = signal<{ baseline: Baseline; result: BaselineComparison } | null>(null);
   readonly levels = ['low', 'moderate', 'high', 'critical', 'not-assessed'];
@@ -45,8 +46,12 @@ export class BaselinesTabComponent {
     if (!this.name().trim()) return;
     this.message.set(null);
     try {
-      await this.store.createBaseline({ name: this.name().trim(), note: this.note().trim() || null });
+      await this.store.createBaseline({
+        name: this.name().trim(), note: this.note().trim() || null,
+        ...(this.releaseLabel().trim() ? { releaseLabel: this.releaseLabel().trim() } : {}),
+      });
       this.name.set('');
+      this.releaseLabel.set('');
       this.note.set('');
       this.attempted.set(false);
     } catch (e) {

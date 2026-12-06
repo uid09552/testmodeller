@@ -12,6 +12,7 @@ pub mod management;
 pub mod models;
 pub mod organization;
 pub mod patterns;
+pub mod releases;
 pub mod requirements;
 pub mod templates;
 pub mod test_cases;

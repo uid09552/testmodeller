@@ -35,6 +35,7 @@ tags:
   - name: Templates
   - name: Management
   - name: AttackTrees
+  - name: Releases
   - name: ApiKeys
   - name: Webhooks
   - name: Tracker
@@ -1376,6 +1377,27 @@ paths:
       responses:
         '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/AttackTrees' } } } }
 
+  /threat-models/{threatModelId}/release-summary:
+    parameters: [ { $ref: '#/components/parameters/ThreatModelId' } ]
+    get:
+      tags: [Releases]
+      summary: What changed since the last release baseline
+      description: The release is the newest baseline that has a `releaseLabel`. Without one, `release` and `comparison` are null.
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/ReleaseSummary' } } } }
+
+  /threat-models/{threatModelId}/changes:
+    parameters: [ { $ref: '#/components/parameters/ThreatModelId' } ]
+    get:
+      tags: [Releases]
+      summary: Change log of the model's items since a time
+      description: Threats, controls, components, flows, zones and assets created or updated after `since` (default the last release baseline; without one, everything), newest first, at most 200. The model records no author, so the log has none.
+      parameters:
+        - { name: since, in: query, schema: { type: string, format: date-time } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/ChangeLog' } } } }
+        '400': { $ref: '#/components/responses/Problem' }
+
   /threat-models/{threatModelId}/summary:
     parameters: [ { $ref: '#/components/parameters/ThreatModelId' } ]
     get:
@@ -2501,6 +2523,28 @@ components:
         removed: { type: integer }
         changed: { type: integer }
         findings: { type: array, items: { $ref: '#/components/schemas/DriftFinding' } }
+    ReleaseSummary:
+      type: object
+      properties:
+        release: { oneOf: [ { $ref: '#/components/schemas/Baseline' }, { type: 'null' } ] }
+        comparison: { oneOf: [ { $ref: '#/components/schemas/BaselineComparison' }, { type: 'null' } ] }
+    ChangeItem:
+      type: object
+      required: [kind, id, name, change, at]
+      properties:
+        kind: { type: string, enum: [threat, control, component, flow, zone, asset] }
+        id: { $ref: '#/components/schemas/Id' }
+        displayId: { type: string }
+        name: { type: string }
+        change: { type: string, enum: [added, updated] }
+        at: { type: string, format: date-time }
+    ChangeLog:
+      type: object
+      required: [items, truncated]
+      properties:
+        since: { type: [string, 'null'], format: date-time }
+        items: { type: array, items: { $ref: '#/components/schemas/ChangeItem' } }
+        truncated: { type: boolean }
     AttackTrees:
       type: object
       required: [trees, standalone]
@@ -3556,6 +3600,7 @@ components:
       properties:
         name: { type: string, minLength: 1, maxLength: 200 }
         note: { type: [string, 'null'], maxLength: 2000 }
+        releaseLabel: { type: [string, 'null'], minLength: 1, maxLength: 80, description: 'Marks the baseline as a release, for example 2.3.0 (ADR 0062)' }
     Baseline:
       allOf:
         - { $ref: '#/components/schemas/BaselineInput' }
