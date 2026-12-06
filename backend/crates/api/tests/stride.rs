@@ -267,3 +267,145 @@ async fn elements_of_another_threat_model_or_tenant_are_not_found() {
         StatusCode::NOT_FOUND
     );
 }
+
+/// ADR 0050: the walkthrough lists flows, its steps follow the decisions, and "considered" is
+/// a cell state of its own that the matrix counts.
+#[tokio::test]
+async fn the_walkthrough_follows_the_decisions_and_questions_are_versioned() {
+    let app = common::app().await;
+    let s = setup(&app, Some("stride")).await;
+    let w = format!("{}/stride-walkthrough", s.base);
+    let (st, v) = app.send("GET", &w, None).await;
+    assert_eq!(st, StatusCode::OK, "{v}");
+    assert_eq!(v["questionsVersion"], 1);
+    let flow = &v["flows"][0];
+    assert_eq!(flow["id"], s.flow.as_str());
+    assert_eq!(flow["name"], "User → DB");
+    assert_eq!(flow["reviewed"], false);
+    let cats: Vec<&str> = flow["steps"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|x| x["category"].as_str().unwrap())
+        .collect();
+    assert_eq!(
+        cats,
+        ["tampering", "information-disclosure", "denial-of-service"]
+    );
+    assert!(flow["steps"][0]["question"]
+        .as_str()
+        .unwrap()
+        .ends_with('?'));
+
+    let considered = format!("{}/stride-matrix/considered", s.base);
+    for c in cats {
+        let (st, d) = app
+            .send(
+                "POST",
+                &considered,
+                Some(json!({"kind": "flow", "targetId": s.flow, "category": c})),
+            )
+            .await;
+        assert_eq!(st, StatusCode::CREATED, "{d}");
+    }
+    let (_, v) = app.send("GET", &w, None).await;
+    assert_eq!(
+        (v["reviewed"].as_u64(), v["flows"][0]["reviewed"].as_bool()),
+        (Some(1), Some(true))
+    );
+    assert_eq!(v["flows"][0]["steps"][0]["state"], "considered");
+    let (_, m) = app
+        .send("GET", &format!("{}/stride-matrix", s.base), None)
+        .await;
+    assert_eq!(m["considered"], 3);
+
+    // A decision of the walkthrough can be taken back, and a note is kept.
+    let decision = v["flows"][0]["steps"][0]["decisionId"].as_str().unwrap();
+    assert_eq!(
+        app.send("DELETE", &format!("{considered}/{decision}"), None)
+            .await
+            .0,
+        StatusCode::NO_CONTENT
+    );
+    let (_, v) = app.send("GET", &w, None).await;
+    assert_eq!(v["flows"][0]["reviewed"], false);
+
+    // A foreign element is not found (AGENTS.md rule 10).
+    let other = setup(&app, Some("stride")).await;
+    let (st, _) = app
+        .send(
+            "POST",
+            &considered,
+            Some(json!({"kind": "flow", "targetId": other.flow, "category": "tampering"})),
+        )
+        .await;
+    assert_eq!(st, StatusCode::NOT_FOUND);
+}
+
+/// ADR 0050: priority is set by hand, and the table filters, sorts and groups by it. A STRIDE
+/// review does not raise the flags that judge ratings; a TRA model still does.
+#[tokio::test]
+async fn priority_filters_sorts_and_groups_and_stride_drops_the_rating_flags() {
+    let app = common::app().await;
+    let s = setup(&app, Some("stride")).await;
+    let make = |title: &str, priority: Option<&str>| {
+        let mut b = json!({"title": title, "category": "tampering", "status": "open",
+            "targets": [{"kind": "component", "id": s.db}]});
+        if let Some(p) = priority {
+            b["priority"] = json!(p);
+        }
+        b
+    };
+    let threats = format!("{}/threats", s.base);
+    for (t, p) in [("A", Some("low")), ("B", Some("high")), ("C", None)] {
+        let (st, v) = app.send("POST", &threats, Some(make(t, p))).await;
+        assert_eq!(st, StatusCode::CREATED, "{v}");
+        assert_eq!(v["priority"].as_str(), p);
+    }
+    let (st, _) = app
+        .send("POST", &threats, Some(make("D", Some("urgent"))))
+        .await;
+    assert_eq!(st, StatusCode::BAD_REQUEST);
+
+    let titles = |v: &Value| -> Vec<String> {
+        v["items"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|t| t["title"].as_str().unwrap().to_owned())
+            .collect()
+    };
+    let (_, v) = app
+        .send("GET", &format!("{threats}?sort=priority:asc"), None)
+        .await;
+    assert_eq!(titles(&v), ["B", "A", "C"], "{v}");
+    let (_, v) = app
+        .send(
+            "GET",
+            &format!("{threats}?priority=high,low&sort=title:asc"),
+            None,
+        )
+        .await;
+    assert_eq!(titles(&v), ["A", "B"]);
+    let (_, g) = app
+        .send("GET", &format!("{threats}/groups?by=priority"), None)
+        .await;
+    let keys: Vec<&str> = g["groups"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|x| x["key"].as_str().unwrap())
+        .collect();
+    assert_eq!(keys, ["high", "low", "none"], "{g}");
+
+    // The flags: a threat with a mitigation claim but no control still says no-control, and a
+    // STRIDE review never says unsupported-reduction.
+    let (_, v) = app
+        .send("GET", &format!("{threats}?sort=title:asc"), None)
+        .await;
+    for t in v["items"].as_array().unwrap() {
+        let flags = t["flags"].as_array().unwrap();
+        assert!(flags.iter().any(|f| f == "no-control"), "{t}");
+        assert!(!flags.iter().any(|f| f == "unsupported-reduction"));
+    }
+}

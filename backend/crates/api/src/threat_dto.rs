@@ -568,6 +568,8 @@ pub struct ThreatInput {
     pub confidence: Option<Confidence>,
     #[serde(default)]
     pub acceptance_expires: Option<NaiveDate>,
+    #[serde(default)]
+    pub priority: Option<t::ThreatPriority>,
     #[serde(default = "default_undecided")]
     pub treatment: RiskTreatment,
     #[serde(default)]
@@ -618,6 +620,7 @@ impl ThreatInput {
             confidence: self.confidence,
             acceptance_expires: self.acceptance_expires,
             treatment: self.treatment,
+            priority: self.priority,
             risk_owner: blank_to_none(self.risk_owner),
             due_date: self.due_date,
             acceptance_rationale: blank_to_none(self.acceptance_rationale),
@@ -654,6 +657,7 @@ pub struct ThreatDto {
     pub acceptance_expires: Option<NaiveDate>,
     pub accepted_on: Option<NaiveDate>,
     pub treatment: RiskTreatment,
+    pub priority: Option<t::ThreatPriority>,
     pub risk_owner: Option<String>,
     pub due_date: Option<NaiveDate>,
     pub acceptance_rationale: Option<String>,
@@ -1274,6 +1278,12 @@ pub struct View<'a> {
     evidence_counts: HashMap<Uuid, usize>,
 }
 
+/// Flags that judge ratings; a STRIDE review does not raise them.
+const RATING_FLAGS: [t::ThreatFlag; 2] = [
+    t::ThreatFlag::UnsupportedReduction,
+    t::ThreatFlag::UnsupportedResidual,
+];
+
 impl<'a> View<'a> {
     /// A view of `agg` as of `today` (for overdue).
     pub fn new(agg: &'a ThreatModelAggregate, today: NaiveDate) -> Self {
@@ -1439,6 +1449,7 @@ impl<'a> View<'a> {
     /// The threat DTO.
     pub fn threat_dto(&self, th: &t::Threat) -> ThreatDto {
         let f = &th.fields;
+        let stride = self.agg.model.method == t::ThreatModelMethod::Stride;
         let rating = |r: Option<t::Rating>| {
             r.map(|r| RatingDto {
                 likelihood: r.likelihood,
@@ -1477,6 +1488,7 @@ impl<'a> View<'a> {
             acceptance_expires: f.acceptance_expires,
             accepted_on: th.accepted_on,
             treatment: f.treatment,
+            priority: f.priority,
             risk_owner: f.risk_owner.clone(),
             due_date: f.due_date,
             acceptance_rationale: f.acceptance_rationale.clone(),
@@ -1491,14 +1503,22 @@ impl<'a> View<'a> {
             residual_level: self.level(f.residual),
             effective_status: risk::effective_status(th, self.today),
             affected_boundaries: self.affected_boundaries(th),
+            // A STRIDE review has no ratings, so the flags that judge them are not raised (ADR 0050).
             flags: risk::threat_flags(
                 th,
                 &self.controls,
                 &self.tests_of(th.audit.id),
                 self.covering(th.audit.id).iter().any(|c| c.failing),
                 self.today,
-            ),
-            residual_facts: risk::unsupported_residual_facts(th, &self.controls),
+            )
+            .into_iter()
+            .filter(|f| !(stride && RATING_FLAGS.contains(f)))
+            .collect(),
+            residual_facts: if stride {
+                Vec::new()
+            } else {
+                risk::unsupported_residual_facts(th, &self.controls)
+            },
             test_case_ids: self.covering(th.audit.id).iter().map(|c| c.id).collect(),
         }
     }
@@ -1880,6 +1900,7 @@ mod tests {
                 detection: None,
                 existing_mitigations: None,
                 confidence: None,
+                priority: None,
                 treatment: RiskTreatment::Mitigate,
                 risk_owner: None,
                 due_date: NaiveDate::from_ymd_opt(2026, 1, 1),

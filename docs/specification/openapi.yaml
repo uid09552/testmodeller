@@ -991,6 +991,37 @@ paths:
         '201': { description: Recorded, content: { application/json: { schema: { type: object, required: [id], properties: { id: { $ref: '#/components/schemas/Id' } } } } } }
         '404': { $ref: '#/components/responses/Problem' }
         '422': { $ref: '#/components/responses/Problem' }
+  /threat-models/{threatModelId}/stride-matrix/considered:
+    parameters: [ { $ref: '#/components/parameters/ThreatModelId' } ]
+    post:
+      tags: [ThreatModel]
+      summary: Record that a cell was walked through and no threat was found
+      description: >-
+        The element must belong to the threat model (`404` otherwise). A second decision for the same cell replaces the first.
+        The note is optional.
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/StrideConsideredInput' } } } }
+      responses:
+        '201': { description: Recorded, content: { application/json: { schema: { type: object, required: [id], properties: { id: { $ref: '#/components/schemas/Id' } } } } } }
+        '404': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+  /threat-models/{threatModelId}/stride-matrix/considered/{decisionId}:
+    parameters:
+      - { $ref: '#/components/parameters/ThreatModelId' }
+      - { name: decisionId, in: path, required: true, schema: { $ref: '#/components/schemas/Id' } }
+    delete:
+      tags: [ThreatModel]
+      summary: Take back a "considered" decision
+      responses:
+        '204': { description: Removed }
+        '404': { $ref: '#/components/responses/Problem' }
+  /threat-models/{threatModelId}/stride-walkthrough:
+    parameters: [ { $ref: '#/components/parameters/ThreatModelId' } ]
+    get:
+      tags: [ThreatModel]
+      summary: The STRIDE walkthrough of the data flows, boundary crossings first, computed on every read
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/StrideWalkthrough' } } } }
+        '404': { $ref: '#/components/responses/Problem' }
   /threat-models/{threatModelId}/stride-matrix/not-applicable/{decisionId}:
     parameters:
       - { $ref: '#/components/parameters/ThreatModelId' }
@@ -1152,7 +1183,7 @@ paths:
         - { $ref: '#/components/parameters/TmLimit' }
         - { $ref: '#/components/parameters/Cursor' }
         - { name: offset, in: query, schema: { type: integer, minimum: 0 }, description: 'Start at this row of the filtered, sorted list (random access for a lazily loaded table)' }
-        - { name: sort, in: query, schema: { type: string, example: 'currentScore:desc,displayId:asc' }, description: 'Comma-separated `field:asc|desc`. Fields: displayId, title, category, status, origin, currentScore, inherentScore, treatment, riskOwner, dueDate, updatedAt. Missing values sort first ascending, last descending; ties fall back to the number. Default: by number' }
+        - { name: sort, in: query, schema: { type: string, example: 'currentScore:desc,displayId:asc' }, description: 'Comma-separated `field:asc|desc`. Fields: displayId, title, category, status, origin, currentScore, inherentScore, treatment, priority, riskOwner, dueDate, updatedAt. Missing values sort first ascending, last descending; ties fall back to the number. Default: by number' }
         - { $ref: '#/components/parameters/ThreatFilterQ' }
         - { $ref: '#/components/parameters/ThreatFilterStatus' }
         - { $ref: '#/components/parameters/ThreatFilterCategory' }
@@ -1162,6 +1193,7 @@ paths:
         - { $ref: '#/components/parameters/ThreatFilterTarget' }
         - { $ref: '#/components/parameters/ThreatFilterFlag' }
         - { $ref: '#/components/parameters/ThreatFilterTreatment' }
+        - { $ref: '#/components/parameters/ThreatFilterPriority' }
         - { $ref: '#/components/parameters/ThreatFilterOwner' }
       responses:
         '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/ThreatPage' } } } }
@@ -1200,7 +1232,7 @@ paths:
         grouped field (`currentLevel` and `inherentLevel` → `level` with `levelView`). Groups come in a fixed order:
         enum order, the most severe level first, owners alphabetically, `none` last.
       parameters:
-        - { name: by, in: query, required: true, schema: { type: string, enum: [status, category, origin, currentLevel, inherentLevel, treatment, owner] } }
+        - { name: by, in: query, required: true, schema: { type: string, enum: [status, category, origin, currentLevel, inherentLevel, treatment, priority, owner] } }
         - { $ref: '#/components/parameters/ThreatFilterQ' }
         - { $ref: '#/components/parameters/ThreatFilterStatus' }
         - { $ref: '#/components/parameters/ThreatFilterCategory' }
@@ -1210,6 +1242,7 @@ paths:
         - { $ref: '#/components/parameters/ThreatFilterTarget' }
         - { $ref: '#/components/parameters/ThreatFilterFlag' }
         - { $ref: '#/components/parameters/ThreatFilterTreatment' }
+        - { $ref: '#/components/parameters/ThreatFilterPriority' }
         - { $ref: '#/components/parameters/ThreatFilterOwner' }
       responses:
         '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/ThreatGroups' } } } }
@@ -1502,6 +1535,7 @@ components:
     ThreatFilterTarget: { name: target, in: query, schema: { type: string }, description: 'Ids of components or flows of this threat model, comma-separated; an id that is not one of them is 404' }
     ThreatFilterFlag: { name: flag, in: query, schema: { type: string }, description: 'ThreatFlag values, comma-separated; a threat matches when it has any of them' }
     ThreatFilterTreatment: { name: treatment, in: query, schema: { type: string }, description: 'RiskTreatment values, comma-separated' }
+    ThreatFilterPriority: { name: priority, in: query, schema: { type: string }, description: 'ThreatPriority values, comma-separated; threats without a priority never match' }
     ThreatFilterOwner: { name: owner, in: query, schema: { type: string }, description: 'Risk owners (exact), or `none` for no owner, comma-separated' }
     TmLimit: { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 500, default: 100 }, description: Items per page of a threat model list }
     Cascade: { name: cascade, in: query, schema: { type: boolean, default: false } }
@@ -1931,10 +1965,52 @@ components:
       properties:
         category: { $ref: '#/components/schemas/StrideCategory' }
         applicable: { type: boolean, description: Whether the STRIDE-per-element table applies the category to this kind of element }
-        state: { type: string, enum: [not-considered, candidate, open, mitigated, not-applicable] }
+        state: { type: string, enum: [not-considered, candidate, open, mitigated, not-applicable, considered], description: '`considered` is a walkthrough decision that found no threat; `reason` then holds the optional note' }
         threatIds: { type: array, items: { $ref: '#/components/schemas/Id' }, description: Threats of the category that target the element, not dismissed }
         decisionId: { $ref: '#/components/schemas/Id' }
         reason: { type: string }
+    StrideConsideredInput:
+      type: object
+      required: [kind, targetId, category]
+      properties:
+        kind: { type: string, enum: [component, flow] }
+        targetId: { $ref: '#/components/schemas/Id' }
+        category: { $ref: '#/components/schemas/StrideCategory' }
+        note: { type: string, maxLength: 2000 }
+    StrideWalkStep:
+      type: object
+      required: [category, question, state, reviewed, threatIds]
+      properties:
+        category: { $ref: '#/components/schemas/StrideCategory' }
+        question: { type: string, description: The prompt of this category for this kind of element }
+        state: { type: string, enum: [not-considered, candidate, open, mitigated, not-applicable, considered] }
+        reviewed: { type: boolean, description: 'True unless the state is not-considered or candidate' }
+        threatIds: { type: array, items: { $ref: '#/components/schemas/Id' } }
+        decisionId: { $ref: '#/components/schemas/Id' }
+        note: { type: string }
+    StrideWalkFlow:
+      type: object
+      required: [id, name, source, target, authentication, encrypted, crossesBoundary, assetIds, reviewed, steps]
+      properties:
+        id: { $ref: '#/components/schemas/Id' }
+        name: { type: string }
+        source: { type: string }
+        target: { type: string }
+        protocol: { type: string }
+        authentication: { type: string }
+        encrypted: { type: string }
+        crossesBoundary: { type: boolean }
+        direction: { type: string, description: Present when the flow crosses a boundary }
+        assetIds: { type: array, items: { $ref: '#/components/schemas/Id' } }
+        reviewed: { type: boolean, description: Every step is reviewed }
+        steps: { type: array, items: { $ref: '#/components/schemas/StrideWalkStep' }, description: The categories the STRIDE-per-element table applies to a data flow (tampering, information disclosure, denial of service) }
+    StrideWalkthrough:
+      type: object
+      required: [questionsVersion, flows, reviewed]
+      properties:
+        questionsVersion: { type: integer, description: Version of the prompt questions (see 09-threat-modeling.md) }
+        flows: { type: array, items: { $ref: '#/components/schemas/StrideWalkFlow' }, description: Boundary-crossing flows first, then by name }
+        reviewed: { type: integer, description: Flows with every step reviewed }
     StrideRow:
       type: object
       required: [kind, id, name, elementClass, cells]
@@ -2578,6 +2654,7 @@ components:
         confidence: { oneOf: [ { $ref: '#/components/schemas/Confidence' }, { type: 'null' } ] }
         acceptanceExpires: { type: [string, 'null'], format: date, description: Required when treatment is accept; after today and at most 3 years ahead }
         treatment: { $ref: '#/components/schemas/RiskTreatment' }
+        priority: { oneOf: [ { $ref: '#/components/schemas/ThreatPriority' }, { type: 'null' } ], description: 'Set by hand; used by a STRIDE review instead of likelihood times impact (ADR 0050)' }
         riskOwner: { type: string, maxLength: 200 }
         dueDate: { type: [string, 'null'], format: date }
         acceptanceRationale: { type: [string, 'null'], description: Required when treatment is accept }
@@ -2592,6 +2669,7 @@ components:
         facts: { type: array, items: { type: string } }
         missing: { type: array, items: { type: string }, description: Information that would confirm or dismiss the candidate }
         recommendations: { type: array, items: { type: string }, description: Recommended controls }
+    ThreatPriority: { type: string, enum: [high, medium, low] }
     Threat:
       allOf:
         - { $ref: '#/components/schemas/Audit' }

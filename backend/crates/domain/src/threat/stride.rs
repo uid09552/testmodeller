@@ -73,6 +73,37 @@ pub fn class_of(t: ArchComponentType) -> ElementClass {
     }
 }
 
+/// Version of the prompt questions of the walkthrough; raise it when a question changes (ADR 0050).
+pub const QUESTIONS_VERSION: u32 = 1;
+
+/// The question the walkthrough asks for a category of a kind of element, `None` where the
+/// STRIDE-per-element table does not apply the category.
+pub fn question(class: ElementClass, category: StrideCategory) -> Option<&'static str> {
+    use ElementClass as E;
+    use StrideCategory as C;
+    if !class.applies(category) {
+        return None;
+    }
+    Some(match (class, category) {
+        (E::DataFlow, C::Tampering) => "Can the data be changed on the way, or can the flow be redirected or replayed?",
+        (E::DataFlow, C::InformationDisclosure) => "Can someone who is not meant to read the data observe it on the way?",
+        (E::DataFlow, C::DenialOfService) => "Can the flow be blocked, flooded or slowed so the target no longer gets its data?",
+        (E::ExternalEntity, C::Spoofing) => "Can someone pretend to be this person or system?",
+        (E::ExternalEntity, C::Repudiation) => "Can this person or system deny what it did, without a way to prove it?",
+        (E::DataStore, C::Tampering) => "Can the stored data be changed by someone who is not allowed to?",
+        (E::DataStore, C::Repudiation) => "Can changes to the stored data happen without a record of who made them?",
+        (E::DataStore, C::InformationDisclosure) => "Can someone read data they are not allowed to see?",
+        (E::DataStore, C::DenialOfService) => "Can the store be made unavailable, full or too slow?",
+        (E::Process, C::Spoofing) => "Can something else pretend to be this process, or can it be tricked into trusting a fake caller?",
+        (E::Process, C::Tampering) => "Can its code, its configuration or the data it handles be changed?",
+        (E::Process, C::Repudiation) => "Can an action be taken through it without a record of who did it?",
+        (E::Process, C::InformationDisclosure) => "Can it leak data, for example through errors, logs or side channels?",
+        (E::Process, C::DenialOfService) => "Can it be made to stop or to slow down for everyone?",
+        (E::Process, C::ElevationOfPrivilege) => "Can someone make it do more than they are allowed to?",
+        _ => return None,
+    })
+}
+
 /// A recorded decision that a category does not apply to an element.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct NotApplicable {
@@ -84,8 +115,10 @@ pub struct NotApplicable {
     pub target_id: Uuid,
     /// The category.
     pub category: StrideCategory,
-    /// Why; never empty.
+    /// Why; never empty for "not applicable", an optional note for "considered".
     pub reason: String,
+    /// The analyst looked at the cell and found no threat, as opposed to "does not apply".
+    pub considered: bool,
 }
 
 /// What a cell says.
@@ -101,6 +134,8 @@ pub enum CellState {
     Mitigated,
     /// Decided not to apply, with a reason.
     NotApplicable,
+    /// Walked through and no threat found.
+    Considered,
 }
 
 impl CellState {
@@ -112,6 +147,7 @@ impl CellState {
             Self::Open => "open",
             Self::Mitigated => "mitigated",
             Self::NotApplicable => "not-applicable",
+            Self::Considered => "considered",
         }
     }
 }
@@ -128,7 +164,7 @@ pub struct Cell {
     /// Threats (not dismissed) of this category that target the element, by number.
     pub threat_ids: Vec<Uuid>,
     /// The "not applicable" decision, if there is one.
-    pub decision: Option<(Uuid, String)>,
+    pub decision: Option<(Uuid, String, bool)>,
 }
 
 /// One row: an element with its six cells.
@@ -218,7 +254,7 @@ pub fn matrix(arch: &Architecture, threats: &[Threat], decisions: &[NotApplicabl
                     let decision = decisions
                         .iter()
                         .find(|d| d.kind == kind && d.target_id == id && d.category == category)
-                        .map(|d| (d.id, d.reason.clone()));
+                        .map(|d| (d.id, d.reason.clone(), d.considered));
                     let state = if mine.iter().any(|t| t.fields.status == ThreatStatus::Open) {
                         CellState::Open
                     } else if mine
@@ -228,8 +264,12 @@ pub fn matrix(arch: &Architecture, threats: &[Threat], decisions: &[NotApplicabl
                         CellState::Candidate
                     } else if !mine.is_empty() {
                         CellState::Mitigated
-                    } else if decision.is_some() {
-                        CellState::NotApplicable
+                    } else if let Some(d) = &decision {
+                        if d.2 {
+                            CellState::Considered
+                        } else {
+                            CellState::NotApplicable
+                        }
                     } else {
                         CellState::NotConsidered
                     };
@@ -322,6 +362,7 @@ mod tests {
             target_id: user,
             category: StrideCategory::Repudiation,
             reason: "no accounts".into(),
+            considered: false,
         };
         let m = matrix(&a, &threats, &[na]);
         let row = |n: &str| m.rows.iter().find(|r| r.name.starts_with(n)).unwrap();

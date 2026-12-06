@@ -57,9 +57,10 @@
           <button mat-menu-item type="button" (click)="showThreats(row)"><mat-icon>bolt</mat-icon>Show threats</button>
         }
         <button mat-menu-item type="button" (click)="addThreat(row, cell)"><mat-icon>add</mat-icon>Add threat</button>
-        @if (cell.state === 'not-applicable') {
-          <button mat-menu-item type="button" (click)="considerAgain(cell)"><mat-icon>undo</mat-icon>Consider again</button>
+        @if (cell.state === 'not-applicable' || cell.state === 'considered') {
+          <button mat-menu-item type="button" (click)="considerAgain(cell)"><mat-icon>undo</mat-icon>Take back decision</button>
         } @else if (cell.state === 'not-considered') {
+          <button mat-menu-item type="button" (click)="consideredNoThreat(row, cell)"><mat-icon>task_alt</mat-icon>Considered, no threat</button>
           <button mat-menu-item type="button" (click)="notApplicable(row, cell)"><mat-icon>block</mat-icon>Not applicable…</button>
         }
       </ng-template>

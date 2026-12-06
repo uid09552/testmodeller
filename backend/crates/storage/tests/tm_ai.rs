@@ -141,6 +141,7 @@ fn threat_fields(target: Uuid) -> ThreatFields {
         acceptance_rationale: None,
         accepted_by: None,
         acceptance_expires: None,
+        priority: None,
     }
 }
 

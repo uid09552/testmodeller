@@ -126,6 +126,10 @@ string_enum!(
     ThreatModelMethod { Tra => "tra", Stride => "stride" }
 );
 string_enum!(
+    /// Hand-set priority of a threat in a STRIDE review, instead of likelihood times impact.
+    ThreatPriority { High => "high", Medium => "medium", Low => "low" }
+);
+string_enum!(
     /// STRIDE threat category.
     StrideCategory {
         Spoofing => "spoofing",
@@ -579,6 +583,8 @@ pub struct ThreatFields {
     pub confidence: Option<Confidence>,
     /// Treatment.
     pub treatment: RiskTreatment,
+    /// Priority set by hand; used by a STRIDE review (ADR 0050).
+    pub priority: Option<ThreatPriority>,
     /// Risk owner.
     pub risk_owner: Option<String>,
     /// Due date.

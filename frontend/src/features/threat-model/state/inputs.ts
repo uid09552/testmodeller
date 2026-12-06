@@ -34,7 +34,7 @@ export function threatInput(t: Threat): ThreatInput {
     current: t.current ? { ...t.current } : null, residual: t.residual ? { ...t.residual } : null,
     threatSource: t.threatSource ?? null, detection: t.detection ?? null,
     existingMitigations: t.existingMitigations ?? null, confidence: t.confidence ?? null,
-    treatment: t.treatment,
+    treatment: t.treatment, priority: t.priority ?? null,
     riskOwner: t.riskOwner ?? null, dueDate: t.dueDate ?? null,
     acceptanceRationale: t.acceptanceRationale ?? null, acceptedBy: t.acceptedBy ?? null,
     acceptanceExpires: t.acceptanceExpires ?? null,

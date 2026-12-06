@@ -32,6 +32,7 @@ import { SecurityTestsTabComponent } from '../components/security-tests-tab/secu
 import { ThreatDiagramComponent } from '../components/threat-diagram/threat-diagram';
 import { ThreatsTabComponent } from '../components/threats-tab/threats-tab';
 import { ZonesTabComponent } from '../components/zones-tab/zones-tab';
+import { StrideWalkTabComponent } from '../components/stride-walk-tab/stride-walk-tab';
 import { StrideTabComponent } from '../components/stride-tab/stride-tab';
 import { ThreatModelStore } from '../state/threat-model.store';
 import { ThreatModelMethod } from '../../../core/api/threat-model-api';
@@ -48,7 +49,7 @@ import { WorkspaceNav } from '../state/workspace-nav';
 @Component({
   selector: 'tm-workspace-page',
   imports: [
-    StrideTabComponent,
+    StrideTabComponent, StrideWalkTabComponent,
     MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule, MatProgressSpinnerModule, MatSelectModule,
     EmptyStateComponent, MessageBarComponent, PageHeaderComponent, PhaseNavComponent, StatusPillComponent,
     OverviewTabComponent, DescriptionTabComponent, ThreatDiagramComponent, ComponentsTabComponent, FlowsTabComponent,
@@ -98,6 +99,7 @@ export class WorkspacePageComponent {
       components: this.store.components(), flows: this.store.flows(), zones: this.store.zones(),
       assets: this.store.assets(), threats: this.store.threats(), controls: this.store.controls(),
       tests: this.store.tests(), baselines: this.store.baselines(), stride: this.store.strideMatrix(),
+      walk: this.walkFacts(),
       warnings: this.store.summary()?.warningCount ?? null,
       description: [model.scope, model.objectives, model.assumptions, model.exclusions],
     };
@@ -108,6 +110,10 @@ export class WorkspacePageComponent {
     }
     return out;
   });
+  private walkFacts() {
+    const w = this.store.strideWalk();
+    return w ? { reviewed: w.reviewed, flows: w.flows.length } : null;
+  }
   readonly phases = computed(() => {
     const id = this.projectId();
     return id ? toPhases(phasesFor(this.store.model()?.method), key => ['/threat-modeling', id, key], this.states()) : [];

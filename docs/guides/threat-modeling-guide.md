@@ -148,6 +148,14 @@ can happen to its kind. Open a cell to see its threats, add one, or mark the cel
 counts how many applicable cells you have considered. Ratings and risk views are hidden, not deleted: switching back to TRA
 shows them again.
 
+#### Walk through the data flows
+
+The **STRIDE walkthrough** tab lists your data flows, the ones that cross a trust boundary first. For each flow it shows
+what you know (protocol, authentication, encryption, assets) and asks one question per category: for example "Can the data
+be changed on the way?" For each, add a threat, choose **Considered, no threat**, or mark it **Not applicable** with a
+reason. Your answers show in the STRIDE matrix. Instead of a rating, give a threat a **Priority** (high, medium or low) in its
+editor; the threat table sorts, filters and groups by it.
+
 ### Tickets in Jira or Azure DevOps
 
 Mitigations are usually worked in a ticket system. **Issue tracker** in the page header connects the project to

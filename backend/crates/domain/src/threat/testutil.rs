@@ -145,6 +145,7 @@ pub fn threat_fields(target: ThreatTarget) -> ThreatFields {
         acceptance_rationale: None,
         accepted_by: None,
         acceptance_expires: None,
+        priority: None,
     }
 }
 

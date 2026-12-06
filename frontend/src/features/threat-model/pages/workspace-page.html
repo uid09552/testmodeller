@@ -71,6 +71,7 @@
         @case ('assets') { <tm-assets-tab [selectId]="query().get('select')" /> }
         @case ('threats') { <tm-threats-tab [selectId]="query().get('select')" [targetId]="query().get('target')" [addCategory]="query().get('add')" /> }
         @case ('stride') { <tm-stride-tab /> }
+        @case ('stride-walkthrough') { <tm-stride-walk-tab /> }
         @case ('risks') { <tm-risks-tab /> }
         @case ('controls') { <tm-controls-tab [selectId]="query().get('select')" /> }
         @case ('security-tests') { <tm-security-tests-tab [selectId]="query().get('select')" /> }

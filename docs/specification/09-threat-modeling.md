@@ -217,6 +217,41 @@ A list on the summary, not a score: components without owner (`COMPONENT_NO_OWNE
 
 A threat model has a `method`: `tra` (default) or `stride` ([ADR 0049](../adr/0049-stride-method-and-matrix.md), FR-127). In a STRIDE review the Risks tab, the risk matrix and the risk counts are hidden, and the findings `THREAT_NOT_RATED`, `THREAT_NO_TREATMENT` and `THREAT_NO_OWNER` are not reported; switching back shows everything again, nothing is deleted. The **STRIDE matrix** (`GET /threat-models/{id}/stride-matrix`) lists every component and data flow against the six categories. Which categories apply follows the STRIDE-per-element table: external entity S, R; process S, T, R, I, D, E; data store T, R, I, D; data flow T, I, D. A cell is `not-applicable` when a person decided so with a reason, otherwise `open` or `mitigated` from the threats of that category that target the element (dismissed ones are ignored), `candidate` when only candidates exist, else `not-considered`. Coverage is the share of applicable cells that are not `not-considered`.
 
+### STRIDE walkthrough and priority
+
+[ADR 0050](../adr/0050-stride-walkthrough-and-priority.md), FR-128, FR-129. The **walkthrough** (`GET /threat-models/{id}/stride-walkthrough`) lists the data flows, boundary crossings first, then by name. A flow shows source, target, protocol, authentication, encryption, assets and the crossing direction, and a step per category that applies to a data flow. A step is *reviewed* when its cell has a threat that is not a candidate, a "not applicable" decision (reason required) or a "considered, no threat" decision (note optional); a flow is reviewed when all its steps are. A cell with only a "considered" decision has the state `considered` in the matrix and counts as considered.
+
+Prompt questions, version 1 (`questionsVersion`; raise it when a question changes):
+
+| Element | Category | Question |
+| --- | --- | --- |
+| Data flow | Tampering | Can the data be changed on the way, or can the flow be redirected or replayed? |
+| Data flow | Information disclosure | Can someone who is not meant to read the data observe it on the way? |
+| Data flow | Denial of service | Can the flow be blocked, flooded or slowed so the target no longer gets its data? |
+| External entity | Spoofing | Can someone pretend to be this person or system? |
+| External entity | Repudiation | Can this person or system deny what it did, without a way to prove it? |
+| Data store | Tampering | Can the stored data be changed by someone who is not allowed to? |
+| Data store | Repudiation | Can changes to the stored data happen without a record of who made them? |
+| Data store | Information disclosure | Can someone read data they are not allowed to see? |
+| Data store | Denial of service | Can the store be made unavailable, full or too slow? |
+| Process | Spoofing | Can something else pretend to be this process, or can it be tricked into trusting a fake caller? |
+| Process | Tampering | Can its code, its configuration or the data it handles be changed? |
+| Process | Repudiation | Can an action be taken through it without a record of who did it? |
+| Process | Information disclosure | Can it leak data, for example through errors, logs or side channels? |
+| Process | Denial of service | Can it be made to stop or to slow down for everyone? |
+| Process | Elevation of privilege | Can someone make it do more than they are allowed to? |
+
+**Priority and mitigation.** A threat has an optional `priority` (`high`, `medium`, `low`), set by hand; threats without one sort last. In a STRIDE review a threat needs a category, a title, its targets and a decision: *mitigate* (link controls or write the existing mitigation; status mitigated), *not a threat* (dismissed, with a reason) or *accept* (accepted, with rationale and approver). Which fields and flags apply per method:
+
+| | TRA | STRIDE |
+| --- | --- | --- |
+| Inherent, current and residual rating, treatment, risk owner | asked, shown | hidden, kept if set |
+| Priority | not shown in the editor, filterable | asked, filterable, sortable, groupable |
+| Flags `unsupported-reduction`, `unsupported-residual` | raised | not raised |
+| Flags `no-control`, `overdue`, `failing-test` | raised | raised |
+| Completeness findings for ratings, treatment, owner | reported | not reported |
+| Security test generation | unchanged | unchanged |
+
 ## Issue tracker tickets
 
 A project can be connected to Jira (Cloud or Data Center) or Azure DevOps ([ADR 0048](../adr/0048-issue-tracker-tickets.md), API in [05-api.md](05-api.md#issue-tracker), FR-126). A threat or a control then has a **Create ticket** action; the ticket (key, link, status) is shown on it, and reading the tracker again keeps the status in step. A ticket is never required, never part of a baseline or an export, and never changes a rating or a threat. When the ticket of a **planned** control is done, the control becomes **implemented**; verifying it still needs evidence. Creating a ticket is a decision of a person: no AI proposal creates one.

@@ -162,6 +162,7 @@ fn model() -> Model {
             acceptance_rationale: None,
             accepted_by: None,
             acceptance_expires: None,
+            priority: None,
         },
         origin: ThreatOrigin::Manual,
         explanation: None,

@@ -178,6 +178,18 @@ fn api(state: AppState, auth: AuthMode, mcp: Option<mcp_http::McpState>) -> Rout
         )
         .route("/threat-models/{id}/stride-matrix", get(tmh::stride_matrix))
         .route(
+            "/threat-models/{id}/stride-walkthrough",
+            get(tmh::stride_walkthrough),
+        )
+        .route(
+            "/threat-models/{id}/stride-matrix/considered",
+            post(tmh::stride_considered),
+        )
+        .route(
+            "/threat-models/{id}/stride-matrix/considered/{item}",
+            axum::routing::delete(tmh::stride_not_applicable_delete),
+        )
+        .route(
             "/threat-models/{id}/stride-matrix/not-applicable",
             post(tmh::stride_not_applicable),
         )

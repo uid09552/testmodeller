@@ -12,6 +12,8 @@ describe('threat grid source', () => {
       .toEqual({ sort: 'currentScore:desc,displayId:asc' });
     expect(groupParams('currentLevel', 'high')).toEqual({ level: 'high', levelView: 'current' });
     expect(groupParams('owner', 'Ada')).toEqual({ owner: 'Ada' });
+    expect(filterParams({ ...NO_FILTERS, priority: ['high', 'low'] })).toEqual({ priority: 'high,low' });
+    expect(groupParams('priority', 'high')).toEqual({ priority: 'high' });
   });
 
   it('maps a range of rows to requests without groups', () => {

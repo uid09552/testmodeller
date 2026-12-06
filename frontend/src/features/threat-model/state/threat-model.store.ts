@@ -3,7 +3,7 @@ import { ApiError } from '../../../core/api/api-error';
 import { ThreatModelIndex } from './threat-model-index';
 import {
   ArchComponent, Asset, Baseline, BaselineComparison, BaselineDetail, BaselineInput, CollectionName, Collections, Control, Flow, SecurityTest, Threat,
-  Evidence, EvidenceInput, TmContextPreview, TmJob, TmProposal, TmProposalKind, ThreatModel, ThreatModelApi, ThreatModelMethod, StrideMatrix, StrideNotApplicableInput, ThreatModelInput, ThreatModelSummary, Zone,
+  Evidence, EvidenceInput, TmContextPreview, TmJob, TmProposal, TmProposalKind, ThreatModel, ThreatModelApi, ThreatModelMethod, StrideMatrix, StrideNotApplicableInput, StrideConsideredInput, StrideWalkthrough, ThreatModelInput, ThreatModelSummary, Zone,
 } from '../../../core/api/threat-model-api';
 
 /** What a reader is told when someone else saved first (412). */
@@ -46,6 +46,8 @@ export class ThreatModelStore {
   readonly baselines = signal<Baseline[]>([]);
   /** The STRIDE matrix; read only while the threat model's method is STRIDE (ADR 0049). */
   readonly strideMatrix = signal<StrideMatrix | null>(null);
+  /** The STRIDE walkthrough of the data flows; read together with the matrix (ADR 0050). */
+  readonly strideWalk = signal<StrideWalkthrough | null>(null);
   /** Pending AI proposals of this threat model; they are not part of any count. */
   readonly proposals = signal<TmProposal[]>([]);
   readonly aiEnabled = computed(() => this.model()?.aiEnabled ?? false);
@@ -93,6 +95,7 @@ export class ThreatModelStore {
     this.baselines.set([]);
     this.proposals.set([]);
     this.strideMatrix.set(null);
+    this.strideWalk.set(null);
   }
 
   /** Reloads every collection and the summary. */
@@ -125,8 +128,15 @@ export class ThreatModelStore {
     this.summary.set(summary);
     this.baselines.set(baselines);
     this.proposals.set(proposals);
-    const matrix = model.method === 'stride' ? await this.api.strideMatrix(id) : null;
-    if (gen === this.generation) this.strideMatrix.set(matrix);
+    const stride = model.method === 'stride';
+    const [matrix, walk] = await Promise.all([
+      stride ? this.api.strideMatrix(id) : null,
+      stride ? this.api.strideWalkthrough(id) : null,
+    ]);
+    if (gen === this.generation) {
+      this.strideMatrix.set(matrix);
+      this.strideWalk.set(walk);
+    }
   }
 
   /** Runs a write, reloads, and reports failure in `error` as well as by rethrowing. */
@@ -165,7 +175,12 @@ export class ThreatModelStore {
     return this.write(id => this.api.strideNotApplicable(id, input));
   }
 
-  /** Takes a "not applicable" decision back. */
+  /** Records that a cell was walked through and no threat was found. */
+  considered(input: StrideConsideredInput): Promise<unknown> {
+    return this.write(id => this.api.strideConsidered(id, input));
+  }
+
+  /** Takes a "not applicable" or "considered" decision back. */
   considerAgain(decisionId: string): Promise<unknown> {
     return this.write(id => this.api.removeStrideNotApplicable(id, decisionId));
   }

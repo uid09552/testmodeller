@@ -2,7 +2,7 @@
 import { ApiError } from '../../../core/api/api-error';
 import {
   ArchComponent, Asset, CollectionName, Collections, Control, Flow, SecurityTest, Threat,
-  ThreatModel, ThreatModelSummary, StrideMatrix, ThreatModelMethod, Zone, Baseline, BaselineComparison, BaselineDetail, Evidence,
+  ThreatModel, ThreatModelSummary, StrideMatrix, StrideWalkthrough, ThreatModelMethod, Zone, Baseline, BaselineComparison, BaselineDetail, Evidence,
   EvidenceInput, ThreatGroups, ThreatPage, TmContextPreview, TmJob, TmProposal,
 } from '../../../core/api/threat-model-api';
 
@@ -170,6 +170,18 @@ export class FakeThreatModelApi {
 
   async strideMatrix(): Promise<StrideMatrix> {
     return this.strideMatrixValue;
+  }
+
+  strideWalkValue: StrideWalkthrough = { questionsVersion: 1, flows: [], reviewed: 0 };
+
+  async strideWalkthrough(): Promise<StrideWalkthrough> {
+    return this.strideWalkValue;
+  }
+
+  async strideConsidered(_: string, input: unknown): Promise<{ id: string }> {
+    this.calls.push({ op: 'strideConsidered', args: [input] });
+    this.fail();
+    return { id: `co${this.seq++}` };
   }
 
   async strideNotApplicable(_: string, input: unknown): Promise<{ id: string }> {

@@ -354,14 +354,17 @@ impl Store {
                     target_id: component.or(flow).unwrap_or_default(),
                     category,
                     reason: r.try_get("reason")?,
+                    considered: r.try_get::<String, _>("outcome")? == "considered",
                 })
             })
             .collect()
     }
 
-    /// Records that a category does not apply to a component or flow of the threat model. The
+    /// Records that a category does not apply (or, with `considered`, that it was walked through and
+    /// found no threat) to a component or flow of the threat model. The
     /// element must belong to the threat model (`NotFound`); a second decision for the same
     /// cell replaces the reason.
+    #[allow(clippy::too_many_arguments)]
     pub async fn set_stride_na(
         &self,
         tm: Uuid,
@@ -369,6 +372,7 @@ impl Store {
         target: Uuid,
         category: tm_domain::threat::StrideCategory,
         reason: &str,
+        considered: bool,
         decided_by: Option<&str>,
     ) -> Result<Uuid> {
         use tm_domain::threat::TargetKind;
@@ -387,10 +391,10 @@ impl Store {
             return Err(StorageError::NotFound(label));
         }
         let id: Uuid = sqlx::query_scalar(&format!(
-            "INSERT INTO tm_stride_na (id, threat_model_id, {col}, category, reason, decided_by)
-             VALUES ($1, $2, $3, $4, $5, $6)
+            "INSERT INTO tm_stride_na (id, threat_model_id, {col}, category, reason, decided_by, outcome)
+             VALUES ($1, $2, $3, $4, $5, $6, $7)
              ON CONFLICT ({col}, category) WHERE {col} IS NOT NULL
-             DO UPDATE SET reason = $5, decided_by = $6 RETURNING id"
+             DO UPDATE SET reason = $5, decided_by = $6, outcome = $7 RETURNING id"
         ))
         .bind(Uuid::new_v4())
         .bind(tm)
@@ -398,6 +402,7 @@ impl Store {
         .bind(category.as_str())
         .bind(reason)
         .bind(decided_by)
+        .bind(if considered { "considered" } else { "not-applicable" })
         .fetch_one(&self.pool)
         .await?;
         Ok(id)
@@ -732,6 +737,7 @@ impl Store {
                             acceptance_rationale: r.try_get("acceptance_rationale")?,
                             accepted_by: r.try_get("accepted_by")?,
                             acceptance_expires: r.try_get("acceptance_expires")?,
+                            priority: parse_opt_col(r, "priority")?,
                         },
                         accepted_on: r.try_get("accepted_on")?,
                         source_model: r.try_get("ai_source")?,
@@ -1512,9 +1518,9 @@ impl Store {
                  explanation, inherent_likelihood, inherent_impact, current_likelihood,
                  current_impact, treatment, risk_owner, due_date, acceptance_rationale, accepted_by,
                  residual_likelihood, residual_impact, threat_source, detection,
-                 existing_mitigations, confidence, acceptance_expires, accepted_on)
+                 existing_mitigations, confidence, acceptance_expires, accepted_on, priority)
              VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17,
-                 $18, $19, $20, $21, $22, $23, $24, $25, $26, $27, $28, $29, $30)",
+                 $18, $19, $20, $21, $22, $23, $24, $25, $26, $27, $28, $29, $30, $31)",
         )
         .bind(id)
         .bind(tm)
@@ -1546,6 +1552,7 @@ impl Store {
         .bind(f.confidence.map(|c| c.as_str()))
         .bind(f.acceptance_expires)
         .bind(accepted_on)
+        .bind(f.priority.map(|p| p.as_str()))
         .execute(&mut *conn)
         .await?;
         Self::write_threat_links(conn, id, f).await?;
@@ -1601,6 +1608,7 @@ impl Store {
                 acceptance_rationale: None,
                 accepted_by: None,
                 acceptance_expires: None,
+                priority: None,
             };
             let id = Self::insert_threat(
                 &mut tx,
@@ -1656,7 +1664,7 @@ impl Store {
                  acceptance_rationale = $19, accepted_by = $20,
                  residual_likelihood = $21, residual_impact = $22, threat_source = $23,
                  detection = $24, existing_mitigations = $25, confidence = $26,
-                 acceptance_expires = $27, accepted_on = $28,
+                 acceptance_expires = $27, accepted_on = $28, priority = $29,
                  version = version + 1, updated_at = now()
              WHERE id = $1 AND threat_model_id = $2 AND version = $3",
         )
@@ -1688,6 +1696,7 @@ impl Store {
         .bind(f.confidence.map(|c| c.as_str()))
         .bind(f.acceptance_expires)
         .bind(accepted_on)
+        .bind(f.priority.map(|p| p.as_str()))
         .execute(&mut *tx)
         .await?;
         if done.rows_affected() == 0 {

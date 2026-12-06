@@ -1,0 +1,38 @@
+:host { display: block; }
+
+.sw__head {
+  display: flex;
+  align-items: center;
+  gap: var(--tm-space-40);
+  margin-bottom: var(--tm-space-40);
+}
+.sw__summary { color: var(--mat-sys-on-surface-variant); }
+.sw__bar { flex: 1; min-width: var(--tm-size-150); }
+.sw__body { padding: 0; }
+
+.sw__flows {
+  background: var(--mat-sys-surface-container-low);
+  border-radius: var(--mat-sys-corner-medium);
+}
+
+.sw__flow {
+  background: var(--mat-sys-surface-container-low);
+  border: var(--tm-border-default) solid var(--mat-sys-outline-variant);
+  border-radius: var(--mat-sys-corner-medium);
+  padding: var(--tm-space-40);
+  height: 100%;
+}
+
+.sw__facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--tm-space-30) var(--tm-space-50);
+  margin: var(--tm-space-30) 0;
+
+  dt { color: var(--mat-sys-on-surface-variant); }
+  dd { margin: 0; }
+}
+
+.sw__state { color: var(--mat-sys-on-surface-variant); }
+.sw__note { color: var(--mat-sys-on-surface-variant); }
+.sw__actions { display: flex; flex-wrap: wrap; gap: var(--tm-space-30); }

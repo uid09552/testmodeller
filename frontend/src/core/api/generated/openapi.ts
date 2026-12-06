@@ -3946,6 +3946,139 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/threat-models/{threatModelId}/stride-matrix/considered": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                threatModelId: components["parameters"]["ThreatModelId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Record that a cell was walked through and no threat was found
+         * @description The element must belong to the threat model (`404` otherwise). A second decision for the same cell replaces the first. The note is optional.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    threatModelId: components["parameters"]["ThreatModelId"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["StrideConsideredInput"];
+                };
+            };
+            responses: {
+                /** @description Recorded */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            id: components["schemas"]["Id"];
+                        };
+                    };
+                };
+                404: components["responses"]["Problem"];
+                422: components["responses"]["Problem"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/threat-models/{threatModelId}/stride-matrix/considered/{decisionId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                threatModelId: components["parameters"]["ThreatModelId"];
+                decisionId: components["schemas"]["Id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Take back a "considered" decision */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    threatModelId: components["parameters"]["ThreatModelId"];
+                    decisionId: components["schemas"]["Id"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Removed */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                404: components["responses"]["Problem"];
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/threat-models/{threatModelId}/stride-walkthrough": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                threatModelId: components["parameters"]["ThreatModelId"];
+            };
+            cookie?: never;
+        };
+        /** The STRIDE walkthrough of the data flows, boundary crossings first, computed on every read */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    threatModelId: components["parameters"]["ThreatModelId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StrideWalkthrough"];
+                    };
+                };
+                404: components["responses"]["Problem"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/threat-models/{threatModelId}/stride-matrix/not-applicable/{decisionId}": {
         parameters: {
             query?: never;
@@ -4704,7 +4837,7 @@ export interface paths {
                     cursor?: components["parameters"]["Cursor"];
                     /** @description Start at this row of the filtered, sorted list (random access for a lazily loaded table) */
                     offset?: number;
-                    /** @description Comma-separated `field:asc|desc`. Fields: displayId, title, category, status, origin, currentScore, inherentScore, treatment, riskOwner, dueDate, updatedAt. Missing values sort first ascending, last descending; ties fall back to the number. Default: by number */
+                    /** @description Comma-separated `field:asc|desc`. Fields: displayId, title, category, status, origin, currentScore, inherentScore, treatment, priority, riskOwner, dueDate, updatedAt. Missing values sort first ascending, last descending; ties fall back to the number. Default: by number */
                     sort?: string;
                     /** @description Text in the display id, title or scenario (case-insensitive) */
                     q?: components["parameters"]["ThreatFilterQ"];
@@ -4723,6 +4856,8 @@ export interface paths {
                     flag?: components["parameters"]["ThreatFilterFlag"];
                     /** @description RiskTreatment values, comma-separated */
                     treatment?: components["parameters"]["ThreatFilterTreatment"];
+                    /** @description ThreatPriority values, comma-separated; threats without a priority never match */
+                    priority?: components["parameters"]["ThreatFilterPriority"];
                     /** @description Risk owners (exact), or `none` for no owner, comma-separated */
                     owner?: components["parameters"]["ThreatFilterOwner"];
                 };
@@ -4894,7 +5029,7 @@ export interface paths {
         get: {
             parameters: {
                 query: {
-                    by: "status" | "category" | "origin" | "currentLevel" | "inherentLevel" | "treatment" | "owner";
+                    by: "status" | "category" | "origin" | "currentLevel" | "inherentLevel" | "treatment" | "priority" | "owner";
                     /** @description Text in the display id, title or scenario (case-insensitive) */
                     q?: components["parameters"]["ThreatFilterQ"];
                     /** @description ThreatStatus values, comma-separated (the stored status) */
@@ -4912,6 +5047,8 @@ export interface paths {
                     flag?: components["parameters"]["ThreatFilterFlag"];
                     /** @description RiskTreatment values, comma-separated */
                     treatment?: components["parameters"]["ThreatFilterTreatment"];
+                    /** @description ThreatPriority values, comma-separated; threats without a priority never match */
+                    priority?: components["parameters"]["ThreatFilterPriority"];
                     /** @description Risk owners (exact), or `none` for no owner, comma-separated */
                     owner?: components["parameters"]["ThreatFilterOwner"];
                 };
@@ -6524,12 +6661,59 @@ export interface components {
             category: components["schemas"]["StrideCategory"];
             /** @description Whether the STRIDE-per-element table applies the category to this kind of element */
             applicable: boolean;
-            /** @enum {string} */
-            state: "not-considered" | "candidate" | "open" | "mitigated" | "not-applicable";
+            /**
+             * @description `considered` is a walkthrough decision that found no threat; `reason` then holds the optional note
+             * @enum {string}
+             */
+            state: "not-considered" | "candidate" | "open" | "mitigated" | "not-applicable" | "considered";
             /** @description Threats of the category that target the element */
             threatIds: components["schemas"]["Id"][];
             decisionId?: components["schemas"]["Id"];
             reason?: string;
+        };
+        StrideConsideredInput: {
+            /** @enum {string} */
+            kind: "component" | "flow";
+            targetId: components["schemas"]["Id"];
+            category: components["schemas"]["StrideCategory"];
+            note?: string;
+        };
+        StrideWalkStep: {
+            category: components["schemas"]["StrideCategory"];
+            /** @description The prompt of this category for this kind of element */
+            question: string;
+            /** @enum {string} */
+            state: "not-considered" | "candidate" | "open" | "mitigated" | "not-applicable" | "considered";
+            /** @description True unless the state is not-considered or candidate */
+            reviewed: boolean;
+            threatIds: components["schemas"]["Id"][];
+            decisionId?: components["schemas"]["Id"];
+            note?: string;
+        };
+        StrideWalkFlow: {
+            id: components["schemas"]["Id"];
+            name: string;
+            source: string;
+            target: string;
+            protocol?: string;
+            authentication: string;
+            encrypted: string;
+            crossesBoundary: boolean;
+            /** @description Present when the flow crosses a boundary */
+            direction?: string;
+            assetIds: components["schemas"]["Id"][];
+            /** @description Every step is reviewed */
+            reviewed: boolean;
+            /** @description The categories the STRIDE-per-element table applies to a data flow (tampering */
+            steps: components["schemas"]["StrideWalkStep"][];
+        };
+        StrideWalkthrough: {
+            /** @description Version of the prompt questions (see 09-threat-modeling.md) */
+            questionsVersion: number;
+            /** @description Boundary-crossing flows first */
+            flows: components["schemas"]["StrideWalkFlow"][];
+            /** @description Flows with every step reviewed */
+            reviewed: number;
         };
         StrideRow: {
             /** @enum {string} */
@@ -7176,6 +7360,8 @@ export interface components {
              */
             acceptanceExpires?: string | null;
             treatment?: components["schemas"]["RiskTreatment"];
+            /** @description Set by hand; used by a STRIDE review instead of likelihood times impact (ADR 0050) */
+            priority?: components["schemas"]["ThreatPriority"] | null;
             riskOwner?: string;
             /** Format: date */
             dueDate?: string | null;
@@ -7194,6 +7380,8 @@ export interface components {
             /** @description Recommended controls */
             recommendations: string[];
         };
+        /** @enum {string} */
+        ThreatPriority: "high" | "medium" | "low";
         Threat: components["schemas"]["Audit"] & components["schemas"]["ThreatInput"] & {
             /** @example THR-1 */
             displayId: string;
@@ -7458,6 +7646,8 @@ export interface components {
         ThreatFilterFlag: string;
         /** @description RiskTreatment values, comma-separated */
         ThreatFilterTreatment: string;
+        /** @description ThreatPriority values, comma-separated; threats without a priority never match */
+        ThreatFilterPriority: string;
         /** @description Risk owners (exact), or `none` for no owner, comma-separated */
         ThreatFilterOwner: string;
         /** @description Items per page of a threat model list */

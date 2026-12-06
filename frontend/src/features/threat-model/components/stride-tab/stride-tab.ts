@@ -14,11 +14,11 @@ import { WorkspaceNav } from '../../state/workspace-nav';
 
 const STATE_TEXT: Record<StrideCell['state'], string> = {
   'not-considered': 'Not considered', candidate: 'Candidate', open: 'Open', mitigated: 'Mitigated',
-  'not-applicable': 'Not applicable',
+  'not-applicable': 'Not applicable', considered: 'Considered',
 };
 const STATE_ICON: Record<StrideCell['state'], string> = {
   'not-considered': 'radio_button_unchecked', candidate: 'help', open: 'bolt', mitigated: 'verified_user',
-  'not-applicable': 'block',
+  'not-applicable': 'block', considered: 'task_alt',
 };
 const CLASS_TEXT: Record<StrideRow['elementClass'], string> = {
   'external-entity': 'External entity', process: 'Process', 'data-store': 'Data store', 'data-flow': 'Data flow',
@@ -72,6 +72,10 @@ export class StrideTabComponent {
     );
     if (!reason) return;
     await this.run(() => this.store.notApplicable({ kind: row.kind, targetId: row.id, category: cell.category, reason }));
+  }
+
+  async consideredNoThreat(row: StrideRow, cell: StrideCell): Promise<void> {
+    await this.run(() => this.store.considered({ kind: row.kind, targetId: row.id, category: cell.category }));
   }
 
   async considerAgain(cell: StrideCell): Promise<void> {

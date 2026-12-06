@@ -20,6 +20,7 @@ export const TABS = [
   { slug: 'assets', label: 'Assets' },
   { slug: 'threats', label: 'Threats' },
   { slug: 'stride', label: 'STRIDE matrix' },
+  { slug: 'stride-walkthrough', label: 'STRIDE walkthrough' },
   { slug: 'risks', label: 'Risks' },
   { slug: 'controls', label: 'Controls' },
   { slug: 'security-tests', label: 'Security tests' },
@@ -41,6 +42,7 @@ export const TM_PHASES: PhaseDef[] = [
   ] },
   { key: 'assess', label: 'Assess', items: [
     { key: 'threats', label: 'Threats', icon: 'bolt' },
+    { key: 'stride-walkthrough', label: 'STRIDE walkthrough', icon: 'route' },
     { key: 'stride', label: 'STRIDE matrix', icon: 'grid_on' },
     { key: 'risks', label: 'Risks', icon: 'warning' },
   ] },
@@ -59,8 +61,8 @@ export const TM_PHASES: PhaseDef[] = [
  * matrix and no Risks tab. The hidden tab stays reachable by its address.
  */
 export function phasesFor(method: ThreatModelMethod | undefined): PhaseDef[] {
-  const hide = method === 'stride' ? 'risks' : 'stride';
-  return TM_PHASES.map(p => ({ ...p, items: p.items.filter(i => i.key !== hide) }));
+  const hide = method === 'stride' ? ['risks'] : ['stride', 'stride-walkthrough'];
+  return TM_PHASES.map(p => ({ ...p, items: p.items.filter(i => !hide.includes(i.key)) }));
 }
 
 /** What the tabs' status circles judge: the collections of the threat model. */
@@ -77,6 +79,8 @@ export interface TabFacts {
   warnings: number | null;
   /** Applicable and considered cells of the STRIDE matrix; null while it is not read. */
   stride?: { applicable: number; considered: number } | null;
+  /** Flows reviewed and all flows of the STRIDE walkthrough; null while it is not read. */
+  walk?: { reviewed: number; flows: number } | null;
   /** Scope, objectives, assumptions and exclusions of the threat model, in this order. */
   description: readonly (string | null | undefined)[];
 }
@@ -109,6 +113,10 @@ export function tabState(slug: TabSlug, f: TabFacts): DotState | null {
     case 'stride': {
       const m = f.stride;
       return !m || m.considered === 0 ? 'open' : m.considered >= m.applicable ? 'done' : 'started';
+    }
+    case 'stride-walkthrough': {
+      const w = f.walk;
+      return !w || w.flows === 0 || w.reviewed === 0 ? 'open' : w.reviewed >= w.flows ? 'done' : 'started';
     }
     case 'risks': {
       const rated = f.threats.filter(t => t.status === 'open' || t.status === 'mitigated' || t.status === 'accepted');

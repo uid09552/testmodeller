@@ -965,7 +965,7 @@ pub async fn stride_matrix(
                         state: c.state.as_str().to_owned(),
                         threat_ids: c.threat_ids,
                         decision_id: c.decision.as_ref().map(|d| d.0),
-                        reason: c.decision.map(|d| d.1),
+                        reason: c.decision.map(|d| d.1).filter(|r| !r.is_empty()),
                     })
                     .collect(),
             })
@@ -973,38 +973,52 @@ pub async fn stride_matrix(
     }))
 }
 
-/// `POST /threat-models/{id}/stride-matrix/not-applicable`: a category does not apply to an
-/// element, with a reason; a second call for the same cell replaces the reason. The element
-/// arrives in the body, so storage checks it against the threat model of the path.
-pub async fn stride_not_applicable(
-    State(state): State<AppState>,
-    identity: Identity,
-    ApiPath(id): ApiPath<Uuid>,
-    ApiJson(input): ApiJson<StrideNaInput>,
+/// Body of `POST …/stride-matrix/considered`.
+#[derive(Debug, serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct StrideConsideredInput {
+    pub kind: String,
+    pub target_id: Uuid,
+    pub category: String,
+    #[serde(default)]
+    pub note: Option<String>,
+}
+
+/// Records a decision on a cell. The element arrives in the body, so storage checks it
+/// against the threat model of the path.
+#[allow(clippy::too_many_arguments)]
+async fn decide_cell(
+    state: &AppState,
+    identity: &Identity,
+    id: Uuid,
+    kind: &str,
+    target_id: Uuid,
+    category: &str,
+    text: &str,
+    considered: bool,
 ) -> ApiResult<(StatusCode, Json<serde_json::Value>)> {
-    let kind: TargetKind = input
-        .kind
+    let kind: TargetKind = kind
         .parse()
         .map_err(|_| ApiError::unprocessable("kind: choose component or flow"))?;
-    let category: StrideCategory = input
-        .category
+    let category: StrideCategory = category
         .parse()
         .map_err(|_| ApiError::unprocessable("category: not a STRIDE category"))?;
-    let reason = input.reason.trim();
-    if reason.is_empty() {
-        return Err(ApiError::unprocessable(
-            "reason: say why the category does not apply",
-        ));
-    }
-    check_len("reason", reason, 1, 2000)?;
+    let text = text.trim();
+    check_len(
+        if considered { "note" } else { "reason" },
+        text,
+        usize::from(!considered),
+        2000,
+    )?;
     let decision = state
         .store
         .set_stride_na(
             id,
             kind,
-            input.target_id,
+            target_id,
             category,
-            reason,
+            text,
+            considered,
             identity.subject.as_deref(),
         )
         .await?;
@@ -1014,6 +1028,53 @@ pub async fn stride_not_applicable(
     ))
 }
 
+/// `POST /threat-models/{id}/stride-matrix/not-applicable`: a category does not apply to an
+/// element, with a reason; a second call for the same cell replaces the decision.
+pub async fn stride_not_applicable(
+    State(state): State<AppState>,
+    identity: Identity,
+    ApiPath(id): ApiPath<Uuid>,
+    ApiJson(input): ApiJson<StrideNaInput>,
+) -> ApiResult<(StatusCode, Json<serde_json::Value>)> {
+    if input.reason.trim().is_empty() {
+        return Err(ApiError::unprocessable(
+            "reason: say why the category does not apply",
+        ));
+    }
+    decide_cell(
+        &state,
+        &identity,
+        id,
+        &input.kind,
+        input.target_id,
+        &input.category,
+        &input.reason,
+        false,
+    )
+    .await
+}
+
+/// `POST /threat-models/{id}/stride-matrix/considered`: the cell was walked through and no
+/// threat was found; the note is optional.
+pub async fn stride_considered(
+    State(state): State<AppState>,
+    identity: Identity,
+    ApiPath(id): ApiPath<Uuid>,
+    ApiJson(input): ApiJson<StrideConsideredInput>,
+) -> ApiResult<(StatusCode, Json<serde_json::Value>)> {
+    decide_cell(
+        &state,
+        &identity,
+        id,
+        &input.kind,
+        input.target_id,
+        &input.category,
+        input.note.as_deref().unwrap_or(""),
+        true,
+    )
+    .await
+}
+
 /// `DELETE /threat-models/{id}/stride-matrix/not-applicable/{decisionId}`
 pub async fn stride_not_applicable_delete(
     State(state): State<AppState>,
@@ -1021,4 +1082,123 @@ pub async fn stride_not_applicable_delete(
 ) -> ApiResult<StatusCode> {
     state.store.delete_stride_na(id, decision).await?;
     Ok(StatusCode::NO_CONTENT)
+}
+
+/// One step of the walkthrough: a category of the flow with its question.
+#[derive(Debug, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct WalkStepDto {
+    pub category: String,
+    pub question: String,
+    pub state: String,
+    pub reviewed: bool,
+    pub threat_ids: Vec<Uuid>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub decision_id: Option<Uuid>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub note: Option<String>,
+}
+
+/// One data flow of the walkthrough.
+#[derive(Debug, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct WalkFlowDto {
+    pub id: Uuid,
+    pub name: String,
+    pub source: String,
+    pub target: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub protocol: Option<String>,
+    pub authentication: String,
+    pub encrypted: String,
+    pub crosses_boundary: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub direction: Option<String>,
+    pub asset_ids: Vec<Uuid>,
+    pub reviewed: bool,
+    pub steps: Vec<WalkStepDto>,
+}
+
+/// `StrideWalkthrough`.
+#[derive(Debug, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct StrideWalkthroughDto {
+    /// Version of the prompt questions.
+    pub questions_version: u32,
+    pub flows: Vec<WalkFlowDto>,
+    /// Flows with every step reviewed.
+    pub reviewed: usize,
+}
+
+/// `GET /threat-models/{id}/stride-walkthrough`: the data flows, boundary crossings first,
+/// each with the questions of its categories and where it stands. Computed on every read.
+pub async fn stride_walkthrough(
+    State(state): State<AppState>,
+    ApiPath(id): ApiPath<Uuid>,
+) -> ApiResult<Json<StrideWalkthroughDto>> {
+    use tm_domain::threat::{arch, stride};
+    let agg = state.store.load_threat_model(id).await?;
+    let decisions = state.store.list_stride_na(id).await?;
+    let m = stride::matrix(&agg.arch, &agg.threats, &decisions);
+    let name = |cid: Uuid| {
+        agg.arch
+            .component(cid)
+            .map_or_else(|| "?".to_owned(), |c| c.fields.name.clone())
+    };
+    let mut flows: Vec<WalkFlowDto> = agg
+        .arch
+        .flows
+        .iter()
+        .filter_map(|f| {
+            let row = m
+                .rows
+                .iter()
+                .find(|r| r.kind == TargetKind::Flow && r.id == f.audit.id)?;
+            let crossing = arch::crossing(&agg.arch, f);
+            let steps: Vec<WalkStepDto> = row
+                .cells
+                .iter()
+                .filter(|c| c.applicable)
+                .filter_map(|c| {
+                    let reviewed = !matches!(
+                        c.state,
+                        stride::CellState::NotConsidered | stride::CellState::Candidate
+                    );
+                    Some(WalkStepDto {
+                        category: c.category.as_str().to_owned(),
+                        question: stride::question(row.class, c.category)?.to_owned(),
+                        state: c.state.as_str().to_owned(),
+                        reviewed,
+                        threat_ids: c.threat_ids.clone(),
+                        decision_id: c.decision.as_ref().map(|d| d.0),
+                        note: c
+                            .decision
+                            .as_ref()
+                            .map(|d| d.1.clone())
+                            .filter(|r| !r.is_empty()),
+                    })
+                })
+                .collect();
+            Some(WalkFlowDto {
+                id: f.audit.id,
+                name: row.name.clone(),
+                source: name(f.fields.source_id),
+                target: name(f.fields.target_id),
+                protocol: f.fields.protocol.clone(),
+                authentication: f.fields.authentication.clone(),
+                encrypted: f.fields.encrypted.as_str().to_owned(),
+                crosses_boundary: crossing.crosses,
+                direction: crossing.direction.map(|d| d.as_str().to_owned()),
+                asset_ids: f.fields.asset_ids.clone(),
+                reviewed: steps.iter().all(|s| s.reviewed),
+                steps,
+            })
+        })
+        .collect();
+    flows.sort_by_key(|f| (!f.crosses_boundary, f.name.to_lowercase()));
+    Ok(Json(StrideWalkthroughDto {
+        questions_version: stride::QUESTIONS_VERSION,
+        reviewed: flows.iter().filter(|f| f.reviewed).count(),
+        flows,
+    }))
 }

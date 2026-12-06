@@ -13,7 +13,8 @@ use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
 use tm_domain::threat::{
-    RiskLevel, RiskTreatment, StrideCategory, ThreatFlag, ThreatOrigin, ThreatStatus,
+    RiskLevel, RiskTreatment, StrideCategory, ThreatFlag, ThreatOrigin, ThreatPriority,
+    ThreatStatus,
 };
 
 use crate::error::{ApiError, ApiResult};
@@ -40,6 +41,7 @@ pub struct ThreatQuery {
     pub target: Option<String>,
     pub flag: Option<String>,
     pub treatment: Option<String>,
+    pub priority: Option<String>,
     pub owner: Option<String>,
     /// Only for `groups`: the field to group by.
     pub by: Option<String>,
@@ -56,6 +58,7 @@ enum SortField {
     CurrentScore,
     InherentScore,
     Treatment,
+    Priority,
     RiskOwner,
     DueDate,
     UpdatedAt,
@@ -72,6 +75,7 @@ impl SortField {
             "currentScore" => Self::CurrentScore,
             "inherentScore" => Self::InherentScore,
             "treatment" => Self::Treatment,
+            "priority" => Self::Priority,
             "riskOwner" => Self::RiskOwner,
             "dueDate" => Self::DueDate,
             "updatedAt" => Self::UpdatedAt,
@@ -89,6 +93,7 @@ impl SortField {
             Self::CurrentScore => a.current_score.cmp(&b.current_score),
             Self::InherentScore => a.inherent_score.cmp(&b.inherent_score),
             Self::Treatment => rank(&a.treatment, TREATMENTS).cmp(&rank(&b.treatment, TREATMENTS)),
+            Self::Priority => prio_rank(a).cmp(&prio_rank(b)),
             Self::RiskOwner => lower(&a.risk_owner).cmp(&lower(&b.risk_owner)),
             Self::DueDate => a.due_date.cmp(&b.due_date),
             Self::UpdatedAt => a.audit.updated_at.cmp(&b.audit.updated_at),
@@ -108,6 +113,8 @@ const CATEGORIES: &[&str] = &[
 const ORIGINS: &[&str] = &["manual", "rule", "ai"];
 /// Levels in group order: the most severe first.
 const LEVELS: &[&str] = &["critical", "high", "moderate", "low"];
+/// Priorities, the highest first; a threat without one sorts last.
+const PRIORITIES: &[&str] = &["high", "medium", "low"];
 const TREATMENTS: &[&str] = &["undecided", "mitigate", "avoid", "transfer", "accept"];
 
 /// The wire name of an enum value (its serde spelling).
@@ -121,6 +128,12 @@ fn wire<T: Serialize>(v: &T) -> String {
 fn rank<T: Serialize>(v: &T, order: &[&str]) -> usize {
     let w = wire(v);
     order.iter().position(|o| *o == w).unwrap_or(order.len())
+}
+
+fn prio_rank(t: &ThreatDto) -> usize {
+    t.priority
+        .as_ref()
+        .map_or(PRIORITIES.len(), |p| rank(p, PRIORITIES))
 }
 
 fn lower(s: &Option<String>) -> Option<String> {
@@ -181,6 +194,7 @@ pub struct ThreatFilter {
     target: Option<HashSet<Uuid>>,
     flag: Option<Vec<ThreatFlag>>,
     treatment: Option<Vec<RiskTreatment>>,
+    priority: Option<Vec<ThreatPriority>>,
     /// `None` inside the list means "no owner".
     owner: Option<Vec<Option<String>>>,
     sort: Vec<(SortField, bool)>,
@@ -268,6 +282,7 @@ impl ThreatFilter {
             target,
             flag: enums(&q.flag, "flag")?,
             treatment: enums(&q.treatment, "treatment")?,
+            priority: enums(&q.priority, "priority")?,
             owner,
             sort,
         })
@@ -290,6 +305,10 @@ impl ThreatFilter {
             && any(&self.origin, &t.origin)
             && any(&self.level, &self.level_of(t))
             && any(&self.treatment, &t.treatment)
+            && self
+                .priority
+                .as_ref()
+                .is_none_or(|ps| t.priority.is_some_and(|p| ps.contains(&p)))
             && any(&self.owner, &t.risk_owner)
             && self
                 .target
@@ -419,6 +438,10 @@ pub fn groups(rows: &[ThreatDto], q: &ThreatQuery, f: &ThreatFilter) -> ApiResul
             Box::new(|t| t.inherent_level.map(|l| wire(&l)).unwrap_or(NONE.into())),
         ),
         "treatment" => (Some(TREATMENTS), Box::new(|t| wire(&t.treatment))),
+        "priority" => (
+            Some(PRIORITIES),
+            Box::new(|t| t.priority.map(|p| wire(&p)).unwrap_or(NONE.into())),
+        ),
         "owner" => (
             None,
             Box::new(|t| t.risk_owner.clone().unwrap_or(NONE.into())),

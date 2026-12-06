@@ -62,6 +62,11 @@ export type StrideMatrix = Schemas['StrideMatrix'];
 export type StrideRow = Schemas['StrideRow'];
 export type StrideCell = Schemas['StrideCell'];
 export type StrideNotApplicableInput = Schemas['StrideNotApplicableInput'];
+export type StrideConsideredInput = Schemas['StrideConsideredInput'];
+export type StrideWalkthrough = Schemas['StrideWalkthrough'];
+export type StrideWalkFlow = Schemas['StrideWalkFlow'];
+export type StrideWalkStep = Schemas['StrideWalkStep'];
+export type ThreatPriority = 'high' | 'medium' | 'low';
 
 export type Warning = Schemas['Warning'];
 
@@ -196,6 +201,8 @@ export interface ThreatInput {
   existingMitigations?: string | null;
   confidence?: Confidence | null;
   treatment: RiskTreatment;
+  /** Set by hand; used by a STRIDE review instead of a rating (ADR 0050). */
+  priority?: ThreatPriority | null;
   riskOwner?: string | null;
   dueDate?: string | null;
   acceptanceRationale?: string | null;
@@ -231,7 +238,7 @@ export interface ThreatPage {
   total: number;
 }
 export type ThreatGroupBy = Schemas['ThreatGroups']['by'] & (
-  'status' | 'category' | 'origin' | 'currentLevel' | 'inherentLevel' | 'treatment' | 'owner');
+  'status' | 'category' | 'origin' | 'currentLevel' | 'inherentLevel' | 'treatment' | 'priority' | 'owner');
 export type ThreatGroups = Schemas['ThreatGroups'];
 export type ThreatGroup = ThreatGroups['groups'][number];
 
@@ -439,6 +446,18 @@ export class ThreatModelApi {
 
   strideNotApplicable(id: string, input: StrideNotApplicableInput): Promise<{ id: string }> {
     return this.api.post<{ id: string }>(`/threat-models/${id}/stride-matrix/not-applicable`, input);
+  }
+
+  strideWalkthrough(id: string): Promise<StrideWalkthrough> {
+    return this.api.get<StrideWalkthrough>(`/threat-models/${id}/stride-walkthrough`);
+  }
+
+  strideConsidered(id: string, input: StrideConsideredInput): Promise<{ id: string }> {
+    return this.api.post<{ id: string }>(`/threat-models/${id}/stride-matrix/considered`, input);
+  }
+
+  removeStrideConsidered(id: string, decisionId: string): Promise<void> {
+    return this.api.delete<void>(`/threat-models/${id}/stride-matrix/considered/${decisionId}`);
   }
 
   removeStrideNotApplicable(id: string, decisionId: string): Promise<void> {
