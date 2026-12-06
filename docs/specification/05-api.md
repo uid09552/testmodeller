@@ -44,6 +44,7 @@ REST/JSON under `/api/v1`. Errors use RFC 7807 problem details. Updates of versi
 | Templates | Templates and linked threat models. See [Templates](#templates) |
 | Management | Management view, gate, security debt. See [Management](#management) |
 | AttackTrees | Goals and steps. See [Attack trees](#attack-trees) |
+| Releases | Release baselines and the change log. See [Releases](#releases) |
 | Mcp | Model Context Protocol endpoint for AI clients such as VS Code (`POST /mcp`); see [MCP tools](#mcp-tools) |
 | System | Health |
 
@@ -207,3 +208,9 @@ A project may have up to 10 webhooks (`/projects/{projectId}/webhooks`, Editor r
 
 - A threat has optional `parentId` (the goal it is a way to reach: a threat of the same model, not itself or one of its steps; otherwise `422`) and `childOperator` (`and` | `or`, default `or`). Deleting a goal makes its steps goals of their own.
 - `GET /threat-models/{id}/attack-trees`: `{trees[AttackTreeNode], standalone}`; a node has `{id, displayId, title, status, level?, likelihood?, operator, rolledUpLikelihood?, partial, children[]}`. The roll-up is highest step for `or`, lowest for `and`, display only.
+
+## Releases
+
+- A baseline takes an optional `releaseLabel` (1 to 80 characters) in `POST …/baselines`; the baseline returns it. The newest baseline with a label is the last release.
+- `GET /threat-models/{id}/release-summary`: `{release, comparison}`, the baseline and its comparison with the live model (added, removed, changed threats and controls); both null when no baseline has a label.
+- `GET /threat-models/{id}/changes?since=<RFC 3339>`: `{since, items[{kind, id, displayId?, name, change: added|updated, at}], truncated}` for threats, controls, components, flows, zones and assets; default `since` is the last release baseline, else everything. At most 200 items, newest first. There is no author.

@@ -210,6 +210,12 @@ To think like an attacker, open a threat and choose its **Goal**: the threat it 
 **all steps** or **any one step** are needed. The **Attack trees** tab shows each goal with its steps and what their likelihood
 implies. This is a reading aid: it never changes a rating.
 
+### Releases
+
+Give a baseline a **Release label** (for example `2.3.0`) when you create it at a release. The **Management** tab then shows what
+changed **since the last release**: threats and controls added, removed or changed, and the items created or updated since. The
+model does not record who made a change.
+
 ### Architecture tasks
 
 **Architecture tasks** lists what a component of its type usually still needs: a backup for a database, an identity

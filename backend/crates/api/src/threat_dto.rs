@@ -1077,10 +1077,14 @@ pub const SNAPSHOT_VERSION: i32 = 1;
 
 /// `BaselineInput`.
 #[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct BaselineInput {
     pub name: String,
     #[serde(default)]
     pub note: Option<String>,
+    /// The release this baseline marks, for example `2.3.0` (ADR 0062).
+    #[serde(default)]
+    pub release_label: Option<String>,
 }
 
 /// `Baseline`.
@@ -1095,6 +1099,8 @@ pub struct BaselineDto {
     pub threat_count: i32,
     pub control_count: i32,
     pub schema_version: i32,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub release_label: Option<String>,
 }
 
 impl From<&tm_storage::BaselineMeta> for BaselineDto {
@@ -1108,6 +1114,7 @@ impl From<&tm_storage::BaselineMeta> for BaselineDto {
             threat_count: m.threat_count,
             control_count: m.control_count,
             schema_version: m.schema_version,
+            release_label: m.release_label.clone(),
         }
     }
 }

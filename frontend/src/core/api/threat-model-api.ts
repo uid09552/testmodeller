@@ -293,6 +293,8 @@ export type EvidenceInput = Schemas['EvidenceInput'];
 export type Evidence = Schemas['Evidence'];
 
 export type BaselineInput = Schemas['BaselineInput'];
+export type ChangeLog = Schemas['ChangeLog'];
+export type ChangeItem = Schemas['ChangeItem'];
 export interface Baseline {
   id: string;
   name: string;
@@ -302,6 +304,12 @@ export interface Baseline {
   threatCount: number;
   controlCount: number;
   schemaVersion: number;
+  /** Marks the baseline as a release (ADR 0062). */
+  releaseLabel?: string | null;
+}
+export interface ReleaseSummary {
+  release?: Baseline | null;
+  comparison?: BaselineComparison | null;
 }
 export interface ThreatModelSnapshot {
   threatModel: ThreatModel;
@@ -485,6 +493,15 @@ export class ThreatModelApi {
       if (e instanceof ApiError && e.status === 404) return null;
       throw e;
     }
+  }
+
+  /** The last release baseline and what changed since (ADR 0062). */
+  releaseSummary(id: string): Promise<ReleaseSummary> {
+    return this.api.get<ReleaseSummary>(`/threat-models/${id}/release-summary`);
+  }
+
+  changes(id: string): Promise<ChangeLog> {
+    return this.api.get<ChangeLog>(`/threat-models/${id}/changes`);
   }
 
   attackTrees(id: string): Promise<AttackTrees> {

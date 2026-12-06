@@ -14,6 +14,11 @@ async function mount(pass: boolean) {
       debt: { active: 1, expiring: 1, expired: 0 },
     })),
     securityDebt: vi.fn(async () => [{ id: 't2', displayId: 'THR-2', title: 'Old', acceptanceExpires: '2027-01-01', state: 'expiring', acceptedBy: 'CISO' }]),
+    releaseSummary: vi.fn(async () => ({
+      release: { id: 'b1', name: 'R1', releaseLabel: '2.3.0' },
+      comparison: { added: [{ id: 'a' }], removed: [], changed: [], controlsChanged: [] },
+    })),
+    changes: vi.fn(async () => ({ items: [{ kind: 'threat', id: 't9', displayId: 'THR-9', name: 'Fresh', change: 'added', at: '2026-12-01T00:00:00Z' }], truncated: false })),
     gate: vi.fn(async () => ({ pass, threshold: 'high', unassessed: 0, blocking: pass ? [] : [{ id: 't1', displayId: 'THR-1', title: 'Leak', level: 'critical' }] })),
   };
   TestBed.configureTestingModule({
@@ -33,11 +38,13 @@ async function mount(pass: boolean) {
 describe('ManagementTabComponent', () => {
   it('shows counts, risks, trend and security debt, with the state in words', async () => {
     const { root } = await mount(false);
-    const text = root.textContent ?? '';
+    const text = (root.textContent ?? '').replace(/\s+/g, ' ');
     expect(text).toContain('Open threats by level');
     expect(text).toContain('THR-1');
     expect(text).toContain('Now');
     expect(text).toContain('Expiring');
+    expect(text).toContain('R1 (2.3.0): 1 threats added, 0 removed');
+    expect(text).toContain('THR-9 Fresh');
     expect(text).toContain('1 active, 1 expiring within 30 days, 0 expired');
   });
 
