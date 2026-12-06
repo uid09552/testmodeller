@@ -73,6 +73,8 @@ error. Tools that write (marked ✎) need a key with the `Editor` role.
 | `tm_compare_model_versions` | `modelId`, `from`, `to?` | `GET /models/{id}/versions/compare` |
 | `tm_patch_model` ✎ | `modelId`, `name?`, `description?`, `addStates?`, `addTransitions?`, `removeStateIds?`, `removeTransitionIds?` | `GET` + `PUT /models/{id}` with the current version; removing a state removes its transitions |
 | `tm_tra_create` ✎ | `projectId`, `name?`, `scope?`, `objectives?`, `assumptions?`, `exclusions?` | `GET /projects/{id}` (for the default name), `POST /projects/{id}/threat-model` (409 when it has one) |
+| `tm_tra_get_stride_matrix` | `projectId` | `GET /projects/{id}/threat-model`, `GET /threat-models/{id}/stride-matrix`; returns the `method` and the matrix |
+| `tm_tra_set_stride_cell_not_applicable` ✎ | `projectId`, `kind`, `targetId`, `category`, `reason` (or `remove` with a decision id) | `POST` and `DELETE …/stride-matrix/not-applicable`; Editor |
 | `tm_tra_summary` | `projectId` | `GET /projects/{id}/threat-model`, `GET /threat-models/{id}/summary` |
 | `tm_tra_list` | `projectId`, `collection` (`zones`, `components`, `assets`, `flows`, `threats`, `controls`, `security-tests`, `baselines`), `limit?`, `detail?` | `GET /threat-models/{id}/{collection}`, following the pages of threats, controls and security tests |
 | `tm_tra_save_item` ✎ | `projectId`, `collection` (the first seven above), `item`, `itemId?` | `POST /threat-models/{id}/{collection}`, or with `itemId` `GET` + `PUT` with the current version, the given fields over the stored ones |

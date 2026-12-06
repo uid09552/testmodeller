@@ -279,7 +279,12 @@ async fn architecture_threats_risks_controls_and_tests() {
         .collect();
     assert_eq!(
         rules,
-        ["SPOOF-BOUNDARY-AUTH", "INFO-PUBLIC-SENSITIVE", "DOS-PUBLIC"]
+        [
+            "SPOOF-BOUNDARY-AUTH",
+            "INFO-PUBLIC-SENSITIVE",
+            "DOS-PUBLIC",
+            "EOP-PUBLIC-PROCESS"
+        ]
     );
     assert!(sug["created"]
         .as_array()
@@ -288,7 +293,7 @@ async fn architecture_threats_risks_controls_and_tests() {
         .all(|t| t["status"] == "candidate"));
     let again = post(&app, &format!("{base}/threats/suggest"), json!({})).await;
     assert_eq!(again["created"], json!([]));
-    assert_eq!(again["skipped"], 3);
+    assert_eq!(again["skipped"], 4);
     let spoof = id(&sug["created"][0]);
     let dos = id(&sug["created"][2]);
 
@@ -324,7 +329,7 @@ async fn architecture_threats_risks_controls_and_tests() {
         "inherent": {"likelihood": 4, "impact": 5}
     }))
     .await;
-    assert_eq!(manual["displayId"], "THR-4");
+    assert_eq!(manual["displayId"], "THR-5");
     assert_eq!(
         (
             manual["inherentScore"].clone(),
@@ -467,7 +472,7 @@ async fn architecture_threats_risks_controls_and_tests() {
         ),
         (json!(2), json!(1), json!(1))
     );
-    assert_eq!(s["threatsByStatus"]["candidate"], 1);
+    assert_eq!(s["threatsByStatus"]["candidate"], 2);
     assert_eq!(s["threatsByStatus"]["dismissed"], 1);
     assert_eq!(s["threatsByStatus"]["open"], 2);
     assert_eq!(s["controlsVerifiedRatio"], 0.0);

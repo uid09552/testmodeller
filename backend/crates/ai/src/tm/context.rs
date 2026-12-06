@@ -5,7 +5,9 @@ use std::collections::HashSet;
 
 use serde_json::{json, Value};
 use tm_domain::threat::arch::Architecture;
-use tm_domain::threat::{Control, SecurityTest, Threat, ThreatModelFields, Thresholds};
+use tm_domain::threat::{
+    Control, SecurityTest, Threat, ThreatModelFields, ThreatModelMethod, Thresholds,
+};
 use uuid::Uuid;
 
 use super::payload::TmKind;
@@ -20,6 +22,8 @@ const MAX_ITEMS_WHEN_CUT: usize = 150;
 #[derive(Debug, Clone, Copy)]
 pub struct TmContextInput<'a> {
     pub model: &'a ThreatModelFields,
+    /// The method of the threat model; a STRIDE review gets a STRIDE prompt (ADR 0051).
+    pub method: ThreatModelMethod,
     pub thresholds: &'a Thresholds,
     pub arch: &'a Architecture,
     pub threats: &'a [Threat],

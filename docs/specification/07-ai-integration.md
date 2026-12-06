@@ -124,7 +124,7 @@ pending proposals in `tm_proposals`.
 | Kind | Proposes | Accept creates |
 | --- | --- | --- |
 | `tm-architecture` | zones, assets, components, flows (refer to each other and to existing entities by name) | the entities, in dependency order, in one transaction |
-| `tm-threats` | threats with at least one existing target | open threats, origin `ai` |
+| `tm-threats` (STRIDE variant when the method is `stride`: proposes threats for uncovered cells of the matrix, no ratings) | threats with at least one existing target | open threats, origin `ai` |
 | `tm-ratings` | likelihood and impact of one rating of one threat | that rating only |
 | `tm-controls` | controls for threats, or a link to an existing control | a planned control, or a link |
 | `tm-security-tests` | tailored tests for threats and controls | draft tests, origin `ai` |

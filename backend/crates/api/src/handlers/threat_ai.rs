@@ -362,6 +362,7 @@ fn test_fields(p: TestPayload) -> SecurityTestFields {
 fn input_of(agg: &tm_storage::ThreatModelAggregate) -> tm_ai::tm::TmContextInput<'_> {
     tm_ai::tm::TmContextInput {
         model: &agg.model.fields,
+        method: agg.model.method,
         thresholds: &agg.model.thresholds,
         arch: &agg.arch,
         threats: &agg.threats,

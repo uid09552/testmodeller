@@ -113,7 +113,7 @@ async fn api_keys_drive_the_mcp_endpoint_within_their_tenant_and_role() {
         json!({ "jsonrpc": "2.0", "id": 2, "method": "tools/list" }),
     )
     .await;
-    assert_eq!(list["result"]["tools"].as_array().unwrap().len(), 37);
+    assert_eq!(list["result"]["tools"].as_array().unwrap().len(), 39);
 
     // ── Tools run through the real API ──────────────────────────────────────
     let projects = tool(&app, &key, "tm_list_projects", json!({})).await;
@@ -646,9 +646,73 @@ async fn threat_model_and_disaster_recovery_tools_work_within_tenant_and_role() 
     )
     .await);
 
+    // the STRIDE matrix: readable by a viewer, a decision needs an editor and a reason
+    let r = tool(
+        &app,
+        &viewer,
+        "tm_tra_get_stride_matrix",
+        json!({ "projectId": p }),
+    )
+    .await;
+    ok(&r);
+    assert_eq!(r["structuredContent"]["method"], "tra");
+    let r = tool(
+        &app,
+        &editor,
+        "tm_tra_save_item",
+        json!({ "projectId": p, "collection": "components", "item": { "name": "Web", "type": "web-frontend" } }),
+    )
+    .await;
+    ok(&r);
+    let comp = r["structuredContent"]["item"]["id"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+    let na = json!({ "projectId": p, "kind": "component", "targetId": comp, "category": "spoofing", "reason": "no accounts" });
+    refused(
+        &tool(
+            &app,
+            &viewer,
+            "tm_tra_set_stride_cell_not_applicable",
+            na.clone(),
+        )
+        .await,
+        "a viewer cannot decide",
+    );
+    refused(
+        &tool(
+            &app,
+            &editor,
+            "tm_tra_set_stride_cell_not_applicable",
+            json!({ "projectId": p, "kind": "component", "targetId": comp, "category": "spoofing", "reason": " " }),
+        )
+        .await,
+        "a reason is required",
+    );
+    let r = tool(&app, &editor, "tm_tra_set_stride_cell_not_applicable", na).await;
+    ok(&r);
+    let decision = r["structuredContent"]["decisionId"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+    let r = tool(
+        &app,
+        &editor,
+        "tm_tra_set_stride_cell_not_applicable",
+        json!({ "projectId": p, "remove": decision }),
+    )
+    .await;
+    ok(&r);
+    assert_eq!(r["structuredContent"]["removed"], true);
+
     // ── another tenant's project is not found by any of them ──
     let other = theirs.project.to_string();
     for (name, args) in [
+        ("tm_tra_get_stride_matrix", json!({ "projectId": other })),
+        (
+            "tm_tra_set_stride_cell_not_applicable",
+            json!({ "projectId": other, "kind": "component", "targetId": comp, "category": "spoofing", "reason": "x" }),
+        ),
         ("tm_tra_create", json!({ "projectId": other })),
         ("tm_tra_summary", json!({ "projectId": other })),
         (

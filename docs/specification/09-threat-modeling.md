@@ -132,7 +132,7 @@ Stale tests are never changed or deleted automatically. Manual tests are never s
 - `accepted` requires treatment `accept`; setting treatment `accept` requires `acceptanceRationale` and `acceptedBy` and sets the status to accepted. Changing the treatment away from `accept` returns an accepted threat to open.
 - Treatment: undecided (default), mitigate, avoid, transfer, accept; plus `riskOwner` and optional `dueDate`.
 
-## STRIDE rules (ruleset version 1)
+## STRIDE rules (ruleset version 2)
 
 `POST /threat-models/{id}/threats/suggest` applies every rule to the current architecture. Each match has a **rule key** `<ruleId>:<component|flow>:<targetId>`. A match whose key was ever used in this threat model is skipped — including when its threat was dismissed or deleted — so a rule suggests a threat for a target at most once. New matches become **candidates** (status candidate, origin rule); they are not open threats and are not counted as such until a user confirms them.
 
@@ -147,7 +147,11 @@ Every candidate records an explanation: rule id, version and name, the **facts**
 | `SPOOF-IDP` | spoofing | component | type identity-provider and the target of `authenticates-through` flows from two or more components | document how the identity provider is protected to confirm or dismiss | MFA for administrators; signing-key rotation; monitoring of authentication anomalies |
 | `TAMPER-CICD` | tampering | component | type cicd-pipeline and the source of a `deploys` flow | document build integrity and deployment approvals to confirm or dismiss | signed build artifacts; protected branches and deployment approvals; secret scanning |
 | `DOS-PUBLIC` | denial-of-service | component | internet-facing | document rate limits and capacity to confirm or dismiss | rate limiting and quotas; CDN or WAF in front |
+| `EOP-PUBLIC-PROCESS` | elevation-of-privilege | component | internet-facing and the type runs code (a process in the STRIDE sense) | document how roles and permissions are checked to confirm or dismiss | authorization on every request; least-privilege runtime identity; separation of administrative functions |
+| `REPUD-EXTERNAL` | repudiation | component | a human user, external system or third-party SaaS that is the source of a flow | document how actions of the external party are logged or signed to confirm or dismiss | audit logging of external requests; signed requests or receipts |
 | `REPUD-AUDIT` | repudiation | component | criticality high or critical and no `sends-data` flow from it to an audit-service component | document audit logging to confirm or dismiss | audit logging of security-relevant actions |
+
+Version 2 added `EOP-PUBLIC-PROCESS` and `REPUD-EXTERNAL` ([ADR 0051](../adr/0051-stride-rules-ai-and-mcp.md)); the keys of version 1 are unchanged, and an explanation records the ruleset version of the run that made it. In a STRIDE review the candidates fill matrix cells as `candidate`.
 
 Facts name entities and attribute values, e.g. "Web app (Internet, trust 0) → Customer API (Internal, trust 3)", "authentication: unknown", "asset Customer records: confidentiality high", "dependants: Web app, Admin portal".
 

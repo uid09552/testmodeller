@@ -38,6 +38,7 @@ impl Model {
     fn input(&self) -> TmContextInput<'_> {
         TmContextInput {
             model: &self.fields,
+            method: tm_domain::threat::ThreatModelMethod::Tra,
             thresholds: &self.thresholds,
             arch: &self.arch,
             threats: &self.threats,
@@ -625,4 +626,24 @@ async fn a_hostile_description_cannot_make_forbidden_fields_pass() {
 fn names_compare_ignoring_case_and_space() {
     assert!(same_name(" API ", "api"));
     assert!(!same_name("API", "APIs"));
+}
+
+#[test]
+fn a_stride_review_gets_the_stride_prompt_and_tra_keeps_its_own() {
+    use crate::tm::{render_prompt, TmRequest};
+    let m = model();
+    let mut input = m.input();
+    let req = |input| TmRequest {
+        kind: TmKind::Threats,
+        context: input,
+        prompt: None,
+        targets: &[],
+        count: 3,
+    };
+    let (_, tra, _) = render_prompt(&req(input));
+    assert!(!tra.contains("STRIDE per element"));
+    input.method = tm_domain::threat::ThreatModelMethod::Stride;
+    let (_, stride, _) = render_prompt(&req(input));
+    assert!(stride.contains("STRIDE per element") && stride.contains("up to 3 threats"));
+    assert!(stride.contains("Do not rate"));
 }

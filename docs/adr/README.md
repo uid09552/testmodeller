@@ -60,4 +60,5 @@ Use [0000-template.md](0000-template.md). Number sequentially.
 | [0048](0048-issue-tracker-tickets.md) | Issue tracker tickets for threats and controls (Jira, Azure DevOps) | Accepted |
 | [0049](0049-stride-method-and-matrix.md) | STRIDE per element as an alternative method to TRA | Accepted |
 | [0050](0050-stride-walkthrough-and-priority.md) | STRIDE walkthrough per data flow and hand-set priority | Accepted |
+| [0051](0051-stride-rules-ai-and-mcp.md) | Rules, AI assistant and MCP tools follow the method | Accepted |
 | [0044](0044-disaster-recovery-plan-is-created.md) | A disaster recovery plan is created, not implied | Accepted |
