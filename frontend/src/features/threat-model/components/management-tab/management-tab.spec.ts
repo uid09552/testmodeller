@@ -1,0 +1,49 @@
+import { signal } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import { ThreatModelApi } from '../../../../core/api/threat-model-api';
+import { ThreatModelStore } from '../../state/threat-model.store';
+import { ManagementTabComponent } from './management-tab';
+
+async function mount(pass: boolean) {
+  const by = { low: 0, moderate: 1, high: 2, critical: 1, 'not-assessed': 0 };
+  const api = {
+    management: vi.fn(async () => ({
+      openByLevel: by,
+      topRisks: [{ id: 't1', displayId: 'THR-1', title: 'Leak', level: 'critical' }],
+      trend: [{ label: 'v1', at: 'x', openByLevel: by }, { label: 'Now', at: 'y', openByLevel: by }],
+      debt: { active: 1, expiring: 1, expired: 0 },
+    })),
+    securityDebt: vi.fn(async () => [{ id: 't2', displayId: 'THR-2', title: 'Old', acceptanceExpires: '2027-01-01', state: 'expiring', acceptedBy: 'CISO' }]),
+    gate: vi.fn(async () => ({ pass, threshold: 'high', unassessed: 0, blocking: pass ? [] : [{ id: 't1', displayId: 'THR-1', title: 'Leak', level: 'critical' }] })),
+  };
+  TestBed.configureTestingModule({
+    providers: [
+      { provide: ThreatModelApi, useValue: api },
+      { provide: ThreatModelStore, useValue: { model: signal({ id: 'tm1' }), threats: signal([]) } },
+    ],
+  });
+  const fixture = TestBed.createComponent(ManagementTabComponent);
+  await fixture.whenStable();
+  fixture.detectChanges();
+  await fixture.whenStable();
+  fixture.detectChanges();
+  return { root: fixture.nativeElement as HTMLElement, api };
+}
+
+describe('ManagementTabComponent', () => {
+  it('shows counts, risks, trend and security debt, with the state in words', async () => {
+    const { root } = await mount(false);
+    const text = root.textContent ?? '';
+    expect(text).toContain('Open threats by level');
+    expect(text).toContain('THR-1');
+    expect(text).toContain('Now');
+    expect(text).toContain('Expiring');
+    expect(text).toContain('1 active, 1 expiring within 30 days, 0 expired');
+  });
+
+  it('says whether the gate passes or what blocks it', async () => {
+    expect((await mount(false)).root.textContent).toContain('Blocked by 1 threat');
+    TestBed.resetTestingModule();
+    expect((await mount(true)).root.textContent).toContain('Passes');
+  });
+});

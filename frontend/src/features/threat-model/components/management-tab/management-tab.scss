@@ -1,0 +1,23 @@
+.mg__section { margin-bottom: var(--tm-space-50); }
+
+.mg__gate { display: flex; flex-wrap: wrap; align-items: center; gap: var(--tm-space-40); }
+
+.mg__result { display: flex; align-items: center; gap: var(--tm-space-20); margin: 0; }
+
+.mg__list { margin: 0; padding: 0; list-style: none; }
+.mg__list li { padding: var(--tm-space-10) 0; }
+
+.mg__state { display: inline-flex; align-items: center; gap: var(--tm-space-20); margin-inline-start: var(--tm-space-30); }
+
+.mg__table {
+  width: 100%;
+  border-collapse: collapse;
+
+  th, td {
+    text-align: start;
+    padding: var(--tm-space-10) var(--tm-space-30);
+    border-bottom: var(--tm-border-default) solid var(--mat-sys-outline-variant);
+  }
+
+  th { font: var(--mat-sys-label-large); color: var(--mat-sys-on-surface-variant); }
+}

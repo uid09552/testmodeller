@@ -283,6 +283,12 @@ Instantiating adds them to another model in one transaction (controls `planned`;
 type `linked-threat-model` points to another model of the tenant and shows its open threats by level; it is flagged when that
 model changed since the component was last saved.
 
+## Management view, gate and security debt
+
+Read-only, computed on read (FR-139, ADR 0060). The gate fails while a threat is open at or above a level by its current rating
+(a lapsed acceptance is open again); unrated open threats are reported, not judged. Security debt lists accepted threats by the date
+their acceptance lapses.
+
 ## Architecture tasks
 
 Architecture tasks (FR-134, ADR 0055) come from a versioned rule set (version 1, ten rules) per component type and flow. A task is

@@ -33,6 +33,7 @@ tags:
   - name: Imports
   - name: Drift
   - name: Templates
+  - name: Management
   - name: ApiKeys
   - name: Webhooks
   - name: Tracker
@@ -1337,6 +1338,34 @@ paths:
       responses:
         '200': { description: OK, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/LinkedSummary' } } } } }
 
+  /threat-models/{threatModelId}/management:
+    parameters: [ { $ref: '#/components/parameters/ThreatModelId' } ]
+    get:
+      tags: [Management]
+      summary: The management view (open threats by level, top risks, trend between baselines, security debt)
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/ManagementView' } } } }
+
+  /threat-models/{threatModelId}/gate:
+    parameters: [ { $ref: '#/components/parameters/ThreatModelId' } ]
+    get:
+      tags: [Management]
+      summary: Pipeline gate, pass or fail with the blocking threats
+      description: Fails while a threat is open at or above `level` (default `high`) by its current rating. A threat whose acceptance is still valid is not open; one whose acceptance lapsed is. Always `200`; the pipeline reads `pass`. Nothing is changed.
+      parameters:
+        - { name: level, in: query, schema: { $ref: '#/components/schemas/RiskLevel' } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/GateResult' } } } }
+        '400': { $ref: '#/components/responses/Problem' }
+
+  /threat-models/{threatModelId}/security-debt:
+    parameters: [ { $ref: '#/components/parameters/ThreatModelId' } ]
+    get:
+      tags: [Management]
+      summary: Accepted threats with the date the acceptance lapses (security debt), earliest first
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/SecurityDebtItem' } } } } }
+
   /threat-models/{threatModelId}/summary:
     parameters: [ { $ref: '#/components/parameters/ThreatModelId' } ]
     get:
@@ -2462,6 +2491,56 @@ components:
         removed: { type: integer }
         changed: { type: integer }
         findings: { type: array, items: { $ref: '#/components/schemas/DriftFinding' } }
+    ThreatRef:
+      type: object
+      required: [id, displayId, title]
+      properties:
+        id: { $ref: '#/components/schemas/Id' }
+        displayId: { type: string }
+        title: { type: string }
+        level: { $ref: '#/components/schemas/RiskLevel' }
+    GateResult:
+      type: object
+      required: [pass, threshold, blocking, unassessed]
+      properties:
+        pass: { type: boolean }
+        threshold: { $ref: '#/components/schemas/RiskLevel' }
+        blocking: { type: array, items: { $ref: '#/components/schemas/ThreatRef' } }
+        unassessed: { type: integer, description: Open threats without a current rating; not judged by the gate }
+    SecurityDebtItem:
+      allOf:
+        - { $ref: '#/components/schemas/ThreatRef' }
+        - type: object
+          required: [acceptanceExpires, state]
+          properties:
+            acceptanceExpires: { type: string, format: date }
+            acceptedBy: { type: [string, 'null'] }
+            rationale: { type: [string, 'null'] }
+            state: { type: string, enum: [active, expiring, expired], description: 'expiring = within 30 days; expired = the threat is open again' }
+    ManagementView:
+      type: object
+      required: [openByLevel, topRisks, trend, debt]
+      properties:
+        openByLevel: { type: object, additionalProperties: { type: integer } }
+        topRisks: { type: array, items: { $ref: '#/components/schemas/ThreatRef' } }
+        trend:
+          type: array
+          description: The last 12 baselines, oldest first, then "Now"
+          items:
+            type: object
+            required: [label, at, openByLevel]
+            properties:
+              label: { type: string }
+              baselineId: { $ref: '#/components/schemas/Id' }
+              at: { type: string, format: date-time }
+              openByLevel: { type: object, additionalProperties: { type: integer } }
+        debt:
+          type: object
+          required: [active, expiring, expired]
+          properties:
+            active: { type: integer }
+            expiring: { type: integer }
+            expired: { type: integer }
     TemplateInput:
       type: object
       required: [name, threatModelId]

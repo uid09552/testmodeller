@@ -29,6 +29,7 @@ export const TABS = [
   { slug: 'requirements', label: 'Requirements' },
   { slug: 'security-tests', label: 'Security tests' },
   { slug: 'baselines', label: 'Baselines' },
+  { slug: 'management', label: 'Management' },
   { slug: 'report', label: 'Report' },
 ] as const;
 export type TabSlug = (typeof TABS)[number]['slug'];
@@ -60,6 +61,7 @@ export const TM_PHASES: PhaseDef[] = [
   ] },
   { key: 'report', label: 'Report', items: [
     { key: 'baselines', label: 'Baselines', icon: 'bookmark' },
+    { key: 'management', label: 'Management', icon: 'monitoring' },
     { key: 'report', label: 'Report', icon: 'description' },
   ] },
 ];
@@ -156,6 +158,7 @@ export function tabState(slug: TabSlug, f: TabFacts): DotState | null {
       return !r || r.total === 0 || r.covered === 0 ? 'open' : r.covered >= r.total ? 'done' : 'started';
     }
     case 'baselines': return count(f.baselines.length);
+    case 'management': return null;
     case 'report': return null;
   }
 }

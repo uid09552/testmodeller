@@ -198,6 +198,12 @@ tenant. *Use in this model* adds them to another model (controls start as planne
 For a large system, add a component of type **Linked threat model** and choose the other model: the dialog shows its open
 threats and says when it changed since you last saved the component.
 
+### Management view and pipeline gate
+
+The **Management** tab (Report phase) shows open threats by level, the highest risks, how the open threats changed between your
+baselines, and the **security debt**: threats you accepted until a date, which are open again after it. A pipeline can ask
+`GET /threat-models/{id}/gate?level=high` and stop when `pass` is false; the answer lists the blocking threats.
+
 ### Architecture tasks
 
 **Architecture tasks** lists what a component of its type usually still needs: a backup for a database, an identity
