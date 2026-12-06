@@ -24,7 +24,12 @@ async function mount(pass: boolean) {
   TestBed.configureTestingModule({
     providers: [
       { provide: ThreatModelApi, useValue: api },
-      { provide: ThreatModelStore, useValue: { model: signal({ id: 'tm1' }), threats: signal([]) } },
+      { provide: ThreatModelStore, useValue: { model: signal({ id: 'tm1' }), threats: signal([]),
+        flows: signal([
+          { id: 'f1', protocol: 'HTTP', encrypted: 'unknown', crossing: { crosses: true } },
+          { id: 'f2', protocol: 'SSH', encrypted: 'yes', crossing: { crosses: true } },
+          { id: 'f3', protocol: 'HTTPS', encrypted: 'yes', crossing: { crosses: false } },
+        ]) } },
     ],
   });
   const fixture = TestBed.createComponent(ManagementTabComponent);
@@ -46,6 +51,14 @@ describe('ManagementTabComponent', () => {
     expect(text).toContain('R1 (2.3.0): 1 threats added, 0 removed');
     expect(text).toContain('THR-9 Fresh');
     expect(text).toContain('1 active, 1 expiring within 30 days, 0 expired');
+  });
+
+  it('counts cleartext and administrative crossings from the flows', async () => {
+    const { root } = await mount(true);
+    const text = (root.textContent ?? '').replace(/\s+/g, ' ');
+    expect(text).toContain('Protocols across trust boundaries');
+    expect(text).toMatch(/Cleartext crossings\s*1/);
+    expect(text).toMatch(/Administrative crossings\s*1/);
   });
 
   it('says whether the gate passes or what blocks it', async () => {

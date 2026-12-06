@@ -12,6 +12,7 @@ import { Classification, Flow, FlowInput, FlowRelationship, TriState } from '../
 import { EditorState, orNull } from '../../state/editor-state';
 import { ThreatModelStore } from '../../state/threat-model.store';
 import { label, targetName, aiMark } from '../../state/threat-model-view';
+import { protocolName, protocolPort, transportOf, TRANSPORT_TEXT } from '../../state/protocols';
 import { AiBadgeComponent } from '../ai-badge/ai-badge';
 import { EditorDrawerComponent } from '../editor-drawer/editor-drawer';
 import { Column, EntityTableComponent } from '../entity-table/entity-table';
@@ -58,8 +59,17 @@ export class FlowsTabComponent {
   readonly label = label;
   readonly crossingOnly = signal(false);
 
-  readonly rows = computed(() =>
-    this.crossingOnly() ? this.store.flows().filter(f => f.crossing.crosses) : this.store.flows());
+  /** Show only flows that carry cleartext across a trust boundary (issue #119). */
+  readonly cleartextOnly = signal(false);
+  /** Filter by protocol name; '' shows all. */
+  readonly protocolFilter = signal('');
+  readonly protocolOptions = computed(() =>
+    [...new Set(this.store.flows().map(f => protocolName(f)).filter(Boolean))].sort());
+
+  readonly rows = computed(() => this.store.flows()
+    .filter(f => !this.crossingOnly() || f.crossing.crosses)
+    .filter(f => !this.cleartextOnly() || (f.crossing.crosses && transportOf(f) === 'cleartext'))
+    .filter(f => !this.protocolFilter() || protocolName(f) === this.protocolFilter()));
   readonly assetOptions = computed(() => this.store.assets().map(a => ({ id: a.id, label: a.name })));
 
   private name(f: Flow): string {
@@ -70,8 +80,10 @@ export class FlowsTabComponent {
     { key: 'flow', label: 'Flow', text: f => this.name(f) + (f.label ? ` — ${f.label}` : '') + aiMark(f) },
     { key: 'rel', label: 'Relationship', text: f => label(f.relationship) },
     { key: 'protocol', label: 'Protocol', text: f => f.protocol ?? '—' },
+    { key: 'port', label: 'Port', text: f => protocolPort(f)?.toString() ?? '—', sort: f => protocolPort(f) ?? 0 },
     { key: 'auth', label: 'Authentication', text: f => f.authentication },
     { key: 'enc', label: 'Encrypted', text: f => label(f.encrypted) },
+    { key: 'transport', label: 'Transport', text: f => (transportOf(f) === 'cleartext' ? '⚠ ' : '') + TRANSPORT_TEXT[transportOf(f)].text },
     { key: 'entry', label: 'Entry point', text: f => (f.entryPoint ? '⇥ Yes' : 'No'), sort: f => (f.entryPoint ? 0 : 1) },
     { key: 'crossing', label: 'Trust boundary', text: f => crossingText(f), sort: f => (f.crossing.crosses ? 0 : 1) },
     { key: 'warnings', label: 'Warnings', text: f => f.warnings.map(w => `⚠ ${w.message}`).join('; ') },

@@ -4,6 +4,14 @@
                  emptyText="No data flows yet. A flow says how two components talk: protocol, authentication, encryption and the data exchanged."
                  (open)="edit($event)">
   <mat-checkbox toolbar [checked]="crossingOnly()" (change)="crossingOnly.set(v.bool($event))">Crosses trust boundary</mat-checkbox>
+  <mat-checkbox toolbar [checked]="cleartextOnly()" (change)="cleartextOnly.set(v.bool($event))">Cleartext across a boundary</mat-checkbox>
+  <mat-form-field toolbar subscriptSizing="dynamic">
+    <mat-label>Protocol</mat-label>
+    <mat-select [value]="protocolFilter()" (selectionChange)="protocolFilter.set(v.str($event))">
+      <mat-option value="">All protocols</mat-option>
+      @for (p of protocolOptions(); track p) { <mat-option [value]="p">{{ p.toUpperCase() }}</mat-option> }
+    </mat-select>
+  </mat-form-field>
   <button toolbar matButton="filled" type="button" [disabled]="store.components().length === 0" (click)="add()">
     Add data flow
   </button>

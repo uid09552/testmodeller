@@ -14,6 +14,10 @@
     <button type="button" matIconButton aria-label="Zoom out" matTooltip="Zoom out (−)" (click)="zoomBy(1 / 1.2)"><mat-icon>zoom_out</mat-icon></button>
     <button type="button" matButton="outlined" matTooltip="Zoom to fit (Shift+1)" (click)="fit()">Fit</button>
     <mat-checkbox class="dg__toggle" [checked]="overlay()" (change)="overlay.set(v.bool($event))">Threats</mat-checkbox>
+    <mat-checkbox class="dg__toggle" [checked]="protocols()" (change)="protocols.set(v.bool($event))">Protocols</mat-checkbox>
+    @if (protocols()) {
+      <span class="dg__legend tm-body-sm"><mat-icon aria-hidden="true">warning</mat-icon>Dashed line: cleartext across a trust boundary</span>
+    }
     @if (message(); as m) { <span class="dg__msg tm-body-sm" role="status">{{ m }}</span> }
   </div>
 
@@ -57,7 +61,8 @@
           }
 
           @for (e of edges(); track e.f.id) {
-            <g class="dg__edge" [class.dg__edge--selected]="isSelected(e.f.id)" role="img" [attr.aria-label]="edgeLabel(e)"
+            <g class="dg__edge" [class.dg__edge--selected]="isSelected(e.f.id)"
+               [class.dg__edge--clear]="protocols() && isCleartext(e.f)" role="img" [attr.aria-label]="edgeLabel(e)"
                (pointerdown)="onEdgeDown($event, e.f)" (dblclick)="openFlow(e.f)"
                (contextmenu)="openMenu($event, 'edge', e.f.id)">
               <path [attr.d]="e.g.d" class="dg__edge-hit" />

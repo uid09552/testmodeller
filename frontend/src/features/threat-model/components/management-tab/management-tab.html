@@ -13,6 +13,19 @@
     </div>
   </section>
 
+  <section aria-labelledby="mg-proto" class="mg__section">
+    <h2 id="mg-proto" class="tm-h5">Protocols across trust boundaries</h2>
+    <div class="row g-2 m-0">
+      <div class="col-6 col-lg-3">
+        <tm-kpi label="Cleartext crossings" [value]="cleartext().length" [state]="cleartext().length > 0 ? 'alarm' : 'neutral'" />
+      </div>
+      <div class="col-6 col-lg-3">
+        <tm-kpi label="Administrative crossings" [value]="admin().length" [state]="admin().length > 0 ? 'alarm' : 'neutral'" />
+      </div>
+    </div>
+    <p class="tm-hint tm-body-sm">Read from the protocol and the encrypted-in-transit answer of each data flow. A flow with neither is not counted.</p>
+  </section>
+
   <section aria-labelledby="mg-gate" class="mg__section">
     <h2 id="mg-gate" class="tm-h5">Pipeline gate</h2>
     <div class="mg__gate">
