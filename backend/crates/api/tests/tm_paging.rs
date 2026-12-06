@@ -299,6 +299,7 @@ async fn a_target_of_another_threat_model_is_not_found() {
                 zone_id: None,
                 linked_component_id: None,
                 linked_feature_id: None,
+                linked_threat_model_id: None,
                 asset_ids: Vec::new(),
             },
         )

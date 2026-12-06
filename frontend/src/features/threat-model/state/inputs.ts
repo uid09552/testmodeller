@@ -10,6 +10,7 @@ export function componentInput(c: ArchComponent): ArchComponentInput {
     technology: c.technology ?? null, criticality: c.criticality ?? null,
     internetFacing: c.internetFacing, zoneId: c.zoneId ?? null,
     linkedComponentId: c.linkedComponentId ?? null, linkedFeatureId: c.linkedFeatureId ?? null,
+    linkedThreatModelId: c.linkedThreatModelId ?? null,
     assetIds: [...c.assetIds],
   };
 }

@@ -63,6 +63,7 @@ fn component(name: &str, t: ArchComponentType, zone: Uuid, desc: Option<&str>) -
             zone_id: Some(zone),
             linked_component_id: None,
             linked_feature_id: None,
+            linked_threat_model_id: None,
             asset_ids: vec![],
         },
     }

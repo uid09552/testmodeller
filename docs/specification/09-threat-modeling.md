@@ -276,6 +276,13 @@ is refused.
 Comparing a source with the model (FR-136, ADR 0057) matches by name and lists `added`, `removed` and `changed` zones, components
 and flows. The model is not changed; the findings are stored (last comparison only) and shown as unmodelled changes.
 
+## Templates and linked threat models
+
+A template (FR-137, ADR 0058) keeps the zones, components, flows and controls of a model by name, without threats or ratings.
+Instantiating adds them to another model in one transaction (controls `planned`; a taken name is a conflict). A component of
+type `linked-threat-model` points to another model of the tenant and shows its open threats by level; it is flagged when that
+model changed since the component was last saved.
+
 ## Architecture tasks
 
 Architecture tasks (FR-134, ADR 0055) come from a versioned rule set (version 1, ten rules) per component type and flow. A task is

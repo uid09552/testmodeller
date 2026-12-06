@@ -32,6 +32,7 @@ tags:
   - name: ArchitectureTasks
   - name: Imports
   - name: Drift
+  - name: Templates
   - name: ApiKeys
   - name: Webhooks
   - name: Tracker
@@ -1282,6 +1283,60 @@ paths:
         '413': { $ref: '#/components/responses/Problem' }
         '422': { $ref: '#/components/responses/Problem' }
 
+  /threat-model-templates:
+    get:
+      tags: [Templates]
+      summary: The templates of the tenant
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/ThreatModelTemplate' } } } } }
+    post:
+      tags: [Templates]
+      summary: Save the zones, components, flows and controls of a threat model as a template
+      description: Threats, ratings and links to other threat models are not part of a template. The name is unique in the tenant (`409`). The threat model must belong to the caller's tenant (`404`).
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/TemplateInput' } } } }
+      responses:
+        '201': { description: Created, content: { application/json: { schema: { $ref: '#/components/schemas/ThreatModelTemplate' } } } }
+        '404': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+
+  /threat-model-templates/{templateId}:
+    parameters: [ { name: templateId, in: path, required: true, schema: { $ref: '#/components/schemas/Id' } } ]
+    get:
+      tags: [Templates]
+      summary: One template
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/ThreatModelTemplate' } } } }
+        '404': { $ref: '#/components/responses/Problem' }
+    delete:
+      tags: [Templates]
+      summary: Delete a template (threat models made from it stay as they are)
+      responses:
+        '204': { description: Deleted }
+        '404': { $ref: '#/components/responses/Problem' }
+
+  /threat-models/{threatModelId}/templates/{templateId}/instantiate:
+    parameters:
+      - { $ref: '#/components/parameters/ThreatModelId' }
+      - { name: templateId, in: path, required: true, schema: { $ref: '#/components/schemas/Id' } }
+    post:
+      tags: [Templates]
+      summary: Add the content of a template to a threat model
+      description: Zones, components, flows and controls are created by name; controls start as `planned`. If a name is already taken nothing is created (`409`).
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/InstantiateResult' } } } }
+        '404': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
+
+  /threat-models/{threatModelId}/linked-summaries:
+    parameters: [ { $ref: '#/components/parameters/ThreatModelId' } ]
+    get:
+      tags: [Templates]
+      summary: The open threats of every threat model that a component of this one links
+      description: '`changedSinceLinked` is true when the linked model changed after the component was last saved; saving the component acknowledges the change.'
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/LinkedSummary' } } } } }
+
   /threat-models/{threatModelId}/summary:
     parameters: [ { $ref: '#/components/parameters/ThreatModelId' } ]
     get:
@@ -2407,6 +2462,42 @@ components:
         removed: { type: integer }
         changed: { type: integer }
         findings: { type: array, items: { $ref: '#/components/schemas/DriftFinding' } }
+    TemplateInput:
+      type: object
+      required: [name, threatModelId]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 120 }
+        description: { type: string, maxLength: 1000 }
+        threatModelId: { $ref: '#/components/schemas/Id' }
+    ThreatModelTemplate:
+      type: object
+      required: [id, name, zones, components, flows, controls, createdAt]
+      properties:
+        id: { $ref: '#/components/schemas/Id' }
+        name: { type: string }
+        description: { type: string }
+        zones: { type: integer }
+        components: { type: integer }
+        flows: { type: integer }
+        controls: { type: integer }
+        createdAt: { type: string, format: date-time }
+    InstantiateResult:
+      type: object
+      required: [zones, components, flows, controls]
+      properties:
+        zones: { type: integer }
+        components: { type: integer }
+        flows: { type: integer }
+        controls: { type: integer }
+    LinkedSummary:
+      type: object
+      required: [componentId, threatModelId, name, openByLevel, changedSinceLinked]
+      properties:
+        componentId: { $ref: '#/components/schemas/Id' }
+        threatModelId: { $ref: '#/components/schemas/Id' }
+        name: { type: string }
+        openByLevel: { type: object, additionalProperties: { type: integer } }
+        changedSinceLinked: { type: boolean }
     ImportSource:
       type: object
       required: [format, content]
@@ -2902,7 +2993,7 @@ components:
              relational-database, object-storage, cache, search-index, file-store, backup,
              identity-provider, authorization-service, secrets-manager, key-management, audit-service,
              cloud-service, container-platform, cicd-pipeline, third-party-saas, library,
-             human-user, external-system]
+             human-user, external-system, linked-threat-model]
     ArchLayer: { type: string, enum: [client, integration, logic, data, identity-security, platform, external] }
     Criticality: { type: string, enum: [low, medium, high, critical] }
     ZoneKind: { type: string, enum: [internet, partner, dmz, internal, restricted-data, management, identity, cicd, third-party, other] }
@@ -3054,6 +3145,7 @@ components:
         zoneId: { oneOf: [ { $ref: '#/components/schemas/Id' }, { type: 'null' } ] }
         linkedComponentId: { oneOf: [ { $ref: '#/components/schemas/Id' }, { type: 'null' } ], description: An existing Component of the same project }
         linkedFeatureId: { oneOf: [ { $ref: '#/components/schemas/Id' }, { type: 'null' } ], description: An existing Feature of the same project }
+        linkedThreatModelId: { oneOf: [ { $ref: '#/components/schemas/Id' }, { type: 'null' } ], description: Another threat model of the same tenant (type `linked-threat-model`); not itself }
         assetIds: { type: array, items: { $ref: '#/components/schemas/Id' } }
     ArchComponent:
       allOf:

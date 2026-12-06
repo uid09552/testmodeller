@@ -239,6 +239,7 @@ pub fn examples(t: T) -> &'static [&'static str] {
         T::AuditService => &["CloudTrail", "Splunk", "SIEM"],
         T::FileStore => &["NFS", "SMB share", "Amazon EFS"],
         T::Webhook => &["GitHub webhook", "Stripe webhook"],
+        T::LinkedThreatModel => &["Identity platform", "Shared service"],
         T::CloudService => &["Amazon EC2", "Azure VM", "Compute Engine"],
         _ => &[],
     }
@@ -277,6 +278,7 @@ pub const COMPONENT_TYPES: &[T] = &[
     T::Library,
     T::HumanUser,
     T::ExternalSystem,
+    T::LinkedThreatModel,
 ];
 
 #[cfg(test)]
@@ -288,7 +290,7 @@ mod tests {
         let mut keys: Vec<_> = COMPONENT_TYPES.iter().map(|t| t.as_str()).collect();
         keys.sort_unstable();
         keys.dedup();
-        assert_eq!(keys.len(), 31);
+        assert_eq!(keys.len(), 32);
     }
 
     #[test]

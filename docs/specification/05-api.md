@@ -41,6 +41,7 @@ REST/JSON under `/api/v1`. Errors use RFC 7807 problem details. Updates of versi
 | ArchitectureTasks | Tasks computed from the architecture (`/threat-models/{id}/tasks`, dismiss and reopen) and the component type palette (`/component-types`). See [Architecture tasks](#architecture-tasks) |
 | Imports | Import an architecture from `.tm7`, JSON or CSV with a preview (`/threat-models/{id}/imports/preview`, `…/accept`). See [Imports](#imports) |
 | Drift | Compare a source with the model (`/threat-models/{id}/drift`). See [Drift](#drift) |
+| Templates | Templates and linked threat models. See [Templates](#templates) |
 | Mcp | Model Context Protocol endpoint for AI clients such as VS Code (`POST /mcp`); see [MCP tools](#mcp-tools) |
 | System | Health |
 
@@ -184,3 +185,11 @@ A project may have up to 10 webhooks (`/projects/{projectId}/webhooks`, Editor r
 
 - `POST /threat-models/{id}/drift` with the import source `{format, content}`: `{comparedAt, sourceFormat, added, removed, changed, findings[{change, kind, name, detail?}]}`. Stores the findings; changes nothing else.
 - `GET /threat-models/{id}/drift`: the last comparison, `404` when there is none.
+
+## Templates
+
+- `GET /threat-model-templates`, `GET|DELETE /threat-model-templates/{id}`: templates of the tenant `{id, name, description?, zones, components, flows, controls, createdAt}`.
+- `POST /threat-model-templates` with `{name, description?, threatModelId}`: saves zones, components, flows and controls (no threats, ratings or links). A taken name is `409`, a model of another tenant `404`.
+- `POST /threat-models/{id}/templates/{templateId}/instantiate`: adds the template by name, controls as `planned`; returns `{zones, components, flows, controls}`; a taken name is `409` and nothing is created.
+- Component type `linked-threat-model` with `linkedThreatModelId` (same tenant, not itself, else `404`).
+- `GET /threat-models/{id}/linked-summaries`: `[{componentId, threatModelId, name, openByLevel, changedSinceLinked}]`.

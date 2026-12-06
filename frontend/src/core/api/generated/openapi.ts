@@ -5176,6 +5176,224 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/threat-model-templates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The templates of the tenant */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ThreatModelTemplate"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /**
+         * Save the zones, components, flows and controls of a threat model as a template
+         * @description Threats, ratings and links to other threat models are not part of a template. The name is unique in the tenant (`409`). The threat model must belong to the caller's tenant (`404`).
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["TemplateInput"];
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ThreatModelTemplate"];
+                    };
+                };
+                404: components["responses"]["Problem"];
+                409: components["responses"]["Problem"];
+                422: components["responses"]["Problem"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/threat-model-templates/{templateId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                templateId: components["schemas"]["Id"];
+            };
+            cookie?: never;
+        };
+        /** One template */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    templateId: components["schemas"]["Id"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ThreatModelTemplate"];
+                    };
+                };
+                404: components["responses"]["Problem"];
+            };
+        };
+        put?: never;
+        post?: never;
+        /** Delete a template (threat models made from it stay as they are) */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    templateId: components["schemas"]["Id"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Deleted */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                404: components["responses"]["Problem"];
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/threat-models/{threatModelId}/templates/{templateId}/instantiate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                threatModelId: components["parameters"]["ThreatModelId"];
+                templateId: components["schemas"]["Id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add the content of a template to a threat model
+         * @description Zones, components, flows and controls are created by name; controls start as `planned`. If a name is already taken nothing is created (`409`).
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    threatModelId: components["parameters"]["ThreatModelId"];
+                    templateId: components["schemas"]["Id"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["InstantiateResult"];
+                    };
+                };
+                404: components["responses"]["Problem"];
+                409: components["responses"]["Problem"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/threat-models/{threatModelId}/linked-summaries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                threatModelId: components["parameters"]["ThreatModelId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * The open threats of every threat model that a component of this one links
+         * @description `changedSinceLinked` is true when the linked model changed after the component was last saved; saving the component acknowledges the change.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    threatModelId: components["parameters"]["ThreatModelId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["LinkedSummary"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/threat-models/{threatModelId}/summary": {
         parameters: {
             query?: never;
@@ -7908,6 +8126,37 @@ export interface components {
             changed: number;
             findings: components["schemas"]["DriftFinding"][];
         };
+        TemplateInput: {
+            name: string;
+            description?: string;
+            threatModelId: components["schemas"]["Id"];
+        };
+        ThreatModelTemplate: {
+            id: components["schemas"]["Id"];
+            name: string;
+            description?: string;
+            zones: number;
+            components: number;
+            flows: number;
+            controls: number;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        InstantiateResult: {
+            zones: number;
+            components: number;
+            flows: number;
+            controls: number;
+        };
+        LinkedSummary: {
+            componentId: components["schemas"]["Id"];
+            threatModelId: components["schemas"]["Id"];
+            name: string;
+            openByLevel: {
+                [key: string]: number;
+            };
+            changedSinceLinked: boolean;
+        };
         ImportSource: {
             /** @enum {string} */
             format: "tm7" | "json" | "csv";
@@ -8387,7 +8636,7 @@ export interface components {
             };
         };
         /** @enum {string} */
-        ArchComponentType: "web-frontend" | "mobile-app" | "desktop-client" | "browser-extension" | "api-gateway" | "api" | "message-broker" | "webhook" | "external-connector" | "service" | "worker" | "scheduler" | "serverless-function" | "relational-database" | "object-storage" | "cache" | "search-index" | "file-store" | "backup" | "identity-provider" | "authorization-service" | "secrets-manager" | "key-management" | "audit-service" | "cloud-service" | "container-platform" | "cicd-pipeline" | "third-party-saas" | "library" | "human-user" | "external-system";
+        ArchComponentType: "web-frontend" | "mobile-app" | "desktop-client" | "browser-extension" | "api-gateway" | "api" | "message-broker" | "webhook" | "external-connector" | "service" | "worker" | "scheduler" | "serverless-function" | "relational-database" | "object-storage" | "cache" | "search-index" | "file-store" | "backup" | "identity-provider" | "authorization-service" | "secrets-manager" | "key-management" | "audit-service" | "cloud-service" | "container-platform" | "cicd-pipeline" | "third-party-saas" | "library" | "human-user" | "external-system" | "linked-threat-model";
         /** @enum {string} */
         ArchLayer: "client" | "integration" | "logic" | "data" | "identity-security" | "platform" | "external";
         /** @enum {string} */
@@ -8549,6 +8798,8 @@ export interface components {
             linkedComponentId?: components["schemas"]["Id"] | null;
             /** @description An existing Feature of the same project */
             linkedFeatureId?: components["schemas"]["Id"] | null;
+            /** @description Another threat model of the same tenant (type `linked-threat-model`); not itself */
+            linkedThreatModelId?: components["schemas"]["Id"] | null;
             assetIds?: components["schemas"]["Id"][];
         };
         ArchComponent: components["schemas"]["Audit"] & components["schemas"]["ArchComponentInput"] & {

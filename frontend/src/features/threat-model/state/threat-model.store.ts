@@ -3,7 +3,7 @@ import { ApiError } from '../../../core/api/api-error';
 import { ThreatModelIndex } from './threat-model-index';
 import {
   ArchComponent, Asset, Baseline, BaselineComparison, BaselineDetail, BaselineInput, CollectionName, Collections, Control, Flow, SecurityTest, Threat,
-  Evidence, EvidenceInput, TmContextPreview, TmJob, TmProposal, TmProposalKind, ThreatModel, ThreatModelApi, ThreatModelMethod, ArchitectureImport, ImportResult, ArchitectureTasks, PatternControl, PatternAccepted, StrideMatrix, StrideNotApplicableInput, StrideConsideredInput, StrideWalkthrough, ThreatModelInput, ThreatModelSummary, Zone,
+  Evidence, EvidenceInput, TmContextPreview, TmJob, TmProposal, TmProposalKind, ThreatModel, ThreatModelApi, ThreatModelMethod, ArchitectureImport, ImportResult, InstantiateResult, ArchitectureTasks, PatternControl, PatternAccepted, StrideMatrix, StrideNotApplicableInput, StrideConsideredInput, StrideWalkthrough, ThreatModelInput, ThreatModelSummary, Zone,
 } from '../../../core/api/threat-model-api';
 
 /** What a reader is told when someone else saved first (412). */
@@ -107,6 +107,11 @@ export class ThreatModelStore {
   /** Creates what an import proposal lists (ADR 0056) and reloads. */
   importArchitecture(proposal: ArchitectureImport): Promise<ImportResult> {
     return this.write(id => this.api.importAccept(id, proposal));
+  }
+
+  /** Adds a template to this model (ADR 0058) and reloads. */
+  useTemplate(templateId: string): Promise<InstantiateResult> {
+    return this.write(id => this.api.instantiateTemplate(id, templateId));
   }
 
   /** Dismisses an architecture task with a reason, or (no reason) takes the dismissal back. */

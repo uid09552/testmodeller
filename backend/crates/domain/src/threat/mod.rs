@@ -57,6 +57,7 @@ string_enum!(
         Library => "library",
         HumanUser => "human-user",
         ExternalSystem => "external-system",
+        LinkedThreatModel => "linked-threat-model",
     }
 );
 string_enum!(
@@ -399,6 +400,8 @@ pub struct ArchComponentFields {
     pub linked_component_id: Option<Uuid>,
     /// Linked Feature of the same project.
     pub linked_feature_id: Option<Uuid>,
+    /// Another threat model of the tenant that this component stands for (ADR 0058).
+    pub linked_threat_model_id: Option<Uuid>,
     /// Assets it handles.
     pub asset_ids: Vec<Uuid>,
 }

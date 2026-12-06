@@ -190,7 +190,7 @@ export const TYPE_GROUPS: { layer: ArchLayer; types: ArchComponentType[] }[] = [
   { layer: 'data', types: ['relational-database', 'object-storage', 'cache', 'search-index', 'file-store', 'backup'] },
   { layer: 'identity-security', types: ['identity-provider', 'authorization-service', 'secrets-manager', 'key-management', 'audit-service'] },
   { layer: 'platform', types: ['cloud-service', 'container-platform', 'cicd-pipeline', 'third-party-saas', 'library'] },
-  { layer: 'external', types: ['human-user', 'external-system'] },
+  { layer: 'external', types: ['human-user', 'external-system', 'linked-threat-model'] },
 ];
 
 export function layerOf(t: ArchComponentType): ArchLayer {

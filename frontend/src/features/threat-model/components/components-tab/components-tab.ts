@@ -7,7 +7,7 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { fv } from '../../../../core/ui/form-events';
-import { ArchComponent, ArchComponentInput, Criticality } from '../../../../core/api/threat-model-api';
+import { ArchComponent, ArchComponentInput, Criticality, ThreatModelApi } from '../../../../core/api/threat-model-api';
 import { ExplorerStore } from '../../../explorer/state/explorer.store';
 import { EditorState, orNull } from '../../state/editor-state';
 import { ThreatModelStore } from '../../state/threat-model.store';
@@ -33,6 +33,9 @@ export class ComponentsTabComponent {
   readonly v = fv;
   readonly store = inject(ThreatModelStore);
   private readonly explorer = inject(ExplorerStore);
+  private readonly tmApi = inject(ThreatModelApi);
+  /** Other threat models of the tenant, loaded when the picker opens (ADR 0058). */
+  readonly linkOptions = signal<{ id: string; label: string }[]>([]);
   readonly selectId = input<string | null>(null);
   /** Only the editor, for the diagram: the table is not shown. */
   readonly embedded = input(false);
@@ -49,6 +52,23 @@ export class ComponentsTabComponent {
   readonly projectFeatures = computed(() =>
     this.projectComponents().flatMap(c => c.features.map(f => ({ id: f.id, name: `${c.name} › ${f.name}` }))));
   readonly assetOptions = computed(() => this.store.assets().map(a => ({ id: a.id, label: a.name })));
+
+  /** Finds the threat models of the tenant's projects, except this one. */
+  async loadLinkOptions(): Promise<void> {
+    const found = await Promise.all(this.explorer.projects().map(async p => {
+      try {
+        const m = await this.tmApi.ofProject(p.id);
+        return m.id === this.store.id() ? null : { id: m.id, label: `${p.name} › ${m.name}` };
+      } catch { return null; }
+    }));
+    this.linkOptions.set(found.filter(o => o !== null));
+  }
+
+  /** The option list, with the current link kept even before the list is loaded. */
+  linkChoices(current: string | null | undefined): { id: string; label: string }[] {
+    const all = this.linkOptions();
+    return current && !all.some(o => o.id === current) ? [...all, { id: current, label: 'Linked threat model' }] : all;
+  }
 
   /** "Component › Feature" of a mapped feature, or a dash when none is mapped. */
   featureName(id: string | null | undefined): string {

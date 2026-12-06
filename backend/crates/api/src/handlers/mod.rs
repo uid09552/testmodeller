@@ -11,6 +11,7 @@ pub mod models;
 pub mod organization;
 pub mod patterns;
 pub mod requirements;
+pub mod templates;
 pub mod test_cases;
 pub mod test_results;
 pub mod threat_ai;

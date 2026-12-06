@@ -30,7 +30,7 @@ export function component(id: string, name: string, over: Partial<ArchComponent>
   return {
     ...audit(id), name, description: null, type: 'service', owner: null, technology: null,
     criticality: null, internetFacing: false, zoneId: null, linkedComponentId: null,
-    linkedFeatureId: null, assetIds: [], layer: 'logic', warnings: [], ...over,
+    linkedFeatureId: null, linkedThreatModelId: null, assetIds: [], layer: 'logic', warnings: [], ...over,
   };
 }
 

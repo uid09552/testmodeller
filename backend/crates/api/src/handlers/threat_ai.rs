@@ -283,6 +283,7 @@ fn architecture(p: ArchitecturePayload) -> NewArchitecture {
                     zone_id: None,
                     linked_component_id: None,
                     linked_feature_id: None,
+                    linked_threat_model_id: None,
                     asset_ids: vec![],
                 },
             })

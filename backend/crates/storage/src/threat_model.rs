@@ -250,6 +250,21 @@ async fn check_project_link(
             ));
         }
     }
+    if let Some(other) = f.linked_threat_model_id {
+        // Another threat model of the same tenant, never the model itself (ADR 0058).
+        let ok: bool = sqlx::query_scalar(
+            "SELECT EXISTS (SELECT 1 FROM threat_models o JOIN projects op ON op.id = o.project_id
+                JOIN threat_models t ON t.id = $2 JOIN projects tp ON tp.id = t.project_id
+                WHERE o.id = $1 AND o.id <> t.id AND op.tenant_id = tp.tenant_id)",
+        )
+        .bind(other)
+        .bind(tm)
+        .fetch_one(&mut *conn)
+        .await?;
+        if !ok {
+            return Err(StorageError::NotFound("threat model"));
+        }
+    }
     if let Some(feat) = f.linked_feature_id {
         let ok = sqlx::query(
             "SELECT 1 FROM features f JOIN components c ON c.id = f.component_id
@@ -580,6 +595,7 @@ impl Store {
                     zone_id: r.try_get("zone_id")?,
                     linked_component_id: r.try_get("linked_component_id")?,
                     linked_feature_id: r.try_get("linked_feature_id")?,
+                    linked_threat_model_id: r.try_get("linked_threat_model_id")?,
                     asset_ids: comp_assets.remove(&cid).unwrap_or_default(),
                 },
             })
@@ -1144,8 +1160,9 @@ impl Store {
         sqlx::query(
             "INSERT INTO tm_components (id, threat_model_id, name, description, component_type,
                  owner, technology, criticality, internet_facing, zone_id, linked_component_id,
-                 linked_feature_id)
-             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)",
+                 linked_feature_id, linked_threat_model_id, linked_seen_at)
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13,
+                 CASE WHEN $13::uuid IS NOT NULL THEN now() END)",
         )
         .bind(id)
         .bind(tm)
@@ -1159,6 +1176,7 @@ impl Store {
         .bind(f.zone_id)
         .bind(f.linked_component_id)
         .bind(f.linked_feature_id)
+        .bind(f.linked_threat_model_id)
         .execute(&mut *conn)
         .await
         .map_err(|e| {
@@ -1192,7 +1210,8 @@ impl Store {
         let done = sqlx::query(
             "UPDATE tm_components SET name = $4, description = $5, component_type = $6, owner = $7,
                  technology = $8, criticality = $9, internet_facing = $10, zone_id = $11,
-                 linked_component_id = $12, linked_feature_id = $13,
+                 linked_component_id = $12, linked_feature_id = $13, linked_threat_model_id = $14,
+                 linked_seen_at = CASE WHEN $14::uuid IS NOT NULL THEN now() END,
                  version = version + 1, updated_at = now()
              WHERE id = $1 AND threat_model_id = $2 AND version = $3",
         )
@@ -1209,6 +1228,7 @@ impl Store {
         .bind(f.zone_id)
         .bind(f.linked_component_id)
         .bind(f.linked_feature_id)
+        .bind(f.linked_threat_model_id)
         .execute(&mut *tx)
         .await
         .map_err(|e| {
@@ -2800,6 +2820,50 @@ impl Store {
             results.push(fid);
         }
         Ok(results)
+    }
+
+    /// Creates what a template holds in one transaction: the architecture first, then its controls (planned),
+    /// linked to the new or existing components by name (ADR 0058).
+    pub async fn apply_template(
+        &self,
+        tm: Uuid,
+        a: NewArchitecture,
+        controls: Vec<(ControlFields, Vec<String>)>,
+    ) -> Result<usize> {
+        let mut tx = self.pool.begin().await?;
+        Self::insert_architecture(&mut tx, tm, a, None).await?;
+        let comps = names(&mut tx, "tm_components", tm).await?;
+        let n = controls.len();
+        for (mut f, comp_names) in controls {
+            f.component_ids = comp_names
+                .iter()
+                .map(|c| resolve(&comps, c, "component"))
+                .collect::<Result<_>>()?;
+            Self::insert_control(&mut tx, tm, &f).await?;
+        }
+        tx.commit().await?;
+        Ok(n)
+    }
+
+    /// For each component that links another threat model: `(component, linked model, changed since linked)`.
+    /// Changed means a threat, control or component of the linked model was updated after the link was saved.
+    pub async fn linked_models(&self, tm: Uuid) -> Result<Vec<(Uuid, Uuid, bool)>> {
+        let rows = sqlx::query(
+            "SELECT c.id, c.linked_threat_model_id AS other,
+                coalesce((SELECT max(u) FROM (
+                    SELECT updated_at u FROM tm_threats WHERE threat_model_id = c.linked_threat_model_id
+                    UNION ALL SELECT updated_at FROM tm_controls WHERE threat_model_id = c.linked_threat_model_id
+                    UNION ALL SELECT updated_at FROM tm_components WHERE threat_model_id = c.linked_threat_model_id) x)
+                  > c.linked_seen_at, false) AS changed
+             FROM tm_components c
+             WHERE c.threat_model_id = $1 AND c.linked_threat_model_id IS NOT NULL ORDER BY c.name",
+        )
+        .bind(tm)
+        .fetch_all(&self.pool)
+        .await?;
+        rows.iter()
+            .map(|r| Ok((r.try_get("id")?, r.try_get("other")?, r.try_get("changed")?)))
+            .collect()
     }
 
     /// Creates an imported architecture in one transaction (ADR 0056). Names are checked like an accepted proposal:

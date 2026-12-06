@@ -187,6 +187,13 @@ When the real system changes, open **Import**, give the new source and press **C
 added, removed or changed since the model was made. Nothing changes in the model; the list stays under **Architecture
 tasks → Unmodelled changes** until the next comparison. To take over what was added, use **Preview** and **Create from proposal**.
 
+### Templates and linked models
+
+**Templates** (page header) saves the zones, components, flows and controls of this model under a name, for you and your
+tenant. *Use in this model* adds them to another model (controls start as planned; threats and ratings are never copied).
+For a large system, add a component of type **Linked threat model** and choose the other model: the dialog shows its open
+threats and says when it changed since you last saved the component.
+
 ### Architecture tasks
 
 **Architecture tasks** lists what a component of its type usually still needs: a backup for a database, an identity

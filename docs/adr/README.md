@@ -67,4 +67,5 @@ Use [0000-template.md](0000-template.md). Number sequentially.
 | [0055](0055-architecture-tasks.md) | Architecture tasks from versioned rules, and a type palette | Accepted |
 | [0056](0056-architecture-import.md) | Architecture import with a preview | Accepted |
 | [0057](0057-drift-detection.md) | Drift detection by comparing a source with the model | Accepted |
+| [0058](0058-templates-and-linked-threat-models.md) | Templates and linked threat models | Accepted |
 | [0044](0044-disaster-recovery-plan-is-created.md) | A disaster recovery plan is created, not implied | Accepted |

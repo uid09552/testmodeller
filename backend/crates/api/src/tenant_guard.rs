@@ -54,6 +54,11 @@ fn scoped_ids(path: &str) -> Result<Vec<(TenantScope, Uuid)>, &str> {
     if path == "/me" || path.starts_with("/me/") {
         return Ok(found);
     }
+    // `/threat-model-templates/…`: a template belongs to the tenant, and storage reads and deletes it
+    // only together with the caller's tenant (ADR 0058).
+    if path == "/threat-model-templates" || path.starts_with("/threat-model-templates/") {
+        return Ok(found);
+    }
     let mut collection: Option<&str> = None;
     let mut in_dr = false;
     for segment in path.trim_start_matches('/').split('/') {

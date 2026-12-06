@@ -32,7 +32,7 @@ use crate::ai_service::AiService;
 use crate::auth::{AuthMode, Authenticator};
 use crate::handlers::{
     ai, api_keys as keys, arch_tasks as at, dr, drift, export, imports as imp, models,
-    organization as org, patterns as pat, requirements as req, test_cases as tc,
+    organization as org, patterns as pat, requirements as req, templates as tpl, test_cases as tc,
     test_results as results, threat_ai, threat_model as tmh, tracker as trk, use_cases as uc,
     webhooks as wh,
 };
@@ -211,6 +211,16 @@ fn api(state: AppState, auth: AuthMode, mcp: Option<mcp_http::McpState>) -> Rout
         )
         .route("/threat-models/{id}/imports/preview", post(imp::preview))
         .route("/threat-models/{id}/imports/accept", post(imp::accept))
+        .route("/threat-model-templates", get(tpl::list).post(tpl::create))
+        .route(
+            "/threat-model-templates/{id}",
+            get(tpl::get).delete(tpl::delete),
+        )
+        .route(
+            "/threat-models/{id}/templates/{template}/instantiate",
+            post(tpl::instantiate),
+        )
+        .route("/threat-models/{id}/linked-summaries", get(tpl::linked))
         .route("/component-types", get(at::types))
         .route("/threat-models/{id}/tasks", get(at::list))
         .route(
@@ -438,12 +448,12 @@ fn api(state: AppState, auth: AuthMode, mcp: Option<mcp_http::McpState>) -> Rout
         )
         .route(
             "/threat-models/{id}/components",
-            get(tmh::components::list).post(tmh::components::create),
+            get(tmh::components::list).post(tpl::component_create),
         )
         .route(
             "/threat-models/{id}/components/{item}",
             get(tmh::components::get)
-                .put(tmh::components::replace)
+                .put(tpl::component_replace)
                 .delete(tmh::components::delete),
         )
         .route(

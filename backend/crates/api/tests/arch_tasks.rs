@@ -162,7 +162,7 @@ async fn a_component_of_another_threat_model_is_not_found() {
 async fn the_palette_is_searched_by_type_layer_or_product() {
     let app = common::app().await;
     let (_, all) = app.send("GET", "/component-types", None).await;
-    assert_eq!(all.as_array().unwrap().len(), 31);
+    assert_eq!(all.as_array().unwrap().len(), 32);
     let (_, s3) = app.send("GET", "/component-types?q=s3", None).await;
     assert_eq!(s3[0]["type"], "object-storage");
     assert_eq!(s3.as_array().unwrap().len(), 1);

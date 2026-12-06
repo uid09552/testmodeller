@@ -18,7 +18,7 @@ export type ArchComponentType =
   | 'relational-database' | 'object-storage' | 'cache' | 'search-index' | 'file-store' | 'backup'
   | 'identity-provider' | 'authorization-service' | 'secrets-manager' | 'key-management' | 'audit-service'
   | 'cloud-service' | 'container-platform' | 'cicd-pipeline' | 'third-party-saas' | 'library'
-  | 'human-user' | 'external-system';
+  | 'human-user' | 'external-system' | 'linked-threat-model';
 export type ArchLayer =
   | 'client' | 'integration' | 'logic' | 'data' | 'identity-security' | 'platform' | 'external';
 export type Criticality = 'low' | 'medium' | 'high' | 'critical';
@@ -70,6 +70,10 @@ export type ImportPreview = Schemas['ImportPreview'];
 export type ArchitectureImport = Schemas['ArchitectureImport'];
 export type DriftReport = Schemas['DriftReport'];
 export type ImportResult = Schemas['ImportResult'];
+export type ThreatModelTemplate = Schemas['ThreatModelTemplate'];
+export type TemplateInput = Schemas['TemplateInput'];
+export type InstantiateResult = Schemas['InstantiateResult'];
+export type LinkedSummary = Schemas['LinkedSummary'];
 export type ArchitectureTasks = Schemas['ArchitectureTasks'];
 export type ArchitectureTask = Schemas['ArchitectureTask'];
 export type ComponentTypeInfo = Schemas['ComponentTypeInfo'];
@@ -139,6 +143,7 @@ export interface ArchComponentInput {
   zoneId?: string | null;
   linkedComponentId?: string | null;
   linkedFeatureId?: string | null;
+  linkedThreatModelId?: string | null;
   assetIds: string[];
 }
 export interface ArchComponent extends Audit, ArchComponentInput, Provenance {
@@ -471,6 +476,27 @@ export class ThreatModelApi {
       if (e instanceof ApiError && e.status === 404) return null;
       throw e;
     }
+  }
+
+  templates(): Promise<ThreatModelTemplate[]> {
+    return this.api.get<ThreatModelTemplate[]>('/threat-model-templates');
+  }
+
+  saveTemplate(input: TemplateInput): Promise<ThreatModelTemplate> {
+    return this.api.post<ThreatModelTemplate>('/threat-model-templates', input);
+  }
+
+  deleteTemplate(id: string): Promise<void> {
+    return this.api.delete(`/threat-model-templates/${id}`);
+  }
+
+  /** Adds a template's zones, components, flows and controls to a threat model (ADR 0058). */
+  instantiateTemplate(id: string, templateId: string): Promise<InstantiateResult> {
+    return this.api.post<InstantiateResult>(`/threat-models/${id}/templates/${templateId}/instantiate`, {});
+  }
+
+  linkedSummaries(id: string): Promise<LinkedSummary[]> {
+    return this.api.get<LinkedSummary[]>(`/threat-models/${id}/linked-summaries`);
   }
 
   importAccept(id: string, proposal: ArchitectureImport): Promise<ImportResult> {

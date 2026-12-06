@@ -278,6 +278,8 @@ pub struct ArchComponentInput {
     #[serde(default)]
     pub linked_feature_id: Option<Uuid>,
     #[serde(default)]
+    pub linked_threat_model_id: Option<Uuid>,
+    #[serde(default)]
     pub asset_ids: Vec<Uuid>,
 }
 
@@ -296,6 +298,7 @@ impl ArchComponentInput {
             zone_id: self.zone_id,
             linked_component_id: self.linked_component_id,
             linked_feature_id: self.linked_feature_id,
+            linked_threat_model_id: self.linked_threat_model_id,
             asset_ids: self.asset_ids,
         })
     }
@@ -318,6 +321,8 @@ pub struct ArchComponentDto {
     pub zone_id: Option<Uuid>,
     pub linked_component_id: Option<Uuid>,
     pub linked_feature_id: Option<Uuid>,
+    #[serde(default)]
+    pub linked_threat_model_id: Option<Uuid>,
     pub asset_ids: Vec<Uuid>,
     pub layer: t::ArchLayer,
     pub warnings: Vec<WarningDto>,
@@ -1342,6 +1347,7 @@ impl<'a> View<'a> {
             zone_id: f.zone_id,
             linked_component_id: f.linked_component_id,
             linked_feature_id: f.linked_feature_id,
+            linked_threat_model_id: f.linked_threat_model_id,
             asset_ids: f.asset_ids.clone(),
             layer: arch::layer(f.component_type),
             warnings: warnings(arch::component_warnings(&self.agg.arch, c)),
@@ -1846,6 +1852,7 @@ mod tests {
                 zone_id: Some(zone),
                 linked_component_id: None,
                 linked_feature_id: None,
+                linked_threat_model_id: None,
                 asset_ids: vec![],
             },
         };

@@ -114,7 +114,7 @@ pub fn layer(t: ArchComponentType) -> ArchLayer {
         | T::CicdPipeline
         | T::ThirdPartySaas
         | T::Library => ArchLayer::Platform,
-        T::HumanUser | T::ExternalSystem => ArchLayer::External,
+        T::HumanUser | T::ExternalSystem | T::LinkedThreatModel => ArchLayer::External,
     }
 }
 
