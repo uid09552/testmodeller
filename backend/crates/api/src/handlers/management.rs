@@ -57,10 +57,7 @@ fn reference(agg: &ThreatModelAggregate, th: &Threat) -> RefDto {
     }
 }
 
-fn open_threats<'a>(
-    agg: &'a ThreatModelAggregate,
-    today: NaiveDate,
-) -> impl Iterator<Item = &'a Threat> {
+fn open_threats(agg: &ThreatModelAggregate, today: NaiveDate) -> impl Iterator<Item = &Threat> {
     agg.threats
         .iter()
         .filter(move |t| risk::effective_status(t, today) == ThreatStatus::Open)
