@@ -2584,6 +2584,397 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/projects/{projectId}/tracker": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        /** The project's issue tracker connection (never with its token) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    projectId: components["parameters"]["ProjectId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Tracker"];
+                    };
+                };
+                404: components["responses"]["Problem"];
+            };
+        };
+        /**
+         * Create or replace the connection (Jira Cloud, Jira Data Center or Azure DevOps)
+         * @description `baseUrl` must be `https` and resolve only to public addresses (as for webhooks), otherwise `422`. `secret` is the Jira Cloud API token (with `username`, the account e-mail), the Jira Data Center personal access token, or the Azure DevOps personal access token (PAT, scope Work Items: Read & write). It is required for a new connection; left out on a replace, the stored one is kept. It is sealed and never returned. A new connection answers `201` with `hookPath`, the inbound webhook path with its token, shown once.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    projectId: components["parameters"]["ProjectId"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["TrackerInput"];
+                };
+            };
+            responses: {
+                /** @description Replaced */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Tracker"];
+                    };
+                };
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TrackerWithHook"];
+                    };
+                };
+                404: components["responses"]["Problem"];
+                422: components["responses"]["Problem"];
+            };
+        };
+        post?: never;
+        /** Remove the connection; existing tickets stay as links */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    projectId: components["parameters"]["ProjectId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Deleted */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                404: components["responses"]["Problem"];
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/projects/{projectId}/tracker/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Read the project in the tracker to check address, token and project key */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    projectId: components["parameters"]["ProjectId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Always 200; `ok` says whether the tracker accepted it */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TrackerTest"];
+                    };
+                };
+                404: components["responses"]["Problem"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/projects/{projectId}/tracker/rotate-hook": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Replace the inbound webhook token; the new path is in the answer once */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    projectId: components["parameters"]["ProjectId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TrackerWithHook"];
+                    };
+                };
+                404: components["responses"]["Problem"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/projects/{projectId}/tracker/tickets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        /** The tickets of the project, oldest first */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    projectId: components["parameters"]["ProjectId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TrackerTicket"][];
+                    };
+                };
+                404: components["responses"]["Problem"];
+            };
+        };
+        put?: never;
+        /**
+         * Create a ticket in the tracker for a threat or a control
+         * @description `targetId` must belong to the project's threat model (`404` otherwise, also for another tenant). A threat or control has at most one ticket (`409`). A tracker that refuses or fails answers `502` with a message that says what to check.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    projectId: components["parameters"]["ProjectId"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["TrackerTicketInput"];
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TrackerTicket"];
+                    };
+                };
+                404: components["responses"]["Problem"];
+                409: components["responses"]["Problem"];
+                422: components["responses"]["Problem"];
+                502: components["responses"]["Problem"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/projects/{projectId}/tracker/tickets/{ticketId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: components["parameters"]["ProjectId"];
+                ticketId: components["parameters"]["TicketId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Unlink a ticket; the work item in the tracker stays */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    projectId: components["parameters"]["ProjectId"];
+                    ticketId: components["parameters"]["TicketId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Deleted */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                404: components["responses"]["Problem"];
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/projects/{projectId}/tracker/sync": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Read every ticket's status again
+         * @description A done ticket sets a `planned` control to `implemented`; it never sets `verified` (that needs evidence) and never changes a threat or a rating. The same runs every ten minutes on the server.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    projectId: components["parameters"]["ProjectId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TrackerSync"];
+                    };
+                };
+                404: components["responses"]["Problem"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tracker-hooks/{projectId}/{token}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: components["parameters"]["ProjectId"];
+                token: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Inbound webhook of Jira or Azure DevOps (no JWT; the token in the path is the credential)
+         * @description The payload only names the ticket (`issue.key` for Jira, `resource.workItemId` or `resource.id` for Azure DevOps service hooks); the status is read from the tracker again, so a forged payload cannot set one. A wrong token, an unknown project or a switched-off connection answer `404`.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    projectId: components["parameters"]["ProjectId"];
+                    token: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": Record<string, unknown>;
+                };
+            };
+            responses: {
+                /** @description Accepted */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                404: components["responses"]["Problem"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/projects/{projectId}/export": {
         parameters: {
             query?: never;
@@ -5989,6 +6380,77 @@ export interface components {
             items: components["schemas"]["TmProposal"][];
             nextCursor?: string | null;
         };
+        TrackerInput: {
+            /** @enum {string} */
+            provider: "jira-cloud" | "jira-server" | "azure-devops";
+            /** @description Jira: https://example.atlassian.net. Azure DevOps: https://dev.azure.com/{organization} */
+            baseUrl: string;
+            /** @description Jira project key */
+            projectKey: string;
+            /**
+             * @description Jira issue type or Azure DevOps work item type
+             * @default Task
+             */
+            issueType?: string;
+            /** @description The Jira Cloud account e-mail (required for jira-cloud) */
+            username?: string;
+            /** @description API token or personal access token; sealed */
+            secret?: string;
+            /** @description Status names that mean done. Jira uses its status category when empty; Azure DevOps then uses Done, Closed, Resolved and Removed */
+            doneStates?: string[];
+            /** @default true */
+            enabled?: boolean;
+        };
+        Tracker: {
+            /** @enum {string} */
+            provider: "jira-cloud" | "jira-server" | "azure-devops";
+            baseUrl: string;
+            projectKey: string;
+            issueType: string;
+            username?: string;
+            doneStates: string[];
+            enabled: boolean;
+            hasSecret: boolean;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        TrackerWithHook: components["schemas"]["Tracker"] & {
+            /** @description Path below the API root, `/tracker-hooks/{projectId}/{token}`; shown once */
+            hookPath: string;
+        };
+        TrackerTest: {
+            ok: boolean;
+            message: string;
+        };
+        TrackerTicketInput: {
+            /** @enum {string} */
+            kind: "threat" | "control";
+            targetId: components["schemas"]["Id"];
+        };
+        TrackerTicket: {
+            id: components["schemas"]["Id"];
+            threatId?: components["schemas"]["Id"];
+            controlId?: components["schemas"]["Id"];
+            /** @description Jira key or Azure DevOps work item id */
+            externalId: string;
+            url: string;
+            /** @description The tracker's status name when last read */
+            status: string;
+            done: boolean;
+            /** Format: date-time */
+            lastSyncedAt?: string;
+            lastError?: string;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        TrackerSync: {
+            checked: number;
+            changed: number;
+            failed: number;
+            controlsImplemented: number;
+        };
         WebhookInput: {
             name: string;
             /** @description An https URL that resolves to public addresses only */
@@ -6826,6 +7288,7 @@ export interface components {
         /** @description Items per page of a threat model list */
         TmLimit: number;
         Cascade: boolean;
+        TicketId: components["schemas"]["Id"];
         WebhookId: components["schemas"]["Id"];
         ThreatModelId: components["schemas"]["Id"];
         ItemId: components["schemas"]["Id"];

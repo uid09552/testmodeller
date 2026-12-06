@@ -193,6 +193,74 @@ pub async fn post(
     })
 }
 
+/// A response read through the guard.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Answer {
+    /// HTTP status.
+    pub status: u16,
+    /// Body, cut at [`MAX_BODY`] bytes.
+    pub body: Vec<u8>,
+}
+
+/// Largest response body [`request`] keeps.
+pub const MAX_BODY: usize = 256 * 1024;
+
+/// Sends a request to a tracker the user configured, through the guard: public `https` hosts
+/// only, the vetted address, no redirect, bounded time and body. Unlike [`post`] it returns the
+/// answer, because the caller needs the created ticket.
+pub async fn request(
+    method: reqwest::Method,
+    raw: &str,
+    headers: &[(&str, String)],
+    body: Option<(String, Vec<u8>)>,
+    policy: EgressPolicy,
+) -> Result<Answer, String> {
+    let url = parse(raw, policy).map_err(|e| e.to_string())?;
+    let addr = resolve(&url, policy).await.map_err(|e| e.to_string())?;
+    let host = url
+        .host_str()
+        .unwrap_or_default()
+        .trim_matches(['[', ']'])
+        .to_owned();
+    let client = reqwest::Client::builder()
+        .resolve(&host, addr)
+        .redirect(reqwest::redirect::Policy::none())
+        .timeout(Duration::from_secs(15))
+        .no_proxy()
+        .build()
+        .map_err(|e| e.to_string())?;
+    let mut req = client
+        .request(method, url)
+        .header("accept", "application/json");
+    for (k, v) in headers {
+        req = req.header(*k, v);
+    }
+    if let Some((content_type, bytes)) = body {
+        req = req.header("content-type", content_type).body(bytes);
+    }
+    let mut response = req.send().await.map_err(|e| {
+        if e.is_timeout() {
+            "the tracker did not answer in time".to_owned()
+        } else {
+            "the tracker could not be reached".to_owned()
+        }
+    })?;
+    let status = response.status().as_u16();
+    let mut body = Vec::new();
+    while let Some(chunk) = response
+        .chunk()
+        .await
+        .map_err(|_| "the tracker's answer was cut off".to_owned())?
+    {
+        body.extend_from_slice(&chunk);
+        if body.len() >= MAX_BODY {
+            body.truncate(MAX_BODY);
+            break;
+        }
+    }
+    Ok(Answer { status, body })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

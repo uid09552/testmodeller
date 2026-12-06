@@ -67,7 +67,7 @@ fn scoped_ids(path: &str) -> Result<Vec<(TenantScope, Uuid)>, &str> {
             // `/projects/{p}/webhooks/{w}`: a webhook is an item of the project, which decides
             // the tenant; storage answers "not found" for one of another project (ADR 0028).
             Ok(_)
-                if collection == Some("webhooks")
+                if matches!(collection, Some("webhooks" | "tickets"))
                     && found.iter().any(|(s, _)| *s == TenantScope::Project) => {}
             Ok(id) => {
                 let name = collection.unwrap_or_default();

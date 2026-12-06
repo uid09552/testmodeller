@@ -85,6 +85,7 @@
         </ul>
       </section>
     }
+    @if (e.item) { <tm-ticket kind="control" [targetId]="e.item.id" /> }
     @if (e.item; as c) {
       <section class="ctl__evidence tm-stack" aria-label="Evidence">
         <h3 class="tm-body-sbold">Evidence</h3>

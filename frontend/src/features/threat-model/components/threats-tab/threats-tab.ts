@@ -24,6 +24,7 @@ import { NO_FILTERS, ThreatFilters } from '../threat-grid/threat-grid-source';
 import { crossingText } from '../flows-tab/flows-tab';
 import { InvalidFieldDirective } from '../../../../shared/components/invalid-field';
 import { MultiPickComponent } from '../multi-pick/multi-pick';
+import { TicketComponent } from '../ticket/ticket';
 import { CoveringTestsComponent } from '../covering-tests/covering-tests';
 
 export const CATEGORIES: StrideCategory[] = [
@@ -55,7 +56,7 @@ type ThreatDraft = ThreatInput & { targetIds: string[] };
   imports: [
     AiBadgeComponent, MatButtonModule, MatIconModule, MatFormFieldModule, MatInputModule, MatSelectModule, MessageBarComponent, StatusPillComponent, InvalidFieldDirective,
     ThreatGridComponent, EditorDrawerComponent, MultiPickComponent,
-    CoveringTestsComponent,
+    CoveringTestsComponent, TicketComponent,
   ],
   templateUrl: './threats-tab.html',
   styleUrls: ['../tm-shared.scss', './threats-tab.scss'],

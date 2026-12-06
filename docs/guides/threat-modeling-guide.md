@@ -140,6 +140,20 @@ gone stale.
 
 ![The Controls tab: type, status, evidence count, and linked threats and security tests](../screenshots/14-threat-controls.png)
 
+### Tickets in Jira or Azure DevOps
+
+Mitigations are usually worked in a ticket system. **Issue tracker** in the page header connects the project to
+**Jira Cloud** (account e-mail and API token), **Jira Data Center** (personal access token) or **Azure DevOps** (a
+personal access token, scope *Work Items: Read & write*). The token is stored sealed and never shown again; leave the field
+empty later to keep it. **Test connection** checks the address, the token and the project.
+
+Then a threat or a control has **Create ticket** in its editor. The ticket's key links to the tracker and its status shows
+as text and an icon. Statuses are read again every ten minutes, when you press **Read status now**, and at once if you add
+the shown webhook address in Jira or in an Azure DevOps service hook (*Work item updated*). When the ticket of a
+*planned* control is done, the control becomes *implemented*. It never becomes *verified* by itself: that still needs
+evidence. A ticket never changes a threat or a rating. The tracker must be reachable on a public `https` address; an
+on-premises server on a private address needs `TM_WEBHOOK_ALLOW_PRIVATE=true`.
+
 From a candidate's editor, **Add as control** creates a planned control linked
 to that threat from the rule's recommendations.
 

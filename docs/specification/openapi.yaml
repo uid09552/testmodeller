@@ -28,6 +28,7 @@ tags:
   - name: ThreatModel
   - name: ApiKeys
   - name: Webhooks
+  - name: Tracker
   - name: Mcp
 
 paths:
@@ -622,6 +623,108 @@ paths:
       summary: The latest 50 deliveries, newest first
       responses:
         '200': { description: OK, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/WebhookDelivery' } } } } }
+        '404': { $ref: '#/components/responses/Problem' }
+
+  /projects/{projectId}/tracker:
+    parameters: [ { $ref: '#/components/parameters/ProjectId' } ]
+    get:
+      tags: [Tracker]
+      summary: The project's issue tracker connection (never with its token)
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Tracker' } } } }
+        '404': { $ref: '#/components/responses/Problem' }
+    put:
+      tags: [Tracker]
+      summary: Create or replace the connection (Jira Cloud, Jira Data Center or Azure DevOps)
+      description: >-
+        `baseUrl` must be `https` and resolve only to public addresses (as for webhooks), otherwise `422`. `secret` is the Jira
+        Cloud API token (with `username`, the account e-mail), the Jira Data Center personal access token, or the Azure DevOps
+        personal access token (PAT, scope Work Items: Read & write). It is required for a new connection; left out on a replace,
+        the stored one is kept. It is sealed and never returned. A new connection answers `201` with `hookPath`, the inbound
+        webhook path with its token, shown once.
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/TrackerInput' } } } }
+      responses:
+        '200': { description: Replaced, content: { application/json: { schema: { $ref: '#/components/schemas/Tracker' } } } }
+        '201': { description: Created, content: { application/json: { schema: { $ref: '#/components/schemas/TrackerWithHook' } } } }
+        '404': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+    delete:
+      tags: [Tracker]
+      summary: Remove the connection; existing tickets stay as links
+      responses:
+        '204': { description: Deleted }
+        '404': { $ref: '#/components/responses/Problem' }
+  /projects/{projectId}/tracker/test:
+    parameters: [ { $ref: '#/components/parameters/ProjectId' } ]
+    post:
+      tags: [Tracker]
+      summary: Read the project in the tracker to check address, token and project key
+      responses:
+        '200': { description: 'Always 200; `ok` says whether the tracker accepted it', content: { application/json: { schema: { $ref: '#/components/schemas/TrackerTest' } } } }
+        '404': { $ref: '#/components/responses/Problem' }
+  /projects/{projectId}/tracker/rotate-hook:
+    parameters: [ { $ref: '#/components/parameters/ProjectId' } ]
+    post:
+      tags: [Tracker]
+      summary: Replace the inbound webhook token; the new path is in the answer once
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/TrackerWithHook' } } } }
+        '404': { $ref: '#/components/responses/Problem' }
+  /projects/{projectId}/tracker/tickets:
+    parameters: [ { $ref: '#/components/parameters/ProjectId' } ]
+    get:
+      tags: [Tracker]
+      summary: The tickets of the project, oldest first
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/TrackerTicket' } } } } }
+        '404': { $ref: '#/components/responses/Problem' }
+    post:
+      tags: [Tracker]
+      summary: Create a ticket in the tracker for a threat or a control
+      description: >-
+        `targetId` must belong to the project's threat model (`404` otherwise, also for another tenant). A threat or control has
+        at most one ticket (`409`). A tracker that refuses or fails answers `502` with a message that says what to check.
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/TrackerTicketInput' } } } }
+      responses:
+        '201': { description: Created, content: { application/json: { schema: { $ref: '#/components/schemas/TrackerTicket' } } } }
+        '404': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+        '502': { $ref: '#/components/responses/Problem' }
+  /projects/{projectId}/tracker/tickets/{ticketId}:
+    parameters: [ { $ref: '#/components/parameters/ProjectId' }, { $ref: '#/components/parameters/TicketId' } ]
+    delete:
+      tags: [Tracker]
+      summary: Unlink a ticket; the work item in the tracker stays
+      responses:
+        '204': { description: Deleted }
+        '404': { $ref: '#/components/responses/Problem' }
+  /projects/{projectId}/tracker/sync:
+    parameters: [ { $ref: '#/components/parameters/ProjectId' } ]
+    post:
+      tags: [Tracker]
+      summary: Read every ticket's status again
+      description: >-
+        A done ticket sets a `planned` control to `implemented`; it never sets `verified` (that needs evidence) and never changes a
+        threat or a rating. The same runs every ten minutes on the server.
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/TrackerSync' } } } }
+        '404': { $ref: '#/components/responses/Problem' }
+  /tracker-hooks/{projectId}/{token}:
+    parameters:
+      - { $ref: '#/components/parameters/ProjectId' }
+      - { name: token, in: path, required: true, schema: { type: string } }
+    post:
+      tags: [Tracker]
+      summary: Inbound webhook of Jira or Azure DevOps (no JWT; the token in the path is the credential)
+      description: >-
+        The payload only names the ticket (`issue.key` for Jira, `resource.workItemId` or `resource.id` for Azure DevOps service
+        hooks); the status is read from the tracker again, so a forged payload cannot set one. A wrong token, an unknown project or
+        a switched-off connection answer `404`.
+      security: []
+      requestBody: { required: false, content: { application/json: { schema: { type: object } } } }
+      responses:
+        '204': { description: Accepted }
         '404': { $ref: '#/components/responses/Problem' }
 
   /projects/{projectId}/export:
@@ -1370,6 +1473,7 @@ components:
     ThreatFilterOwner: { name: owner, in: query, schema: { type: string }, description: 'Risk owners (exact), or `none` for no owner, comma-separated' }
     TmLimit: { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 500, default: 100 }, description: Items per page of a threat model list }
     Cascade: { name: cascade, in: query, schema: { type: boolean, default: false } }
+    TicketId: { name: ticketId, in: path, required: true, schema: { $ref: '#/components/schemas/Id' } }
     WebhookId: { name: webhookId, in: path, required: true, schema: { $ref: '#/components/schemas/Id' } }
     ThreatModelId: { name: threatModelId, in: path, required: true, schema: { $ref: '#/components/schemas/Id' } }
     ItemId: { name: itemId, in: path, required: true, schema: { $ref: '#/components/schemas/Id' } }
@@ -1781,6 +1885,71 @@ components:
       type: object
       required: [items]
       properties: { items: { type: array, items: { $ref: '#/components/schemas/TmProposal' } }, nextCursor: { type: [string, 'null'] } }
+    TrackerInput:
+      type: object
+      required: [provider, baseUrl, projectKey]
+      properties:
+        provider: { type: string, enum: [jira-cloud, jira-server, azure-devops] }
+        baseUrl: { type: string, maxLength: 2048, description: 'Jira: https://example.atlassian.net. Azure DevOps: https://dev.azure.com/{organization}' }
+        projectKey: { type: string, minLength: 1, maxLength: 200, description: Jira project key, or the Azure DevOps project name }
+        issueType: { type: string, maxLength: 100, default: Task, description: Jira issue type or Azure DevOps work item type }
+        username: { type: string, description: The Jira Cloud account e-mail (required for jira-cloud) }
+        secret: { type: string, writeOnly: true, maxLength: 4096, description: API token or personal access token; sealed, never returned }
+        doneStates: { type: array, maxItems: 20, items: { type: string }, description: 'Status names that mean done. Jira uses its status category when empty; Azure DevOps then uses Done, Closed, Resolved and Removed' }
+        enabled: { type: boolean, default: true }
+    Tracker:
+      type: object
+      required: [provider, baseUrl, projectKey, issueType, doneStates, enabled, hasSecret, createdAt, updatedAt]
+      properties:
+        provider: { type: string, enum: [jira-cloud, jira-server, azure-devops] }
+        baseUrl: { type: string }
+        projectKey: { type: string }
+        issueType: { type: string }
+        username: { type: string }
+        doneStates: { type: array, items: { type: string } }
+        enabled: { type: boolean }
+        hasSecret: { type: boolean }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+    TrackerWithHook:
+      allOf:
+        - { $ref: '#/components/schemas/Tracker' }
+        - type: object
+          required: [hookPath]
+          properties:
+            hookPath: { type: string, description: 'Path below the API root, `/tracker-hooks/{projectId}/{token}`; shown once' }
+    TrackerTest:
+      type: object
+      required: [ok, message]
+      properties: { ok: { type: boolean }, message: { type: string } }
+    TrackerTicketInput:
+      type: object
+      required: [kind, targetId]
+      properties:
+        kind: { type: string, enum: [threat, control] }
+        targetId: { $ref: '#/components/schemas/Id' }
+    TrackerTicket:
+      type: object
+      required: [id, externalId, url, status, done, createdAt]
+      properties:
+        id: { $ref: '#/components/schemas/Id' }
+        threatId: { $ref: '#/components/schemas/Id' }
+        controlId: { $ref: '#/components/schemas/Id' }
+        externalId: { type: string, description: Jira key or Azure DevOps work item id }
+        url: { type: string }
+        status: { type: string, description: The tracker's status name when last read }
+        done: { type: boolean }
+        lastSyncedAt: { type: string, format: date-time }
+        lastError: { type: string }
+        createdAt: { type: string, format: date-time }
+    TrackerSync:
+      type: object
+      required: [checked, changed, failed, controlsImplemented]
+      properties:
+        checked: { type: integer }
+        changed: { type: integer }
+        failed: { type: integer }
+        controlsImplemented: { type: integer }
     WebhookInput:
       type: object
       required: [name, url, events]

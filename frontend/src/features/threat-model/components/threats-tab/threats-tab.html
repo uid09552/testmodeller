@@ -198,6 +198,7 @@
     <tm-multi-pick legend="Addressed by controls" [options]="controlOptions()" [(value)]="e.draft.controlIds"
                    emptyText="No controls yet." />
     @if (e.item) { <tm-covering-tests [testCaseIds]="e.item.testCaseIds ?? []" /> }
+    @if (e.item) { <tm-ticket kind="threat" [targetId]="e.item.id" /> }
     <p class="tm-hint tm-body-sm">Rate the risk and decide its treatment on the Risks tab.</p>
   </tm-editor-drawer>
 }

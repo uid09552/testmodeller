@@ -16,6 +16,7 @@ pub mod secrets;
 pub mod tenant_guard;
 pub mod threat_dto;
 pub mod threat_query;
+pub mod tracker;
 pub mod webhooks;
 
 use std::sync::Arc;
@@ -29,7 +30,7 @@ use crate::ai_service::AiService;
 use crate::auth::{AuthMode, Authenticator};
 use crate::handlers::{
     ai, api_keys as keys, dr, export, models, organization as org, test_cases as tc,
-    test_results as results, threat_ai, threat_model as tmh, webhooks as wh,
+    test_results as results, threat_ai, threat_model as tmh, tracker as trk, webhooks as wh,
 };
 
 /// Maximum request body size for most routes: a model, layout or threat model.
@@ -159,6 +160,21 @@ fn api(state: AppState, auth: AuthMode, mcp: Option<mcp_http::McpState>) -> Rout
         .route(
             "/projects/{id}/webhooks/{item}/deliveries",
             get(wh::deliveries),
+        )
+        .route(
+            "/projects/{id}/tracker",
+            get(trk::get).put(trk::save).delete(trk::delete),
+        )
+        .route("/projects/{id}/tracker/test", post(trk::test))
+        .route("/projects/{id}/tracker/rotate-hook", post(trk::rotate_hook))
+        .route("/projects/{id}/tracker/sync", post(trk::sync))
+        .route(
+            "/projects/{id}/tracker/tickets",
+            get(trk::list_tickets).post(trk::create_ticket),
+        )
+        .route(
+            "/projects/{id}/tracker/tickets/{item}",
+            axum::routing::delete(trk::delete_ticket),
         )
         .route("/dr/cockpit", get(dr::cockpit))
         .route(
@@ -501,6 +517,8 @@ fn api(state: AppState, auth: AuthMode, mcp: Option<mcp_http::McpState>) -> Rout
     let mut api = Router::new()
         // Open, so a load balancer needs no token.
         .route("/health", get(org::health))
+        // A tracker's webhook: the token in the path is the credential (ADR 0048).
+        .route("/tracker-hooks/{project}/{token}", post(trk::hook))
         .with_state(state)
         .merge(protected);
     if let Some(mcp) = mcp {

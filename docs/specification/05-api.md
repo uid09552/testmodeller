@@ -33,6 +33,7 @@ REST/JSON under `/api/v1`. Errors use RFC 7807 problem details. Updates of versi
 | ThreatModel | One threat model per project (`/projects/{id}/threat-model`); under `/threat-models/{id}`: scope and risk thresholds, diagram `layout` (opaque, own `layoutVersion`), summary, and CRUD of zones, architecture components, assets, data flows, threats, controls and security tests; suggest threats (STRIDE rules), bulk status, generate security tests, manual results, convert a security test into a feature test case. See [09-threat-modeling.md](09-threat-modeling.md) |
 | ApiKeys | The caller's own API keys for the MCP endpoint, or upload-only keys for one project's test results (`projectId`): list, create (key shown once), revoke (`/me/api-keys`). See [08-usermanagement.md](08-usermanagement.md#api-keys) |
 | Webhooks | Signed outbound webhooks of a project (`/projects/{id}/webhooks`): CRUD, rotate the secret, send a test, list deliveries. Events `testCases.generated`, `results.imported`, `proposal.decided`. See [Webhooks](#webhooks) |
+| Tracker | Issue tracker of a project (`/projects/{id}/tracker`): Jira Cloud, Jira Data Center or Azure DevOps (PAT) connection, test, create a ticket for a threat or control, sync status, inbound webhook. See [Issue tracker](#issue-tracker) |
 | Mcp | Model Context Protocol endpoint for AI clients such as VS Code (`POST /mcp`); see [MCP tools](#mcp-tools) |
 | System | Health |
 
@@ -119,6 +120,15 @@ separate, explicit call
 - AI proposals of a threat model are addressed under it (`/threat-models/{id}/ai/proposals[/{pid}[/accept|/reject]]`); a request needs a configured provider (`503`) and `aiEnabled` on the threat model (`409`), is rate limited (`429`), runs as a job (`202`, poll `/jobs/{id}`) and with `previewContext` returns the context instead (`200`). Accepting validates against the current state and returns `422` with the proposal left pending. Read DTOs of AI-created entities carry `origin: ai` and `source` (the model id).
 - Computed fields (a flow's `crossing`, `warnings`, a threat's scores, levels, `flags` and `testCaseIds`, a security test's `stale`, `lastResult` and `convertedToTestCaseId`) are derived on every read and ignored on input.
 - Threats and feature test cases are linked from the test case side (`threatIds` on `TestCaseInput`; a threat of another project is `422`). `POST /threat-models/{id}/security-tests/{sid}/convert` with `{featureId, modelId?}` copies a security test into a new manual test case of that feature, linked to its threats (and, with `modelId`, assigned to that model's initial state), and sets the security test obsolete (`201`; already converted `409`; a feature of another project `422`).
+
+## Issue tracker
+
+A project may have one tracker connection (`/projects/{projectId}/tracker`, Editor role to change): `jira-cloud` (account e-mail and API token, REST v3), `jira-server` (Jira Data Center, personal access token as bearer, REST v2) or `azure-devops` (personal access token sent as the basic-auth password with an empty user name, API 7.1). The token is sealed with `TM_SECRET_KEY` and never returned or logged; `hasSecret` says it is stored. See [ADR 0048](../adr/0048-issue-tracker-tickets.md).
+
+- **Tickets:** `POST …/tracker/tickets` with `{kind: threat|control, targetId}` creates a work item titled `THR-n: title` or `CTL-n: name` (description from the scenario, objective and consequences, or description and acceptance criteria) and stores its key, link and status. One ticket per threat or control (`409`). The id is checked against the caller's tenant and the project's threat model (`404`).
+- **Status:** `POST …/tracker/sync` and a server job every ten minutes read each ticket again. Jira is done by its status category (or `doneStates`), Azure DevOps by state name (`doneStates`, default Done, Closed, Resolved, Removed). A done ticket sets a `planned` control to `implemented`; `verified` still needs evidence, and threats and ratings never change.
+- **Inbound webhook:** `POST /tracker-hooks/{projectId}/{token}` (no JWT; the token, shown once on create and by `rotate-hook`, is stored as a hash) lets Jira or an Azure DevOps service hook trigger a read of the named ticket. The payload is not trusted for the status.
+- **SSRF:** as for webhooks, `baseUrl` must be `https` and resolve to public addresses only (`422`); the connection goes to the address that was checked, redirects are not followed, no proxy is used. `TM_WEBHOOK_ALLOW_PRIVATE=true` lifts it for development, which is also how an on-premises Jira Data Center or Azure DevOps Server on a private address is reached.
 
 ## Webhooks
 

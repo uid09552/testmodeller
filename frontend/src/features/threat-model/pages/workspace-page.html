@@ -2,6 +2,10 @@
   <tm-page-header title="Threat modeling"
                   subtitle="What we build, what can go wrong, how serious it is, what we do about it, and whether it worked">
     @if (store.model()) {
+      <button matButton="outlined" type="button" aria-label="Issue tracker" (click)="openTracker()">
+        <mat-icon>confirmation_number</mat-icon>Issue tracker
+        @if (tracker.tracker()) { <tm-pill variant="success" icon="check_circle">On</tm-pill> }
+      </button>
       <button matButton="tonal" type="button" class="tmw__ai" [attr.aria-expanded]="aiOpen()" aria-label="AI assistant"
               (click)="aiOpen.set(!aiOpen())">
         <mat-icon>auto_awesome</mat-icon>AI

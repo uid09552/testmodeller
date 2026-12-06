@@ -20,6 +20,7 @@ import { InvalidFieldDirective } from '../../../../shared/components/invalid-fie
 import { AiBadgeComponent } from '../ai-badge/ai-badge';
 import { EditorDrawerComponent } from '../editor-drawer/editor-drawer';
 import { Column, EntityTableComponent } from '../entity-table/entity-table';
+import { TicketComponent } from '../ticket/ticket';
 import { MultiPickComponent } from '../multi-pick/multi-pick';
 
 type Gap = '' | 'no-threats' | 'no-tests';
@@ -28,7 +29,7 @@ type Gap = '' | 'no-threats' | 'no-tests';
 @Component({
   selector: 'tm-controls-tab',
   imports: [InvalidFieldDirective, 
-    AiBadgeComponent, EntityTableComponent, EditorDrawerComponent, MultiPickComponent, MessageBarComponent,
+    AiBadgeComponent, EntityTableComponent, EditorDrawerComponent, MultiPickComponent, TicketComponent, MessageBarComponent,
     MatButtonModule, MatFormFieldModule, MatInputModule, MatSelectModule,
   ],
   templateUrl: './controls-tab.html',

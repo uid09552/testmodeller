@@ -1,5 +1,5 @@
 import {
-  ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked,
+  ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked, ViewContainerRef,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -9,6 +9,9 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatSelectModule } from '@angular/material/select';
+import { MatDialog } from '@angular/material/dialog';
+import { TrackerStore } from '../state/tracker.store';
+import { TrackerDialogComponent } from '../components/tracker-dialog/tracker-dialog';
 import { fv } from '../../../core/ui/form-events';
 import { EmptyStateComponent } from '../../../shared/components/empty-state/empty-state';
 import { MessageBarComponent } from '../../../shared/components/message-bar/message-bar';
@@ -60,6 +63,9 @@ export class WorkspacePageComponent {
   private readonly explorer = inject(ExplorerStore);
   private readonly nav = inject(WorkspaceNav);
   readonly store = inject(ThreatModelStore);
+  readonly tracker = inject(TrackerStore);
+  private readonly dialog = inject(MatDialog);
+  private readonly vcr = inject(ViewContainerRef);
   readonly v = fv;
 
   readonly tabs = TABS;
@@ -73,6 +79,12 @@ export class WorkspacePageComponent {
     return isTab(t) ? t : 'overview';
   });
   readonly newName = signal('');
+
+  openTracker(): void {
+    // The container gives the dialog this page's stores (ThreatModelStore is provided here).
+    this.dialog.open(TrackerDialogComponent, { width: '40rem', autoFocus: 'first-tabbable', viewContainerRef: this.vcr });
+  }
+
   /** Whether the AI assistant window is open; its button is in the page header. */
   readonly aiOpen = signal(false);
   /** Tab → how far it is; absent for the report and while the threat model is not read. */
@@ -110,7 +122,7 @@ export class WorkspacePageComponent {
     effect(() => {
       const id = this.projectId();
       this.nav.projectId = id;
-      if (id) untracked(() => void this.store.load(id));
+      if (id) untracked(() => { void this.store.load(id); void this.tracker.load(id); });
     });
   }
 
