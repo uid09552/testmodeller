@@ -38,6 +38,7 @@ REST/JSON under `/api/v1`. Errors use RFC 7807 problem details. Updates of versi
 | Requirements | Tenant catalogues (`/requirement-catalogs`: starter or CSV, import, delete) and the mapping of a threat model (`/threat-models/{id}/requirements`, `…/report`, `PUT …/{item}`). See [Requirements](#requirements) |
 | UseCases | Use cases of a threat model (`/threat-models/{id}/use-cases`, `…/derive`, `…/{item}/misuse`). See [Use cases](#use-cases) |
 | ControlPatterns | Built-in control patterns (`/control-patterns`), suggestions per component and accepting one threat. See [Control patterns](#control-patterns) |
+| ArchitectureTasks | Tasks computed from the architecture (`/threat-models/{id}/tasks`, dismiss and reopen) and the component type palette (`/component-types`). See [Architecture tasks](#architecture-tasks) |
 | Mcp | Model Context Protocol endpoint for AI clients such as VS Code (`POST /mcp`); see [MCP tools](#mcp-tools) |
 | System | Health |
 
@@ -164,3 +165,9 @@ A project may have up to 10 webhooks (`/projects/{projectId}/webhooks`, Editor r
 - `GET /threat-models/{id}/components/{item}/pattern-suggestions`: per pattern the open threats it could cover on the component, and the pattern's control there if any. Computed on read.
 - `POST …/pattern-suggestions/accept` with `{patternKey, threatId}`: links the threat to the pattern's control on the component, creating it as `planned` the first time (`{controlId, created}`). Ratings and statuses never change. A threat of another threat model or one that does not target the component is `404`, an unknown pattern `422`.
 - `GET /threat-models/{id}/pattern-controls`: the controls created from a pattern and their components (the diagram marker).
+
+## Architecture tasks
+
+- `GET /threat-models/{id}/tasks`: `{rulesetVersion, open, done, dismissed, tasks[{ruleId, componentId, title, hint, status, reason?}]}`, computed on read.
+- `PUT /threat-models/{id}/tasks/{rule}/{component}` with `{reason}` dismisses a task (`204`); `DELETE` takes it back. An unknown rule or a component of another threat model is `404`.
+- `GET /component-types?q=`: the palette `[{type, label, layer, examples}]`; `q` matches type, label, layer or an example.

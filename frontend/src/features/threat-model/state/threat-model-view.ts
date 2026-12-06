@@ -15,6 +15,7 @@ export const TABS = [
   { slug: 'description', label: 'Description' },
   { slug: 'diagram', label: 'Diagram' },
   { slug: 'components', label: 'Components' },
+  { slug: 'tasks', label: 'Architecture tasks' },
   { slug: 'data-flows', label: 'Data flows' },
   { slug: 'zones', label: 'Zones' },
   { slug: 'assets', label: 'Assets' },
@@ -39,6 +40,7 @@ export const TM_PHASES: PhaseDef[] = [
     { key: 'description', label: 'Description', icon: 'description' },
     { key: 'diagram', label: 'Diagram', icon: 'schema' },
     { key: 'components', label: 'Components', icon: 'widgets' },
+    { key: 'tasks', label: 'Architecture tasks', icon: 'checklist' },
     { key: 'data-flows', label: 'Data flows', icon: 'swap_horiz' },
     { key: 'zones', label: 'Zones', icon: 'security' },
     { key: 'assets', label: 'Assets', icon: 'inventory_2' },
@@ -85,6 +87,8 @@ export interface TabFacts {
   warnings: number | null;
   /** Applicable and considered cells of the STRIDE matrix; null while it is not read. */
   stride?: { applicable: number; considered: number } | null;
+  /** Architecture tasks: open and all; null while not read. */
+  tasks?: { open: number; total: number } | null;
   /** Controls created from a pattern. */
   patternControls?: number;
   /** Use cases; 0 while not read. */
@@ -140,6 +144,10 @@ export function tabState(slug: TabSlug, f: TabFacts): DotState | null {
     case 'security-tests': {
       const live = f.tests.filter(t => t.status !== 'obsolete');
       return live.length === 0 ? 'open' : live.every(t => t.lastResult) ? 'done' : 'started';
+    }
+    case 'tasks': {
+      const t = f.tasks;
+      return !t || t.total === 0 ? 'open' : t.open === 0 ? 'done' : t.open < t.total ? 'started' : 'open';
     }
     case 'patterns': return count(f.patternControls ?? 0);
     case 'use-cases': return count(f.useCases ?? 0);

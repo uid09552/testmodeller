@@ -4851,6 +4851,159 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/component-types": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The component type palette, searched by type, layer or a product name */
+        get: {
+            parameters: {
+                query?: {
+                    q?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ComponentTypeInfo"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/threat-models/{threatModelId}/tasks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                threatModelId: components["parameters"]["ThreatModelId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Best-practice tasks that follow from the component types and flows
+         * @description Computed on read from versioned rules. A task is `done` when the architecture satisfies its rule, `dismissed` when a person gave a reason.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    threatModelId: components["parameters"]["ThreatModelId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ArchitectureTasks"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/threat-models/{threatModelId}/tasks/{ruleId}/{componentId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                threatModelId: components["parameters"]["ThreatModelId"];
+                ruleId: string;
+                componentId: components["schemas"]["Id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /** Dismiss a task with a reason */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    threatModelId: components["parameters"]["ThreatModelId"];
+                    ruleId: string;
+                    componentId: components["schemas"]["Id"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        reason: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Dismissed */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                404: components["responses"]["Problem"];
+            };
+        };
+        post?: never;
+        /** Take a dismissal back */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    threatModelId: components["parameters"]["ThreatModelId"];
+                    ruleId: string;
+                    componentId: components["schemas"]["Id"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Reopened */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                404: components["responses"]["Problem"];
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/threat-models/{threatModelId}/summary": {
         parameters: {
             query?: never;
@@ -7565,6 +7718,28 @@ export interface components {
             flowIds: components["schemas"]["Id"][];
             threatIds: components["schemas"]["Id"][];
             unreviewed: number[];
+        };
+        ComponentTypeInfo: {
+            type: string;
+            label: string;
+            layer: string;
+            examples: string[];
+        };
+        ArchitectureTask: {
+            ruleId: string;
+            componentId: components["schemas"]["Id"];
+            title: string;
+            hint: string;
+            /** @enum {string} */
+            status: "open" | "done" | "dismissed";
+            reason?: string;
+        };
+        ArchitectureTasks: {
+            rulesetVersion: number;
+            open: number;
+            done: number;
+            dismissed: number;
+            tasks: components["schemas"]["ArchitectureTask"][];
         };
         ControlPattern: {
             key: string;

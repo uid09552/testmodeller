@@ -64,4 +64,5 @@ Use [0000-template.md](0000-template.md). Number sequentially.
 | [0052](0052-requirement-catalogues.md) | Requirement catalogues and benchmarks mapped to a threat model | Accepted |
 | [0053](0053-use-cases-and-misuse-view.md) | Use cases and the misuse view | Accepted |
 | [0054](0054-control-patterns.md) | Control patterns suggest, a person links | Accepted |
+| [0055](0055-architecture-tasks.md) | Architecture tasks from versioned rules, and a type palette | Accepted |
 | [0044](0044-disaster-recovery-plan-is-created.md) | A disaster recovery plan is created, not implied | Accepted |

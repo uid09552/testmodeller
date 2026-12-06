@@ -29,6 +29,7 @@ tags:
   - name: Requirements
   - name: UseCases
   - name: ControlPatterns
+  - name: ArchitectureTasks
   - name: ApiKeys
   - name: Webhooks
   - name: Tracker
@@ -1201,6 +1202,40 @@ paths:
         '404': { $ref: '#/components/responses/Problem' }
         '422': { $ref: '#/components/responses/Problem' }
 
+  /component-types:
+    get:
+      tags: [ArchitectureTasks]
+      summary: The component type palette, searched by type, layer or a product name
+      parameters: [ { name: q, in: query, required: false, schema: { type: string } } ]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/ComponentTypeInfo' } } } } }
+  /threat-models/{threatModelId}/tasks:
+    parameters: [ { $ref: '#/components/parameters/ThreatModelId' } ]
+    get:
+      tags: [ArchitectureTasks]
+      summary: Best-practice tasks that follow from the component types and flows
+      description: Computed on read from versioned rules. A task is `done` when the architecture satisfies its rule, `dismissed` when a person gave a reason.
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/ArchitectureTasks' } } } }
+  /threat-models/{threatModelId}/tasks/{ruleId}/{componentId}:
+    parameters:
+      - { $ref: '#/components/parameters/ThreatModelId' }
+      - { name: ruleId, in: path, required: true, schema: { type: string } }
+      - { name: componentId, in: path, required: true, schema: { $ref: '#/components/schemas/Id' } }
+    put:
+      tags: [ArchitectureTasks]
+      summary: Dismiss a task with a reason
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [reason], properties: { reason: { type: string, minLength: 1, maxLength: 500 } } } } } }
+      responses:
+        '204': { description: Dismissed }
+        '404': { $ref: '#/components/responses/Problem' }
+    delete:
+      tags: [ArchitectureTasks]
+      summary: Take a dismissal back
+      responses:
+        '204': { description: Reopened }
+        '404': { $ref: '#/components/responses/Problem' }
+
   /threat-models/{threatModelId}/summary:
     parameters: [ { $ref: '#/components/parameters/ThreatModelId' } ]
     get:
@@ -2308,6 +2343,33 @@ components:
         flowIds: { type: array, items: { $ref: '#/components/schemas/Id' } }
         threatIds: { type: array, items: { $ref: '#/components/schemas/Id' } }
         unreviewed: { type: array, items: { type: integer } }
+    ComponentTypeInfo:
+      type: object
+      required: [type, label, layer, examples]
+      properties:
+        type: { type: string }
+        label: { type: string }
+        layer: { type: string }
+        examples: { type: array, items: { type: string } }
+    ArchitectureTask:
+      type: object
+      required: [ruleId, componentId, title, hint, status]
+      properties:
+        ruleId: { type: string }
+        componentId: { $ref: '#/components/schemas/Id' }
+        title: { type: string }
+        hint: { type: string }
+        status: { type: string, enum: [open, done, dismissed] }
+        reason: { type: string }
+    ArchitectureTasks:
+      type: object
+      required: [rulesetVersion, open, done, dismissed, tasks]
+      properties:
+        rulesetVersion: { type: integer }
+        open: { type: integer }
+        done: { type: integer }
+        dismissed: { type: integer }
+        tasks: { type: array, items: { $ref: '#/components/schemas/ArchitectureTask' } }
     ControlPattern:
       type: object
       required: [key, name, description, componentTypes, categories, controlCategory, controlType]

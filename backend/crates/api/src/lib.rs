@@ -29,9 +29,9 @@ use tm_storage::Store;
 use crate::ai_service::AiService;
 use crate::auth::{AuthMode, Authenticator};
 use crate::handlers::{
-    ai, api_keys as keys, dr, export, models, organization as org, patterns as pat,
-    requirements as req, test_cases as tc, test_results as results, threat_ai, threat_model as tmh,
-    tracker as trk, use_cases as uc, webhooks as wh,
+    ai, api_keys as keys, arch_tasks as at, dr, export, models, organization as org,
+    patterns as pat, requirements as req, test_cases as tc, test_results as results, threat_ai,
+    threat_model as tmh, tracker as trk, use_cases as uc, webhooks as wh,
 };
 
 /// Maximum request body size for most routes: a model, layout or threat model.
@@ -201,6 +201,12 @@ fn api(state: AppState, auth: AuthMode, mcp: Option<mcp_http::McpState>) -> Rout
         .route(
             "/threat-models/{id}/use-cases/{item}/misuse",
             get(uc::misuse),
+        )
+        .route("/component-types", get(at::types))
+        .route("/threat-models/{id}/tasks", get(at::list))
+        .route(
+            "/threat-models/{id}/tasks/{rule}/{component}",
+            axum::routing::put(at::dismiss).delete(at::reopen),
         )
         .route("/control-patterns", get(pat::list))
         .route("/threat-models/{id}/pattern-controls", get(pat::controls))

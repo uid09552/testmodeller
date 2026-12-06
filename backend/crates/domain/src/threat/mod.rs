@@ -10,6 +10,7 @@ pub mod risk;
 pub mod rules;
 pub mod staleness;
 pub mod stride;
+pub mod tasks;
 pub mod templates;
 #[cfg(test)]
 mod testutil;

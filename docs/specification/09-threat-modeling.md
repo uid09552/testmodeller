@@ -264,6 +264,12 @@ linked control is verified**; a status alone never closes a gap. The report list
 items, counts per status and the gaps. A benchmark item can name component types, so a benchmark reads per type. Data
 classified restricted counts as high confidentiality for the rules.
 
+## Architecture tasks
+
+Architecture tasks (FR-134, ADR 0055) come from a versioned rule set (version 1, ten rules) per component type and flow. A task is
+`open`, `done` (the architecture satisfies the rule) or `dismissed` with a reason; a dismissal wins. They are computed on
+read. The palette lists the component types with their layer and product names and is searchable.
+
 ## Control patterns
 
 A pattern (FR-133, ADR 0054) is a reusable control: key, name, the component types it suits and the STRIDE categories it

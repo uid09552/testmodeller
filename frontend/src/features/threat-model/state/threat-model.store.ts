@@ -3,7 +3,7 @@ import { ApiError } from '../../../core/api/api-error';
 import { ThreatModelIndex } from './threat-model-index';
 import {
   ArchComponent, Asset, Baseline, BaselineComparison, BaselineDetail, BaselineInput, CollectionName, Collections, Control, Flow, SecurityTest, Threat,
-  Evidence, EvidenceInput, TmContextPreview, TmJob, TmProposal, TmProposalKind, ThreatModel, ThreatModelApi, ThreatModelMethod, PatternControl, PatternAccepted, StrideMatrix, StrideNotApplicableInput, StrideConsideredInput, StrideWalkthrough, ThreatModelInput, ThreatModelSummary, Zone,
+  Evidence, EvidenceInput, TmContextPreview, TmJob, TmProposal, TmProposalKind, ThreatModel, ThreatModelApi, ThreatModelMethod, ArchitectureTasks, PatternControl, PatternAccepted, StrideMatrix, StrideNotApplicableInput, StrideConsideredInput, StrideWalkthrough, ThreatModelInput, ThreatModelSummary, Zone,
 } from '../../../core/api/threat-model-api';
 
 /** What a reader is told when someone else saved first (412). */
@@ -45,6 +45,8 @@ export class ThreatModelStore {
   readonly summary = signal<ThreatModelSummary | null>(null);
   readonly baselines = signal<Baseline[]>([]);
   /** The STRIDE matrix; read only while the threat model's method is STRIDE (ADR 0049). */
+  /** Architecture tasks of the rules, read with the architecture (ADR 0055). */
+  readonly tasks = signal<ArchitectureTasks | null>(null);
   /** Controls created from a pattern, for the diagram marker (ADR 0054). */
   readonly patternControls = signal<PatternControl[]>([]);
   readonly strideMatrix = signal<StrideMatrix | null>(null);
@@ -99,6 +101,14 @@ export class ThreatModelStore {
     this.strideMatrix.set(null);
     this.strideWalk.set(null);
     this.patternControls.set([]);
+    this.tasks.set(null);
+  }
+
+  /** Dismisses an architecture task with a reason, or (no reason) takes the dismissal back. */
+  dismissTask(ruleId: string, componentId: string, reason: string | null): Promise<void> {
+    return this.write(id => reason === null
+      ? this.api.reopenTask(id, ruleId, componentId)
+      : this.api.dismissTask(id, ruleId, componentId, reason));
   }
 
   /** Links one threat to the control of a pattern on a component; the first call creates the control (ADR 0054). */
@@ -137,13 +147,15 @@ export class ThreatModelStore {
     this.baselines.set(baselines);
     this.proposals.set(proposals);
     const stride = model.method === 'stride';
-    const [matrix, walk, marks] = await Promise.all([
+    const [matrix, walk, marks, tasks] = await Promise.all([
       stride ? this.api.strideMatrix(id) : null,
       stride ? this.api.strideWalkthrough(id) : null,
       this.api.patternControls(id),
+      this.api.tasks(id),
     ]);
     if (gen === this.generation) {
       this.patternControls.set(marks);
+      this.tasks.set(tasks);
       this.strideMatrix.set(matrix);
       this.strideWalk.set(walk);
     }

@@ -64,6 +64,9 @@ export type StrideCell = Schemas['StrideCell'];
 export type StrideNotApplicableInput = Schemas['StrideNotApplicableInput'];
 export type StrideConsideredInput = Schemas['StrideConsideredInput'];
 export type StrideWalkthrough = Schemas['StrideWalkthrough'];
+export type ArchitectureTasks = Schemas['ArchitectureTasks'];
+export type ArchitectureTask = Schemas['ArchitectureTask'];
+export type ComponentTypeInfo = Schemas['ComponentTypeInfo'];
 export type ControlPattern = Schemas['ControlPattern'];
 export type PatternControl = Schemas['PatternControl'];
 export type PatternSuggestion = Schemas['PatternSuggestion'];
@@ -442,6 +445,24 @@ export class ThreatModelApi {
   saveLayout(id: string, layoutVersion: number, layout: Record<string, unknown> | null): Promise<{ layoutVersion: number }> {
     return this.api.put<{ layoutVersion: number }>(
       `/threat-models/${id}/layout`, layout, { version: layoutVersion });
+  }
+
+  /** Architecture tasks, computed from the rules (ADR 0055). */
+  tasks(id: string): Promise<ArchitectureTasks> {
+    return this.api.get<ArchitectureTasks>(`/threat-models/${id}/tasks`);
+  }
+
+  dismissTask(id: string, ruleId: string, componentId: string, reason: string): Promise<void> {
+    return this.api.put<void>(`/threat-models/${id}/tasks/${ruleId}/${componentId}`, { reason });
+  }
+
+  reopenTask(id: string, ruleId: string, componentId: string): Promise<void> {
+    return this.api.delete<void>(`/threat-models/${id}/tasks/${ruleId}/${componentId}`);
+  }
+
+  /** The component type palette, optionally searched. */
+  componentTypes(q = ''): Promise<ComponentTypeInfo[]> {
+    return this.api.get<ComponentTypeInfo[]>(q ? `/component-types?q=${encodeURIComponent(q)}` : '/component-types');
   }
 
   /** Built-in control patterns (ADR 0054). */

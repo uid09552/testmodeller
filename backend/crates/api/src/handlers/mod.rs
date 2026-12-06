@@ -2,6 +2,7 @@
 
 pub mod ai;
 pub mod api_keys;
+pub mod arch_tasks;
 pub mod dr;
 pub mod export;
 pub mod models;

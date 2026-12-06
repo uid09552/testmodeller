@@ -3,6 +3,7 @@
 
 mod ai;
 mod api_keys;
+mod arch_tasks;
 mod dr;
 mod export;
 mod models;

@@ -3,7 +3,7 @@ import { ApiError } from '../../../core/api/api-error';
 import {
   ArchComponent, Asset, CollectionName, Collections, Control, Flow, SecurityTest, Threat,
   ThreatModel, ThreatModelSummary, StrideMatrix, StrideWalkthrough, ThreatModelMethod, Zone, Baseline, BaselineComparison, BaselineDetail, Evidence,
-  EvidenceInput, ThreatGroups, ThreatPage, TmContextPreview, TmJob, TmProposal, PatternControl,
+  EvidenceInput, ThreatGroups, ThreatPage, TmContextPreview, TmJob, TmProposal, PatternControl, ArchitectureTasks,
 } from '../../../core/api/threat-model-api';
 
 const audit = (id: string) => ({ id, version: 1, createdAt: '2026-10-01T00:00:00Z', updatedAt: '2026-10-01T00:00:00Z' });
@@ -164,6 +164,12 @@ export class FakeThreatModelApi {
 
   async summary(): Promise<ThreatModelSummary> {
     return this.summaryValue;
+  }
+
+  tasksValue: ArchitectureTasks = { rulesetVersion: 1, open: 0, done: 0, dismissed: 0, tasks: [] };
+
+  async tasks(): Promise<ArchitectureTasks> {
+    return this.tasksValue;
   }
 
   patternControlsValue: PatternControl[] = [];

@@ -173,6 +173,13 @@ on-premises server on a private address needs `TM_WEBHOOK_ALLOW_PRIVATE=true`.
 From a candidate's editor, **Add as control** creates a planned control linked
 to that threat from the rule's recommendations.
 
+### Architecture tasks
+
+**Architecture tasks** lists what a component of its type usually still needs: a backup for a database, an identity
+provider for an internet-facing app. A task closes by itself when you draw or set what it asks for. If it does not apply,
+**Dismiss** it with a reason; **Reopen** takes that back. The **Palette** searches component types by name, layer or
+product (try *S3*) and adds one to the model.
+
 ### Control patterns
 
 Under **Control patterns** the tool shows where a well-known control, such as an API gateway or encryption at rest, would
