@@ -224,6 +224,9 @@ export interface ThreatInput {
   treatment: RiskTreatment;
   /** Set by hand; used by a STRIDE review instead of a rating (ADR 0050). */
   priority?: ThreatPriority | null;
+  /** The goal this threat is a way to reach (attack tree, ADR 0061). */
+  parentId?: string | null;
+  childOperator?: ChildOperator;
   riskOwner?: string | null;
   dueDate?: string | null;
   acceptanceRationale?: string | null;
@@ -258,6 +261,9 @@ export interface ThreatPage {
   /** Threats that match the filters. */
   total: number;
 }
+export type ChildOperator = Schemas['ChildOperator'];
+export type AttackTrees = Schemas['AttackTrees'];
+export type AttackTreeNode = Schemas['AttackTreeNode'];
 export type ThreatGroupBy = Schemas['ThreatGroups']['by'] & (
   'status' | 'category' | 'origin' | 'currentLevel' | 'inherentLevel' | 'treatment' | 'priority' | 'owner');
 export type ThreatGroups = Schemas['ThreatGroups'];
@@ -479,6 +485,10 @@ export class ThreatModelApi {
       if (e instanceof ApiError && e.status === 404) return null;
       throw e;
     }
+  }
+
+  attackTrees(id: string): Promise<AttackTrees> {
+    return this.api.get<AttackTrees>(`/threat-models/${id}/attack-trees`);
   }
 
   management(id: string): Promise<ManagementView> {

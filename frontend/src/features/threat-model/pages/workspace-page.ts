@@ -36,6 +36,7 @@ import { RequirementsTabComponent } from '../components/requirements-tab/require
 import { PatternsTabComponent } from '../components/patterns-tab/patterns-tab';
 import { TemplatesDialogComponent } from '../components/templates-dialog/templates-dialog';
 import { ImportDialogComponent } from '../components/import-dialog/import-dialog';
+import { AttackTreesTabComponent } from '../components/attack-trees-tab/attack-trees-tab';
 import { ManagementTabComponent } from '../components/management-tab/management-tab';
 import { TasksTabComponent } from '../components/tasks-tab/tasks-tab';
 import { UseCasesTabComponent } from '../components/use-cases-tab/use-cases-tab';
@@ -58,7 +59,7 @@ import { WorkspaceNav } from '../state/workspace-nav';
 @Component({
   selector: 'tm-workspace-page',
   imports: [
-    StrideTabComponent, StrideWalkTabComponent, RequirementsTabComponent, UseCasesTabComponent, PatternsTabComponent, TasksTabComponent, ManagementTabComponent,
+    StrideTabComponent, StrideWalkTabComponent, RequirementsTabComponent, UseCasesTabComponent, PatternsTabComponent, TasksTabComponent, ManagementTabComponent, AttackTreesTabComponent,
     MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule, MatProgressSpinnerModule, MatSelectModule,
     EmptyStateComponent, MessageBarComponent, PageHeaderComponent, PhaseNavComponent, StatusPillComponent,
     OverviewTabComponent, DescriptionTabComponent, ThreatDiagramComponent, ComponentsTabComponent, FlowsTabComponent,

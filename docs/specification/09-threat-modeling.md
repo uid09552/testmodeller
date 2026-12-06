@@ -289,6 +289,12 @@ Read-only, computed on read (FR-139, ADR 0060). The gate fails while a threat is
 (a lapsed acceptance is open again); unrated open threats are reported, not judged. Security debt lists accepted threats by the date
 their acceptance lapses.
 
+## Attack trees
+
+A threat can be a step towards another threat, its goal (FR-140, ADR 0061). The goal says whether its steps combine with `and` or `or`.
+The tree view shows each goal with its steps and a roll-up of the likelihood (highest step for `or`, lowest for `and`); the roll-up is
+for display only and never changes a rating. A parent must be a threat of the same model and may not be one of its own steps.
+
 ## Architecture tasks
 
 Architecture tasks (FR-134, ADR 0055) come from a versioned rule set (version 1, ten rules) per component type and flow. A task is

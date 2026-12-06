@@ -34,6 +34,7 @@ tags:
   - name: Drift
   - name: Templates
   - name: Management
+  - name: AttackTrees
   - name: ApiKeys
   - name: Webhooks
   - name: Tracker
@@ -1366,6 +1367,15 @@ paths:
       responses:
         '200': { description: OK, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/SecurityDebtItem' } } } } }
 
+  /threat-models/{threatModelId}/attack-trees:
+    parameters: [ { $ref: '#/components/parameters/ThreatModelId' } ]
+    get:
+      tags: [AttackTrees]
+      summary: Every goal (a threat with steps and no goal above it) as a tree
+      description: Read only. `rolledUpLikelihood` is shown for display (highest step for `or`, lowest for `and`, dismissed steps ignored) and never changes a rating.
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/AttackTrees' } } } }
+
   /threat-models/{threatModelId}/summary:
     parameters: [ { $ref: '#/components/parameters/ThreatModelId' } ]
     get:
@@ -2491,6 +2501,26 @@ components:
         removed: { type: integer }
         changed: { type: integer }
         findings: { type: array, items: { $ref: '#/components/schemas/DriftFinding' } }
+    AttackTrees:
+      type: object
+      required: [trees, standalone]
+      properties:
+        trees: { type: array, items: { $ref: '#/components/schemas/AttackTreeNode' } }
+        standalone: { type: integer, description: Threats that are neither a goal nor a step }
+    AttackTreeNode:
+      type: object
+      required: [id, displayId, title, status, operator, partial, children]
+      properties:
+        id: { $ref: '#/components/schemas/Id' }
+        displayId: { type: string }
+        title: { type: string }
+        status: { $ref: '#/components/schemas/ThreatStatus' }
+        level: { $ref: '#/components/schemas/RiskLevel' }
+        likelihood: { type: integer, minimum: 1, maximum: 5, description: The threat's own current likelihood }
+        operator: { $ref: '#/components/schemas/ChildOperator' }
+        rolledUpLikelihood: { type: integer, minimum: 1, maximum: 5 }
+        partial: { type: boolean, description: Some steps are not rated, so the roll-up covers only the rated ones }
+        children: { type: array, items: { $ref: '#/components/schemas/AttackTreeNode' } }
     ThreatRef:
       type: object
       required: [id, displayId, title]
@@ -3073,6 +3103,7 @@ components:
              identity-provider, authorization-service, secrets-manager, key-management, audit-service,
              cloud-service, container-platform, cicd-pipeline, third-party-saas, library,
              human-user, external-system, linked-threat-model]
+    ChildOperator: { type: string, enum: [and, or], description: 'How the steps below a goal combine: all of them (and) or any one (or)' }
     ArchLayer: { type: string, enum: [client, integration, logic, data, identity-security, platform, external] }
     Criticality: { type: string, enum: [low, medium, high, critical] }
     ZoneKind: { type: string, enum: [internet, partner, dmz, internal, restricted-data, management, identity, cicd, third-party, other] }
@@ -3350,6 +3381,8 @@ components:
         acceptanceExpires: { type: [string, 'null'], format: date, description: Required when treatment is accept; after today and at most 3 years ahead }
         treatment: { $ref: '#/components/schemas/RiskTreatment' }
         priority: { oneOf: [ { $ref: '#/components/schemas/ThreatPriority' }, { type: 'null' } ], description: 'Set by hand; used by a STRIDE review instead of likelihood times impact (ADR 0050)' }
+        parentId: { oneOf: [ { $ref: '#/components/schemas/Id' }, { type: 'null' } ], description: 'The goal this threat is a way to reach: another threat of this model, not itself or one of its own steps (attack tree, ADR 0061)' }
+        childOperator: { $ref: '#/components/schemas/ChildOperator', description: 'How the steps below this threat combine; default or' }
         riskOwner: { type: string, maxLength: 200 }
         dueDate: { type: [string, 'null'], format: date }
         acceptanceRationale: { type: [string, 'null'], description: Required when treatment is accept }

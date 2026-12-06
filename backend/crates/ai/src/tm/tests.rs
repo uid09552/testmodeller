@@ -164,6 +164,8 @@ fn model() -> Model {
             acceptance_rationale: None,
             accepted_by: None,
             acceptance_expires: None,
+            parent_id: None,
+            child_operator: Default::default(),
             priority: None,
         },
         origin: ThreatOrigin::Manual,

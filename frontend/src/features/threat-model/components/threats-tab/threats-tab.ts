@@ -205,13 +205,18 @@ export class ThreatsTabComponent {
     for (const f of [this.status, this.category, this.origin, this.level, this.target, this.flag, this.priority]) f.set([]);
   }
 
+  /** The other threats a threat can be a step towards. */
+  goalOptions(self: string | undefined): { id: string; label: string }[] {
+    return this.store.threats().filter(t => t.id !== self).map(t => ({ id: t.id, label: `${t.displayId} ${t.title}` }));
+  }
+
   add(category: StrideCategory = 'spoofing'): void {
     this.editor.open(null, {
       title: '', category, scenario: '', attackerObjective: '', preconditions: '',
       consequences: '', targets: [], targetIds: [...this.target()], assetIds: [],
       controlIds: [], status: 'open', dismissReason: '', inherent: null, current: null,
       threatSource: '', detection: '', existingMitigations: '', confidence: null,
-      treatment: 'undecided', priority: null,
+      treatment: 'undecided', priority: null, parentId: null, childOperator: 'or',
     });
   }
 

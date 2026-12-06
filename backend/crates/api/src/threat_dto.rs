@@ -575,6 +575,11 @@ pub struct ThreatInput {
     pub acceptance_expires: Option<NaiveDate>,
     #[serde(default)]
     pub priority: Option<t::ThreatPriority>,
+    /// The goal this threat is a way to reach (attack tree, ADR 0061).
+    #[serde(default)]
+    pub parent_id: Option<Uuid>,
+    #[serde(default)]
+    pub child_operator: Option<t::ChildOperator>,
     #[serde(default = "default_undecided")]
     pub treatment: RiskTreatment,
     #[serde(default)]
@@ -626,6 +631,8 @@ impl ThreatInput {
             acceptance_expires: self.acceptance_expires,
             treatment: self.treatment,
             priority: self.priority,
+            parent_id: self.parent_id,
+            child_operator: self.child_operator.unwrap_or_default(),
             risk_owner: blank_to_none(self.risk_owner),
             due_date: self.due_date,
             acceptance_rationale: blank_to_none(self.acceptance_rationale),
@@ -663,6 +670,8 @@ pub struct ThreatDto {
     pub accepted_on: Option<NaiveDate>,
     pub treatment: RiskTreatment,
     pub priority: Option<t::ThreatPriority>,
+    pub parent_id: Option<Uuid>,
+    pub child_operator: t::ChildOperator,
     pub risk_owner: Option<String>,
     pub due_date: Option<NaiveDate>,
     pub acceptance_rationale: Option<String>,
@@ -1495,6 +1504,8 @@ impl<'a> View<'a> {
             accepted_on: th.accepted_on,
             treatment: f.treatment,
             priority: f.priority,
+            parent_id: f.parent_id,
+            child_operator: f.child_operator,
             risk_owner: f.risk_owner.clone(),
             due_date: f.due_date,
             acceptance_rationale: f.acceptance_rationale.clone(),
@@ -1914,6 +1925,8 @@ mod tests {
                 acceptance_rationale: None,
                 accepted_by: None,
                 acceptance_expires: None,
+                parent_id: None,
+                child_operator: Default::default(),
             },
             origin: ThreatOrigin::Manual,
             explanation: None,

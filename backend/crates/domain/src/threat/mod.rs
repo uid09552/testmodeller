@@ -135,6 +135,16 @@ string_enum!(
     ThreatPriority { High => "high", Medium => "medium", Low => "low" }
 );
 string_enum!(
+    /// How the child threats of an attack tree node combine (ADR 0061).
+    ChildOperator { And => "and", Or => "or" }
+);
+#[allow(clippy::derivable_impls)] // the string_enum! macro owns the derives
+impl Default for ChildOperator {
+    fn default() -> Self {
+        Self::Or
+    }
+}
+string_enum!(
     /// STRIDE threat category.
     StrideCategory {
         Spoofing => "spoofing",
@@ -602,6 +612,10 @@ pub struct ThreatFields {
     pub accepted_by: Option<String>,
     /// Date after which the acceptance lapses.
     pub acceptance_expires: Option<NaiveDate>,
+    /// The goal this threat is a way to reach: its parent in an attack tree (ADR 0061).
+    pub parent_id: Option<Uuid>,
+    /// How the children of this threat combine: all of them (`and`) or any one (`or`).
+    pub child_operator: ChildOperator,
 }
 
 /// Threat.

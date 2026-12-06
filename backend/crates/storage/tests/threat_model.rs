@@ -151,6 +151,8 @@ fn threat(target: ThreatTarget) -> ThreatFields {
         acceptance_rationale: None,
         accepted_by: None,
         acceptance_expires: None,
+        parent_id: None,
+        child_operator: Default::default(),
         priority: None,
     }
 }
