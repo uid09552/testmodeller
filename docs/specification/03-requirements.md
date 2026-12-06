@@ -16,6 +16,7 @@ related: [00-overview.md, 05-api.md, 06-ui.md, 07-ai-integration.md]
 - FR-003 Create models under a feature; edit the feature's scenario description.
 - FR-004 Browse and filter by component, feature, tag, status.
 - FR-124 Label every element (project, component, feature, model, test case, threat model) with tags; at most 20 per element of at most 40 characters, trimmed and de-duplicated ignoring case; search finds elements by tag; MCP tools and AI proposals read and write them, an AI-proposed tag being part of its proposal (ADR 0046).
+- FR-125 The threat table handles 10,000 threats: the server filters (text, status, category, origin, risk level, target, flag, treatment, owner), sorts by any column, counts per group and pages with random access; the table loads rows as they scroll into view, groups them under collapsible headers and remembers filters, grouping, sort and column widths (ADR 0047).
 - FR-005 Create, edit, delete test cases manually within a feature.
 - FR-006 Assign test cases to model states and transitions (steps); view assigned test cases per state/transition.
 - FR-007 Export and import project data.

@@ -5,7 +5,9 @@ import { ThreatModelApi } from '../../../core/api/threat-model-api';
 import { ExplorerStore } from '../../explorer/state/explorer.store';
 import { OrgApi } from '../../../core/api/org-api';
 import { MatDialog } from '@angular/material/dialog';
+import { By } from '@angular/platform-browser';
 import { ConfirmService } from '../../../core/ui/confirm';
+import { ThreatGridComponent } from '../components/threat-grid/threat-grid';
 import { ToastService } from '../../../core/ui/toast';
 import { AiTranscript } from '../state/ai-transcript';
 import { ThreatModelIndex } from '../state/threat-model-index';
@@ -112,3 +114,13 @@ export async function mount<T>(
 
 /** Re-exported so specs of this feature import their helpers from one place; see `core/ui/testing`. */
 export { byText, fieldByLabel, inputByLabel, typeInto, pickOption, optionsOf, openDialog, snackText } from '../../../core/ui/testing';
+
+/**
+ * Opens a threat's editor the way a double-click on its row in the threat grid does. The grid
+ * renders outside Angular, so specs of the editor use its output instead of the row.
+ */
+export async function openThreat(h: Harness<unknown>, id: string): Promise<void> {
+  const grid = h.fixture.debugElement.query(By.directive(ThreatGridComponent)).componentInstance as ThreatGridComponent;
+  grid.open.emit(h.store.threats().find(t => t.id === id)!);
+  await h.settle();
+}

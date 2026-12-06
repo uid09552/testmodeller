@@ -1008,11 +1008,30 @@ paths:
     parameters: [ { $ref: '#/components/parameters/ThreatModelId' } ]
     get:
       tags: [ThreatModel]
-      summary: List threats (with computed level and flags), paged
-      parameters: [ { $ref: '#/components/parameters/TmLimit' }, { $ref: '#/components/parameters/Cursor' } ]
+      summary: List threats (with computed level and flags), filtered, sorted and paged
+      description: >-
+        Filters, sorts and pages on the server (ADR 0047). List parameters take several values separated by commas;
+        values of one parameter are alternatives (OR), different parameters must all match (AND). In `level` and
+        `owner`, the value `none` means "not set". `offset` and `cursor` cannot be combined.
+      parameters:
+        - { $ref: '#/components/parameters/TmLimit' }
+        - { $ref: '#/components/parameters/Cursor' }
+        - { name: offset, in: query, schema: { type: integer, minimum: 0 }, description: 'Start at this row of the filtered, sorted list (random access for a lazily loaded table)' }
+        - { name: sort, in: query, schema: { type: string, example: 'currentScore:desc,displayId:asc' }, description: 'Comma-separated `field:asc|desc`. Fields: displayId, title, category, status, origin, currentScore, inherentScore, treatment, riskOwner, dueDate, updatedAt. Missing values sort first ascending, last descending; ties fall back to the number. Default: by number' }
+        - { $ref: '#/components/parameters/ThreatFilterQ' }
+        - { $ref: '#/components/parameters/ThreatFilterStatus' }
+        - { $ref: '#/components/parameters/ThreatFilterCategory' }
+        - { $ref: '#/components/parameters/ThreatFilterOrigin' }
+        - { $ref: '#/components/parameters/ThreatFilterLevel' }
+        - { $ref: '#/components/parameters/ThreatFilterLevelView' }
+        - { $ref: '#/components/parameters/ThreatFilterTarget' }
+        - { $ref: '#/components/parameters/ThreatFilterFlag' }
+        - { $ref: '#/components/parameters/ThreatFilterTreatment' }
+        - { $ref: '#/components/parameters/ThreatFilterOwner' }
       responses:
         '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/ThreatPage' } } } }
         '400': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
     post:
       tags: [ThreatModel]
       summary: Create manual threat
@@ -1036,6 +1055,31 @@ paths:
       tags: [ThreatModel]
       summary: Delete threat (a rule-created threat's rule key is kept, so the rule does not suggest it again)
       responses: { '204': { description: Deleted } }
+  /threat-models/{threatModelId}/threats/groups:
+    parameters: [ { $ref: '#/components/parameters/ThreatModelId' } ]
+    get:
+      tags: [ThreatModel]
+      summary: Count the threats that match the filters per value of one field (ADR 0047)
+      description: >-
+        Takes the same filters as the threat list. Load a group's threats by passing its `key` as the filter of the
+        grouped field (`currentLevel` and `inherentLevel` → `level` with `levelView`). Groups come in a fixed order:
+        enum order, the most severe level first, owners alphabetically, `none` last.
+      parameters:
+        - { name: by, in: query, required: true, schema: { type: string, enum: [status, category, origin, currentLevel, inherentLevel, treatment, owner] } }
+        - { $ref: '#/components/parameters/ThreatFilterQ' }
+        - { $ref: '#/components/parameters/ThreatFilterStatus' }
+        - { $ref: '#/components/parameters/ThreatFilterCategory' }
+        - { $ref: '#/components/parameters/ThreatFilterOrigin' }
+        - { $ref: '#/components/parameters/ThreatFilterLevel' }
+        - { $ref: '#/components/parameters/ThreatFilterLevelView' }
+        - { $ref: '#/components/parameters/ThreatFilterTarget' }
+        - { $ref: '#/components/parameters/ThreatFilterFlag' }
+        - { $ref: '#/components/parameters/ThreatFilterTreatment' }
+        - { $ref: '#/components/parameters/ThreatFilterOwner' }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/ThreatGroups' } } } }
+        '400': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
   /threat-models/{threatModelId}/threats/suggest:
     parameters: [ { $ref: '#/components/parameters/ThreatModelId' } ]
     post:
@@ -1314,6 +1358,16 @@ components:
       schema: { type: integer, minimum: 1 }
     Limit: { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 200, default: 50 } }
     Cursor: { name: cursor, in: query, schema: { type: string } }
+    ThreatFilterQ: { name: q, in: query, schema: { type: string }, description: 'Text in the display id, title or scenario (case-insensitive)' }
+    ThreatFilterStatus: { name: status, in: query, schema: { type: string }, description: 'ThreatStatus values, comma-separated (the stored status)' }
+    ThreatFilterCategory: { name: category, in: query, schema: { type: string }, description: 'StrideCategory values, comma-separated' }
+    ThreatFilterOrigin: { name: origin, in: query, schema: { type: string }, description: 'ThreatOrigin values, comma-separated' }
+    ThreatFilterLevel: { name: level, in: query, schema: { type: string }, description: 'RiskLevel values or `none` (not assessed), comma-separated; read from the rating `levelView` names' }
+    ThreatFilterLevelView: { name: levelView, in: query, schema: { type: string, enum: [current, inherent], default: current } }
+    ThreatFilterTarget: { name: target, in: query, schema: { type: string }, description: 'Ids of components or flows of this threat model, comma-separated; an id that is not one of them is 404' }
+    ThreatFilterFlag: { name: flag, in: query, schema: { type: string }, description: 'ThreatFlag values, comma-separated; a threat matches when it has any of them' }
+    ThreatFilterTreatment: { name: treatment, in: query, schema: { type: string }, description: 'RiskTreatment values, comma-separated' }
+    ThreatFilterOwner: { name: owner, in: query, schema: { type: string }, description: 'Risk owners (exact), or `none` for no owner, comma-separated' }
     TmLimit: { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 500, default: 100 }, description: Items per page of a threat model list }
     Cascade: { name: cascade, in: query, schema: { type: boolean, default: false } }
     WebhookId: { name: webhookId, in: path, required: true, schema: { $ref: '#/components/schemas/Id' } }
@@ -1695,8 +1749,26 @@ components:
               fields: { type: array, items: { type: string }, description: Names of the fields that differ }
     ThreatPage:
       type: object
-      required: [items]
-      properties: { items: { type: array, items: { $ref: '#/components/schemas/Threat' } }, nextCursor: { type: [string, 'null'] } }
+      required: [items, total]
+      properties:
+        items: { type: array, items: { $ref: '#/components/schemas/Threat' } }
+        nextCursor: { type: [string, 'null'] }
+        total: { type: integer, minimum: 0, description: Number of threats that match the filters }
+    ThreatGroups:
+      type: object
+      required: [by, total, groups]
+      properties:
+        by: { type: string }
+        total: { type: integer, minimum: 0, description: Number of threats that match the filters }
+        groups:
+          type: array
+          items:
+            type: object
+            required: [key, label, count]
+            properties:
+              key: { type: string, description: 'The filter value that loads the group; `none` for not set' }
+              label: { type: string }
+              count: { type: integer, minimum: 1 }
     SecurityControlPage:
       type: object
       required: [items]

@@ -214,6 +214,18 @@ export interface Threat extends Audit, ThreatInput {
   testCaseIds?: string[];
 }
 
+/** A page of the server-side threat table (ADR 0047). */
+export interface ThreatPage {
+  items: Threat[];
+  nextCursor?: string | null;
+  /** Threats that match the filters. */
+  total: number;
+}
+export type ThreatGroupBy = Schemas['ThreatGroups']['by'] & (
+  'status' | 'category' | 'origin' | 'currentLevel' | 'inherentLevel' | 'treatment' | 'owner');
+export type ThreatGroups = Schemas['ThreatGroups'];
+export type ThreatGroup = ThreatGroups['groups'][number];
+
 export interface ControlInput {
   name: string;
   description?: string | null;
@@ -430,6 +442,19 @@ export class ThreatModelApi {
       return this.api.get<Collections[C]['item'][]>(url);
     }
     return this.allPages<Collections[C]['item']>(url);
+  }
+
+  /**
+   * One page of threats, filtered and sorted by the server (ADR 0047). `params` are the query
+   * parameters of `GET /threat-models/{id}/threats` (`offset`, `limit`, `sort`, filters).
+   */
+  threatPage(id: string, params: Record<string, string>): Promise<ThreatPage> {
+    return this.api.get<ThreatPage>(`/threat-models/${id}/threats`, { params });
+  }
+
+  /** How many threats match the filters per value of `by` (ADR 0047). */
+  threatGroups(id: string, by: ThreatGroupBy, params: Record<string, string>): Promise<ThreatGroups> {
+    return this.api.get<ThreatGroups>(`/threat-models/${id}/threats/groups`, { params: { ...params, by } });
   }
 
   /** Follows `nextCursor` until the last page. */

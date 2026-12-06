@@ -2,6 +2,7 @@ import {
   ChangeDetectionStrategy, Component, computed, effect, inject, input, signal, untracked, viewChild,
 } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
+import { MatIconModule } from '@angular/material/icon';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
@@ -10,15 +11,16 @@ import { fv } from '../../../../core/ui/form-events';
 import { MessageBarComponent } from '../../../../shared/components/message-bar/message-bar';
 import { StatusPillComponent } from '../../../../shared/components/status-pill/status-pill';
 import {
-  Confidence, RiskLevel, StrideCategory, Threat, ThreatInput, ThreatStatus,
+  Confidence, RiskLevel, StrideCategory, Threat, ThreatFlag, ThreatGroupBy, ThreatInput, ThreatStatus,
 } from '../../../../core/api/threat-model-api';
 import { EditorState, orNull } from '../../state/editor-state';
 import { threatInput } from '../../state/inputs';
 import { errorMessage, ThreatModelStore } from '../../state/threat-model.store';
-import { FLAG_TEXT, label, levelText, targetName, aiMark } from '../../state/threat-model-view';
+import { FLAG_TEXT, label, targetName } from '../../state/threat-model-view';
 import { AiBadgeComponent } from '../ai-badge/ai-badge';
 import { EditorDrawerComponent } from '../editor-drawer/editor-drawer';
-import { Column, EntityTableComponent } from '../entity-table/entity-table';
+import { ThreatGridComponent } from '../threat-grid/threat-grid';
+import { NO_FILTERS, ThreatFilters } from '../threat-grid/threat-grid-source';
 import { crossingText } from '../flows-tab/flows-tab';
 import { InvalidFieldDirective } from '../../../../shared/components/invalid-field';
 import { MultiPickComponent } from '../multi-pick/multi-pick';
@@ -29,6 +31,21 @@ export const CATEGORIES: StrideCategory[] = [
   'elevation-of-privilege',
 ];
 const STATUSES: ThreatStatus[] = ['candidate', 'open', 'mitigated', 'accepted', 'dismissed'];
+const FLAGS = Object.keys(FLAG_TEXT) as ThreatFlag[];
+/** Where the filters and the grouping are remembered (the target filter comes from the URL). */
+const VIEW_KEY = 'tm.threats-tab.v1';
+/** How long typing pauses before the search runs. */
+const SEARCH_DELAY_MS = 300;
+
+interface SavedView { filters?: Partial<ThreatFilters>; groupBy?: ThreatGroupBy | null }
+
+function readView(): SavedView {
+  try {
+    return JSON.parse(localStorage.getItem(VIEW_KEY) ?? '{}') as SavedView;
+  } catch {
+    return {};
+  }
+}
 
 type ThreatDraft = ThreatInput & { targetIds: string[] };
 
@@ -36,8 +53,8 @@ type ThreatDraft = ThreatInput & { targetIds: string[] };
 @Component({
   selector: 'tm-threats-tab',
   imports: [
-    AiBadgeComponent, MatButtonModule, MatFormFieldModule, MatInputModule, MatSelectModule, MessageBarComponent, StatusPillComponent, InvalidFieldDirective,
-    EntityTableComponent, EditorDrawerComponent, MultiPickComponent,
+    AiBadgeComponent, MatButtonModule, MatIconModule, MatFormFieldModule, MatInputModule, MatSelectModule, MessageBarComponent, StatusPillComponent, InvalidFieldDirective,
+    ThreatGridComponent, EditorDrawerComponent, MultiPickComponent,
     CoveringTestsComponent,
   ],
   templateUrl: './threats-tab.html',
@@ -59,14 +76,46 @@ export class ThreatsTabComponent {
   readonly confidences: Confidence[] = ['low', 'medium', 'high'];
   readonly crossingText = crossingText;
 
-  readonly status = signal('');
-  readonly category = signal('');
-  readonly origin = signal('');
-  readonly level = signal('');
-  readonly target = signal('');
+  readonly flags = FLAGS;
+  readonly groupings: { by: ThreatGroupBy; label: string }[] = [
+    { by: 'status', label: 'Status' }, { by: 'category', label: 'Category' },
+    { by: 'currentLevel', label: 'Current risk level' }, { by: 'origin', label: 'Origin' },
+    { by: 'treatment', label: 'Treatment' }, { by: 'owner', label: 'Owner' },
+  ];
+
+  private readonly view = readView();
+  readonly qDraft = signal(this.view.filters?.q ?? '');
+  readonly q = signal(this.qDraft());
+  readonly status = signal<string[]>(this.view.filters?.status ?? []);
+  readonly category = signal<string[]>(this.view.filters?.category ?? []);
+  readonly origin = signal<string[]>(this.view.filters?.origin ?? []);
+  readonly level = signal<string[]>(this.view.filters?.level ?? []);
+  readonly target = signal<string[]>([]);
+  readonly flag = signal<string[]>(this.view.filters?.flag ?? []);
+  readonly groupBy = signal<ThreatGroupBy | null>(this.view.groupBy ?? null);
   readonly checked = signal<string[]>([]);
+  readonly total = signal<number | null>(null);
+  readonly loadFailed = signal(false);
   readonly message = signal<string | null>(null);
-  private readonly table = viewChild<EntityTableComponent<Threat>>(EntityTableComponent);
+  private readonly grid = viewChild(ThreatGridComponent);
+  private searchTimer: ReturnType<typeof setTimeout> | undefined;
+
+  readonly filters = computed<ThreatFilters>(() => ({
+    q: this.q(), status: this.status(), category: this.category(), origin: this.origin(),
+    level: this.level(), target: this.target(), flag: this.flag(),
+  }));
+  readonly filtered = computed(() => {
+    const f = this.filters();
+    return !!f.q.trim() || (Object.keys(NO_FILTERS) as (keyof ThreatFilters)[])
+      .some(k => k !== 'q' && (f[k] as string[]).length > 0);
+  });
+  readonly countText = computed(() => {
+    const n = this.total();
+    if (n === null) return this.loadFailed() ? 'Threats not loaded' : 'Loading threats…';
+    const all = this.store.threats().length;
+    if (this.filtered() && all !== n) return `${n.toLocaleString()} of ${all.toLocaleString()} threats`;
+    return `${n.toLocaleString()} ${n === 1 ? 'threat' : 'threats'}`;
+  });
 
   readonly targetOptions = computed(() => [
     ...this.store.components().map(c => ({ id: c.id, label: c.name })),
@@ -76,26 +125,18 @@ export class ThreatsTabComponent {
   readonly controlOptions = computed(() =>
     this.store.controls().map(c => ({ id: c.id, label: `${c.displayId} ${c.name}` })));
 
+  /** The names of a threat's targets, for the table; a new function when the names change. */
+  readonly targetText = computed(() => {
+    const components = this.store.components();
+    const flows = this.store.flows();
+    // Every threat has a target, so no names yet means they are still loading.
+    if (!components.length && !flows.length) return (): string => 'Loading…';
+    return (t: Threat): string => t.targets.map(x => targetName(x, components, flows)).join(', ');
+  });
+
   private tname(kind: 'component' | 'flow', id: string): string {
     return targetName({ kind, id }, this.store.components(), this.store.flows());
   }
-
-  readonly rows = computed(() => this.store.threats().filter(t =>
-    (!this.status() || t.status === this.status())
-    && (!this.category() || t.category === this.category())
-    && (!this.origin() || t.origin === this.origin())
-    && (!this.level() || (t.currentLevel ?? 'none') === this.level())
-    && (!this.target() || t.targets.some(x => x.id === this.target()))));
-
-  readonly columns = computed<Column<Threat>[]>(() => [
-    { key: 'title', label: 'Threat', text: t => `${t.displayId} ${t.title}${aiMark(t)}`, sort: t => Number(t.displayId.slice(4)) },
-    { key: 'category', label: 'Category', text: t => label(t.category) },
-    { key: 'targets', label: 'Targets', text: t => t.targets.map(x => this.tname(x.kind, x.id)).join(', ') },
-    { key: 'status', label: 'Status', text: t => (t.status === 'candidate' ? '◌ Candidate' : label(t.effectiveStatus ?? t.status)) },
-    { key: 'origin', label: 'Origin', text: t => (t.origin === 'rule' ? 'Rule' : t.origin === 'ai' ? '✦ AI' : 'Manual') },
-    { key: 'risk', label: 'Current risk', text: t => levelText(t.currentLevel), sort: t => t.currentScore ?? -1 },
-    { key: 'flags', label: 'Flags', text: t => t.flags.map(f => FLAG_TEXT[f]).join('; ') },
-  ]);
 
   readonly editor = new EditorState<Threat, ThreatDraft>(
     (d, item) => {
@@ -121,14 +162,41 @@ export class ThreatsTabComponent {
     });
     effect(() => {
       const id = this.targetId();
-      untracked(() => this.target.set(id ?? ''));
+      untracked(() => this.target.set(id ? [id] : []));
     });
+    effect(() => {
+      const { target: _target, ...filters } = this.filters();
+      const view: SavedView = { filters, groupBy: this.groupBy() };
+      try {
+        localStorage.setItem(VIEW_KEY, JSON.stringify(view));
+      } catch {
+        // Storage full or blocked: the filters just are not remembered.
+      }
+    });
+  }
+
+  /** Runs the search after a short pause in typing, or at once (`now`, e.g. clearing it). */
+  search(text: string, now = false): void {
+    this.qDraft.set(text);
+    clearTimeout(this.searchTimer);
+    if (now) this.q.set(text);
+    else this.searchTimer = setTimeout(() => this.q.set(text), SEARCH_DELAY_MS);
+  }
+
+  retry(): void {
+    this.loadFailed.set(false);
+    this.grid()?.retry();
+  }
+
+  clearFilters(): void {
+    this.search('', true);
+    for (const f of [this.status, this.category, this.origin, this.level, this.target, this.flag]) f.set([]);
   }
 
   add(): void {
     this.editor.open(null, {
       title: '', category: 'spoofing', scenario: '', attackerObjective: '', preconditions: '',
-      consequences: '', targets: [], targetIds: this.target() ? [this.target()] : [], assetIds: [],
+      consequences: '', targets: [], targetIds: [...this.target()], assetIds: [],
       controlIds: [], status: 'open', dismissReason: '', inherent: null, current: null,
       threatSource: '', detection: '', existingMitigations: '', confidence: null,
       treatment: 'undecided',
@@ -146,7 +214,7 @@ export class ThreatsTabComponent {
       this.message.set(r.created.length
         ? `${r.created.length} candidate threat(s) suggested. Review and confirm or dismiss them.`
         : `No new candidates: every rule match already has a threat${r.skipped ? ` (${r.skipped} skipped)` : ''}.`);
-      if (r.created.length) this.status.set('candidate');
+      if (r.created.length) this.status.set(['candidate']);
     } catch (e) {
       this.message.set(errorMessage(e));
     }
@@ -160,15 +228,17 @@ export class ThreatsTabComponent {
       const n = ids.length;
       reason = await this.confirm.reason(
         `Dismiss ${n} threat${n === 1 ? '' : 's'}`,
-        'Say why these threats do not apply. The reason is kept with each threat.',
+        n === 1 ? 'Say why this threat does not apply. The reason is kept with it.'
+          : 'Say why these threats do not apply. The reason is kept with each threat.',
         'Dismiss', 'Reason for dismissing',
       ) ?? undefined;
       if (!reason) return;
     }
     try {
       await this.store.bulkThreatStatus(ids, status, reason);
-      this.table()?.clearChecked();
-      this.message.set(`${ids.length} threat(s) ${status === 'open' ? 'confirmed' : 'dismissed'}.`);
+      this.grid()?.clearChecked();
+      this.checked.set([]);
+      this.message.set(`${ids.length} ${ids.length === 1 ? 'threat' : 'threats'} ${status === 'open' ? 'confirmed' : 'dismissed'}.`);
     } catch (e) {
       this.message.set(errorMessage(e));
     }

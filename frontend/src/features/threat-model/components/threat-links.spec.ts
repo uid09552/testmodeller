@@ -4,7 +4,7 @@ import { resultBadge } from './covering-tests/covering-tests';
 import { SecurityTestsTabComponent } from './security-tests-tab/security-tests-tab';
 import { ThreatsTabComponent } from './threats-tab/threats-tab';
 import { test as secTest, threat } from '../testing/fixtures';
-import { byText, mount } from '../testing/setup';
+import { byText, mount, openThreat } from '../testing/setup';
 
 /** ADR 0016: threats covered by feature test cases, and converting security tests. */
 describe('threat links', () => {
@@ -18,7 +18,7 @@ describe('threat links', () => {
       id, version: 1, featureId: 'f1', name: `Case ${id}`, steps: [], assignments: [],
       ...(id === 'tc1' ? { lastResult: { status: 'failed', executedAt: '2026-11-01T00:00:00Z' } } : {}),
     }));
-    byText(h.root, 'tbody .et__open', 'THR-1').click();
+    await openThreat(h, 't1');
     await h.settle();
     await h.settle();
     const section = h.root.querySelector('tm-covering-tests')!;
@@ -32,7 +32,7 @@ describe('threat links', () => {
 
   it('says when no test case covers a threat', async () => {
     const h = await mount(ThreatsTabComponent, api => { api.data.threats = [threat('t1', 1)]; });
-    byText(h.root, 'tbody .et__open', 'THR-1').click();
+    await openThreat(h, 't1');
     await h.settle();
     expect(h.root.querySelector('tm-covering-tests')!.textContent).toContain('No feature test case covers this threat yet');
     expect(h.org.getTestCase).not.toHaveBeenCalled();

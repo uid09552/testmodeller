@@ -78,6 +78,8 @@ calls, sends-data, reads-writes, authenticates-through, trusts, depends-on, runs
 
 Nothing below is stored or accepted as input; it is derived from the threat model each time it is read.
 
+The threat list is filtered, sorted and grouped on these computed values, on the server, before it is paged ([ADR 0047](../adr/0047-server-side-threat-table.md)).
+
 ### Trust-boundary crossing
 A flow crosses a trust boundary when
 

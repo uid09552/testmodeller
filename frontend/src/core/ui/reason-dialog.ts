@@ -20,11 +20,12 @@ export interface ReasonDialogData {
     <h2 mat-dialog-title>{{ data.title }}</h2>
     <form (submit)="$event.preventDefault(); submit()">
       <mat-dialog-content>
-        <p class="tm-body">{{ data.message }}</p>
+        <p class="intro tm-body">{{ data.message }}</p>
         <mat-form-field class="field">
           <mat-label>{{ data.label }}</mat-label>
           <textarea matInput rows="3" maxlength="2000" required cdkFocusInitial
             [value]="text()" (input)="text.set(fv.str($event))"></textarea>
+          <mat-hint align="end">{{ text().length }} / 2000</mat-hint>
         </mat-form-field>
       </mat-dialog-content>
       <mat-dialog-actions align="end">
@@ -33,7 +34,10 @@ export interface ReasonDialogData {
       </mat-dialog-actions>
     </form>
   `,
-  styles: `.field { width: 100%; }`,
+  styles: `
+    .intro { margin: 0 0 var(--tm-space-50); }
+    .field { width: 100%; }
+  `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ReasonDialogComponent {

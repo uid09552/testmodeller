@@ -56,4 +56,5 @@ Use [0000-template.md](0000-template.md). Number sequentially.
 | [0043](0043-compact-ui-density.md) | Compact UI density: type, spacing, controls, icons | Accepted |
 | [0045](0045-mcp-tools-for-tra-and-dr.md) | MCP tools for the threat risk analysis and disaster recovery | Accepted |
 | [0046](0046-tags-on-every-element.md) | Tags on every element | Accepted |
+| [0047](0047-server-side-threat-table.md) | Server-side threat table: filter, sort, group, lazy loading | Accepted |
 | [0044](0044-disaster-recovery-plan-is-created.md) | A disaster recovery plan is created, not implied | Accepted |

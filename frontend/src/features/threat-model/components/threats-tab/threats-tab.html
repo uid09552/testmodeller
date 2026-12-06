@@ -1,54 +1,88 @@
-<div class="tm-filters" role="group" aria-label="Filter threats">
+<div class="tm-filters" role="search" aria-label="Filter threats">
+  <mat-form-field class="tt__search">
+    <mat-label>Search threats</mat-label>
+    <mat-icon matPrefix aria-hidden="true">search</mat-icon>
+    <input matInput [value]="qDraft()" (input)="search(v.str($event))" placeholder="ID, title or scenario">
+    @if (qDraft()) {
+      <button matIconButton matSuffix type="button" aria-label="Clear search" (click)="search('', true)"><mat-icon>close</mat-icon></button>
+    }
+  </mat-form-field>
   <mat-form-field>
     <mat-label>Status</mat-label>
-    <mat-select [value]="status() || v.none" (selectionChange)="status.set(v.nul($event) ?? '')">
-      <mat-option [value]="v.none">All statuses</mat-option>
+    <mat-select multiple [value]="status()" (selectionChange)="status.set($event.value)" placeholder="All">
       @for (s of statuses; track s) { <mat-option [value]="s">{{ label(s) }}</mat-option> }
     </mat-select>
   </mat-form-field>
   <mat-form-field>
     <mat-label>Category</mat-label>
-    <mat-select [value]="category() || v.none" (selectionChange)="category.set(v.nul($event) ?? '')">
-      <mat-option [value]="v.none">All categories</mat-option>
+    <mat-select multiple [value]="category()" (selectionChange)="category.set($event.value)" placeholder="All">
       @for (c of categories; track c) { <mat-option [value]="c">{{ label(c) }}</mat-option> }
     </mat-select>
   </mat-form-field>
   <mat-form-field>
     <mat-label>Origin</mat-label>
-    <mat-select [value]="origin() || v.none" (selectionChange)="origin.set(v.nul($event) ?? '')">
-      <mat-option [value]="v.none">Any origin</mat-option>
+    <mat-select multiple [value]="origin()" (selectionChange)="origin.set($event.value)" placeholder="Any">
       <mat-option value="manual">Manual</mat-option>
       <mat-option value="rule">Rule</mat-option>
+      <mat-option value="ai">AI</mat-option>
     </mat-select>
   </mat-form-field>
   <mat-form-field>
     <mat-label>Current risk level</mat-label>
-    <mat-select [value]="level() || v.none" (selectionChange)="level.set(v.nul($event) ?? '')">
-      <mat-option [value]="v.none">Any risk</mat-option>
+    <mat-select multiple [value]="level()" (selectionChange)="level.set($event.value)" placeholder="Any">
       @for (l of levels; track l) { <mat-option [value]="l">{{ label(l) }}</mat-option> }
       <mat-option value="none">Not assessed</mat-option>
     </mat-select>
   </mat-form-field>
   <mat-form-field>
     <mat-label>Target</mat-label>
-    <mat-select [value]="target() || v.none" (selectionChange)="target.set(v.nul($event) ?? '')">
-      <mat-option [value]="v.none">All targets</mat-option>
+    <mat-select multiple [value]="target()" (selectionChange)="target.set($event.value)" placeholder="All">
       @for (o of targetOptions(); track o.id) { <mat-option [value]="o.id">{{ o.label }}</mat-option> }
     </mat-select>
   </mat-form-field>
+  <mat-form-field>
+    <mat-label>Flag</mat-label>
+    <mat-select multiple [value]="flag()" (selectionChange)="flag.set($event.value)" placeholder="Any">
+      @for (f of flags; track f) { <mat-option [value]="f">{{ flagText[f] }}</mat-option> }
+    </mat-select>
+  </mat-form-field>
+  <mat-form-field>
+    <mat-label>Group by</mat-label>
+    <mat-select [value]="groupBy() ?? v.none" (selectionChange)="groupBy.set(v.nul($event))">
+      <mat-option [value]="v.none">No grouping</mat-option>
+      @for (g of groupings; track g.by) { <mat-option [value]="g.by">{{ g.label }}</mat-option> }
+    </mat-select>
+  </mat-form-field>
+  @if (filtered()) {
+    <button matButton type="button" (click)="clearFilters()"><mat-icon aria-hidden="true">filter_alt_off</mat-icon>Clear filters</button>
+  }
 </div>
 
 @if (message(); as m) { <p class="tt__message tm-body" role="status">{{ m }}</p> }
+@if (loadFailed()) {
+  <tm-message-bar type="danger" class="tt__error">
+    The threats could not be loaded. Check your connection, then try again.
+    <button matButton type="button" (click)="retry()">Try again</button>
+  </tm-message-bar>
+}
 
-<tm-entity-table caption="Threats" [rows]="rows()" [columns]="columns()" [selectable]="true"
-                 [selectedId]="editor.editing()?.item?.id ?? null"
-                 emptyText="No threats yet. Add one, or let the STRIDE rules suggest candidates from the architecture."
-                 (open)="edit($event)" (checkedChange)="checked.set($event)">
-  <button type="button" matButton="outlined" toolbar [disabled]="!checked().length" (click)="bulk('open')">Confirm</button>
-  <button type="button" matButton="outlined" toolbar [disabled]="!checked().length" (click)="bulk('dismissed')">Dismiss</button>
-  <button type="button" matButton="outlined" toolbar (click)="suggest()">Suggest threats</button>
-  <button type="button" matButton="filled" toolbar (click)="add()">Add threat</button>
-</tm-entity-table>
+<div class="tt__toolbar" role="group" aria-label="Threat actions">
+  <span class="tt__count tm-body-sm" aria-live="polite">
+    {{ countText() }}@if (checked().length) { · {{ checked().length }} selected }
+  </span>
+  <span class="tt__spacer"></span>
+  <button type="button" matButton="outlined" [disabled]="!checked().length" (click)="bulk('open')">Confirm selected</button>
+  <button type="button" matButton="outlined" [disabled]="!checked().length" (click)="bulk('dismissed')">Dismiss selected</button>
+  <button type="button" matButton="outlined" (click)="suggest()">Suggest threats</button>
+  <button type="button" matButton="filled" (click)="add()">Add threat</button>
+</div>
+
+@if (store.model(); as m) {
+  <tm-threat-grid [threatModelId]="m.id" [filters]="filters()" [groupBy]="groupBy()"
+                  [revision]="store.threats()" [selectedId]="editor.editing()?.item?.id ?? null"
+                  [targetText]="targetText()" (open)="edit($event)"
+                  (checkedChange)="checked.set($event)" (totalChange)="total.set($event); loadFailed.set(false)" (loadError)="loadFailed.set(true)" />
+}
 
 @if (editor.editing(); as e) {
   <tm-editor-drawer [heading]="e.item ? e.item.displayId + ' ' + e.item.title : 'New threat'"

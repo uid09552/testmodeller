@@ -4168,13 +4168,39 @@ export interface paths {
             };
             cookie?: never;
         };
-        /** List threats (with computed level and flags), paged */
+        /**
+         * List threats (with computed level and flags), filtered, sorted and paged
+         * @description Filters, sorts and pages on the server (ADR 0047). List parameters take several values separated by commas; values of one parameter are alternatives (OR), different parameters must all match (AND). In `level` and `owner`, the value `none` means "not set". `offset` and `cursor` cannot be combined.
+         */
         get: {
             parameters: {
                 query?: {
                     /** @description Items per page of a threat model list */
                     limit?: components["parameters"]["TmLimit"];
                     cursor?: components["parameters"]["Cursor"];
+                    /** @description Start at this row of the filtered, sorted list (random access for a lazily loaded table) */
+                    offset?: number;
+                    /** @description Comma-separated `field:asc|desc`. Fields: displayId, title, category, status, origin, currentScore, inherentScore, treatment, riskOwner, dueDate, updatedAt. Missing values sort first ascending, last descending; ties fall back to the number. Default: by number */
+                    sort?: string;
+                    /** @description Text in the display id, title or scenario (case-insensitive) */
+                    q?: components["parameters"]["ThreatFilterQ"];
+                    /** @description ThreatStatus values, comma-separated (the stored status) */
+                    status?: components["parameters"]["ThreatFilterStatus"];
+                    /** @description StrideCategory values, comma-separated */
+                    category?: components["parameters"]["ThreatFilterCategory"];
+                    /** @description ThreatOrigin values, comma-separated */
+                    origin?: components["parameters"]["ThreatFilterOrigin"];
+                    /** @description RiskLevel values or `none` (not assessed), comma-separated; read from the rating `levelView` names */
+                    level?: components["parameters"]["ThreatFilterLevel"];
+                    levelView?: components["parameters"]["ThreatFilterLevelView"];
+                    /** @description Ids of components or flows of this threat model, comma-separated; an id that is not one of them is 404 */
+                    target?: components["parameters"]["ThreatFilterTarget"];
+                    /** @description ThreatFlag values, comma-separated; a threat matches when it has any of them */
+                    flag?: components["parameters"]["ThreatFilterFlag"];
+                    /** @description RiskTreatment values, comma-separated */
+                    treatment?: components["parameters"]["ThreatFilterTreatment"];
+                    /** @description Risk owners (exact), or `none` for no owner, comma-separated */
+                    owner?: components["parameters"]["ThreatFilterOwner"];
                 };
                 header?: never;
                 path: {
@@ -4194,6 +4220,7 @@ export interface paths {
                     };
                 };
                 400: components["responses"]["Problem"];
+                404: components["responses"]["Problem"];
             };
         };
         put?: never;
@@ -4322,6 +4349,72 @@ export interface paths {
                 };
             };
         };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/threat-models/{threatModelId}/threats/groups": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                threatModelId: components["parameters"]["ThreatModelId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Count the threats that match the filters per value of one field (ADR 0047)
+         * @description Takes the same filters as the threat list. Load a group's threats by passing its `key` as the filter of the grouped field (`currentLevel` and `inherentLevel` → `level` with `levelView`). Groups come in a fixed order: enum order, the most severe level first, owners alphabetically, `none` last.
+         */
+        get: {
+            parameters: {
+                query: {
+                    by: "status" | "category" | "origin" | "currentLevel" | "inherentLevel" | "treatment" | "owner";
+                    /** @description Text in the display id, title or scenario (case-insensitive) */
+                    q?: components["parameters"]["ThreatFilterQ"];
+                    /** @description ThreatStatus values, comma-separated (the stored status) */
+                    status?: components["parameters"]["ThreatFilterStatus"];
+                    /** @description StrideCategory values, comma-separated */
+                    category?: components["parameters"]["ThreatFilterCategory"];
+                    /** @description ThreatOrigin values, comma-separated */
+                    origin?: components["parameters"]["ThreatFilterOrigin"];
+                    /** @description RiskLevel values or `none` (not assessed), comma-separated; read from the rating `levelView` names */
+                    level?: components["parameters"]["ThreatFilterLevel"];
+                    levelView?: components["parameters"]["ThreatFilterLevelView"];
+                    /** @description Ids of components or flows of this threat model, comma-separated; an id that is not one of them is 404 */
+                    target?: components["parameters"]["ThreatFilterTarget"];
+                    /** @description ThreatFlag values, comma-separated; a threat matches when it has any of them */
+                    flag?: components["parameters"]["ThreatFilterFlag"];
+                    /** @description RiskTreatment values, comma-separated */
+                    treatment?: components["parameters"]["ThreatFilterTreatment"];
+                    /** @description Risk owners (exact), or `none` for no owner, comma-separated */
+                    owner?: components["parameters"]["ThreatFilterOwner"];
+                };
+                header?: never;
+                path: {
+                    threatModelId: components["parameters"]["ThreatModelId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ThreatGroups"];
+                    };
+                };
+                400: components["responses"]["Problem"];
+                404: components["responses"]["Problem"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -5591,11 +5684,14 @@ export interface components {
             createdAt: components["schemas"]["Timestamp"];
             updatedAt: components["schemas"]["Timestamp"];
         };
+        /** @description Tags (labels) of an element, the same on projects, components, features, models, test cases and threat models (ADR 0046). Each tag is trimmed; empty tags and duplicates (compared ignoring case, the first spelling wins) are dropped and the order is kept. More than 20 tags, or a tag longer than 40 characters, is a 400 whose error is on the field `tags`. On create an absent `tags` means none; on update an absent `tags` keeps the stored tags and `[]` clears them. Search finds elements by tag. */
+        Tags: string[];
         ProjectInput: {
             name: string;
             description?: string;
+            tags?: components["schemas"]["Tags"];
         };
-        Project: components["schemas"]["Audit"] & components["schemas"]["ProjectInput"];
+        Project: components["schemas"]["Audit"] & components["schemas"]["ProjectInput"] & Record<string, unknown>;
         ProjectPage: {
             items?: components["schemas"]["Project"][];
             nextCursor?: string | null;
@@ -5603,6 +5699,7 @@ export interface components {
         ComponentInput: {
             name: string;
             description?: string;
+            tags?: components["schemas"]["Tags"];
         };
         Component: components["schemas"]["Audit"] & components["schemas"]["ComponentInput"] & {
             projectId: components["schemas"]["Id"];
@@ -5616,7 +5713,7 @@ export interface components {
             description?: string;
             /** @description Free-text (markdown) description of the scenarios this feature's models represent */
             scenarioDescription?: string;
-            tags?: string[];
+            tags?: components["schemas"]["Tags"];
         };
         Feature: components["schemas"]["Audit"] & components["schemas"]["FeatureInput"] & {
             componentId: components["schemas"]["Id"];
@@ -5631,6 +5728,7 @@ export interface components {
             name?: string;
             description?: string;
             status?: components["schemas"]["ModelStatus"];
+            tags?: components["schemas"]["Tags"];
         };
         /** @enum {string} */
         StateKind: "initial" | "normal" | "final";
@@ -5755,7 +5853,7 @@ export interface components {
             /** @enum {string} */
             priority?: "low" | "medium" | "high";
             status?: components["schemas"]["TestCaseStatus"];
-            tags?: string[];
+            tags?: components["schemas"]["Tags"];
             /**
              * Format: uri
              * @description Optional http(s) link to the implementation
@@ -5779,7 +5877,7 @@ export interface components {
             /** @enum {string} */
             priority?: "low" | "medium" | "high";
             status?: components["schemas"]["TestCaseStatus"];
-            tags?: string[];
+            tags?: components["schemas"]["Tags"];
             /**
              * Format: uri
              * @description Optional http(s) link to the implementation
@@ -5865,6 +5963,19 @@ export interface components {
         ThreatPage: {
             items: components["schemas"]["Threat"][];
             nextCursor?: string | null;
+            /** @description Number of threats that match the filters */
+            total: number;
+        };
+        ThreatGroups: {
+            by: string;
+            /** @description Number of threats that match the filters */
+            total: number;
+            groups: {
+                /** @description The filter value that loads the group; `none` for not set */
+                key: string;
+                label: string;
+                count: number;
+            }[];
         };
         SecurityControlPage: {
             items: components["schemas"]["SecurityControl"][];
@@ -6248,6 +6359,7 @@ export interface components {
              * @default false
              */
             aiEnabled?: boolean;
+            tags?: components["schemas"]["Tags"];
         };
         ThreatModel: components["schemas"]["Audit"] & components["schemas"]["ThreatModelInput"] & {
             projectId: components["schemas"]["Id"];
@@ -6692,6 +6804,25 @@ export interface components {
         IfMatch: number;
         Limit: number;
         Cursor: string;
+        /** @description Text in the display id, title or scenario (case-insensitive) */
+        ThreatFilterQ: string;
+        /** @description ThreatStatus values, comma-separated (the stored status) */
+        ThreatFilterStatus: string;
+        /** @description StrideCategory values, comma-separated */
+        ThreatFilterCategory: string;
+        /** @description ThreatOrigin values, comma-separated */
+        ThreatFilterOrigin: string;
+        /** @description RiskLevel values or `none` (not assessed), comma-separated; read from the rating `levelView` names */
+        ThreatFilterLevel: string;
+        ThreatFilterLevelView: "current" | "inherent";
+        /** @description Ids of components or flows of this threat model, comma-separated; an id that is not one of them is 404 */
+        ThreatFilterTarget: string;
+        /** @description ThreatFlag values, comma-separated; a threat matches when it has any of them */
+        ThreatFilterFlag: string;
+        /** @description RiskTreatment values, comma-separated */
+        ThreatFilterTreatment: string;
+        /** @description Risk owners (exact), or `none` for no owner, comma-separated */
+        ThreatFilterOwner: string;
         /** @description Items per page of a threat model list */
         TmLimit: number;
         Cascade: boolean;

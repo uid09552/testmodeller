@@ -27,6 +27,11 @@ fn encode(offset: usize) -> String {
     URL_SAFE_NO_PAD.encode(format!("o{offset}"))
 }
 
+/// The cursor that starts a page at `offset` (for `?offset=`, ADR 0047).
+pub fn cursor_at(offset: usize) -> String {
+    encode(offset)
+}
+
 fn decode(cursor: &str) -> Option<usize> {
     let bytes = URL_SAFE_NO_PAD.decode(cursor).ok()?;
     std::str::from_utf8(&bytes)

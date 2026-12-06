@@ -9,6 +9,8 @@ related: [0019-ai-history-retention.md, ../specification/05-api.md]
 
 # 0027. The large threat model lists are paged
 
+> Extended by [ADR 0047](0047-server-side-threat-table.md): the threat list also filters, sorts, groups and pages by offset on the server.
+
 ## Context
 The lists of threats, controls, security tests and AI proposals of a threat
 model were plain arrays with no bound, while every other list of the API was
