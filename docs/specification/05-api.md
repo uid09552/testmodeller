@@ -43,6 +43,7 @@ REST/JSON under `/api/v1`. Errors use RFC 7807 problem details. Updates of versi
 | Drift | Compare a source with the model (`/threat-models/{id}/drift`). See [Drift](#drift) |
 | Templates | Templates and linked threat models. See [Templates](#templates) |
 | Management | Management view, gate, security debt. See [Management](#management) |
+| AttackTrees | Goals and steps. See [Attack trees](#attack-trees) |
 | Mcp | Model Context Protocol endpoint for AI clients such as VS Code (`POST /mcp`); see [MCP tools](#mcp-tools) |
 | System | Health |
 
@@ -201,3 +202,8 @@ A project may have up to 10 webhooks (`/projects/{projectId}/webhooks`, Editor r
 - `GET /threat-models/{id}/management`: `{openByLevel, topRisks[ThreatRef], trend[{label, baselineId?, at, openByLevel}], debt{active, expiring, expired}}`. The trend is the last 12 baselines, then "Now".
 - `GET /threat-models/{id}/gate?level=low|moderate|high|critical` (default `high`): `{pass, threshold, blocking[ThreatRef], unassessed}`; always `200`, the pipeline reads `pass`; a bad level is `400`.
 - `GET /threat-models/{id}/security-debt`: accepted threats with their lapse date `[{…ThreatRef, acceptanceExpires, acceptedBy, rationale, state: active|expiring|expired}]`.
+
+## Attack trees
+
+- A threat has optional `parentId` (the goal it is a way to reach: a threat of the same model, not itself or one of its steps; otherwise `422`) and `childOperator` (`and` | `or`, default `or`). Deleting a goal makes its steps goals of their own.
+- `GET /threat-models/{id}/attack-trees`: `{trees[AttackTreeNode], standalone}`; a node has `{id, displayId, title, status, level?, likelihood?, operator, rolledUpLikelihood?, partial, children[]}`. The roll-up is highest step for `or`, lowest for `and`, display only.

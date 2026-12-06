@@ -32,10 +32,10 @@ use tm_storage::Store;
 use crate::ai_service::AiService;
 use crate::auth::{AuthMode, Authenticator};
 use crate::handlers::{
-    ai, api_keys as keys, arch_tasks as at, dr, drift, export, imports as imp, management as mgmt,
-    models, organization as org, patterns as pat, requirements as req, templates as tpl,
-    test_cases as tc, test_results as results, threat_ai, threat_model as tmh, tracker as trk,
-    use_cases as uc, webhooks as wh,
+    ai, api_keys as keys, arch_tasks as at, attack_trees as atree, dr, drift, export,
+    imports as imp, management as mgmt, models, organization as org, patterns as pat,
+    requirements as req, templates as tpl, test_cases as tc, test_results as results, threat_ai,
+    threat_model as tmh, tracker as trk, use_cases as uc, webhooks as wh,
 };
 
 /// Maximum request body size for most routes: a model, layout or threat model.
@@ -438,6 +438,7 @@ fn api(state: AppState, auth: AuthMode, mcp: Option<mcp_http::McpState>) -> Rout
         .route("/threat-models/{id}/layout", put(tmh::save_layout))
         .route("/threat-models/{id}/summary", get(tmh::summary))
         .route("/threat-models/{id}/management", get(mgmt::management))
+        .route("/threat-models/{id}/attack-trees", get(atree::trees))
         .route("/threat-models/{id}/gate", get(mgmt::gate))
         .route(
             "/threat-models/{id}/security-debt",

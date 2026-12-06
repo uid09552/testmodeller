@@ -204,6 +204,12 @@ The **Management** tab (Report phase) shows open threats by level, the highest r
 baselines, and the **security debt**: threats you accepted until a date, which are open again after it. A pipeline can ask
 `GET /threat-models/{id}/gate?level=high` and stop when `pass` is false; the answer lists the blocking threats.
 
+### Attack trees
+
+To think like an attacker, open a threat and choose its **Goal**: the threat it is a way to reach. On the goal choose whether
+**all steps** or **any one step** are needed. The **Attack trees** tab shows each goal with its steps and what their likelihood
+implies. This is a reading aid: it never changes a rating.
+
 ### Architecture tasks
 
 **Architecture tasks** lists what a component of its type usually still needs: a backup for a database, an identity

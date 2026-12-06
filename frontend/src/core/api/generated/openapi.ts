@@ -5520,6 +5520,49 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/threat-models/{threatModelId}/attack-trees": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                threatModelId: components["parameters"]["ThreatModelId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Every goal (a threat with steps and no goal above it) as a tree
+         * @description Read only. `rolledUpLikelihood` is shown for display (highest step for `or`, lowest for `and`, dismissed steps ignored) and never changes a rating.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    threatModelId: components["parameters"]["ThreatModelId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AttackTrees"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/threat-models/{threatModelId}/summary": {
         parameters: {
             query?: never;
@@ -8252,6 +8295,25 @@ export interface components {
             changed: number;
             findings: components["schemas"]["DriftFinding"][];
         };
+        AttackTrees: {
+            trees: components["schemas"]["AttackTreeNode"][];
+            /** @description Threats that are neither a goal nor a step */
+            standalone: number;
+        };
+        AttackTreeNode: {
+            id: components["schemas"]["Id"];
+            displayId: string;
+            title: string;
+            status: components["schemas"]["ThreatStatus"];
+            level?: components["schemas"]["RiskLevel"];
+            /** @description The threat's own current likelihood */
+            likelihood?: number;
+            operator: components["schemas"]["ChildOperator"];
+            rolledUpLikelihood?: number;
+            /** @description Some steps are not rated */
+            partial: boolean;
+            children: components["schemas"]["AttackTreeNode"][];
+        };
         ThreatRef: {
             id: components["schemas"]["Id"];
             displayId: string;
@@ -8808,6 +8870,11 @@ export interface components {
         };
         /** @enum {string} */
         ArchComponentType: "web-frontend" | "mobile-app" | "desktop-client" | "browser-extension" | "api-gateway" | "api" | "message-broker" | "webhook" | "external-connector" | "service" | "worker" | "scheduler" | "serverless-function" | "relational-database" | "object-storage" | "cache" | "search-index" | "file-store" | "backup" | "identity-provider" | "authorization-service" | "secrets-manager" | "key-management" | "audit-service" | "cloud-service" | "container-platform" | "cicd-pipeline" | "third-party-saas" | "library" | "human-user" | "external-system" | "linked-threat-model";
+        /**
+         * @description How the steps below a goal combine: all of them (and) or any one (or)
+         * @enum {string}
+         */
+        ChildOperator: "and" | "or";
         /** @enum {string} */
         ArchLayer: "client" | "integration" | "logic" | "data" | "identity-security" | "platform" | "external";
         /** @enum {string} */
@@ -9075,6 +9142,10 @@ export interface components {
             treatment?: components["schemas"]["RiskTreatment"];
             /** @description Set by hand; used by a STRIDE review instead of likelihood times impact (ADR 0050) */
             priority?: components["schemas"]["ThreatPriority"] | null;
+            /** @description The goal this threat is a way to reach: another threat of this model, not itself or one of its own steps (attack tree, ADR 0061) */
+            parentId?: components["schemas"]["Id"] | null;
+            /** @description How the steps below this threat combine; default or */
+            childOperator?: components["schemas"]["ChildOperator"];
             riskOwner?: string;
             /** Format: date */
             dueDate?: string | null;

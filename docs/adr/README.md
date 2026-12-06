@@ -70,4 +70,5 @@ Use [0000-template.md](0000-template.md). Number sequentially.
 | [0058](0058-templates-and-linked-threat-models.md) | Templates and linked threat models | Accepted |
 | [0059](0059-iac-architecture-import.md) | Infrastructure-as-code sources for the architecture import | Accepted |
 | [0060](0060-management-view-gate-and-security-debt.md) | Management view, pipeline gate and security debt | Accepted |
+| [0061](0061-attack-trees.md) | Attack trees on threats | Accepted |
 | [0044](0044-disaster-recovery-plan-is-created.md) | A disaster recovery plan is created, not implied | Accepted |

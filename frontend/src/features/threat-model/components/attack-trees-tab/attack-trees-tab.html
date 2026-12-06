@@ -1,0 +1,40 @@
+@if (error(); as e) { <tm-message-bar type="danger">{{ e }}</tm-message-bar> }
+
+<ng-template #nodeTpl let-n>
+  <li>
+    <div class="at__row">
+      <button type="button" class="at__title tm-body" [attr.aria-label]="'Open ' + n.displayId + ' ' + n.title" (click)="open(n)">
+        <strong>{{ n.displayId }}</strong> {{ n.title }}
+      </button>
+      <span class="tm-body-sm tm-hint">
+        {{ label(n.status) }}@if (n.level) { , {{ label(n.level) }} }@if (n.likelihood) { , likelihood {{ n.likelihood }} }
+      </span>
+    </div>
+    @if (n.children.length) {
+      <p class="tm-body-sm tm-hint at__rollup">
+        @if (n.partial) { <mat-icon aria-hidden="true">info</mat-icon> }{{ rollup(n) }}
+      </p>
+      <ul class="at__list">
+        @for (c of n.children; track c.id) {
+          <ng-container [ngTemplateOutlet]="nodeTpl" [ngTemplateOutletContext]="{ $implicit: c }" />
+        }
+      </ul>
+    }
+  </li>
+</ng-template>
+
+@if (data(); as d) {
+  @if (d.trees.length === 0) {
+    <tm-empty-state icon="account_tree" header="No attack trees yet"
+      description="Open a threat and choose its goal: the threat it is a step towards. Goals and their steps appear here." />
+  } @else {
+    <p class="tm-hint tm-body-sm">The roll-up is for orientation only: it never changes a rating. {{ d.standalone }} {{ d.standalone === 1 ? 'threat is' : 'threats are' }} not part of a tree.</p>
+    <ul class="at__list at__list--root" aria-label="Attack trees">
+      @for (t of d.trees; track t.id) {
+        <ng-container [ngTemplateOutlet]="nodeTpl" [ngTemplateOutletContext]="{ $implicit: t }" />
+      }
+    </ul>
+  }
+} @else if (!error()) {
+  <p class="tm-body tm-hint" role="status">Loading…</p>
+}
