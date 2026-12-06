@@ -14,6 +14,7 @@ mod test_cases;
 mod threat_model;
 mod traceability;
 mod tracker;
+mod use_cases;
 mod webhooks;
 
 use std::str::FromStr;
@@ -48,6 +49,7 @@ pub use traceability::{
     TraceElement, TraceFilter, TraceGap, TraceItem, TraceSummary, TraceTestCase, Traceability,
 };
 pub use tracker::{NewTicket, TicketTarget, TrackerConnection, TrackerFields, TrackerTicket};
+pub use use_cases::{ScenarioFeature, UseCase};
 pub use webhooks::{
     Delivery, DueDelivery, SealedSecret, Webhook, WebhookFields, MAX_ATTEMPTS, MAX_WEBHOOKS,
 };

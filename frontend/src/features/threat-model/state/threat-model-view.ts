@@ -18,6 +18,7 @@ export const TABS = [
   { slug: 'data-flows', label: 'Data flows' },
   { slug: 'zones', label: 'Zones' },
   { slug: 'assets', label: 'Assets' },
+  { slug: 'use-cases', label: 'Use cases' },
   { slug: 'threats', label: 'Threats' },
   { slug: 'stride', label: 'STRIDE matrix' },
   { slug: 'stride-walkthrough', label: 'STRIDE walkthrough' },
@@ -42,6 +43,7 @@ export const TM_PHASES: PhaseDef[] = [
     { key: 'assets', label: 'Assets', icon: 'inventory_2' },
   ] },
   { key: 'assess', label: 'Assess', items: [
+    { key: 'use-cases', label: 'Use cases', icon: 'route' },
     { key: 'threats', label: 'Threats', icon: 'bolt' },
     { key: 'stride-walkthrough', label: 'STRIDE walkthrough', icon: 'route' },
     { key: 'stride', label: 'STRIDE matrix', icon: 'grid_on' },
@@ -81,6 +83,8 @@ export interface TabFacts {
   warnings: number | null;
   /** Applicable and considered cells of the STRIDE matrix; null while it is not read. */
   stride?: { applicable: number; considered: number } | null;
+  /** Use cases; 0 while not read. */
+  useCases?: number;
   /** Items covered by a verified control and all items of the catalogues; null while not read. */
   requirements?: { covered: number; total: number } | null;
   /** Flows reviewed and all flows of the STRIDE walkthrough; null while it is not read. */
@@ -133,6 +137,7 @@ export function tabState(slug: TabSlug, f: TabFacts): DotState | null {
       const live = f.tests.filter(t => t.status !== 'obsolete');
       return live.length === 0 ? 'open' : live.every(t => t.lastResult) ? 'done' : 'started';
     }
+    case 'use-cases': return count(f.useCases ?? 0);
     case 'requirements': {
       const r = f.requirements;
       return !r || r.total === 0 || r.covered === 0 ? 'open' : r.covered >= r.total ? 'done' : 'started';

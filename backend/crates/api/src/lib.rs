@@ -31,7 +31,7 @@ use crate::auth::{AuthMode, Authenticator};
 use crate::handlers::{
     ai, api_keys as keys, dr, export, models, organization as org, requirements as req,
     test_cases as tc, test_results as results, threat_ai, threat_model as tmh, tracker as trk,
-    webhooks as wh,
+    use_cases as uc, webhooks as wh,
 };
 
 /// Maximum request body size for most routes: a model, layout or threat model.
@@ -188,6 +188,19 @@ fn api(state: AppState, auth: AuthMode, mcp: Option<mcp_http::McpState>) -> Rout
         .route(
             "/threat-models/{id}/requirements/{item}",
             axum::routing::put(req::set_mapping),
+        )
+        .route(
+            "/threat-models/{id}/use-cases",
+            get(uc::list).post(uc::create),
+        )
+        .route("/threat-models/{id}/use-cases/derive", post(uc::derive))
+        .route(
+            "/threat-models/{id}/use-cases/{item}",
+            get(uc::get).put(uc::update).delete(uc::delete),
+        )
+        .route(
+            "/threat-models/{id}/use-cases/{item}/misuse",
+            get(uc::misuse),
         )
         .route("/threat-models/{id}/stride-matrix", get(tmh::stride_matrix))
         .route(

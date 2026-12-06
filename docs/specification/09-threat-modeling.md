@@ -264,6 +264,13 @@ linked control is verified**; a status alone never closes a gap. The report list
 items, counts per status and the gaps. A benchmark item can name component types, so a benchmark reads per type. Data
 classified restricted counts as high confidentiality for the rules.
 
+## Use cases
+
+A use case (FR-132, ADR 0053) is an actor's sequence of steps. A step may name a component and a data flow of the threat
+model. The misuse view reads, per step, the threats that target its component or flow, the distinct flows used, and the
+steps that name an element but have no threat. Derive returns drafts from the scenario descriptions of the project's
+features and saves nothing.
+
 ## Issue tracker tickets
 
 A project can be connected to Jira (Cloud or Data Center) or Azure DevOps ([ADR 0048](../adr/0048-issue-tracker-tickets.md), API in [05-api.md](05-api.md#issue-tracker), FR-126). A threat or a control then has a **Create ticket** action; the ticket (key, link, status) is shown on it, and reading the tracker again keeps the status in step. A ticket is never required, never part of a baseline or an export, and never changes a rating or a threat. When the ticket of a **planned** control is done, the control becomes **implemented**; verifying it still needs evidence. Creating a ticket is a decision of a person: no AI proposal creates one.

@@ -62,4 +62,5 @@ Use [0000-template.md](0000-template.md). Number sequentially.
 | [0050](0050-stride-walkthrough-and-priority.md) | STRIDE walkthrough per data flow and hand-set priority | Accepted |
 | [0051](0051-stride-rules-ai-and-mcp.md) | Rules, AI assistant and MCP tools follow the method | Accepted |
 | [0052](0052-requirement-catalogues.md) | Requirement catalogues and benchmarks mapped to a threat model | Accepted |
+| [0053](0053-use-cases-and-misuse-view.md) | Use cases and the misuse view | Accepted |
 | [0044](0044-disaster-recovery-plan-is-created.md) | A disaster recovery plan is created, not implied | Accepted |

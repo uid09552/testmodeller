@@ -36,6 +36,7 @@ REST/JSON under `/api/v1`. Errors use RFC 7807 problem details. Updates of versi
 | StrideMatrix | STRIDE per element of a threat model: `GET /threat-models/{id}/stride-matrix`, the walkthrough of the data flows (`GET …/stride-walkthrough`), record "considered, no threat" (`POST …/stride-matrix/considered`, note optional, `DELETE …/considered/{item}`), record (`POST …/stride-matrix/not-applicable`, reason required) or take back (`DELETE …/not-applicable/{item}`) a not-applicable decision. The threat model's `method` (`tra` or `stride`) is set on create and replace. See [09](09-threat-modeling.md#stride-method) |
 | Tracker | Issue tracker of a project (`/projects/{id}/tracker`): Jira Cloud, Jira Data Center or Azure DevOps (PAT) connection, test, create a ticket for a threat or control, sync status, inbound webhook. See [Issue tracker](#issue-tracker) |
 | Requirements | Tenant catalogues (`/requirement-catalogs`: starter or CSV, import, delete) and the mapping of a threat model (`/threat-models/{id}/requirements`, `…/report`, `PUT …/{item}`). See [Requirements](#requirements) |
+| UseCases | Use cases of a threat model (`/threat-models/{id}/use-cases`, `…/derive`, `…/{item}/misuse`). See [Use cases](#use-cases) |
 | Mcp | Model Context Protocol endpoint for AI clients such as VS Code (`POST /mcp`); see [MCP tools](#mcp-tools) |
 | System | Health |
 
@@ -149,3 +150,9 @@ A project may have up to 10 webhooks (`/projects/{projectId}/webhooks`, Editor r
 - `POST /requirement-catalogs` with `{starter: owasp-asvs|pci-dss}` or `{name, standard?, kind?, version?, csv}`; `POST …/{id}/import` with `{csv}` adds or updates by reference. CSV header `ref,text,level,componentTypes` (types separated by `;`). Bad input is `422`.
 - `GET/PUT /threat-models/{id}/requirements[/{item}]`: status, note and links to threats and controls of that threat model; an item or link of another tenant or threat model is `404`. `covered` is true when a linked control is `verified`.
 - `GET …/requirements/report`: per catalogue totals, covered, per status and the gaps.
+
+## Use cases
+
+- `GET/POST /threat-models/{id}/use-cases`, `GET/PUT/DELETE …/{item}`: `{name, actor?, steps[{text, componentId?, flowId?}], assetIds}`; 1 to 50 steps. A component, flow or asset of another threat model is `404`.
+- `GET …/{item}/misuse`: per step the threats on its component or flow, the flows used and the steps without a threat (`unreviewed`). Computed on read.
+- `POST …/derive`: drafts from feature scenarios; nothing is saved.

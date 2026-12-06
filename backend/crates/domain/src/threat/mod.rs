@@ -12,6 +12,7 @@ pub mod stride;
 pub mod templates;
 #[cfg(test)]
 mod testutil;
+pub mod usecase;
 
 use chrono::{DateTime, NaiveDate, Utc};
 use serde::{Deserialize, Serialize};

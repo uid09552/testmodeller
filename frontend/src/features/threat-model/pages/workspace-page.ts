@@ -33,6 +33,8 @@ import { ThreatDiagramComponent } from '../components/threat-diagram/threat-diag
 import { ThreatsTabComponent } from '../components/threats-tab/threats-tab';
 import { ZonesTabComponent } from '../components/zones-tab/zones-tab';
 import { RequirementsTabComponent } from '../components/requirements-tab/requirements-tab';
+import { UseCasesTabComponent } from '../components/use-cases-tab/use-cases-tab';
+import { UseCasesStore } from '../state/use-cases.store';
 import { RequirementsStore } from '../state/requirements.store';
 import { StrideWalkTabComponent } from '../components/stride-walk-tab/stride-walk-tab';
 import { StrideTabComponent } from '../components/stride-tab/stride-tab';
@@ -51,7 +53,7 @@ import { WorkspaceNav } from '../state/workspace-nav';
 @Component({
   selector: 'tm-workspace-page',
   imports: [
-    StrideTabComponent, StrideWalkTabComponent, RequirementsTabComponent,
+    StrideTabComponent, StrideWalkTabComponent, RequirementsTabComponent, UseCasesTabComponent,
     MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule, MatProgressSpinnerModule, MatSelectModule,
     EmptyStateComponent, MessageBarComponent, PageHeaderComponent, PhaseNavComponent, StatusPillComponent,
     OverviewTabComponent, DescriptionTabComponent, ThreatDiagramComponent, ComponentsTabComponent, FlowsTabComponent,
@@ -103,6 +105,7 @@ export class WorkspacePageComponent {
       tests: this.store.tests(), baselines: this.store.baselines(), stride: this.store.strideMatrix(),
       walk: this.walkFacts(),
       requirements: this.reqFacts(),
+      useCases: this.useCases.items().length,
       warnings: this.store.summary()?.warningCount ?? null,
       description: [model.scope, model.objectives, model.assumptions, model.exclusions],
     };
@@ -114,6 +117,7 @@ export class WorkspacePageComponent {
     return out;
   });
   private readonly reqs = inject(RequirementsStore);
+  private readonly useCases = inject(UseCasesStore);
   private reqFacts() {
     return this.reqs.loaded() ? { covered: this.reqs.covered(), total: this.reqs.rows().length } : null;
   }

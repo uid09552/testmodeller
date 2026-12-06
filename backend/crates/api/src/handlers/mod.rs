@@ -12,4 +12,5 @@ pub mod test_results;
 pub mod threat_ai;
 pub mod threat_model;
 pub mod tracker;
+pub mod use_cases;
 pub mod webhooks;

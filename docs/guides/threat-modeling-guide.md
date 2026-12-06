@@ -173,6 +173,13 @@ on-premises server on a private address needs `TM_WEBHOOK_ALLOW_PRIVATE=true`.
 From a candidate's editor, **Add as control** creates a planned control linked
 to that threat from the rule's recommendations.
 
+### Use cases
+
+Under **Use cases** write down how an actor uses the system: a name, the actor and the steps. For a step name the
+component or the data flow it uses. Once saved, each step shows the threats that already sit on that element, or *No
+threat yet* with an **Add threat** button. *Draft from features* turns the scenario descriptions of your features into
+drafts; nothing is saved until you review a draft and save it.
+
 ### Requirements and benchmarks
 
 Add a standard (OWASP ASVS or PCI DSS starter set) or import your own list, such as a CIS benchmark, as CSV with the
