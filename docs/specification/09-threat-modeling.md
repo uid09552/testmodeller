@@ -264,6 +264,13 @@ linked control is verified**; a status alone never closes a gap. The report list
 items, counts per status and the gaps. A benchmark item can name component types, so a benchmark reads per type. Data
 classified restricted counts as high confidentiality for the rules.
 
+## Import
+
+An architecture can be imported (FR-135, ADR 0056) from a `.tm7` file, a JSON list or a CSV list. Preview returns a proposal
+of zones, components and flows by name with warnings and writes nothing; accepting creates the proposal the person kept in
+one transaction and checks it again. Components and zones whose names exist are left out of a preview. Sources are at most 2 MiB and XML with a DOCTYPE
+is refused.
+
 ## Architecture tasks
 
 Architecture tasks (FR-134, ADR 0055) come from a versioned rule set (version 1, ten rules) per component type and flow. A task is

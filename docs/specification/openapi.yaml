@@ -30,6 +30,7 @@ tags:
   - name: UseCases
   - name: ControlPatterns
   - name: ArchitectureTasks
+  - name: Imports
   - name: ApiKeys
   - name: Webhooks
   - name: Tracker
@@ -1236,6 +1237,32 @@ paths:
         '204': { description: Reopened }
         '404': { $ref: '#/components/responses/Problem' }
 
+  /threat-models/{threatModelId}/imports/preview:
+    parameters: [ { $ref: '#/components/parameters/ThreatModelId' } ]
+    post:
+      tags: [Imports]
+      summary: Read a Microsoft TMT `.tm7` file, a JSON list or a CSV list into a proposal; nothing is saved
+      description: |
+        Components and zones whose names already exist are left out of the proposal (warnings say so); flows to existing
+        components stay. XML with a DOCTYPE is refused and the source is limited to 2 MiB (`413`); anything else that cannot be read is `422`.
+        CSV columns: `kind` (zone, component, flow), `name`, `type`, `zone`, `source`, `target`, `label`, `protocol`, `internetFacing`, `trust`.
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/ImportSource' } } } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/ImportPreview' } } } }
+        '413': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+  /threat-models/{threatModelId}/imports/accept:
+    parameters: [ { $ref: '#/components/parameters/ThreatModelId' } ]
+    post:
+      tags: [Imports]
+      summary: Create the zones, components and flows of a proposal in one transaction
+      description: The client posts the proposal it kept. It is checked again; a name that is taken is `409` and nothing is created.
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/ArchitectureImport' } } } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/ImportResult' } } } }
+        '409': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+
   /threat-models/{threatModelId}/summary:
     parameters: [ { $ref: '#/components/parameters/ThreatModelId' } ]
     get:
@@ -2343,6 +2370,58 @@ components:
         flowIds: { type: array, items: { $ref: '#/components/schemas/Id' } }
         threatIds: { type: array, items: { $ref: '#/components/schemas/Id' } }
         unreviewed: { type: array, items: { type: integer } }
+    ImportSource:
+      type: object
+      required: [format, content]
+      properties:
+        format: { type: string, enum: [tm7, json, csv] }
+        content: { type: string, maxLength: 2097152 }
+    ImportZone:
+      type: object
+      required: [name]
+      properties:
+        name: { type: string }
+        kind: { type: string, default: other }
+        trustLevel: { type: integer, minimum: 0, maximum: 5, default: 2 }
+        description: { type: string }
+    ImportComponent:
+      type: object
+      required: [name, type]
+      properties:
+        name: { type: string }
+        type: { $ref: '#/components/schemas/ArchComponentType' }
+        description: { type: string }
+        technology: { type: string }
+        internetFacing: { type: boolean, default: false }
+        zone: { type: string, description: Name of a zone of the proposal or of the threat model }
+    ImportFlow:
+      type: object
+      required: [source, target]
+      properties:
+        source: { type: string, description: Component name }
+        target: { type: string, description: Component name }
+        relationship: { type: string, default: sends-data }
+        label: { type: string }
+        protocol: { type: string }
+    ArchitectureImport:
+      type: object
+      properties:
+        zones: { type: array, items: { $ref: '#/components/schemas/ImportZone' } }
+        components: { type: array, items: { $ref: '#/components/schemas/ImportComponent' } }
+        flows: { type: array, items: { $ref: '#/components/schemas/ImportFlow' } }
+    ImportPreview:
+      type: object
+      required: [proposal, warnings]
+      properties:
+        proposal: { $ref: '#/components/schemas/ArchitectureImport' }
+        warnings: { type: array, items: { type: string } }
+    ImportResult:
+      type: object
+      required: [zones, components, flows]
+      properties:
+        zones: { type: integer }
+        components: { type: integer }
+        flows: { type: integer }
     ComponentTypeInfo:
       type: object
       required: [type, label, layer, examples]

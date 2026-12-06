@@ -173,6 +173,14 @@ on-premises server on a private address needs `TM_WEBHOOK_ALLOW_PRIVATE=true`.
 From a candidate's editor, **Add as control** creates a planned control linked
 to that threat from the rule's recommendations.
 
+### Import an architecture
+
+**Import** in the page header reads a Microsoft Threat Modeling Tool file (`.tm7`), a JSON list or a CSV list. Press **Preview**
+to see the zones, components and flows that would be created and the warnings (for example that zones need a trust
+level); leave out what you do not want and then **Create from proposal**. Nothing is saved before that. In CSV, one row is
+one element: `kind` is `zone`, `component` or `flow`, with the columns `name`, `type`, `zone`, `source`, `target`, `label`,
+`protocol`, `internetFacing` and `trust`.
+
 ### Architecture tasks
 
 **Architecture tasks** lists what a component of its type usually still needs: a backup for a database, an identity

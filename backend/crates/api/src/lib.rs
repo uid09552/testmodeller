@@ -2,6 +2,7 @@
 
 pub mod ai_service;
 pub mod api_keys;
+pub mod arch_import;
 pub mod auth;
 pub mod config;
 pub mod dto;
@@ -29,9 +30,10 @@ use tm_storage::Store;
 use crate::ai_service::AiService;
 use crate::auth::{AuthMode, Authenticator};
 use crate::handlers::{
-    ai, api_keys as keys, arch_tasks as at, dr, export, models, organization as org,
-    patterns as pat, requirements as req, test_cases as tc, test_results as results, threat_ai,
-    threat_model as tmh, tracker as trk, use_cases as uc, webhooks as wh,
+    ai, api_keys as keys, arch_tasks as at, dr, export, imports as imp, models,
+    organization as org, patterns as pat, requirements as req, test_cases as tc,
+    test_results as results, threat_ai, threat_model as tmh, tracker as trk, use_cases as uc,
+    webhooks as wh,
 };
 
 /// Maximum request body size for most routes: a model, layout or threat model.
@@ -202,6 +204,8 @@ fn api(state: AppState, auth: AuthMode, mcp: Option<mcp_http::McpState>) -> Rout
             "/threat-models/{id}/use-cases/{item}/misuse",
             get(uc::misuse),
         )
+        .route("/threat-models/{id}/imports/preview", post(imp::preview))
+        .route("/threat-models/{id}/imports/accept", post(imp::accept))
         .route("/component-types", get(at::types))
         .route("/threat-models/{id}/tasks", get(at::list))
         .route(

@@ -34,6 +34,7 @@ import { ThreatsTabComponent } from '../components/threats-tab/threats-tab';
 import { ZonesTabComponent } from '../components/zones-tab/zones-tab';
 import { RequirementsTabComponent } from '../components/requirements-tab/requirements-tab';
 import { PatternsTabComponent } from '../components/patterns-tab/patterns-tab';
+import { ImportDialogComponent } from '../components/import-dialog/import-dialog';
 import { TasksTabComponent } from '../components/tasks-tab/tasks-tab';
 import { UseCasesTabComponent } from '../components/use-cases-tab/use-cases-tab';
 import { UseCasesStore } from '../state/use-cases.store';
@@ -93,6 +94,10 @@ export class WorkspacePageComponent {
   openTracker(): void {
     // The container gives the dialog this page's stores (ThreatModelStore is provided here).
     this.dialog.open(TrackerDialogComponent, { width: '40rem', autoFocus: 'first-tabbable', viewContainerRef: this.vcr });
+  }
+
+  openImport(): void {
+    this.dialog.open(ImportDialogComponent, { width: '40rem', autoFocus: 'first-tabbable', viewContainerRef: this.vcr });
   }
 
   /** Whether the AI assistant window is open; its button is in the page header. */

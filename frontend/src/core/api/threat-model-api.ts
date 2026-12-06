@@ -64,6 +64,10 @@ export type StrideCell = Schemas['StrideCell'];
 export type StrideNotApplicableInput = Schemas['StrideNotApplicableInput'];
 export type StrideConsideredInput = Schemas['StrideConsideredInput'];
 export type StrideWalkthrough = Schemas['StrideWalkthrough'];
+export type ImportSource = Schemas['ImportSource'];
+export type ImportPreview = Schemas['ImportPreview'];
+export type ArchitectureImport = Schemas['ArchitectureImport'];
+export type ImportResult = Schemas['ImportResult'];
 export type ArchitectureTasks = Schemas['ArchitectureTasks'];
 export type ArchitectureTask = Schemas['ArchitectureTask'];
 export type ComponentTypeInfo = Schemas['ComponentTypeInfo'];
@@ -445,6 +449,15 @@ export class ThreatModelApi {
   saveLayout(id: string, layoutVersion: number, layout: Record<string, unknown> | null): Promise<{ layoutVersion: number }> {
     return this.api.put<{ layoutVersion: number }>(
       `/threat-models/${id}/layout`, layout, { version: layoutVersion });
+  }
+
+  /** Reads a source into a proposal; nothing is saved (ADR 0056). */
+  importPreview(id: string, source: ImportSource): Promise<ImportPreview> {
+    return this.api.post<ImportPreview>(`/threat-models/${id}/imports/preview`, source);
+  }
+
+  importAccept(id: string, proposal: ArchitectureImport): Promise<ImportResult> {
+    return this.api.post<ImportResult>(`/threat-models/${id}/imports/accept`, proposal);
   }
 
   /** Architecture tasks, computed from the rules (ADR 0055). */

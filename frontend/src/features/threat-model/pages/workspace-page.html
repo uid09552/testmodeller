@@ -6,6 +6,9 @@
         <mat-icon>confirmation_number</mat-icon>Issue tracker
         @if (tracker.tracker()) { <tm-pill variant="success" icon="check_circle">On</tm-pill> }
       </button>
+      <button matButton="outlined" type="button" aria-label="Import architecture" (click)="openImport()">
+        <mat-icon>upload_file</mat-icon>Import
+      </button>
       <button matButton="tonal" type="button" class="tmw__ai" [attr.aria-expanded]="aiOpen()" aria-label="AI assistant"
               (click)="aiOpen.set(!aiOpen())">
         <mat-icon>auto_awesome</mat-icon>AI

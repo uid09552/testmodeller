@@ -2551,6 +2551,18 @@ fn name_key(s: &str) -> String {
 }
 
 /// Marks a row as created by AI.
+async fn mark_ai_opt(
+    conn: &mut PgConnection,
+    table: &str,
+    id: Uuid,
+    model: Option<&str>,
+) -> Result<()> {
+    match model {
+        Some(m) => mark_ai(conn, table, id, m).await,
+        None => Ok(()),
+    }
+}
+
 async fn mark_ai(conn: &mut PgConnection, table: &str, id: Uuid, model: &str) -> Result<()> {
     debug_assert!(matches!(
         table,
@@ -2730,34 +2742,29 @@ impl Store {
         Ok(proposal_row(&row)?)
     }
 
-    /// Accepts an architecture proposal: creates its zones, assets, components and
-    /// flows in dependency order, in one transaction. References are by name,
-    /// first among the new elements and then among the existing ones.
-    pub async fn apply_tm_architecture(
-        &self,
+    /// Creates the zones, assets, components and flows of `a` in dependency order inside `tx`, by name. `model`
+    /// marks them as AI-made; an import passes `None`.
+    async fn insert_architecture(
+        tx: &mut PgConnection,
         tm: Uuid,
-        id: Uuid,
-        payload: &serde_json::Value,
         a: NewArchitecture,
-        model: &str,
-    ) -> Result<TmProposalRow> {
-        let mut tx = self.pool.begin().await?;
-        Self::claim_proposal(&mut tx, tm, id).await?;
-        let mut zones = names(&mut tx, "tm_zones", tm).await?;
-        let mut assets = names(&mut tx, "tm_assets", tm).await?;
-        let mut comps = names(&mut tx, "tm_components", tm).await?;
+        model: Option<&str>,
+    ) -> Result<Vec<Uuid>> {
+        let mut zones = names(tx, "tm_zones", tm).await?;
+        let mut assets = names(tx, "tm_assets", tm).await?;
+        let mut comps = names(tx, "tm_components", tm).await?;
         let mut results = Vec::new();
         for z in &a.zones {
             fresh(&zones, &z.name, "zone")?;
-            let zid = Self::insert_zone(&mut tx, tm, z).await?;
-            mark_ai(&mut tx, "tm_zones", zid, model).await?;
+            let zid = Self::insert_zone(tx, tm, z).await?;
+            mark_ai_opt(tx, "tm_zones", zid, model).await?;
             zones.insert(name_key(&z.name), zid);
             results.push(zid);
         }
         for x in &a.assets {
             fresh(&assets, &x.name, "asset")?;
-            let aid = Self::insert_asset(&mut tx, tm, x).await?;
-            mark_ai(&mut tx, "tm_assets", aid, model).await?;
+            let aid = Self::insert_asset(tx, tm, x).await?;
+            mark_ai_opt(tx, "tm_assets", aid, model).await?;
             assets.insert(name_key(&x.name), aid);
             results.push(aid);
         }
@@ -2774,8 +2781,8 @@ impl Store {
                 .iter()
                 .map(|n| resolve(&assets, n, "asset"))
                 .collect::<Result<_>>()?;
-            let cid = Self::insert_component(&mut tx, tm, &f).await?;
-            mark_ai(&mut tx, "tm_components", cid, model).await?;
+            let cid = Self::insert_component(tx, tm, &f).await?;
+            mark_ai_opt(tx, "tm_components", cid, model).await?;
             comps.insert(name_key(&f.name), cid);
             results.push(cid);
         }
@@ -2788,10 +2795,40 @@ impl Store {
                 .iter()
                 .map(|n| resolve(&assets, n, "asset"))
                 .collect::<Result<_>>()?;
-            let fid = Self::insert_flow(&mut tx, tm, &f).await?;
-            mark_ai(&mut tx, "tm_flows", fid, model).await?;
+            let fid = Self::insert_flow(tx, tm, &f).await?;
+            mark_ai_opt(tx, "tm_flows", fid, model).await?;
             results.push(fid);
         }
+        Ok(results)
+    }
+
+    /// Creates an imported architecture in one transaction (ADR 0056). Names are checked like an accepted proposal:
+    /// a new name that is taken is a conflict, a reference that resolves to nothing is `NotFound`.
+    pub async fn apply_imported_architecture(
+        &self,
+        tm: Uuid,
+        a: NewArchitecture,
+    ) -> Result<Vec<Uuid>> {
+        let mut tx = self.pool.begin().await?;
+        let results = Self::insert_architecture(&mut tx, tm, a, None).await?;
+        tx.commit().await?;
+        Ok(results)
+    }
+
+    /// Accepts an architecture proposal: creates its zones, assets, components and
+    /// flows in dependency order, in one transaction. References are by name,
+    /// first among the new elements and then among the existing ones.
+    pub async fn apply_tm_architecture(
+        &self,
+        tm: Uuid,
+        id: Uuid,
+        payload: &serde_json::Value,
+        a: NewArchitecture,
+        model: &str,
+    ) -> Result<TmProposalRow> {
+        let mut tx = self.pool.begin().await?;
+        Self::claim_proposal(&mut tx, tm, id).await?;
+        let results = Self::insert_architecture(&mut tx, tm, a, Some(model)).await?;
         let row = Self::finish_proposal(&mut tx, id, payload, &results).await?;
         tx.commit().await?;
         Ok(row)

@@ -39,6 +39,7 @@ REST/JSON under `/api/v1`. Errors use RFC 7807 problem details. Updates of versi
 | UseCases | Use cases of a threat model (`/threat-models/{id}/use-cases`, `…/derive`, `…/{item}/misuse`). See [Use cases](#use-cases) |
 | ControlPatterns | Built-in control patterns (`/control-patterns`), suggestions per component and accepting one threat. See [Control patterns](#control-patterns) |
 | ArchitectureTasks | Tasks computed from the architecture (`/threat-models/{id}/tasks`, dismiss and reopen) and the component type palette (`/component-types`). See [Architecture tasks](#architecture-tasks) |
+| Imports | Import an architecture from `.tm7`, JSON or CSV with a preview (`/threat-models/{id}/imports/preview`, `…/accept`). See [Imports](#imports) |
 | Mcp | Model Context Protocol endpoint for AI clients such as VS Code (`POST /mcp`); see [MCP tools](#mcp-tools) |
 | System | Health |
 
@@ -171,3 +172,9 @@ A project may have up to 10 webhooks (`/projects/{projectId}/webhooks`, Editor r
 - `GET /threat-models/{id}/tasks`: `{rulesetVersion, open, done, dismissed, tasks[{ruleId, componentId, title, hint, status, reason?}]}`, computed on read.
 - `PUT /threat-models/{id}/tasks/{rule}/{component}` with `{reason}` dismisses a task (`204`); `DELETE` takes it back. An unknown rule or a component of another threat model is `404`.
 - `GET /component-types?q=`: the palette `[{type, label, layer, examples}]`; `q` matches type, label, layer or an example.
+
+## Imports
+
+- `POST /threat-models/{id}/imports/preview` with `{format: tm7|json|csv, content}`: `{proposal: {zones, components, flows}, warnings[]}`. Nothing is saved. Existing names are left out; a source over 2 MiB is `413`, an unreadable one or a DOCTYPE `422`.
+- `POST …/imports/accept` with the proposal: creates it in one transaction and returns `{zones, components, flows}`. It is validated again; a taken name is `409`.
+- CSV header: `kind,name,type,zone,source,target,label,protocol,internetFacing,trust` with `kind` zone, component or flow.

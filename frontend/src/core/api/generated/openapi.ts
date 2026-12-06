@@ -5004,6 +5004,106 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/threat-models/{threatModelId}/imports/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                threatModelId: components["parameters"]["ThreatModelId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Read a Microsoft TMT `.tm7` file, a JSON list or a CSV list into a proposal; nothing is saved
+         * @description Components and zones whose names already exist are left out of the proposal (warnings say so); flows to existing
+         *     components stay. XML with a DOCTYPE is refused and the source is limited to 2 MiB (`413`); anything else that cannot be read is `422`.
+         *     CSV columns: `kind` (zone, component, flow), `name`, `type`, `zone`, `source`, `target`, `label`, `protocol`, `internetFacing`, `trust`.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    threatModelId: components["parameters"]["ThreatModelId"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ImportSource"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ImportPreview"];
+                    };
+                };
+                413: components["responses"]["Problem"];
+                422: components["responses"]["Problem"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/threat-models/{threatModelId}/imports/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                threatModelId: components["parameters"]["ThreatModelId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create the zones, components and flows of a proposal in one transaction
+         * @description The client posts the proposal it kept. It is checked again; a name that is taken is `409` and nothing is created.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    threatModelId: components["parameters"]["ThreatModelId"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ArchitectureImport"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ImportResult"];
+                    };
+                };
+                409: components["responses"]["Problem"];
+                422: components["responses"]["Problem"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/threat-models/{threatModelId}/summary": {
         parameters: {
             query?: never;
@@ -7718,6 +7818,53 @@ export interface components {
             flowIds: components["schemas"]["Id"][];
             threatIds: components["schemas"]["Id"][];
             unreviewed: number[];
+        };
+        ImportSource: {
+            /** @enum {string} */
+            format: "tm7" | "json" | "csv";
+            content: string;
+        };
+        ImportZone: {
+            name: string;
+            /** @default other */
+            kind?: string;
+            /** @default 2 */
+            trustLevel?: number;
+            description?: string;
+        };
+        ImportComponent: {
+            name: string;
+            type: components["schemas"]["ArchComponentType"];
+            description?: string;
+            technology?: string;
+            /** @default false */
+            internetFacing?: boolean;
+            /** @description Name of a zone of the proposal or of the threat model */
+            zone?: string;
+        };
+        ImportFlow: {
+            /** @description Component name */
+            source: string;
+            /** @description Component name */
+            target: string;
+            /** @default sends-data */
+            relationship?: string;
+            label?: string;
+            protocol?: string;
+        };
+        ArchitectureImport: {
+            zones?: components["schemas"]["ImportZone"][];
+            components?: components["schemas"]["ImportComponent"][];
+            flows?: components["schemas"]["ImportFlow"][];
+        };
+        ImportPreview: {
+            proposal: components["schemas"]["ArchitectureImport"];
+            warnings: string[];
+        };
+        ImportResult: {
+            zones: number;
+            components: number;
+            flows: number;
         };
         ComponentTypeInfo: {
             type: string;
