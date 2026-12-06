@@ -160,3 +160,30 @@ async fn another_tenants_threat_model_is_not_found() {
         .await;
     assert_eq!(st, StatusCode::NOT_FOUND);
 }
+
+#[tokio::test]
+async fn terraform_is_previewed_as_a_proposal_and_saves_nothing() {
+    let app = common::app().await;
+    let base = threat_model(&app).await;
+    let tf = "resource \"aws_db_instance\" \"db\" {\n  engine = \"postgres\"\n}\nresource \"aws_instance\" \"app\" {\n  db = aws_db_instance.db.address\n}\n";
+    let (st, p) = app
+        .send(
+            "POST",
+            &format!("{base}/imports/preview"),
+            Some(json!({"format": "terraform", "content": tf})),
+        )
+        .await;
+    assert_eq!(st, StatusCode::OK, "{p}");
+    assert_eq!(p["proposal"]["components"].as_array().unwrap().len(), 2);
+    assert_eq!(p["proposal"]["flows"].as_array().unwrap().len(), 1);
+    let (_, comps) = app.send("GET", &format!("{base}/components"), None).await;
+    assert!(comps.as_array().unwrap().is_empty());
+    let (st, _) = app
+        .send(
+            "POST",
+            &format!("{base}/imports/preview"),
+            Some(json!({"format": "bicep", "content": "param a string\n"})),
+        )
+        .await;
+    assert_eq!(st, StatusCode::UNPROCESSABLE_ENTITY);
+}

@@ -3,6 +3,7 @@
 pub mod ai_service;
 pub mod api_keys;
 pub mod arch_drift;
+pub mod arch_iac;
 pub mod arch_import;
 pub mod auth;
 pub mod config;

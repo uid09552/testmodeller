@@ -11,7 +11,7 @@ import { ToastService } from '../../../../core/ui/toast';
 import { MessageBarComponent } from '../../../../shared/components/message-bar/message-bar';
 import { errorMessage, ThreatModelStore } from '../../state/threat-model.store';
 
-type Format = 'tm7' | 'json' | 'csv';
+type Format = 'tm7' | 'json' | 'csv' | 'terraform' | 'cloudformation' | 'bicep';
 
 /**
  * Import an architecture (ADR 0056): read a `.tm7` file, a JSON list or a CSV list into a proposal, review it, drop what
@@ -25,7 +25,7 @@ type Format = 'tm7' | 'json' | 'csv';
     <mat-dialog-content>
       @if (error(); as err) { <tm-message-bar type="danger" role="alert">{{ err }}</tm-message-bar> }
       <p class="tm-body-sm muted">
-        Read a Microsoft Threat Modeling Tool file (.tm7), a JSON list or a CSV list. You see what would be created first; nothing is saved until you create it.
+        Read a Microsoft Threat Modeling Tool file (.tm7), a JSON or CSV list, or infrastructure code (Terraform, CloudFormation, Bicep). You see what would be created first; nothing is saved until you create it.
       </p>
       <div class="row-fields">
         <mat-form-field>
@@ -34,9 +34,12 @@ type Format = 'tm7' | 'json' | 'csv';
             <mat-option value="tm7">Microsoft TMT (.tm7)</mat-option>
             <mat-option value="json">JSON list</mat-option>
             <mat-option value="csv">CSV list</mat-option>
+            <mat-option value="terraform">Terraform (.tf)</mat-option>
+            <mat-option value="cloudformation">CloudFormation (JSON or YAML)</mat-option>
+            <mat-option value="bicep">Bicep (.bicep)</mat-option>
           </mat-select>
         </mat-form-field>
-        <input #file type="file" hidden [accept]="format() === 'tm7' ? '.tm7,.xml' : format() === 'csv' ? '.csv,text/csv' : '.json,application/json'" (change)="read($event)">
+        <input #file type="file" hidden [accept]="accept()" (change)="read($event)">
         <button type="button" matButton (click)="file.click()"><mat-icon>upload_file</mat-icon>Choose a file</button>
       </div>
       <mat-form-field class="wide">
@@ -96,6 +99,11 @@ export class ImportDialogComponent {
   private readonly ref = inject(MatDialogRef<ImportDialogComponent>);
 
   readonly format = signal<Format>('csv');
+  private static readonly ACCEPT: Record<Format, string> = {
+    tm7: '.tm7,.xml', csv: '.csv,text/csv', json: '.json,application/json', terraform: '.tf',
+    cloudformation: '.json,.yaml,.yml,.template', bicep: '.bicep',
+  };
+  readonly accept = computed(() => ImportDialogComponent.ACCEPT[this.format()]);
   readonly content = signal('');
   readonly proposal = signal<ArchitectureImport | null>(null);
   readonly warnings = signal<string[]>([]);
