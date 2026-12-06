@@ -2,8 +2,8 @@
 import { ApiError } from '../../../core/api/api-error';
 import {
   ArchComponent, Asset, CollectionName, Collections, Control, Flow, SecurityTest, Threat,
-  ThreatModel, ThreatModelSummary, Zone, Baseline, BaselineComparison, BaselineDetail, Evidence,
-  EvidenceInput, ThreatGroups, ThreatPage, TmContextPreview, TmJob, TmProposal,
+  ThreatModel, ThreatModelSummary, StrideMatrix, StrideWalkthrough, ThreatModelMethod, Zone, Baseline, BaselineComparison, BaselineDetail, Evidence,
+  EvidenceInput, ThreatGroups, ThreatPage, TmContextPreview, TmJob, TmProposal, PatternControl, ArchitectureTasks,
 } from '../../../core/api/threat-model-api';
 
 const audit = (id: string) => ({ id, version: 1, createdAt: '2026-10-01T00:00:00Z', updatedAt: '2026-10-01T00:00:00Z' });
@@ -18,7 +18,7 @@ export const THRESHOLDS = [
 export function model(over: Partial<ThreatModel> = {}): ThreatModel {
   return {
     ...audit('tm1'), projectId: 'p1', name: 'Shop', scope: null, objectives: null, assumptions: null,
-    exclusions: null, thresholds: THRESHOLDS, layout: null, layoutVersion: 0, aiEnabled: false, ...over,
+    exclusions: null, thresholds: THRESHOLDS, layout: null, layoutVersion: 0, aiEnabled: false, method: 'tra', ...over,
   };
 }
 
@@ -30,7 +30,7 @@ export function component(id: string, name: string, over: Partial<ArchComponent>
   return {
     ...audit(id), name, description: null, type: 'service', owner: null, technology: null,
     criticality: null, internetFacing: false, zoneId: null, linkedComponentId: null,
-    linkedFeatureId: null, assetIds: [], layer: 'logic', warnings: [], ...over,
+    linkedFeatureId: null, linkedThreatModelId: null, assetIds: [], layer: 'logic', warnings: [], ...over,
   };
 }
 
@@ -143,9 +143,9 @@ export class FakeThreatModelApi {
     return this.model;
   }
 
-  async create(projectId: string, input: { name: string }): Promise<ThreatModel> {
+  async create(projectId: string, input: { name: string; method?: ThreatModelMethod }): Promise<ThreatModel> {
     this.calls.push({ op: 'create', args: [projectId, input] });
-    this.model = model({ projectId, name: input.name });
+    this.model = model({ projectId, name: input.name, method: input.method ?? 'tra' });
     return this.model;
   }
 
@@ -164,6 +164,46 @@ export class FakeThreatModelApi {
 
   async summary(): Promise<ThreatModelSummary> {
     return this.summaryValue;
+  }
+
+  tasksValue: ArchitectureTasks = { rulesetVersion: 1, open: 0, done: 0, dismissed: 0, tasks: [] };
+
+  async tasks(): Promise<ArchitectureTasks> {
+    return this.tasksValue;
+  }
+
+  patternControlsValue: PatternControl[] = [];
+
+  async patternControls(): Promise<PatternControl[]> {
+    return this.patternControlsValue;
+  }
+
+  strideMatrixValue: StrideMatrix = { rows: [], applicable: 0, considered: 0 };
+
+  async strideMatrix(): Promise<StrideMatrix> {
+    return this.strideMatrixValue;
+  }
+
+  strideWalkValue: StrideWalkthrough = { questionsVersion: 1, flows: [], reviewed: 0 };
+
+  async strideWalkthrough(): Promise<StrideWalkthrough> {
+    return this.strideWalkValue;
+  }
+
+  async strideConsidered(_: string, input: unknown): Promise<{ id: string }> {
+    this.calls.push({ op: 'strideConsidered', args: [input] });
+    this.fail();
+    return { id: `co${this.seq++}` };
+  }
+
+  async strideNotApplicable(_: string, input: unknown): Promise<{ id: string }> {
+    this.calls.push({ op: 'strideNotApplicable', args: [input] });
+    this.fail();
+    return { id: `na${this.seq++}` };
+  }
+
+  async removeStrideNotApplicable(_: string, decisionId: string): Promise<void> {
+    this.calls.push({ op: 'removeStrideNotApplicable', args: [decisionId] });
   }
 
   async list<C extends CollectionName>(_: string, c: C): Promise<Collections[C]['item'][]> {

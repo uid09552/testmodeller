@@ -1,3 +1,4 @@
+import { ApiError } from './api-error';
 import { inject, Injectable } from '@angular/core';
 import { ApiClient } from './api-client';
 import type { components } from './generated/openapi';
@@ -17,7 +18,7 @@ export type ArchComponentType =
   | 'relational-database' | 'object-storage' | 'cache' | 'search-index' | 'file-store' | 'backup'
   | 'identity-provider' | 'authorization-service' | 'secrets-manager' | 'key-management' | 'audit-service'
   | 'cloud-service' | 'container-platform' | 'cicd-pipeline' | 'third-party-saas' | 'library'
-  | 'human-user' | 'external-system';
+  | 'human-user' | 'external-system' | 'linked-threat-model';
 export type ArchLayer =
   | 'client' | 'integration' | 'logic' | 'data' | 'identity-security' | 'platform' | 'external';
 export type Criticality = 'low' | 'medium' | 'high' | 'critical';
@@ -58,8 +59,35 @@ export type SecurityTestOutcome = 'passed' | 'failed' | 'not-run';
 
 export type Audit = Schemas['Audit'];
 
+export type StrideMatrix = Schemas['StrideMatrix'];
+export type StrideRow = Schemas['StrideRow'];
+export type StrideCell = Schemas['StrideCell'];
+export type StrideNotApplicableInput = Schemas['StrideNotApplicableInput'];
+export type StrideConsideredInput = Schemas['StrideConsideredInput'];
+export type StrideWalkthrough = Schemas['StrideWalkthrough'];
+export type ImportSource = Schemas['ImportSource'];
+export type ImportPreview = Schemas['ImportPreview'];
+export type ArchitectureImport = Schemas['ArchitectureImport'];
+export type DriftReport = Schemas['DriftReport'];
+export type ImportResult = Schemas['ImportResult'];
+export type ThreatModelTemplate = Schemas['ThreatModelTemplate'];
+export type TemplateInput = Schemas['TemplateInput'];
+export type InstantiateResult = Schemas['InstantiateResult'];
+export type LinkedSummary = Schemas['LinkedSummary'];
+export type ArchitectureTasks = Schemas['ArchitectureTasks'];
+export type ArchitectureTask = Schemas['ArchitectureTask'];
+export type ComponentTypeInfo = Schemas['ComponentTypeInfo'];
+export type ControlPattern = Schemas['ControlPattern'];
+export type PatternControl = Schemas['PatternControl'];
+export type PatternSuggestion = Schemas['PatternSuggestion'];
+export type PatternAccepted = Schemas['PatternAccepted'];
+export type StrideWalkFlow = Schemas['StrideWalkFlow'];
+export type StrideWalkStep = Schemas['StrideWalkStep'];
+export type ThreatPriority = 'high' | 'medium' | 'low';
+
 export type Warning = Schemas['Warning'];
 
+export type ThreatModelMethod = 'tra' | 'stride';
 export interface RiskThreshold { level: RiskLevel; min: number; max: number }
 
 export interface ThreatModelInput {
@@ -71,6 +99,8 @@ export interface ThreatModelInput {
   thresholds?: RiskThreshold[];
   /** Absent keeps the stored value. */
   aiEnabled?: boolean;
+  /** `tra` (risk analysis) or `stride` (lighter STRIDE review); absent keeps the stored method (ADR 0049). */
+  method?: ThreatModelMethod;
 }
 export interface ThreatModel extends Audit {
   projectId: string;
@@ -83,6 +113,7 @@ export interface ThreatModel extends Audit {
   layout: Record<string, unknown> | null;
   layoutVersion: number;
   aiEnabled: boolean;
+  method: ThreatModelMethod;
 }
 
 /** How an architecture entity or control came into existence. */
@@ -112,6 +143,7 @@ export interface ArchComponentInput {
   zoneId?: string | null;
   linkedComponentId?: string | null;
   linkedFeatureId?: string | null;
+  linkedThreatModelId?: string | null;
   assetIds: string[];
 }
 export interface ArchComponent extends Audit, ArchComponentInput, Provenance {
@@ -187,6 +219,8 @@ export interface ThreatInput {
   existingMitigations?: string | null;
   confidence?: Confidence | null;
   treatment: RiskTreatment;
+  /** Set by hand; used by a STRIDE review instead of a rating (ADR 0050). */
+  priority?: ThreatPriority | null;
   riskOwner?: string | null;
   dueDate?: string | null;
   acceptanceRationale?: string | null;
@@ -222,7 +256,7 @@ export interface ThreatPage {
   total: number;
 }
 export type ThreatGroupBy = Schemas['ThreatGroups']['by'] & (
-  'status' | 'category' | 'origin' | 'currentLevel' | 'inherentLevel' | 'treatment' | 'owner');
+  'status' | 'category' | 'origin' | 'currentLevel' | 'inherentLevel' | 'treatment' | 'priority' | 'owner');
 export type ThreatGroups = Schemas['ThreatGroups'];
 export type ThreatGroup = ThreatGroups['groups'][number];
 
@@ -422,6 +456,112 @@ export class ThreatModelApi {
   saveLayout(id: string, layoutVersion: number, layout: Record<string, unknown> | null): Promise<{ layoutVersion: number }> {
     return this.api.put<{ layoutVersion: number }>(
       `/threat-models/${id}/layout`, layout, { version: layoutVersion });
+  }
+
+  /** Reads a source into a proposal; nothing is saved (ADR 0056). */
+  importPreview(id: string, source: ImportSource): Promise<ImportPreview> {
+    return this.api.post<ImportPreview>(`/threat-models/${id}/imports/preview`, source);
+  }
+
+  /** Compares a source with the model and keeps the findings (ADR 0057). */
+  driftCompare(id: string, source: ImportSource): Promise<DriftReport> {
+    return this.api.post<DriftReport>(`/threat-models/${id}/drift`, source);
+  }
+
+  /** The last comparison; null when none was made. */
+  async driftLast(id: string): Promise<DriftReport | null> {
+    try {
+      return await this.api.get<DriftReport>(`/threat-models/${id}/drift`);
+    } catch (e) {
+      if (e instanceof ApiError && e.status === 404) return null;
+      throw e;
+    }
+  }
+
+  templates(): Promise<ThreatModelTemplate[]> {
+    return this.api.get<ThreatModelTemplate[]>('/threat-model-templates');
+  }
+
+  saveTemplate(input: TemplateInput): Promise<ThreatModelTemplate> {
+    return this.api.post<ThreatModelTemplate>('/threat-model-templates', input);
+  }
+
+  deleteTemplate(id: string): Promise<void> {
+    return this.api.delete(`/threat-model-templates/${id}`);
+  }
+
+  /** Adds a template's zones, components, flows and controls to a threat model (ADR 0058). */
+  instantiateTemplate(id: string, templateId: string): Promise<InstantiateResult> {
+    return this.api.post<InstantiateResult>(`/threat-models/${id}/templates/${templateId}/instantiate`, {});
+  }
+
+  linkedSummaries(id: string): Promise<LinkedSummary[]> {
+    return this.api.get<LinkedSummary[]>(`/threat-models/${id}/linked-summaries`);
+  }
+
+  importAccept(id: string, proposal: ArchitectureImport): Promise<ImportResult> {
+    return this.api.post<ImportResult>(`/threat-models/${id}/imports/accept`, proposal);
+  }
+
+  /** Architecture tasks, computed from the rules (ADR 0055). */
+  tasks(id: string): Promise<ArchitectureTasks> {
+    return this.api.get<ArchitectureTasks>(`/threat-models/${id}/tasks`);
+  }
+
+  dismissTask(id: string, ruleId: string, componentId: string, reason: string): Promise<void> {
+    return this.api.put<void>(`/threat-models/${id}/tasks/${ruleId}/${componentId}`, { reason });
+  }
+
+  reopenTask(id: string, ruleId: string, componentId: string): Promise<void> {
+    return this.api.delete<void>(`/threat-models/${id}/tasks/${ruleId}/${componentId}`);
+  }
+
+  /** The component type palette, optionally searched. */
+  componentTypes(q = ''): Promise<ComponentTypeInfo[]> {
+    return this.api.get<ComponentTypeInfo[]>(q ? `/component-types?q=${encodeURIComponent(q)}` : '/component-types');
+  }
+
+  /** Built-in control patterns (ADR 0054). */
+  controlPatterns(): Promise<ControlPattern[]> {
+    return this.api.get<ControlPattern[]>('/control-patterns');
+  }
+
+  /** Controls created from a pattern and where they sit. */
+  patternControls(id: string): Promise<PatternControl[]> {
+    return this.api.get<PatternControl[]>(`/threat-models/${id}/pattern-controls`);
+  }
+
+  patternSuggestions(id: string, componentId: string): Promise<PatternSuggestion[]> {
+    return this.api.get<PatternSuggestion[]>(`/threat-models/${id}/components/${componentId}/pattern-suggestions`);
+  }
+
+  acceptPattern(id: string, componentId: string, patternKey: string, threatId: string): Promise<PatternAccepted> {
+    return this.api.post<PatternAccepted>(
+      `/threat-models/${id}/components/${componentId}/pattern-suggestions/accept`, { patternKey, threatId });
+  }
+
+  strideMatrix(id: string): Promise<StrideMatrix> {
+    return this.api.get<StrideMatrix>(`/threat-models/${id}/stride-matrix`);
+  }
+
+  strideNotApplicable(id: string, input: StrideNotApplicableInput): Promise<{ id: string }> {
+    return this.api.post<{ id: string }>(`/threat-models/${id}/stride-matrix/not-applicable`, input);
+  }
+
+  strideWalkthrough(id: string): Promise<StrideWalkthrough> {
+    return this.api.get<StrideWalkthrough>(`/threat-models/${id}/stride-walkthrough`);
+  }
+
+  strideConsidered(id: string, input: StrideConsideredInput): Promise<{ id: string }> {
+    return this.api.post<{ id: string }>(`/threat-models/${id}/stride-matrix/considered`, input);
+  }
+
+  removeStrideConsidered(id: string, decisionId: string): Promise<void> {
+    return this.api.delete<void>(`/threat-models/${id}/stride-matrix/considered/${decisionId}`);
+  }
+
+  removeStrideNotApplicable(id: string, decisionId: string): Promise<void> {
+    return this.api.delete<void>(`/threat-models/${id}/stride-matrix/not-applicable/${decisionId}`);
   }
 
   deleteModel(id: string): Promise<void> {

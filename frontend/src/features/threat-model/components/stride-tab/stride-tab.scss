@@ -1,0 +1,38 @@
+:host { display: block; }
+
+.st__head {
+  display: flex;
+  align-items: center;
+  gap: var(--tm-space-40);
+  margin-bottom: var(--tm-space-40);
+}
+
+.st__summary { color: var(--mat-sys-on-surface-variant); }
+.st__bar { flex: 1; min-width: var(--tm-size-150); }
+
+.st__scroll { overflow-x: auto; }
+.st__caption { text-align: left; color: var(--mat-sys-on-surface-variant); padding-bottom: var(--tm-space-30); }
+.st__element { display: flex; flex-direction: column; min-width: var(--tm-size-160); font-weight: inherit; text-align: left; }
+.st__class { color: var(--mat-sys-on-surface-variant); }
+.st__na { color: var(--mat-sys-on-surface-variant); padding: 0 var(--tm-space-40); }
+
+// Status is the icon and the text; the fill only repeats it.
+.st__cell {
+  all: unset;
+  box-sizing: border-box;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--tm-space-20);
+  padding: var(--tm-space-10) var(--tm-space-30);
+  border-radius: var(--mat-sys-corner-small);
+  background: var(--mat-sys-surface-container-highest);
+  color: var(--mat-sys-on-surface-variant);
+
+  &:hover { background: var(--tm-hover); }
+  &:focus-visible { outline: var(--tm-border-emphasis) solid var(--mat-sys-primary); outline-offset: var(--tm-border-emphasis); }
+  &--candidate { background: var(--mat-sys-secondary-container); color: var(--mat-sys-on-secondary-container); }
+  &--open { background: var(--tm-caution-container); color: var(--mat-sys-on-surface); }
+  &--mitigated { background: var(--tm-success-container); color: var(--mat-sys-on-surface); }
+  &--not-applicable { background: transparent; border: var(--tm-border-default) dashed var(--mat-sys-outline-variant); }
+}

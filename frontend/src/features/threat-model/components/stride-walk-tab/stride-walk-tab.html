@@ -1,0 +1,80 @@
+@if (walk(); as w) {
+  @if (w.flows.length === 0) {
+    <tm-empty-state icon="route" header="No data flows to walk through"
+                    description="Add data flows first; the walkthrough asks the STRIDE questions for each of them." />
+  } @else {
+    <div class="sw__head">
+      <h2 class="tm-h5">STRIDE per interaction</h2>
+      <span class="tm-body-sm sw__summary" role="status">{{ w.reviewed }} of {{ w.flows.length }} flows reviewed</span>
+      <mat-progress-bar mode="determinate" class="sw__bar" [value]="percent()" aria-label="Flows reviewed" />
+    </div>
+
+    @if (error(); as err) { <tm-message-bar type="danger" role="alert">{{ err }}</tm-message-bar> }
+
+    <div class="row g-2 m-0 sw__body">
+      <div class="col-12 col-lg-4">
+        <mat-nav-list class="sw__flows" aria-label="Data flows">
+          @for (f of w.flows; track f.id) {
+            <button mat-list-item type="button" [activated]="f.id === current()?.id" (click)="select(f)"
+                    [attr.aria-pressed]="f.id === current()?.id">
+              <mat-icon matListItemIcon aria-hidden="true">{{ f.reviewed ? 'task_alt' : 'radio_button_unchecked' }}</mat-icon>
+              <span matListItemTitle>{{ f.name }}</span>
+              <span matListItemLine>
+                {{ f.reviewed ? 'Reviewed' : 'Not reviewed' }}@if (f.crossesBoundary) { · Crosses a trust boundary }
+              </span>
+            </button>
+          }
+        </mat-nav-list>
+      </div>
+
+      <div class="col-12 col-lg-8">
+        @if (current(); as f) {
+          <section class="sw__flow" [attr.aria-label]="f.name">
+            <h3 class="tm-h6">{{ f.name }}</h3>
+            <dl class="sw__facts tm-body-sm">
+              <div><dt>Protocol</dt><dd>{{ f.protocol || 'Not set' }}</dd></div>
+              <div><dt>Authentication</dt><dd>{{ f.authentication || 'unknown' }}</dd></div>
+              <div><dt>Encrypted</dt><dd>{{ humanize(f.encrypted) }}</dd></div>
+              <div><dt>Assets</dt><dd>{{ f.assetIds.length }}</dd></div>
+              <div>
+                <dt>Boundary</dt>
+                <dd>@if (f.crossesBoundary) { Crosses{{ f.direction ? ', ' + humanize(f.direction).toLowerCase() : '' }} } @else { Stays in one zone }</dd>
+              </div>
+            </dl>
+
+            @for (flow of [f]; track flow.id) {
+              <mat-stepper orientation="vertical" [linear]="false" [selectedIndex]="firstOpen(flow)">
+                @for (s of flow.steps; track s.category) {
+                  <mat-step [completed]="s.reviewed" [editable]="true">
+                    <ng-template matStepLabel>
+                      {{ label(s.category) }}<span class="sw__state tm-body-sm"> · {{ stateText[s.state] }}</span>
+                    </ng-template>
+                    <ng-template matStepperIcon="done"><mat-icon>{{ stateIcon[s.state] }}</mat-icon></ng-template>
+                    <p class="tm-body-paragraph">{{ s.question }}</p>
+                    @if (s.note) { <p class="tm-body-sm sw__note">{{ s.note }}</p> }
+                    <div class="sw__actions">
+                      <button type="button" matButton="outlined" (click)="addThreat(flow, s)"><mat-icon>add</mat-icon>Add threat</button>
+                      @if (s.threatIds.length) {
+                        <button type="button" matButton (click)="showThreats(flow)"><mat-icon>bolt</mat-icon>Show {{ s.threatIds.length }} threats</button>
+                      }
+                      @if (s.state === 'not-considered' || s.state === 'candidate') {
+                        <button type="button" matButton="tonal" (click)="consideredNoThreat(flow, s)"><mat-icon>task_alt</mat-icon>Considered, no threat</button>
+                        <button type="button" matButton (click)="notApplicable(flow, s)"><mat-icon>block</mat-icon>Not applicable…</button>
+                      }
+                      @if (s.state === 'considered' || s.state === 'not-applicable') {
+                        <button type="button" matButton (click)="takeBack(s)"><mat-icon>undo</mat-icon>Take back decision</button>
+                      }
+                    </div>
+                  </mat-step>
+                }
+              </mat-stepper>
+            }
+          </section>
+        }
+      </div>
+    </div>
+  }
+} @else {
+  <tm-empty-state icon="route" header="STRIDE walkthrough not available"
+                  description="Set the method of this threat model to STRIDE on the Description tab." />
+}

@@ -3,7 +3,7 @@ import { ApiError } from '../../../core/api/api-error';
 import { ThreatModelIndex } from './threat-model-index';
 import {
   ArchComponent, Asset, Baseline, BaselineComparison, BaselineDetail, BaselineInput, CollectionName, Collections, Control, Flow, SecurityTest, Threat,
-  Evidence, EvidenceInput, TmContextPreview, TmJob, TmProposal, TmProposalKind, ThreatModel, ThreatModelApi, ThreatModelInput, ThreatModelSummary, Zone,
+  Evidence, EvidenceInput, TmContextPreview, TmJob, TmProposal, TmProposalKind, ThreatModel, ThreatModelApi, ThreatModelMethod, ArchitectureImport, ImportResult, InstantiateResult, ArchitectureTasks, PatternControl, PatternAccepted, StrideMatrix, StrideNotApplicableInput, StrideConsideredInput, StrideWalkthrough, ThreatModelInput, ThreatModelSummary, Zone,
 } from '../../../core/api/threat-model-api';
 
 /** What a reader is told when someone else saved first (412). */
@@ -44,6 +44,14 @@ export class ThreatModelStore {
   readonly tests = signal<SecurityTest[]>([]);
   readonly summary = signal<ThreatModelSummary | null>(null);
   readonly baselines = signal<Baseline[]>([]);
+  /** The STRIDE matrix; read only while the threat model's method is STRIDE (ADR 0049). */
+  /** Architecture tasks of the rules, read with the architecture (ADR 0055). */
+  readonly tasks = signal<ArchitectureTasks | null>(null);
+  /** Controls created from a pattern, for the diagram marker (ADR 0054). */
+  readonly patternControls = signal<PatternControl[]>([]);
+  readonly strideMatrix = signal<StrideMatrix | null>(null);
+  /** The STRIDE walkthrough of the data flows; read together with the matrix (ADR 0050). */
+  readonly strideWalk = signal<StrideWalkthrough | null>(null);
   /** Pending AI proposals of this threat model; they are not part of any count. */
   readonly proposals = signal<TmProposal[]>([]);
   readonly aiEnabled = computed(() => this.model()?.aiEnabled ?? false);
@@ -90,6 +98,32 @@ export class ThreatModelStore {
     this.summary.set(null);
     this.baselines.set([]);
     this.proposals.set([]);
+    this.strideMatrix.set(null);
+    this.strideWalk.set(null);
+    this.patternControls.set([]);
+    this.tasks.set(null);
+  }
+
+  /** Creates what an import proposal lists (ADR 0056) and reloads. */
+  importArchitecture(proposal: ArchitectureImport): Promise<ImportResult> {
+    return this.write(id => this.api.importAccept(id, proposal));
+  }
+
+  /** Adds a template to this model (ADR 0058) and reloads. */
+  useTemplate(templateId: string): Promise<InstantiateResult> {
+    return this.write(id => this.api.instantiateTemplate(id, templateId));
+  }
+
+  /** Dismisses an architecture task with a reason, or (no reason) takes the dismissal back. */
+  dismissTask(ruleId: string, componentId: string, reason: string | null): Promise<void> {
+    return this.write(id => reason === null
+      ? this.api.reopenTask(id, ruleId, componentId)
+      : this.api.dismissTask(id, ruleId, componentId, reason));
+  }
+
+  /** Links one threat to the control of a pattern on a component; the first call creates the control (ADR 0054). */
+  acceptPattern(componentId: string, patternKey: string, threatId: string): Promise<PatternAccepted> {
+    return this.write(id => this.api.acceptPattern(id, componentId, patternKey, threatId));
   }
 
   /** Reloads every collection and the summary. */
@@ -122,6 +156,19 @@ export class ThreatModelStore {
     this.summary.set(summary);
     this.baselines.set(baselines);
     this.proposals.set(proposals);
+    const stride = model.method === 'stride';
+    const [matrix, walk, marks, tasks] = await Promise.all([
+      stride ? this.api.strideMatrix(id) : null,
+      stride ? this.api.strideWalkthrough(id) : null,
+      this.api.patternControls(id),
+      this.api.tasks(id),
+    ]);
+    if (gen === this.generation) {
+      this.patternControls.set(marks);
+      this.tasks.set(tasks);
+      this.strideMatrix.set(matrix);
+      this.strideWalk.set(walk);
+    }
   }
 
   /** Runs a write, reloads, and reports failure in `error` as well as by rethrowing. */
@@ -140,12 +187,12 @@ export class ThreatModelStore {
   }
 
   /** Creates the project's threat model. */
-  async create(name: string): Promise<void> {
+  async create(name: string, method?: ThreatModelMethod): Promise<void> {
     const projectId = this.projectId();
     if (!projectId) return;
     this.error.set(null);
     try {
-      const created = await this.api.create(projectId, { name });
+      const created = await this.api.create(projectId, method ? { name, method } : { name });
       this.model.set(created);
       this.index.set(projectId, { id: created.id, name: created.name });
       this.missing.set(false);
@@ -153,6 +200,21 @@ export class ThreatModelStore {
     } catch (e) {
       this.error.set(errorMessage(e));
     }
+  }
+
+  /** Decides that a category does not apply to an element; the matrix is read again. */
+  notApplicable(input: StrideNotApplicableInput): Promise<unknown> {
+    return this.write(id => this.api.strideNotApplicable(id, input));
+  }
+
+  /** Records that a cell was walked through and no threat was found. */
+  considered(input: StrideConsideredInput): Promise<unknown> {
+    return this.write(id => this.api.strideConsidered(id, input));
+  }
+
+  /** Takes a "not applicable" or "considered" decision back. */
+  considerAgain(decisionId: string): Promise<unknown> {
+    return this.write(id => this.api.removeStrideNotApplicable(id, decisionId));
   }
 
   saveModel(input: ThreatModelInput): Promise<ThreatModel> {

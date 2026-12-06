@@ -2,6 +2,8 @@
 
 pub mod ai_service;
 pub mod api_keys;
+pub mod arch_drift;
+pub mod arch_import;
 pub mod auth;
 pub mod config;
 pub mod dto;
@@ -16,6 +18,7 @@ pub mod secrets;
 pub mod tenant_guard;
 pub mod threat_dto;
 pub mod threat_query;
+pub mod tracker;
 pub mod webhooks;
 
 use std::sync::Arc;
@@ -28,8 +31,10 @@ use tm_storage::Store;
 use crate::ai_service::AiService;
 use crate::auth::{AuthMode, Authenticator};
 use crate::handlers::{
-    ai, api_keys as keys, dr, export, models, organization as org, test_cases as tc,
-    test_results as results, threat_ai, threat_model as tmh, webhooks as wh,
+    ai, api_keys as keys, arch_tasks as at, dr, drift, export, imports as imp, models,
+    organization as org, patterns as pat, requirements as req, templates as tpl, test_cases as tc,
+    test_results as results, threat_ai, threat_model as tmh, tracker as trk, use_cases as uc,
+    webhooks as wh,
 };
 
 /// Maximum request body size for most routes: a model, layout or threat model.
@@ -159,6 +164,99 @@ fn api(state: AppState, auth: AuthMode, mcp: Option<mcp_http::McpState>) -> Rout
         .route(
             "/projects/{id}/webhooks/{item}/deliveries",
             get(wh::deliveries),
+        )
+        .route(
+            "/projects/{id}/tracker",
+            get(trk::get).put(trk::save).delete(trk::delete),
+        )
+        .route("/projects/{id}/tracker/test", post(trk::test))
+        .route("/projects/{id}/tracker/rotate-hook", post(trk::rotate_hook))
+        .route("/projects/{id}/tracker/sync", post(trk::sync))
+        .route(
+            "/projects/{id}/tracker/tickets",
+            get(trk::list_tickets).post(trk::create_ticket),
+        )
+        .route(
+            "/projects/{id}/tracker/tickets/{item}",
+            axum::routing::delete(trk::delete_ticket),
+        )
+        .route("/requirement-catalogs", get(req::list).post(req::create))
+        .route(
+            "/requirement-catalogs/{id}",
+            get(req::get).delete(req::delete),
+        )
+        .route("/requirement-catalogs/{id}/import", post(req::import))
+        .route("/threat-models/{id}/requirements", get(req::mapping))
+        .route("/threat-models/{id}/requirements/report", get(req::report))
+        .route(
+            "/threat-models/{id}/requirements/{item}",
+            axum::routing::put(req::set_mapping),
+        )
+        .route(
+            "/threat-models/{id}/use-cases",
+            get(uc::list).post(uc::create),
+        )
+        .route("/threat-models/{id}/use-cases/derive", post(uc::derive))
+        .route(
+            "/threat-models/{id}/use-cases/{item}",
+            get(uc::get).put(uc::update).delete(uc::delete),
+        )
+        .route(
+            "/threat-models/{id}/use-cases/{item}/misuse",
+            get(uc::misuse),
+        )
+        .route(
+            "/threat-models/{id}/drift",
+            get(drift::last).post(drift::compare),
+        )
+        .route("/threat-models/{id}/imports/preview", post(imp::preview))
+        .route("/threat-models/{id}/imports/accept", post(imp::accept))
+        .route("/threat-model-templates", get(tpl::list).post(tpl::create))
+        .route(
+            "/threat-model-templates/{id}",
+            get(tpl::get).delete(tpl::delete),
+        )
+        .route(
+            "/threat-models/{id}/templates/{template}/instantiate",
+            post(tpl::instantiate),
+        )
+        .route("/threat-models/{id}/linked-summaries", get(tpl::linked))
+        .route("/component-types", get(at::types))
+        .route("/threat-models/{id}/tasks", get(at::list))
+        .route(
+            "/threat-models/{id}/tasks/{rule}/{component}",
+            axum::routing::put(at::dismiss).delete(at::reopen),
+        )
+        .route("/control-patterns", get(pat::list))
+        .route("/threat-models/{id}/pattern-controls", get(pat::controls))
+        .route(
+            "/threat-models/{id}/components/{item}/pattern-suggestions",
+            get(pat::suggestions),
+        )
+        .route(
+            "/threat-models/{id}/components/{item}/pattern-suggestions/accept",
+            post(pat::accept),
+        )
+        .route("/threat-models/{id}/stride-matrix", get(tmh::stride_matrix))
+        .route(
+            "/threat-models/{id}/stride-walkthrough",
+            get(tmh::stride_walkthrough),
+        )
+        .route(
+            "/threat-models/{id}/stride-matrix/considered",
+            post(tmh::stride_considered),
+        )
+        .route(
+            "/threat-models/{id}/stride-matrix/considered/{item}",
+            axum::routing::delete(tmh::stride_not_applicable_delete),
+        )
+        .route(
+            "/threat-models/{id}/stride-matrix/not-applicable",
+            post(tmh::stride_not_applicable),
+        )
+        .route(
+            "/threat-models/{id}/stride-matrix/not-applicable/{item}",
+            axum::routing::delete(tmh::stride_not_applicable_delete),
         )
         .route("/dr/cockpit", get(dr::cockpit))
         .route(
@@ -350,12 +448,12 @@ fn api(state: AppState, auth: AuthMode, mcp: Option<mcp_http::McpState>) -> Rout
         )
         .route(
             "/threat-models/{id}/components",
-            get(tmh::components::list).post(tmh::components::create),
+            get(tmh::components::list).post(tpl::component_create),
         )
         .route(
             "/threat-models/{id}/components/{item}",
             get(tmh::components::get)
-                .put(tmh::components::replace)
+                .put(tpl::component_replace)
                 .delete(tmh::components::delete),
         )
         .route(
@@ -501,6 +599,8 @@ fn api(state: AppState, auth: AuthMode, mcp: Option<mcp_http::McpState>) -> Rout
     let mut api = Router::new()
         // Open, so a load balancer needs no token.
         .route("/health", get(org::health))
+        // A tracker's webhook: the token in the path is the credential (ADR 0048).
+        .route("/tracker-hooks/{project}/{token}", post(trk::hook))
         .with_state(state)
         .merge(protected);
     if let Some(mcp) = mcp {

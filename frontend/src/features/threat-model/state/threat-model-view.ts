@@ -5,7 +5,7 @@
  */
 import {
   ArchComponent, ArchComponentType, ArchLayer, Control, ControlFlag, Flow, RiskLevel, SecurityTest, Threat,
-  ThreatFlag, ThreatTarget,
+  ThreatFlag, ThreatModelMethod, ThreatTarget,
 } from '../../../core/api/threat-model-api';
 import type { DotState, PhaseDef } from '../../../shared/components';
 
@@ -15,12 +15,18 @@ export const TABS = [
   { slug: 'description', label: 'Description' },
   { slug: 'diagram', label: 'Diagram' },
   { slug: 'components', label: 'Components' },
+  { slug: 'tasks', label: 'Architecture tasks' },
   { slug: 'data-flows', label: 'Data flows' },
   { slug: 'zones', label: 'Zones' },
   { slug: 'assets', label: 'Assets' },
+  { slug: 'use-cases', label: 'Use cases' },
   { slug: 'threats', label: 'Threats' },
+  { slug: 'stride', label: 'STRIDE matrix' },
+  { slug: 'stride-walkthrough', label: 'STRIDE walkthrough' },
   { slug: 'risks', label: 'Risks' },
   { slug: 'controls', label: 'Controls' },
+  { slug: 'patterns', label: 'Control patterns' },
+  { slug: 'requirements', label: 'Requirements' },
   { slug: 'security-tests', label: 'Security tests' },
   { slug: 'baselines', label: 'Baselines' },
   { slug: 'report', label: 'Report' },
@@ -34,16 +40,22 @@ export const TM_PHASES: PhaseDef[] = [
     { key: 'description', label: 'Description', icon: 'description' },
     { key: 'diagram', label: 'Diagram', icon: 'schema' },
     { key: 'components', label: 'Components', icon: 'widgets' },
+    { key: 'tasks', label: 'Architecture tasks', icon: 'checklist' },
     { key: 'data-flows', label: 'Data flows', icon: 'swap_horiz' },
     { key: 'zones', label: 'Zones', icon: 'security' },
     { key: 'assets', label: 'Assets', icon: 'inventory_2' },
   ] },
   { key: 'assess', label: 'Assess', items: [
+    { key: 'use-cases', label: 'Use cases', icon: 'route' },
     { key: 'threats', label: 'Threats', icon: 'bolt' },
+    { key: 'stride-walkthrough', label: 'STRIDE walkthrough', icon: 'route' },
+    { key: 'stride', label: 'STRIDE matrix', icon: 'grid_on' },
     { key: 'risks', label: 'Risks', icon: 'warning' },
   ] },
   { key: 'mitigate', label: 'Mitigate', items: [
     { key: 'controls', label: 'Controls', icon: 'verified_user' },
+    { key: 'patterns', label: 'Control patterns', icon: 'shield' },
+    { key: 'requirements', label: 'Requirements', icon: 'rule' },
     { key: 'security-tests', label: 'Security tests', icon: 'fact_check' },
   ] },
   { key: 'report', label: 'Report', items: [
@@ -51,6 +63,15 @@ export const TM_PHASES: PhaseDef[] = [
     { key: 'report', label: 'Report', icon: 'description' },
   ] },
 ];
+
+/**
+ * The phases for a method (ADR 0049): a TRA review has the Risks tab and no STRIDE matrix, a STRIDE review the
+ * matrix and no Risks tab. The hidden tab stays reachable by its address.
+ */
+export function phasesFor(method: ThreatModelMethod | undefined): PhaseDef[] {
+  const hide = method === 'stride' ? ['risks'] : ['stride', 'stride-walkthrough'];
+  return TM_PHASES.map(p => ({ ...p, items: p.items.filter(i => !hide.includes(i.key)) }));
+}
 
 /** What the tabs' status circles judge: the collections of the threat model. */
 export interface TabFacts {
@@ -64,6 +85,18 @@ export interface TabFacts {
   baselines: readonly unknown[];
   /** Missing-information findings of the summary; null while it is not read. */
   warnings: number | null;
+  /** Applicable and considered cells of the STRIDE matrix; null while it is not read. */
+  stride?: { applicable: number; considered: number } | null;
+  /** Architecture tasks: open and all; null while not read. */
+  tasks?: { open: number; total: number } | null;
+  /** Controls created from a pattern. */
+  patternControls?: number;
+  /** Use cases; 0 while not read. */
+  useCases?: number;
+  /** Items covered by a verified control and all items of the catalogues; null while not read. */
+  requirements?: { covered: number; total: number } | null;
+  /** Flows reviewed and all flows of the STRIDE walkthrough; null while it is not read. */
+  walk?: { reviewed: number; flows: number } | null;
   /** Scope, objectives, assumptions and exclusions of the threat model, in this order. */
   description: readonly (string | null | undefined)[];
 }
@@ -93,6 +126,14 @@ export function tabState(slug: TabSlug, f: TabFacts): DotState | null {
       const live = f.threats.filter(t => t.status !== 'dismissed');
       return live.length === 0 ? 'open' : live.some(t => t.status === 'candidate') ? 'started' : 'done';
     }
+    case 'stride': {
+      const m = f.stride;
+      return !m || m.considered === 0 ? 'open' : m.considered >= m.applicable ? 'done' : 'started';
+    }
+    case 'stride-walkthrough': {
+      const w = f.walk;
+      return !w || w.flows === 0 || w.reviewed === 0 ? 'open' : w.reviewed >= w.flows ? 'done' : 'started';
+    }
     case 'risks': {
       const rated = f.threats.filter(t => t.status === 'open' || t.status === 'mitigated' || t.status === 'accepted');
       const n = rated.filter(t => t.currentLevel).length;
@@ -103,6 +144,16 @@ export function tabState(slug: TabSlug, f: TabFacts): DotState | null {
     case 'security-tests': {
       const live = f.tests.filter(t => t.status !== 'obsolete');
       return live.length === 0 ? 'open' : live.every(t => t.lastResult) ? 'done' : 'started';
+    }
+    case 'tasks': {
+      const t = f.tasks;
+      return !t || t.total === 0 ? 'open' : t.open === 0 ? 'done' : t.open < t.total ? 'started' : 'open';
+    }
+    case 'patterns': return count(f.patternControls ?? 0);
+    case 'use-cases': return count(f.useCases ?? 0);
+    case 'requirements': {
+      const r = f.requirements;
+      return !r || r.total === 0 || r.covered === 0 ? 'open' : r.covered >= r.total ? 'done' : 'started';
     }
     case 'baselines': return count(f.baselines.length);
     case 'report': return null;
@@ -139,7 +190,7 @@ export const TYPE_GROUPS: { layer: ArchLayer; types: ArchComponentType[] }[] = [
   { layer: 'data', types: ['relational-database', 'object-storage', 'cache', 'search-index', 'file-store', 'backup'] },
   { layer: 'identity-security', types: ['identity-provider', 'authorization-service', 'secrets-manager', 'key-management', 'audit-service'] },
   { layer: 'platform', types: ['cloud-service', 'container-platform', 'cicd-pipeline', 'third-party-saas', 'library'] },
-  { layer: 'external', types: ['human-user', 'external-system'] },
+  { layer: 'external', types: ['human-user', 'external-system', 'linked-threat-model'] },
 ];
 
 export function layerOf(t: ArchComponentType): ArchLayer {

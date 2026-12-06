@@ -1,0 +1,72 @@
+@if (matrix(); as m) {
+  @if (m.rows.length === 0) {
+    <tm-empty-state icon="grid_on" header="No elements to review"
+                    description="Add components and data flows first; STRIDE per element then asks which threats apply to each." />
+  } @else {
+    <div class="st__head">
+      <h2 class="tm-h5">STRIDE per element</h2>
+      <span class="tm-body-sm st__summary" role="status">{{ m.considered }} of {{ m.applicable }} applicable cells considered</span>
+      <mat-progress-bar mode="determinate" class="st__bar" [value]="percent()" aria-label="Cells considered" />
+      <button type="button" matButton (click)="exportCsv()"><mat-icon>download</mat-icon>Export CSV</button>
+    </div>
+
+    @if (error(); as err) { <tm-message-bar type="danger" role="alert">{{ err }}</tm-message-bar> }
+
+    <div class="st__scroll">
+      <table class="tm-table st__table">
+        <caption class="st__caption tm-body-sm">
+          Each cell is one category for one element. Open a cell to see its threats, add one or say why it does not apply.
+        </caption>
+        <thead>
+          <tr>
+            <th scope="col">Element</th>
+            @for (c of columns(); track c) { <th scope="col">{{ label(c) }}</th> }
+          </tr>
+        </thead>
+        <tbody>
+          @for (row of m.rows; track row.kind + row.id) {
+            <tr>
+              <th scope="row" class="st__element">
+                <span class="tm-body-sbold" [matTooltip]="row.name">{{ row.name }}</span>
+                <span class="tm-body-sm st__class">{{ classText[row.elementClass] }}</span>
+              </th>
+              @for (cell of row.cells; track cell.category) {
+                <td>
+                  @if (cell.applicable) {
+                    <button type="button" class="st__cell st__cell--{{ cell.state }}"
+                            [matMenuTriggerFor]="menu" [matMenuTriggerData]="{ row, cell }"
+                            [attr.aria-label]="label(cell.category) + ' of ' + row.name + ': ' + stateText[cell.state]">
+                      <mat-icon aria-hidden="true">{{ stateIcon[cell.state] }}</mat-icon>
+                      <span class="tm-body-sm">{{ stateText[cell.state] }}@if (cell.threatIds.length) { ({{ cell.threatIds.length }}) }</span>
+                    </button>
+                  } @else {
+                    <span class="st__na tm-body-sm" aria-hidden="true">–</span>
+                    <span class="cdk-visually-hidden">{{ label(cell.category) }} does not apply to a {{ classText[row.elementClass].toLowerCase() }}</span>
+                  }
+                </td>
+              }
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <mat-menu #menu="matMenu">
+      <ng-template matMenuContent let-row="row" let-cell="cell">
+        @if (cell.threatIds.length) {
+          <button mat-menu-item type="button" (click)="showThreats(row)"><mat-icon>bolt</mat-icon>Show threats</button>
+        }
+        <button mat-menu-item type="button" (click)="addThreat(row, cell)"><mat-icon>add</mat-icon>Add threat</button>
+        @if (cell.state === 'not-applicable' || cell.state === 'considered') {
+          <button mat-menu-item type="button" (click)="considerAgain(cell)"><mat-icon>undo</mat-icon>Take back decision</button>
+        } @else if (cell.state === 'not-considered') {
+          <button mat-menu-item type="button" (click)="consideredNoThreat(row, cell)"><mat-icon>task_alt</mat-icon>Considered, no threat</button>
+          <button mat-menu-item type="button" (click)="notApplicable(row, cell)"><mat-icon>block</mat-icon>Not applicable…</button>
+        }
+      </ng-template>
+    </mat-menu>
+  }
+} @else {
+  <tm-empty-state icon="grid_on" header="STRIDE matrix not available"
+                  description="Set the method of this threat model to STRIDE on the Description tab." />
+}

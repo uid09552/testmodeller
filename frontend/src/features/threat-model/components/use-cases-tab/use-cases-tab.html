@@ -1,0 +1,115 @@
+@if (uc.error(); as err) { <tm-message-bar type="danger" role="alert">{{ err }}</tm-message-bar> }
+
+<div class="row g-2 m-0">
+  <section class="col-12 col-lg-4" aria-label="Use cases">
+    <div class="uc__panel">
+      <div class="uc__head">
+        <h2 class="tm-h5">Use cases</h2>
+        <button type="button" matButton="outlined" (click)="startNew()"><mat-icon>add</mat-icon>New use case</button>
+      </div>
+      @if (uc.items().length) {
+        <mat-nav-list>
+          @for (u of uc.items(); track u.id) {
+            <button type="button" mat-list-item [activated]="draft()?.id === u.id" [attr.aria-pressed]="draft()?.id === u.id" (click)="open(u)">
+              <span matListItemTitle>{{ u.name }}</span>
+              <span matListItemLine>{{ u.actor || 'No actor' }} · {{ u.steps.length }} steps</span>
+            </button>
+          }
+        </mat-nav-list>
+      } @else if (uc.loaded()) {
+        <tm-empty-state icon="route" header="No use cases yet"
+                        description="Write down how an actor uses the system, step by step, then see which threats sit on each step." />
+      }
+      <button type="button" matButton (click)="deriveDrafts()" [disabled]="busy()" [attr.aria-busy]="busy()">
+        <mat-icon>auto_awesome</mat-icon>Draft from features
+      </button>
+      @for (d of drafts(); track d.name) {
+        <div class="uc__draft">
+          <span class="tm-body">{{ d.name }}</span>
+          <span class="tm-body-sm uc__muted">Draft, {{ d.steps.length }} steps</span>
+          <button type="button" matButton="tonal" (click)="useDraft(d)">Review draft</button>
+        </div>
+      }
+    </div>
+  </section>
+
+  <section class="col-12 col-lg-8" aria-label="Use case">
+    @if (draft(); as d) {
+      <div class="uc__panel">
+        <div class="uc__head">
+          <h2 class="tm-h5">{{ d.id ? 'Edit use case' : 'New use case' }}</h2>
+          @if (d.id) { <button type="button" matButton (click)="remove()"><mat-icon>delete</mat-icon>Delete</button> }
+        </div>
+        <div class="uc__fields">
+          <mat-form-field>
+            <mat-label>Name</mat-label>
+            <input matInput [value]="d.name" (input)="patch({ name: v.str($event) })">
+          </mat-form-field>
+          <mat-form-field>
+            <mat-label>Actor</mat-label>
+            <input matInput [value]="d.actor" (input)="patch({ actor: v.str($event) })">
+          </mat-form-field>
+          <mat-form-field class="uc__assets">
+            <mat-label>Assets used</mat-label>
+            <mat-select multiple [value]="d.assetIds" (selectionChange)="patch({ assetIds: $event.value })">
+              @for (a of store.assets(); track a.id) { <mat-option [value]="a.id">{{ a.name }}</mat-option> }
+            </mat-select>
+          </mat-form-field>
+        </div>
+
+        <ol class="uc__steps">
+          @for (s of d.steps; track $index) {
+            <li class="uc__step">
+              <span class="tm-body-sm uc__no">{{ $index + 1 }}</span>
+              <mat-form-field class="uc__text">
+                <mat-label>Step {{ $index + 1 }}</mat-label>
+                <input matInput [value]="s.text" (input)="setStep($index, { text: v.str($event) })">
+              </mat-form-field>
+              <mat-form-field>
+                <mat-label>Component of step {{ $index + 1 }}</mat-label>
+                <mat-select [value]="s.componentId ?? v.none" (selectionChange)="setElement($index, 'componentId', $event.value)">
+                  <mat-option [value]="v.none">None</mat-option>
+                  @for (c of store.components(); track c.id) { <mat-option [value]="c.id">{{ c.name }}</mat-option> }
+                </mat-select>
+              </mat-form-field>
+              <mat-form-field>
+                <mat-label>Data flow of step {{ $index + 1 }}</mat-label>
+                <mat-select [value]="s.flowId ?? v.none" (selectionChange)="setElement($index, 'flowId', $event.value)">
+                  <mat-option [value]="v.none">None</mat-option>
+                  @for (f of flowOptions(); track f.id) { <mat-option [value]="f.id">{{ f.label }}</mat-option> }
+                </mat-select>
+              </mat-form-field>
+              <button type="button" matIconButton [attr.aria-label]="'Remove step ' + ($index + 1)" (click)="removeStep($index)" [disabled]="d.steps.length === 1">
+                <mat-icon>close</mat-icon>
+              </button>
+              @if (misuse()) {
+                <div class="uc__misuse tm-body-sm">
+                  @for (t of stepThreats($index); track t) {
+                    <span class="uc__threat"><mat-icon aria-hidden="true">bolt</mat-icon>{{ threatName(t) }}</span>
+                  }
+                  @if (unreviewed($index)) {
+                    <span class="uc__none"><mat-icon aria-hidden="true">warning</mat-icon>No threat yet</span>
+                    <button type="button" matButton (click)="addThreat(s)">Add threat</button>
+                  }
+                </div>
+              }
+            </li>
+          }
+        </ol>
+        <div class="uc__actions">
+          <button type="button" matButton (click)="addStep()"><mat-icon>add</mat-icon>Add step</button>
+          <span class="uc__spacer"></span>
+          <button type="button" matButton="filled" [disabled]="!canSave()" (click)="save()">Save use case</button>
+        </div>
+        @if (misuse(); as m) {
+          <p class="tm-body-sm uc__muted" role="status">
+            Uses {{ m.flowIds.length }} data flows; {{ m.threatIds.length }} threats on its steps; {{ m.unreviewed.length }} steps without a threat.
+          </p>
+        }
+      </div>
+    } @else {
+      <tm-empty-state icon="touch_app" header="Pick or start a use case"
+                      description="A use case lists what an actor does. Name the component or data flow of a step to see its threats." />
+    }
+  </section>
+</div>

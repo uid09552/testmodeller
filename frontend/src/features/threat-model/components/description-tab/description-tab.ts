@@ -4,8 +4,9 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
+import { MatSelectModule } from '@angular/material/select';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
-import { ThreatModelInput } from '../../../../core/api/threat-model-api';
+import { ThreatModelInput, ThreatModelMethod } from '../../../../core/api/threat-model-api';
 import { fv } from '../../../../core/ui/form-events';
 import { InvalidFieldDirective } from '../../../../shared/components/invalid-field';
 import { MessageBarComponent } from '../../../../shared/components/message-bar/message-bar';
@@ -22,7 +23,7 @@ interface Section { key: 'scope' | 'objectives' | 'assumptions' | 'exclusions'; 
 @Component({
   selector: 'tm-description-tab',
   imports: [
-    MatButtonModule, MatCardModule, MatFormFieldModule, MatInputModule, MatProgressSpinnerModule, TextFieldModule,
+    MatButtonModule, MatCardModule, MatFormFieldModule, MatInputModule, MatProgressSpinnerModule, MatSelectModule, TextFieldModule,
     InvalidFieldDirective, MessageBarComponent,
   ],
   templateUrl: './description-tab.html',
@@ -51,10 +52,15 @@ export class DescriptionTabComponent {
       const m = this.store.model();
       if (!m) return;
       untracked(() => this.draft.set({
-        name: m.name, scope: m.scope ?? '', objectives: m.objectives ?? '',
+        name: m.name, method: m.method, scope: m.scope ?? '', objectives: m.objectives ?? '',
         assumptions: m.assumptions ?? '', exclusions: m.exclusions ?? '',
       }));
     });
+  }
+
+  setMethod(method: ThreatModelMethod): void {
+    this.draft.update(d => ({ ...d, method }));
+    this.saved.set(false);
   }
 
   value(key: Section['key']): string { return this.draft()[key] ?? ''; }
@@ -73,7 +79,7 @@ export class DescriptionTabComponent {
     this.error.set(null);
     this.saved.set(false);
     try {
-      await this.store.saveModel({ ...this.draft(), thresholds: m.thresholds });
+      await this.store.saveModel({ ...this.draft(), method: this.draft().method ?? m.method, thresholds: m.thresholds });
       this.saved.set(true);
     } catch (e) {
       this.error.set(errorMessage(e));

@@ -46,6 +46,14 @@
       @for (f of flags; track f) { <mat-option [value]="f">{{ flagText[f] }}</mat-option> }
     </mat-select>
   </mat-form-field>
+  @if (stride()) {
+    <mat-form-field>
+      <mat-label>Priority</mat-label>
+      <mat-select multiple [value]="priority()" (selectionChange)="priority.set($event.value)" placeholder="Any">
+        @for (p of priorities; track p) { <mat-option [value]="p">{{ label(p) }}</mat-option> }
+      </mat-select>
+    </mat-form-field>
+  }
   <mat-form-field>
     <mat-label>Group by</mat-label>
     <mat-select [value]="groupBy() ?? v.none" (selectionChange)="groupBy.set(v.nul($event))">
@@ -194,10 +202,21 @@
         </ul>
       </section>
     }
+    @if (stride()) {
+      <mat-form-field>
+        <mat-label>Priority</mat-label>
+        <mat-select [value]="e.draft.priority ?? v.none" (selectionChange)="e.draft.priority = v.nul($event)">
+          <mat-option [value]="v.none">Not set</mat-option>
+          @for (p of priorities; track p) { <mat-option [value]="p">{{ label(p) }}</mat-option> }
+        </mat-select>
+        <mat-hint>Set by hand; there are no ratings in a STRIDE review.</mat-hint>
+      </mat-form-field>
+    }
     <tm-multi-pick legend="Affected assets" [options]="assetOptions()" [(value)]="e.draft.assetIds" />
     <tm-multi-pick legend="Addressed by controls" [options]="controlOptions()" [(value)]="e.draft.controlIds"
                    emptyText="No controls yet." />
     @if (e.item) { <tm-covering-tests [testCaseIds]="e.item.testCaseIds ?? []" /> }
-    <p class="tm-hint tm-body-sm">Rate the risk and decide its treatment on the Risks tab.</p>
+    @if (e.item) { <tm-ticket kind="threat" [targetId]="e.item.id" /> }
+    @if (!stride()) { <p class="tm-hint tm-body-sm">Rate the risk and decide its treatment on the Risks tab.</p> }
   </tm-editor-drawer>
 }

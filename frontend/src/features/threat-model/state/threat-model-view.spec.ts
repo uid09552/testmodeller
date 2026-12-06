@@ -2,7 +2,7 @@ import { flow, test as secTest, threat } from '../testing/fixtures';
 import { component } from '../testing/fixtures';
 import {
   csv, freeSpot, highestLevel, isTab, label, layerOf, levelText, regionAt, riskRegisterCsv,
-  securityTestsCsv, securityTestsGherkin, tabState, targetName,
+  securityTestsCsv, securityTestsGherkin, phasesFor, tabState, targetName,
 } from './threat-model-view';
 
 describe('threat-model-view', () => {
@@ -126,5 +126,22 @@ describe('tabState (status circle of a threat model tab)', () => {
     expect(tabState('controls', { ...empty, controls: [{ status: 'verified' }] })).toBe('done');
     expect(tabState('security-tests', { ...empty, tests: [{ status: 'ready', lastResult: null }] })).toBe('started');
     expect(tabState('security-tests', { ...empty, tests: [{ status: 'ready', lastResult: {} as never }] })).toBe('done');
+  });
+
+  it('shows the tabs of the method: risks for TRA, the STRIDE tabs for STRIDE', () => {
+    const keys = (m: 'tra' | 'stride') => phasesFor(m).flatMap(p => p.items.map(i => i.key));
+    expect(keys('tra')).toContain('risks');
+    expect(keys('tra')).not.toContain('stride');
+    expect(keys('tra')).not.toContain('stride-walkthrough');
+    expect(keys('stride')).not.toContain('risks');
+    expect(keys('stride')).toEqual(expect.arrayContaining(['stride', 'stride-walkthrough']));
+  });
+
+  it('judges the STRIDE tabs by what is reviewed', () => {
+    const base = { components: [], flows: [], zones: [], assets: [], threats: [], controls: [], tests: [], baselines: [], warnings: 0, description: [] };
+    expect(tabState('stride', { ...base, stride: { applicable: 4, considered: 2 } })).toBe('started');
+    expect(tabState('stride', { ...base, stride: { applicable: 4, considered: 4 } })).toBe('done');
+    expect(tabState('stride-walkthrough', { ...base, walk: { reviewed: 0, flows: 2 } })).toBe('open');
+    expect(tabState('stride-walkthrough', { ...base, walk: { reviewed: 2, flows: 2 } })).toBe('done');
   });
 });

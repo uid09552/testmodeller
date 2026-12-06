@@ -1,0 +1,17 @@
+:host { display: block; }
+
+.tk__panel {
+  height: 100%;
+  padding: var(--tm-space-40);
+  border: var(--tm-border-default) solid var(--mat-sys-outline-variant);
+  border-radius: var(--mat-sys-corner-medium);
+  background: var(--mat-sys-surface-container-low);
+}
+.tk__head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--tm-space-40); margin-bottom: var(--tm-space-40); }
+.tk__muted { color: var(--mat-sys-on-surface-variant); }
+.tk__component { margin: var(--tm-space-30) 0 0; }
+.tk__list, .tk__types { list-style: none; margin: 0; padding: 0; }
+.tk__list li, .tk__types li { display: flex; align-items: center; gap: var(--tm-space-40); padding: var(--tm-space-20) 0; }
+.tk__text { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+.tk__search { width: 100%; }
+.tk__types { max-height: var(--tm-size-200); overflow-y: auto; }

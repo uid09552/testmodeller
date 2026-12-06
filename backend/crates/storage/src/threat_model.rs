@@ -80,6 +80,7 @@ fn threat_model(row: &PgRow) -> Result<ThreatModel> {
         thresholds: serde_json::from_value::<Thresholds>(thresholds)?,
         layout: row.try_get("layout")?,
         layout_version: row.try_get("layout_version")?,
+        method: parse_col(row, "method")?,
     })
 }
 
@@ -249,6 +250,21 @@ async fn check_project_link(
             ));
         }
     }
+    if let Some(other) = f.linked_threat_model_id {
+        // Another threat model of the same tenant, never the model itself (ADR 0058).
+        let ok: bool = sqlx::query_scalar(
+            "SELECT EXISTS (SELECT 1 FROM threat_models o JOIN projects op ON op.id = o.project_id
+                JOIN threat_models t ON t.id = $2 JOIN projects tp ON tp.id = t.project_id
+                WHERE o.id = $1 AND o.id <> t.id AND op.tenant_id = tp.tenant_id)",
+        )
+        .bind(other)
+        .bind(tm)
+        .fetch_one(&mut *conn)
+        .await?;
+        if !ok {
+            return Err(StorageError::NotFound("threat model"));
+        }
+    }
     if let Some(feat) = f.linked_feature_id {
         let ok = sqlx::query(
             "SELECT 1 FROM features f JOIN components c ON c.id = f.component_id
@@ -306,6 +322,118 @@ impl Store {
         .await
         .map_err(|e| unique_violation(e, || "the project already has a threat model".into()))?;
         threat_model(&row)
+    }
+
+    /// Sets the method (`tra` or `stride`). Counts as an edit of the threat model.
+    pub async fn set_threat_model_method(
+        &self,
+        id: Uuid,
+        method: tm_domain::threat::ThreatModelMethod,
+    ) -> Result<ThreatModel> {
+        let row = sqlx::query(
+            "UPDATE threat_models SET method = $2, version = version + 1, updated_at = now()
+             WHERE id = $1 RETURNING *",
+        )
+        .bind(id)
+        .bind(method.as_str())
+        .fetch_optional(&self.pool)
+        .await?
+        .ok_or(StorageError::NotFound("threat model"))?;
+        threat_model(&row)
+    }
+
+    /// The "not applicable" decisions of a threat model.
+    pub async fn list_stride_na(
+        &self,
+        tm: Uuid,
+    ) -> Result<Vec<tm_domain::threat::stride::NotApplicable>> {
+        use tm_domain::threat::{stride::NotApplicable, StrideCategory, TargetKind};
+        let rows = sqlx::query(
+            "SELECT * FROM tm_stride_na WHERE threat_model_id = $1 ORDER BY created_at, id",
+        )
+        .bind(tm)
+        .fetch_all(&self.pool)
+        .await?;
+        rows.iter()
+            .map(|r| {
+                let component: Option<Uuid> = r.try_get("component_id")?;
+                let flow: Option<Uuid> = r.try_get("flow_id")?;
+                let category: StrideCategory = parse_col(r, "category")?;
+                Ok(NotApplicable {
+                    id: r.try_get("id")?,
+                    kind: if component.is_some() {
+                        TargetKind::Component
+                    } else {
+                        TargetKind::Flow
+                    },
+                    target_id: component.or(flow).unwrap_or_default(),
+                    category,
+                    reason: r.try_get("reason")?,
+                    considered: r.try_get::<String, _>("outcome")? == "considered",
+                })
+            })
+            .collect()
+    }
+
+    /// Records that a category does not apply (or, with `considered`, that it was walked through and
+    /// found no threat) to a component or flow of the threat model. The
+    /// element must belong to the threat model (`NotFound`); a second decision for the same
+    /// cell replaces the reason.
+    #[allow(clippy::too_many_arguments)]
+    pub async fn set_stride_na(
+        &self,
+        tm: Uuid,
+        kind: tm_domain::threat::TargetKind,
+        target: Uuid,
+        category: tm_domain::threat::StrideCategory,
+        reason: &str,
+        considered: bool,
+        decided_by: Option<&str>,
+    ) -> Result<Uuid> {
+        use tm_domain::threat::TargetKind;
+        let (table, label, col) = match kind {
+            TargetKind::Component => ("tm_components", "component", "component_id"),
+            TargetKind::Flow => ("tm_flows", "flow", "flow_id"),
+        };
+        let owned: bool = sqlx::query_scalar(&format!(
+            "SELECT EXISTS (SELECT 1 FROM {table} WHERE id = $1 AND threat_model_id = $2)"
+        ))
+        .bind(target)
+        .bind(tm)
+        .fetch_one(&self.pool)
+        .await?;
+        if !owned {
+            return Err(StorageError::NotFound(label));
+        }
+        let id: Uuid = sqlx::query_scalar(&format!(
+            "INSERT INTO tm_stride_na (id, threat_model_id, {col}, category, reason, decided_by, outcome)
+             VALUES ($1, $2, $3, $4, $5, $6, $7)
+             ON CONFLICT ({col}, category) WHERE {col} IS NOT NULL
+             DO UPDATE SET reason = $5, decided_by = $6, outcome = $7 RETURNING id"
+        ))
+        .bind(Uuid::new_v4())
+        .bind(tm)
+        .bind(target)
+        .bind(category.as_str())
+        .bind(reason)
+        .bind(decided_by)
+        .bind(if considered { "considered" } else { "not-applicable" })
+        .fetch_one(&self.pool)
+        .await?;
+        Ok(id)
+    }
+
+    /// Removes a decision of the threat model.
+    pub async fn delete_stride_na(&self, tm: Uuid, id: Uuid) -> Result<()> {
+        let done = sqlx::query("DELETE FROM tm_stride_na WHERE id = $1 AND threat_model_id = $2")
+            .bind(id)
+            .bind(tm)
+            .execute(&self.pool)
+            .await?;
+        if done.rows_affected() == 0 {
+            return Err(StorageError::NotFound("decision"));
+        }
+        Ok(())
     }
 
     /// The threat model of a project.
@@ -467,6 +595,7 @@ impl Store {
                     zone_id: r.try_get("zone_id")?,
                     linked_component_id: r.try_get("linked_component_id")?,
                     linked_feature_id: r.try_get("linked_feature_id")?,
+                    linked_threat_model_id: r.try_get("linked_threat_model_id")?,
                     asset_ids: comp_assets.remove(&cid).unwrap_or_default(),
                 },
             })
@@ -624,6 +753,7 @@ impl Store {
                             acceptance_rationale: r.try_get("acceptance_rationale")?,
                             accepted_by: r.try_get("accepted_by")?,
                             acceptance_expires: r.try_get("acceptance_expires")?,
+                            priority: parse_opt_col(r, "priority")?,
                         },
                         accepted_on: r.try_get("accepted_on")?,
                         source_model: r.try_get("ai_source")?,
@@ -1030,8 +1160,9 @@ impl Store {
         sqlx::query(
             "INSERT INTO tm_components (id, threat_model_id, name, description, component_type,
                  owner, technology, criticality, internet_facing, zone_id, linked_component_id,
-                 linked_feature_id)
-             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)",
+                 linked_feature_id, linked_threat_model_id, linked_seen_at)
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13,
+                 CASE WHEN $13::uuid IS NOT NULL THEN now() END)",
         )
         .bind(id)
         .bind(tm)
@@ -1045,6 +1176,7 @@ impl Store {
         .bind(f.zone_id)
         .bind(f.linked_component_id)
         .bind(f.linked_feature_id)
+        .bind(f.linked_threat_model_id)
         .execute(&mut *conn)
         .await
         .map_err(|e| {
@@ -1078,7 +1210,8 @@ impl Store {
         let done = sqlx::query(
             "UPDATE tm_components SET name = $4, description = $5, component_type = $6, owner = $7,
                  technology = $8, criticality = $9, internet_facing = $10, zone_id = $11,
-                 linked_component_id = $12, linked_feature_id = $13,
+                 linked_component_id = $12, linked_feature_id = $13, linked_threat_model_id = $14,
+                 linked_seen_at = CASE WHEN $14::uuid IS NOT NULL THEN now() END,
                  version = version + 1, updated_at = now()
              WHERE id = $1 AND threat_model_id = $2 AND version = $3",
         )
@@ -1095,6 +1228,7 @@ impl Store {
         .bind(f.zone_id)
         .bind(f.linked_component_id)
         .bind(f.linked_feature_id)
+        .bind(f.linked_threat_model_id)
         .execute(&mut *tx)
         .await
         .map_err(|e| {
@@ -1404,9 +1538,9 @@ impl Store {
                  explanation, inherent_likelihood, inherent_impact, current_likelihood,
                  current_impact, treatment, risk_owner, due_date, acceptance_rationale, accepted_by,
                  residual_likelihood, residual_impact, threat_source, detection,
-                 existing_mitigations, confidence, acceptance_expires, accepted_on)
+                 existing_mitigations, confidence, acceptance_expires, accepted_on, priority)
              VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17,
-                 $18, $19, $20, $21, $22, $23, $24, $25, $26, $27, $28, $29, $30)",
+                 $18, $19, $20, $21, $22, $23, $24, $25, $26, $27, $28, $29, $30, $31)",
         )
         .bind(id)
         .bind(tm)
@@ -1438,6 +1572,7 @@ impl Store {
         .bind(f.confidence.map(|c| c.as_str()))
         .bind(f.acceptance_expires)
         .bind(accepted_on)
+        .bind(f.priority.map(|p| p.as_str()))
         .execute(&mut *conn)
         .await?;
         Self::write_threat_links(conn, id, f).await?;
@@ -1493,6 +1628,7 @@ impl Store {
                 acceptance_rationale: None,
                 accepted_by: None,
                 acceptance_expires: None,
+                priority: None,
             };
             let id = Self::insert_threat(
                 &mut tx,
@@ -1548,7 +1684,7 @@ impl Store {
                  acceptance_rationale = $19, accepted_by = $20,
                  residual_likelihood = $21, residual_impact = $22, threat_source = $23,
                  detection = $24, existing_mitigations = $25, confidence = $26,
-                 acceptance_expires = $27, accepted_on = $28,
+                 acceptance_expires = $27, accepted_on = $28, priority = $29,
                  version = version + 1, updated_at = now()
              WHERE id = $1 AND threat_model_id = $2 AND version = $3",
         )
@@ -1580,6 +1716,7 @@ impl Store {
         .bind(f.confidence.map(|c| c.as_str()))
         .bind(f.acceptance_expires)
         .bind(accepted_on)
+        .bind(f.priority.map(|p| p.as_str()))
         .execute(&mut *tx)
         .await?;
         if done.rows_affected() == 0 {
@@ -1667,7 +1804,11 @@ impl Store {
         Ok(id)
     }
 
-    async fn insert_control(conn: &mut PgConnection, tm: Uuid, f: &ControlFields) -> Result<Uuid> {
+    pub(crate) async fn insert_control(
+        conn: &mut PgConnection,
+        tm: Uuid,
+        f: &ControlFields,
+    ) -> Result<Uuid> {
         Self::check_control(conn, tm, f).await?;
         let number = next_number(conn, tm, "next_control_no").await?;
         let id = Uuid::new_v4();
@@ -2430,6 +2571,18 @@ fn name_key(s: &str) -> String {
 }
 
 /// Marks a row as created by AI.
+async fn mark_ai_opt(
+    conn: &mut PgConnection,
+    table: &str,
+    id: Uuid,
+    model: Option<&str>,
+) -> Result<()> {
+    match model {
+        Some(m) => mark_ai(conn, table, id, m).await,
+        None => Ok(()),
+    }
+}
+
 async fn mark_ai(conn: &mut PgConnection, table: &str, id: Uuid, model: &str) -> Result<()> {
     debug_assert!(matches!(
         table,
@@ -2609,34 +2762,29 @@ impl Store {
         Ok(proposal_row(&row)?)
     }
 
-    /// Accepts an architecture proposal: creates its zones, assets, components and
-    /// flows in dependency order, in one transaction. References are by name,
-    /// first among the new elements and then among the existing ones.
-    pub async fn apply_tm_architecture(
-        &self,
+    /// Creates the zones, assets, components and flows of `a` in dependency order inside `tx`, by name. `model`
+    /// marks them as AI-made; an import passes `None`.
+    async fn insert_architecture(
+        tx: &mut PgConnection,
         tm: Uuid,
-        id: Uuid,
-        payload: &serde_json::Value,
         a: NewArchitecture,
-        model: &str,
-    ) -> Result<TmProposalRow> {
-        let mut tx = self.pool.begin().await?;
-        Self::claim_proposal(&mut tx, tm, id).await?;
-        let mut zones = names(&mut tx, "tm_zones", tm).await?;
-        let mut assets = names(&mut tx, "tm_assets", tm).await?;
-        let mut comps = names(&mut tx, "tm_components", tm).await?;
+        model: Option<&str>,
+    ) -> Result<Vec<Uuid>> {
+        let mut zones = names(tx, "tm_zones", tm).await?;
+        let mut assets = names(tx, "tm_assets", tm).await?;
+        let mut comps = names(tx, "tm_components", tm).await?;
         let mut results = Vec::new();
         for z in &a.zones {
             fresh(&zones, &z.name, "zone")?;
-            let zid = Self::insert_zone(&mut tx, tm, z).await?;
-            mark_ai(&mut tx, "tm_zones", zid, model).await?;
+            let zid = Self::insert_zone(tx, tm, z).await?;
+            mark_ai_opt(tx, "tm_zones", zid, model).await?;
             zones.insert(name_key(&z.name), zid);
             results.push(zid);
         }
         for x in &a.assets {
             fresh(&assets, &x.name, "asset")?;
-            let aid = Self::insert_asset(&mut tx, tm, x).await?;
-            mark_ai(&mut tx, "tm_assets", aid, model).await?;
+            let aid = Self::insert_asset(tx, tm, x).await?;
+            mark_ai_opt(tx, "tm_assets", aid, model).await?;
             assets.insert(name_key(&x.name), aid);
             results.push(aid);
         }
@@ -2653,8 +2801,8 @@ impl Store {
                 .iter()
                 .map(|n| resolve(&assets, n, "asset"))
                 .collect::<Result<_>>()?;
-            let cid = Self::insert_component(&mut tx, tm, &f).await?;
-            mark_ai(&mut tx, "tm_components", cid, model).await?;
+            let cid = Self::insert_component(tx, tm, &f).await?;
+            mark_ai_opt(tx, "tm_components", cid, model).await?;
             comps.insert(name_key(&f.name), cid);
             results.push(cid);
         }
@@ -2667,10 +2815,84 @@ impl Store {
                 .iter()
                 .map(|n| resolve(&assets, n, "asset"))
                 .collect::<Result<_>>()?;
-            let fid = Self::insert_flow(&mut tx, tm, &f).await?;
-            mark_ai(&mut tx, "tm_flows", fid, model).await?;
+            let fid = Self::insert_flow(tx, tm, &f).await?;
+            mark_ai_opt(tx, "tm_flows", fid, model).await?;
             results.push(fid);
         }
+        Ok(results)
+    }
+
+    /// Creates what a template holds in one transaction: the architecture first, then its controls (planned),
+    /// linked to the new or existing components by name (ADR 0058).
+    pub async fn apply_template(
+        &self,
+        tm: Uuid,
+        a: NewArchitecture,
+        controls: Vec<(ControlFields, Vec<String>)>,
+    ) -> Result<usize> {
+        let mut tx = self.pool.begin().await?;
+        Self::insert_architecture(&mut tx, tm, a, None).await?;
+        let comps = names(&mut tx, "tm_components", tm).await?;
+        let n = controls.len();
+        for (mut f, comp_names) in controls {
+            f.component_ids = comp_names
+                .iter()
+                .map(|c| resolve(&comps, c, "component"))
+                .collect::<Result<_>>()?;
+            Self::insert_control(&mut tx, tm, &f).await?;
+        }
+        tx.commit().await?;
+        Ok(n)
+    }
+
+    /// For each component that links another threat model: `(component, linked model, changed since linked)`.
+    /// Changed means a threat, control or component of the linked model was updated after the link was saved.
+    pub async fn linked_models(&self, tm: Uuid) -> Result<Vec<(Uuid, Uuid, bool)>> {
+        let rows = sqlx::query(
+            "SELECT c.id, c.linked_threat_model_id AS other,
+                coalesce((SELECT max(u) FROM (
+                    SELECT updated_at u FROM tm_threats WHERE threat_model_id = c.linked_threat_model_id
+                    UNION ALL SELECT updated_at FROM tm_controls WHERE threat_model_id = c.linked_threat_model_id
+                    UNION ALL SELECT updated_at FROM tm_components WHERE threat_model_id = c.linked_threat_model_id) x)
+                  > c.linked_seen_at, false) AS changed
+             FROM tm_components c
+             WHERE c.threat_model_id = $1 AND c.linked_threat_model_id IS NOT NULL ORDER BY c.name",
+        )
+        .bind(tm)
+        .fetch_all(&self.pool)
+        .await?;
+        rows.iter()
+            .map(|r| Ok((r.try_get("id")?, r.try_get("other")?, r.try_get("changed")?)))
+            .collect()
+    }
+
+    /// Creates an imported architecture in one transaction (ADR 0056). Names are checked like an accepted proposal:
+    /// a new name that is taken is a conflict, a reference that resolves to nothing is `NotFound`.
+    pub async fn apply_imported_architecture(
+        &self,
+        tm: Uuid,
+        a: NewArchitecture,
+    ) -> Result<Vec<Uuid>> {
+        let mut tx = self.pool.begin().await?;
+        let results = Self::insert_architecture(&mut tx, tm, a, None).await?;
+        tx.commit().await?;
+        Ok(results)
+    }
+
+    /// Accepts an architecture proposal: creates its zones, assets, components and
+    /// flows in dependency order, in one transaction. References are by name,
+    /// first among the new elements and then among the existing ones.
+    pub async fn apply_tm_architecture(
+        &self,
+        tm: Uuid,
+        id: Uuid,
+        payload: &serde_json::Value,
+        a: NewArchitecture,
+        model: &str,
+    ) -> Result<TmProposalRow> {
+        let mut tx = self.pool.begin().await?;
+        Self::claim_proposal(&mut tx, tm, id).await?;
+        let results = Self::insert_architecture(&mut tx, tm, a, Some(model)).await?;
         let row = Self::finish_proposal(&mut tx, id, payload, &results).await?;
         tx.commit().await?;
         Ok(row)

@@ -22,6 +22,8 @@ import { RiskMatrixComponent } from '../risk-matrix/risk-matrix';
 export class OverviewTabComponent {
   readonly store = inject(ThreatModelStore);
   readonly nav = inject(WorkspaceNav);
+  /** A STRIDE review shows no risk ratings (ADR 0049). */
+  readonly stride = computed(() => this.store.model()?.method === 'stride');
   readonly levels = LEVEL_ORDER;
   readonly levelText = levelText;
   readonly label = label;

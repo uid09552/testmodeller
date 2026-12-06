@@ -10,10 +10,12 @@ export interface ThreatFilters {
   level: string[];
   target: string[];
   flag: string[];
+  /** Hand-set priorities (STRIDE review). */
+  priority: string[];
 }
 
 export const NO_FILTERS: ThreatFilters = {
-  q: '', status: [], category: [], origin: [], level: [], target: [], flag: [],
+  q: '', status: [], category: [], origin: [], level: [], target: [], flag: [], priority: [],
 };
 
 /** A sort column as the server names it, with its direction. */
@@ -29,7 +31,7 @@ export function filterParams(f: ThreatFilters): Record<string, string> {
   const p: Record<string, string> = {};
   const q = f.q.trim();
   if (q) p['q'] = q;
-  for (const k of ['status', 'category', 'origin', 'level', 'target', 'flag'] as const) {
+  for (const k of ['status', 'category', 'origin', 'level', 'target', 'flag', 'priority'] as const) {
     if (f[k].length) p[k] = f[k].join(',');
   }
   return p;

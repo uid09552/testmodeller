@@ -1,0 +1,42 @@
+@if (error(); as err) { <tm-message-bar type="danger" role="alert">{{ err }}</tm-message-bar> }
+
+<div class="pt__head">
+  <h2 class="tm-h5">Control patterns</h2>
+  <span class="tm-body-sm pt__muted" role="status">
+    {{ total() }} open threats could be covered by a pattern control. Nothing changes until you link a threat.
+  </span>
+</div>
+
+@if (loaded() && rows().length === 0) {
+  <tm-empty-state icon="shield" header="No pattern suggestions"
+                  description="A pattern is suggested when an open threat on a component is one a known control, such as an API gateway, usually covers." />
+} @else {
+  <div class="row g-2 m-0">
+    @for (r of rows(); track r.componentId + r.suggestion.patternKey) {
+      <section class="col-12 col-lg-6" [attr.aria-label]="r.suggestion.name + ' on ' + r.componentName">
+        <div class="pt__card">
+          <div class="pt__title">
+            <h3 class="tm-h6">{{ r.suggestion.name }}</h3>
+            <tm-pill variant="information">Suggested as covered</tm-pill>
+          </div>
+          <p class="tm-body-sm pt__muted">
+            On {{ r.componentName }}.
+            @if (control(r.suggestion.controlId); as c) { Control: {{ c }}. } @else { Linking the first threat creates a planned control. }
+          </p>
+          <ul class="pt__threats">
+            @for (t of r.suggestion.threatIds; track t) {
+              <li>
+                <span class="tm-body"><mat-icon aria-hidden="true">bolt</mat-icon>{{ threat(t) }}</span>
+                <button type="button" matButton="outlined" [disabled]="busy() !== null"
+                        [attr.aria-label]="'Link ' + threat(t) + ' to ' + r.suggestion.name" (click)="accept(r, t)">Link control</button>
+              </li>
+            }
+          </ul>
+          @if (r.suggestion.threatIds.length > 1) {
+            <button type="button" matButton (click)="acceptAll(r)" [disabled]="busy() !== null">Link all {{ r.suggestion.threatIds.length }}</button>
+          }
+        </div>
+      </section>
+    }
+  </div>
+}

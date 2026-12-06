@@ -103,7 +103,7 @@ A rating is a likelihood (1 rare, 2 unlikely, 3 possible, 4 likely, 5 almost cer
 
 Thresholds map scores to levels; the default is Low 1–4, Moderate 5–9, High 10–16, Critical 17–25. A threshold set must contain each of the four levels once, in ascending order, covering 1–25 without a gap or overlap; anything else is rejected with `422`. A change reclassifies every threat at once.
 
-**No automatic reduction.** The current rating is the analyst's judgement. Linking a control or changing its status never changes a rating.
+**No automatic reduction.** The current rating is the analyst's judgement. Linking a control or changing its status never changes a rating. This holds for control patterns too: accepting a pattern suggestion only links the threat to the pattern's control.
 
 ### Threat flags
 | Flag | When |
@@ -132,7 +132,7 @@ Stale tests are never changed or deleted automatically. Manual tests are never s
 - `accepted` requires treatment `accept`; setting treatment `accept` requires `acceptanceRationale` and `acceptedBy` and sets the status to accepted. Changing the treatment away from `accept` returns an accepted threat to open.
 - Treatment: undecided (default), mitigate, avoid, transfer, accept; plus `riskOwner` and optional `dueDate`.
 
-## STRIDE rules (ruleset version 1)
+## STRIDE rules (ruleset version 2)
 
 `POST /threat-models/{id}/threats/suggest` applies every rule to the current architecture. Each match has a **rule key** `<ruleId>:<component|flow>:<targetId>`. A match whose key was ever used in this threat model is skipped — including when its threat was dismissed or deleted — so a rule suggests a threat for a target at most once. New matches become **candidates** (status candidate, origin rule); they are not open threats and are not counted as such until a user confirms them.
 
@@ -147,7 +147,11 @@ Every candidate records an explanation: rule id, version and name, the **facts**
 | `SPOOF-IDP` | spoofing | component | type identity-provider and the target of `authenticates-through` flows from two or more components | document how the identity provider is protected to confirm or dismiss | MFA for administrators; signing-key rotation; monitoring of authentication anomalies |
 | `TAMPER-CICD` | tampering | component | type cicd-pipeline and the source of a `deploys` flow | document build integrity and deployment approvals to confirm or dismiss | signed build artifacts; protected branches and deployment approvals; secret scanning |
 | `DOS-PUBLIC` | denial-of-service | component | internet-facing | document rate limits and capacity to confirm or dismiss | rate limiting and quotas; CDN or WAF in front |
+| `EOP-PUBLIC-PROCESS` | elevation-of-privilege | component | internet-facing and the type runs code (a process in the STRIDE sense) | document how roles and permissions are checked to confirm or dismiss | authorization on every request; least-privilege runtime identity; separation of administrative functions |
+| `REPUD-EXTERNAL` | repudiation | component | a human user, external system or third-party SaaS that is the source of a flow | document how actions of the external party are logged or signed to confirm or dismiss | audit logging of external requests; signed requests or receipts |
 | `REPUD-AUDIT` | repudiation | component | criticality high or critical and no `sends-data` flow from it to an audit-service component | document audit logging to confirm or dismiss | audit logging of security-relevant actions |
+
+Version 2 added `EOP-PUBLIC-PROCESS` and `REPUD-EXTERNAL` ([ADR 0051](../adr/0051-stride-rules-ai-and-mcp.md)); the keys of version 1 are unchanged, and an explanation records the ruleset version of the run that made it. In a STRIDE review the candidates fill matrix cells as `candidate`.
 
 Facts name entities and attribute values, e.g. "Web app (Internet, trust 0) → Customer API (Internal, trust 3)", "authentication: unknown", "asset Customer records: confidentiality high", "dependants: Web app, Admin portal".
 
@@ -212,6 +216,98 @@ A baseline is an immutable JSON snapshot (`schemaVersion` 1) of the threat model
 
 ### Completeness findings
 A list on the summary, not a score: components without owner (`COMPONENT_NO_OWNER`) or zone (`COMPONENT_NO_ZONE`), flows with unknown authentication or encryption, threats without inherent rating (`THREAT_NOT_RATED`) or treatment (`THREAT_NO_TREATMENT`), open threats without owner (`THREAT_NO_OWNER`), verified controls without review-by date or evidence, and expiring (30 days) or expired acceptances.
+
+## STRIDE method
+
+A threat model has a `method`: `tra` (default) or `stride` ([ADR 0049](../adr/0049-stride-method-and-matrix.md), FR-127). In a STRIDE review the Risks tab, the risk matrix and the risk counts are hidden, and the findings `THREAT_NOT_RATED`, `THREAT_NO_TREATMENT` and `THREAT_NO_OWNER` are not reported; switching back shows everything again, nothing is deleted. The **STRIDE matrix** (`GET /threat-models/{id}/stride-matrix`) lists every component and data flow against the six categories. Which categories apply follows the STRIDE-per-element table: external entity S, R; process S, T, R, I, D, E; data store T, R, I, D; data flow T, I, D. A cell is `not-applicable` when a person decided so with a reason, otherwise `open` or `mitigated` from the threats of that category that target the element (dismissed ones are ignored), `candidate` when only candidates exist, else `not-considered`. Coverage is the share of applicable cells that are not `not-considered`.
+
+### STRIDE walkthrough and priority
+
+[ADR 0050](../adr/0050-stride-walkthrough-and-priority.md), FR-128, FR-129. The **walkthrough** (`GET /threat-models/{id}/stride-walkthrough`) lists the data flows, boundary crossings first, then by name. A flow shows source, target, protocol, authentication, encryption, assets and the crossing direction, and a step per category that applies to a data flow. A step is *reviewed* when its cell has a threat that is not a candidate, a "not applicable" decision (reason required) or a "considered, no threat" decision (note optional); a flow is reviewed when all its steps are. A cell with only a "considered" decision has the state `considered` in the matrix and counts as considered.
+
+Prompt questions, version 1 (`questionsVersion`; raise it when a question changes):
+
+| Element | Category | Question |
+| --- | --- | --- |
+| Data flow | Tampering | Can the data be changed on the way, or can the flow be redirected or replayed? |
+| Data flow | Information disclosure | Can someone who is not meant to read the data observe it on the way? |
+| Data flow | Denial of service | Can the flow be blocked, flooded or slowed so the target no longer gets its data? |
+| External entity | Spoofing | Can someone pretend to be this person or system? |
+| External entity | Repudiation | Can this person or system deny what it did, without a way to prove it? |
+| Data store | Tampering | Can the stored data be changed by someone who is not allowed to? |
+| Data store | Repudiation | Can changes to the stored data happen without a record of who made them? |
+| Data store | Information disclosure | Can someone read data they are not allowed to see? |
+| Data store | Denial of service | Can the store be made unavailable, full or too slow? |
+| Process | Spoofing | Can something else pretend to be this process, or can it be tricked into trusting a fake caller? |
+| Process | Tampering | Can its code, its configuration or the data it handles be changed? |
+| Process | Repudiation | Can an action be taken through it without a record of who did it? |
+| Process | Information disclosure | Can it leak data, for example through errors, logs or side channels? |
+| Process | Denial of service | Can it be made to stop or to slow down for everyone? |
+| Process | Elevation of privilege | Can someone make it do more than they are allowed to? |
+
+**Priority and mitigation.** A threat has an optional `priority` (`high`, `medium`, `low`), set by hand; threats without one sort last. In a STRIDE review a threat needs a category, a title, its targets and a decision: *mitigate* (link controls or write the existing mitigation; status mitigated), *not a threat* (dismissed, with a reason) or *accept* (accepted, with rationale and approver). Which fields and flags apply per method:
+
+| | TRA | STRIDE |
+| --- | --- | --- |
+| Inherent, current and residual rating, treatment, risk owner | asked, shown | hidden, kept if set |
+| Priority | not shown in the editor, filterable | asked, filterable, sortable, groupable |
+| Flags `unsupported-reduction`, `unsupported-residual` | raised | not raised |
+| Flags `no-control`, `overdue`, `failing-test` | raised | raised |
+| Completeness findings for ratings, treatment, owner | reported | not reported |
+| Security test generation | unchanged | unchanged |
+
+## Requirements and benchmarks
+
+Catalogues are the tenant's (ADR 0052, FR-131). A threat model maps each item to a status (compliant, non-compliant, open,
+recommended, unable-to-test), a note, and threats and controls of that threat model. **An item is covered only when a
+linked control is verified**; a status alone never closes a gap. The report lists per catalogue the totals, the covered
+items, counts per status and the gaps. A benchmark item can name component types, so a benchmark reads per type. Data
+classified restricted counts as high confidentiality for the rules.
+
+## Import
+
+An architecture can be imported (FR-135, ADR 0056) from a `.tm7` file, a JSON list or a CSV list. Preview returns a proposal
+of zones, components and flows by name with warnings and writes nothing; accepting creates the proposal the person kept in
+one transaction and checks it again. Components and zones whose names exist are left out of a preview. Sources are at most 2 MiB and XML with a DOCTYPE
+is refused.
+
+## Drift
+
+Comparing a source with the model (FR-136, ADR 0057) matches by name and lists `added`, `removed` and `changed` zones, components
+and flows. The model is not changed; the findings are stored (last comparison only) and shown as unmodelled changes.
+
+## Templates and linked threat models
+
+A template (FR-137, ADR 0058) keeps the zones, components, flows and controls of a model by name, without threats or ratings.
+Instantiating adds them to another model in one transaction (controls `planned`; a taken name is a conflict). A component of
+type `linked-threat-model` points to another model of the tenant and shows its open threats by level; it is flagged when that
+model changed since the component was last saved.
+
+## Architecture tasks
+
+Architecture tasks (FR-134, ADR 0055) come from a versioned rule set (version 1, ten rules) per component type and flow. A task is
+`open`, `done` (the architecture satisfies the rule) or `dismissed` with a reason; a dismissal wins. They are computed on
+read. The palette lists the component types with their layer and product names and is searchable.
+
+## Control patterns
+
+A pattern (FR-133, ADR 0054) is a reusable control: key, name, the component types it suits and the STRIDE categories it
+addresses. For a component the server lists, per pattern, the *open* threats on it in those categories that are not linked
+to the pattern's control yet ("suggested as covered"). Accepting one threat links it to the pattern's control on that component and
+creates the control (`planned`) the first time. No rating, status or treatment changes. Built-in patterns: API gateway, web
+application firewall, central authentication, encryption at rest, secrets management, audit logging, input validation,
+message signing.
+
+## Use cases
+
+A use case (FR-132, ADR 0053) is an actor's sequence of steps. A step may name a component and a data flow of the threat
+model. The misuse view reads, per step, the threats that target its component or flow, the distinct flows used, and the
+steps that name an element but have no threat. Derive returns drafts from the scenario descriptions of the project's
+features and saves nothing.
+
+## Issue tracker tickets
+
+A project can be connected to Jira (Cloud or Data Center) or Azure DevOps ([ADR 0048](../adr/0048-issue-tracker-tickets.md), API in [05-api.md](05-api.md#issue-tracker), FR-126). A threat or a control then has a **Create ticket** action; the ticket (key, link, status) is shown on it, and reading the tracker again keeps the status in step. A ticket is never required, never part of a baseline or an export, and never changes a rating or a threat. When the ticket of a **planned** control is done, the control becomes **implemented**; verifying it still needs evidence. Creating a ticket is a decision of a person: no AI proposal creates one.
 
 ## AI assistance
 

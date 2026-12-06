@@ -54,6 +54,7 @@ pub fn component(
             zone_id: zone,
             linked_component_id: None,
             linked_feature_id: None,
+            linked_threat_model_id: None,
             asset_ids: vec![],
         },
     };
@@ -145,6 +146,7 @@ pub fn threat_fields(target: ThreatTarget) -> ThreatFields {
         acceptance_rationale: None,
         accepted_by: None,
         acceptance_expires: None,
+        priority: None,
     }
 }
 

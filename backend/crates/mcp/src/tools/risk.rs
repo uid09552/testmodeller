@@ -98,6 +98,53 @@ pub(super) const TOOLS: &[Tool] = &[
         },
     },
     Tool {
+        name: "tm_tra_get_stride_matrix",
+        title: "Get the STRIDE matrix",
+        description: "The STRIDE-per-element matrix of a project's threat model: every component and data flow against the \
+            categories that apply to it, each cell not-considered, candidate, open, mitigated, considered or not-applicable, \
+            with the threats of the cell and the coverage. Use it to find cells without a threat; the `method` of the threat \
+            model says whether it is reviewed with STRIDE or the risk analysis.",
+        read_only: true,
+        destructive: false,
+        idempotent: true,
+        schema: || json!({ "type": "object", "required": ["projectId"], "properties": { "projectId": project_prop() } }),
+        output: || {
+            json!({ "type": "object", "required": ["method", "matrix"], "properties": {
+                "method": { "type": "string" }, "matrix": { "type": "object" } } })
+        },
+    },
+    Tool {
+        name: "tm_tra_get_requirements",
+        title: "Get the requirements report",
+        description: "How the threat model stands against the requirement catalogues and benchmarks of the tenant (OWASP ASVS, \
+            PCI DSS, CIS, own lists): per catalogue the items by status and the gaps, that is the items without a \
+            verified control. Read only; catalogues are managed in the app.",
+        read_only: true,
+        destructive: false,
+        idempotent: true,
+        schema: || json!({ "type": "object", "required": ["projectId"], "properties": { "projectId": project_prop() } }),
+        output: || json!({ "type": "object", "required": ["catalogs"], "properties": { "catalogs": { "type": "array" } } }),
+    },
+    Tool {
+        name: "tm_tra_set_stride_cell_not_applicable",
+        title: "Mark a STRIDE cell as not applicable",
+        description: "Records that a STRIDE category does not apply to a component or flow, with the reason. A second call for \
+            the same cell replaces the decision. Use `remove` with the `decisionId` from the matrix to take a decision back.",
+        read_only: false,
+        destructive: false,
+        idempotent: true,
+        schema: || {
+            json!({ "type": "object", "required": ["projectId"], "properties": {
+                "projectId": project_prop(),
+                "kind": enum_prop(&["component", "flow"], "What the cell belongs to"),
+                "targetId": id_prop("Component or flow"),
+                "category": enum_prop(&["spoofing", "tampering", "repudiation", "information-disclosure", "denial-of-service", "elevation-of-privilege"], "STRIDE category"),
+                "reason": { "type": "string", "description": "Why the category does not apply (required)" },
+                "remove": { "type": "string", "description": "Id of a decision to take back instead" } } })
+        },
+        output: || json!({ "type": "object", "properties": { "decisionId": { "type": "string" }, "removed": { "type": "boolean" } } }),
+    },
+    Tool {
         name: "tm_tra_list",
         title: "List threat model items",
         description: "Zones, components, assets, flows, threats, controls, security tests or baselines of a project's threat model.",
@@ -305,6 +352,9 @@ pub(super) async fn run(backend: &dyn Backend, name: &str, args: &Args) -> Optio
     Some(match name {
         "tm_tra_create" => tra_create(backend, args).await,
         "tm_tra_summary" => tra_summary(backend, args).await,
+        "tm_tra_get_stride_matrix" => tra_stride_matrix(backend, args).await,
+        "tm_tra_get_requirements" => tra_requirements(backend, args).await,
+        "tm_tra_set_stride_cell_not_applicable" => tra_stride_na(backend, args).await,
         "tm_tra_list" => tra_list(backend, args).await,
         "tm_tra_save_item" => tra_save_item(backend, args).await,
         "tm_tra_delete_item" => tra_delete_item(backend, args).await,
@@ -402,6 +452,45 @@ async fn tra_summary(backend: &dyn Backend, args: &Args) -> Out {
     let tid = uuid_of(&tm, "id")?;
     let summary = get(backend, format!("/threat-models/{tid}/summary")).await?;
     Ok(json!({ "threatModel": tm, "summary": summary }))
+}
+
+async fn tra_stride_matrix(backend: &dyn Backend, args: &Args) -> Out {
+    let pid = id(args, "projectId")?;
+    let tm = get(backend, format!("/projects/{pid}/threat-model")).await?;
+    let tid = uuid_of(&tm, "id")?;
+    let matrix = get(backend, format!("/threat-models/{tid}/stride-matrix")).await?;
+    Ok(json!({ "method": tm["method"], "matrix": matrix }))
+}
+
+async fn tra_requirements(backend: &dyn Backend, args: &Args) -> Out {
+    let pid = id(args, "projectId")?;
+    let tid = tm_of(backend, pid).await?;
+    get(backend, format!("/threat-models/{tid}/requirements/report")).await
+}
+
+async fn tra_stride_na(backend: &dyn Backend, args: &Args) -> Out {
+    let pid = id(args, "projectId")?;
+    let tid = tm_of(backend, pid).await?;
+    let base = format!("/threat-models/{tid}/stride-matrix/not-applicable");
+    if let Some(decision) = opt_str(args, "remove")? {
+        let decision = decision
+            .parse::<Uuid>()
+            .map_err(|_| Fail("remove: not an id".into()))?;
+        send(
+            backend,
+            ApiRequest::new(Method::Delete, format!("{base}/{decision}")),
+        )
+        .await?;
+        return Ok(json!({ "removed": true }));
+    }
+    let body = json!({
+        "kind": choice(args, "kind", &["component", "flow"], None)?,
+        "targetId": id(args, "targetId")?,
+        "category": choice(args, "category", &["spoofing", "tampering", "repudiation", "information-disclosure", "denial-of-service", "elevation-of-privilege"], None)?,
+        "reason": string(args, "reason")?,
+    });
+    let made = send(backend, ApiRequest::new(Method::Post, base).json(body)).await?;
+    Ok(json!({ "decisionId": made["id"] }))
 }
 
 async fn tra_list(backend: &dyn Backend, args: &Args) -> Out {

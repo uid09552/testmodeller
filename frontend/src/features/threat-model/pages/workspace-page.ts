@@ -1,5 +1,5 @@
 import {
-  ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked,
+  ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked, ViewContainerRef,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -9,6 +9,9 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatSelectModule } from '@angular/material/select';
+import { MatDialog } from '@angular/material/dialog';
+import { TrackerStore } from '../state/tracker.store';
+import { TrackerDialogComponent } from '../components/tracker-dialog/tracker-dialog';
 import { fv } from '../../../core/ui/form-events';
 import { EmptyStateComponent } from '../../../shared/components/empty-state/empty-state';
 import { MessageBarComponent } from '../../../shared/components/message-bar/message-bar';
@@ -29,10 +32,21 @@ import { SecurityTestsTabComponent } from '../components/security-tests-tab/secu
 import { ThreatDiagramComponent } from '../components/threat-diagram/threat-diagram';
 import { ThreatsTabComponent } from '../components/threats-tab/threats-tab';
 import { ZonesTabComponent } from '../components/zones-tab/zones-tab';
+import { RequirementsTabComponent } from '../components/requirements-tab/requirements-tab';
+import { PatternsTabComponent } from '../components/patterns-tab/patterns-tab';
+import { TemplatesDialogComponent } from '../components/templates-dialog/templates-dialog';
+import { ImportDialogComponent } from '../components/import-dialog/import-dialog';
+import { TasksTabComponent } from '../components/tasks-tab/tasks-tab';
+import { UseCasesTabComponent } from '../components/use-cases-tab/use-cases-tab';
+import { UseCasesStore } from '../state/use-cases.store';
+import { RequirementsStore } from '../state/requirements.store';
+import { StrideWalkTabComponent } from '../components/stride-walk-tab/stride-walk-tab';
+import { StrideTabComponent } from '../components/stride-tab/stride-tab';
 import { ThreatModelStore } from '../state/threat-model.store';
+import { ThreatModelMethod } from '../../../core/api/threat-model-api';
 import { StatusPillComponent } from '../../../shared/components/status-pill/status-pill';
 import { PhaseNavComponent, toPhases, type DotState } from '../../../shared/components';
-import { isTab, TabSlug, TABS, tabState, TM_PHASES } from '../state/threat-model-view';
+import { isTab, phasesFor, TabSlug, TABS, tabState } from '../state/threat-model-view';
 import { AiTranscript } from '../state/ai-transcript';
 import { WorkspaceNav } from '../state/workspace-nav';
 
@@ -43,6 +57,7 @@ import { WorkspaceNav } from '../state/workspace-nav';
 @Component({
   selector: 'tm-workspace-page',
   imports: [
+    StrideTabComponent, StrideWalkTabComponent, RequirementsTabComponent, UseCasesTabComponent, PatternsTabComponent, TasksTabComponent,
     MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule, MatProgressSpinnerModule, MatSelectModule,
     EmptyStateComponent, MessageBarComponent, PageHeaderComponent, PhaseNavComponent, StatusPillComponent,
     OverviewTabComponent, DescriptionTabComponent, ThreatDiagramComponent, ComponentsTabComponent, FlowsTabComponent,
@@ -60,6 +75,9 @@ export class WorkspacePageComponent {
   private readonly explorer = inject(ExplorerStore);
   private readonly nav = inject(WorkspaceNav);
   readonly store = inject(ThreatModelStore);
+  readonly tracker = inject(TrackerStore);
+  private readonly dialog = inject(MatDialog);
+  private readonly vcr = inject(ViewContainerRef);
   readonly v = fv;
 
   readonly tabs = TABS;
@@ -73,6 +91,20 @@ export class WorkspacePageComponent {
     return isTab(t) ? t : 'overview';
   });
   readonly newName = signal('');
+
+  openTracker(): void {
+    // The container gives the dialog this page's stores (ThreatModelStore is provided here).
+    this.dialog.open(TrackerDialogComponent, { width: '40rem', autoFocus: 'first-tabbable', viewContainerRef: this.vcr });
+  }
+
+  openTemplates(): void {
+    this.dialog.open(TemplatesDialogComponent, { width: '40rem', autoFocus: 'first-tabbable', viewContainerRef: this.vcr });
+  }
+
+  openImport(): void {
+    this.dialog.open(ImportDialogComponent, { width: '40rem', autoFocus: 'first-tabbable', viewContainerRef: this.vcr });
+  }
+
   /** Whether the AI assistant window is open; its button is in the page header. */
   readonly aiOpen = signal(false);
   /** Tab → how far it is; absent for the report and while the threat model is not read. */
@@ -82,7 +114,12 @@ export class WorkspacePageComponent {
     const facts = {
       components: this.store.components(), flows: this.store.flows(), zones: this.store.zones(),
       assets: this.store.assets(), threats: this.store.threats(), controls: this.store.controls(),
-      tests: this.store.tests(), baselines: this.store.baselines(),
+      tests: this.store.tests(), baselines: this.store.baselines(), stride: this.store.strideMatrix(),
+      walk: this.walkFacts(),
+      requirements: this.reqFacts(),
+      useCases: this.useCases.items().length,
+      tasks: this.store.tasks() ? { open: this.store.tasks()!.open, total: this.store.tasks()!.tasks.length } : null,
+      patternControls: this.store.patternControls().length,
       warnings: this.store.summary()?.warningCount ?? null,
       description: [model.scope, model.objectives, model.assumptions, model.exclusions],
     };
@@ -93,10 +130,21 @@ export class WorkspacePageComponent {
     }
     return out;
   });
+  private readonly reqs = inject(RequirementsStore);
+  private readonly useCases = inject(UseCasesStore);
+  private reqFacts() {
+    return this.reqs.loaded() ? { covered: this.reqs.covered(), total: this.reqs.rows().length } : null;
+  }
+  private walkFacts() {
+    const w = this.store.strideWalk();
+    return w ? { reviewed: w.reviewed, flows: w.flows.length } : null;
+  }
   readonly phases = computed(() => {
     const id = this.projectId();
-    return id ? toPhases(TM_PHASES, key => ['/threat-modeling', id, key], this.states()) : [];
+    return id ? toPhases(phasesFor(this.store.model()?.method), key => ['/threat-modeling', id, key], this.states()) : [];
   });
+  /** The method a new threat model is created with. */
+  readonly newMethod = signal<ThreatModelMethod>('tra');
   readonly tabLabel = computed(() => TABS.find(t => t.slug === this.tab())?.label ?? '');
 
   constructor() {
@@ -110,7 +158,7 @@ export class WorkspacePageComponent {
     effect(() => {
       const id = this.projectId();
       this.nav.projectId = id;
-      if (id) untracked(() => void this.store.load(id));
+      if (id) untracked(() => { void this.store.load(id); void this.tracker.load(id); });
     });
   }
 
@@ -121,6 +169,6 @@ export class WorkspacePageComponent {
 
   async create(): Promise<void> {
     const project = this.projects().find(p => p.id === this.projectId());
-    await this.store.create(this.newName().trim() || `${project?.name ?? 'Project'} threat model`);
+    await this.store.create(this.newName().trim() || `${project?.name ?? 'Project'} threat model`, this.newMethod());
   }
 }

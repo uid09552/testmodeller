@@ -68,9 +68,23 @@ pub struct ThreatModelInput {
     /// Tags (ADR 0046); absent keeps the stored tags.
     #[serde(default)]
     pub tags: Option<Vec<String>>,
+    /// `tra` or `stride` (ADR 0049); absent keeps the stored method (`tra` for a new model).
+    #[serde(default)]
+    pub method: Option<String>,
 }
 
 impl ThreatModelInput {
+    /// The method asked for, if any.
+    pub fn method(&self) -> Result<Option<t::ThreatModelMethod>, ApiError> {
+        self.method
+            .as_deref()
+            .map(|m| {
+                m.parse()
+                    .map_err(|_| ApiError::unprocessable("method: choose tra or stride"))
+            })
+            .transpose()
+    }
+
     /// Validates; absent thresholds mean `fallback`, an absent `aiEnabled` means `current_ai`
     /// and absent tags mean `current_tags`.
     pub fn into_parts(
@@ -132,6 +146,8 @@ pub struct ThreatModelDto {
     pub ai_enabled: bool,
     #[serde(default)]
     pub tags: Vec<String>,
+    /// `tra` or `stride`.
+    pub method: String,
 }
 
 impl From<&t::ThreatModel> for ThreatModelDto {
@@ -158,6 +174,7 @@ impl From<&t::ThreatModel> for ThreatModelDto {
             layout_version: m.layout_version,
             ai_enabled: m.fields.ai_enabled,
             tags: m.fields.tags.clone(),
+            method: m.method.as_str().to_owned(),
         }
     }
 }
@@ -261,6 +278,8 @@ pub struct ArchComponentInput {
     #[serde(default)]
     pub linked_feature_id: Option<Uuid>,
     #[serde(default)]
+    pub linked_threat_model_id: Option<Uuid>,
+    #[serde(default)]
     pub asset_ids: Vec<Uuid>,
 }
 
@@ -279,6 +298,7 @@ impl ArchComponentInput {
             zone_id: self.zone_id,
             linked_component_id: self.linked_component_id,
             linked_feature_id: self.linked_feature_id,
+            linked_threat_model_id: self.linked_threat_model_id,
             asset_ids: self.asset_ids,
         })
     }
@@ -301,6 +321,8 @@ pub struct ArchComponentDto {
     pub zone_id: Option<Uuid>,
     pub linked_component_id: Option<Uuid>,
     pub linked_feature_id: Option<Uuid>,
+    #[serde(default)]
+    pub linked_threat_model_id: Option<Uuid>,
     pub asset_ids: Vec<Uuid>,
     pub layer: t::ArchLayer,
     pub warnings: Vec<WarningDto>,
@@ -551,6 +573,8 @@ pub struct ThreatInput {
     pub confidence: Option<Confidence>,
     #[serde(default)]
     pub acceptance_expires: Option<NaiveDate>,
+    #[serde(default)]
+    pub priority: Option<t::ThreatPriority>,
     #[serde(default = "default_undecided")]
     pub treatment: RiskTreatment,
     #[serde(default)]
@@ -601,6 +625,7 @@ impl ThreatInput {
             confidence: self.confidence,
             acceptance_expires: self.acceptance_expires,
             treatment: self.treatment,
+            priority: self.priority,
             risk_owner: blank_to_none(self.risk_owner),
             due_date: self.due_date,
             acceptance_rationale: blank_to_none(self.acceptance_rationale),
@@ -637,6 +662,7 @@ pub struct ThreatDto {
     pub acceptance_expires: Option<NaiveDate>,
     pub accepted_on: Option<NaiveDate>,
     pub treatment: RiskTreatment,
+    pub priority: Option<t::ThreatPriority>,
     pub risk_owner: Option<String>,
     pub due_date: Option<NaiveDate>,
     pub acceptance_rationale: Option<String>,
@@ -1257,6 +1283,12 @@ pub struct View<'a> {
     evidence_counts: HashMap<Uuid, usize>,
 }
 
+/// Flags that judge ratings; a STRIDE review does not raise them.
+const RATING_FLAGS: [t::ThreatFlag; 2] = [
+    t::ThreatFlag::UnsupportedReduction,
+    t::ThreatFlag::UnsupportedResidual,
+];
+
 impl<'a> View<'a> {
     /// A view of `agg` as of `today` (for overdue).
     pub fn new(agg: &'a ThreatModelAggregate, today: NaiveDate) -> Self {
@@ -1315,6 +1347,7 @@ impl<'a> View<'a> {
             zone_id: f.zone_id,
             linked_component_id: f.linked_component_id,
             linked_feature_id: f.linked_feature_id,
+            linked_threat_model_id: f.linked_threat_model_id,
             asset_ids: f.asset_ids.clone(),
             layer: arch::layer(f.component_type),
             warnings: warnings(arch::component_warnings(&self.agg.arch, c)),
@@ -1422,6 +1455,7 @@ impl<'a> View<'a> {
     /// The threat DTO.
     pub fn threat_dto(&self, th: &t::Threat) -> ThreatDto {
         let f = &th.fields;
+        let stride = self.agg.model.method == t::ThreatModelMethod::Stride;
         let rating = |r: Option<t::Rating>| {
             r.map(|r| RatingDto {
                 likelihood: r.likelihood,
@@ -1460,6 +1494,7 @@ impl<'a> View<'a> {
             acceptance_expires: f.acceptance_expires,
             accepted_on: th.accepted_on,
             treatment: f.treatment,
+            priority: f.priority,
             risk_owner: f.risk_owner.clone(),
             due_date: f.due_date,
             acceptance_rationale: f.acceptance_rationale.clone(),
@@ -1474,14 +1509,22 @@ impl<'a> View<'a> {
             residual_level: self.level(f.residual),
             effective_status: risk::effective_status(th, self.today),
             affected_boundaries: self.affected_boundaries(th),
+            // A STRIDE review has no ratings, so the flags that judge them are not raised (ADR 0050).
             flags: risk::threat_flags(
                 th,
                 &self.controls,
                 &self.tests_of(th.audit.id),
                 self.covering(th.audit.id).iter().any(|c| c.failing),
                 self.today,
-            ),
-            residual_facts: risk::unsupported_residual_facts(th, &self.controls),
+            )
+            .into_iter()
+            .filter(|f| !(stride && RATING_FLAGS.contains(f)))
+            .collect(),
+            residual_facts: if stride {
+                Vec::new()
+            } else {
+                risk::unsupported_residual_facts(th, &self.controls)
+            },
             test_case_ids: self.covering(th.audit.id).iter().map(|c| c.id).collect(),
         }
     }
@@ -1718,6 +1761,14 @@ impl<'a> View<'a> {
                 self.today,
             )
             .into_iter()
+            // A STRIDE review has no ratings, treatment or risk owner to be missing (ADR 0049).
+            .filter(|f| {
+                agg.model.method != t::ThreatModelMethod::Stride
+                    || !matches!(
+                        f.code,
+                        "THREAT_NOT_RATED" | "THREAT_NO_TREATMENT" | "THREAT_NO_OWNER"
+                    )
+            })
             .map(|f| FindingDto {
                 code: f.code.to_owned(),
                 message: f.message,
@@ -1801,6 +1852,7 @@ mod tests {
                 zone_id: Some(zone),
                 linked_component_id: None,
                 linked_feature_id: None,
+                linked_threat_model_id: None,
                 asset_ids: vec![],
             },
         };
@@ -1855,6 +1907,7 @@ mod tests {
                 detection: None,
                 existing_mitigations: None,
                 confidence: None,
+                priority: None,
                 treatment: RiskTreatment::Mitigate,
                 risk_owner: None,
                 due_date: NaiveDate::from_ymd_opt(2026, 1, 1),
@@ -1869,6 +1922,7 @@ mod tests {
         };
         ThreatModelAggregate {
             model: t::ThreatModel {
+                method: t::ThreatModelMethod::Tra,
                 audit: audit(),
                 project_id: Uuid::nil(),
                 fields: t::ThreatModelFields {
@@ -2026,6 +2080,7 @@ mod tests {
     fn ai_flag_is_kept_unless_the_input_says_otherwise() {
         let input = |ai: Option<bool>| ThreatModelInput {
             name: "TM".into(),
+            method: None,
             scope: None,
             objectives: None,
             assumptions: None,
@@ -2051,6 +2106,7 @@ mod tests {
     fn tags_are_kept_unless_the_input_sets_them() {
         let input = |tags: Option<Vec<&str>>| ThreatModelInput {
             name: "TM".into(),
+            method: None,
             scope: None,
             objectives: None,
             assumptions: None,

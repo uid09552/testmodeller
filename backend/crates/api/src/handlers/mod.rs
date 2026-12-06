@@ -2,12 +2,20 @@
 
 pub mod ai;
 pub mod api_keys;
+pub mod arch_tasks;
 pub mod dr;
+pub mod drift;
 pub mod export;
+pub mod imports;
 pub mod models;
 pub mod organization;
+pub mod patterns;
+pub mod requirements;
+pub mod templates;
 pub mod test_cases;
 pub mod test_results;
 pub mod threat_ai;
 pub mod threat_model;
+pub mod tracker;
+pub mod use_cases;
 pub mod webhooks;

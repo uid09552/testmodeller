@@ -1,18 +1,21 @@
 //! STRIDE rules that suggest candidate threats from the architecture.
-//! See docs/specification/09-threat-modeling.md#stride-rules-ruleset-version-1.
+//! See docs/specification/09-threat-modeling.md#stride-rules-ruleset-version-2.
 
 use std::collections::{BTreeSet, HashSet};
 
 use uuid::Uuid;
 
 use super::arch::{crossing, layer, Architecture, CrossingDirection};
+use super::stride::{class_of, ElementClass};
 use super::{
-    ArchComponent, ArchComponentType, ArchLayer, Asset, AuthState, CiaLevel, Criticality, Flow,
-    FlowRelationship, RuleExplanation, StrideCategory, TargetKind, ThreatTarget, TriState,
+    ArchComponent, ArchComponentType, ArchLayer, Asset, AuthState, CiaLevel, Classification,
+    Criticality, Flow, FlowRelationship, RuleExplanation, StrideCategory, TargetKind, ThreatTarget,
+    TriState,
 };
 
 /// Version of the ruleset; stored with every explanation.
-pub const RULESET_VERSION: i32 = 1;
+/// Version 2 added `EOP-PUBLIC-PROCESS` and `REPUD-EXTERNAL`; the keys of version 1 are unchanged.
+pub const RULESET_VERSION: i32 = 2;
 
 /// Reminder added to every explanation.
 pub const UNDOCUMENTED_IS_A_QUESTION: &str =
@@ -194,6 +197,30 @@ const RULES: &[Rule] = &[
         find: dos_public,
     },
     Rule {
+        id: "EOP-PUBLIC-PROCESS",
+        name: "Internet-facing process may grant more than intended",
+        category: StrideCategory::ElevationOfPrivilege,
+        missing: "Document how roles and permissions are checked to confirm or dismiss.",
+        recommendations: &[
+            "Authorization on every request",
+            "Least-privilege runtime identity",
+            "Separation of administrative functions",
+        ],
+        find: eop_public_process,
+    },
+    Rule {
+        id: "REPUD-EXTERNAL",
+        name: "External party sends data without a proof of origin",
+        category: StrideCategory::Repudiation,
+        missing:
+            "Document how actions of the external party are logged or signed to confirm or dismiss.",
+        recommendations: &[
+            "Audit logging of external requests",
+            "Signed requests or receipts",
+        ],
+        find: repud_external,
+    },
+    Rule {
         id: "REPUD-AUDIT",
         name: "Critical component without audit trail",
         category: StrideCategory::Repudiation,
@@ -228,8 +255,10 @@ fn assets_where<'a>(
         .collect()
 }
 
+/// High confidentiality, or data classified restricted (ADR 0052).
 fn conf_high(a: &Asset) -> bool {
     a.fields.confidentiality == Some(CiaLevel::High)
+        || a.fields.classification == Some(Classification::Restricted)
 }
 
 fn integ_high(a: &Asset) -> bool {
@@ -251,7 +280,15 @@ fn crossing_fact(arch: &Architecture, f: &Flow) -> String {
 fn asset_facts(assets: &[&Asset], attr: &str) -> Vec<String> {
     assets
         .iter()
-        .map(|a| format!("asset {}: {attr} high", a.fields.name))
+        .map(|a| {
+            if attr == "confidentiality"
+                && a.fields.classification == Some(Classification::Restricted)
+            {
+                format!("asset {}: classified restricted", a.fields.name)
+            } else {
+                format!("asset {}: {attr} high", a.fields.name)
+            }
+        })
         .collect()
 }
 
@@ -456,6 +493,47 @@ fn dos_public(arch: &Architecture) -> Vec<Match> {
         .collect()
 }
 
+fn eop_public_process(arch: &Architecture) -> Vec<Match> {
+    arch.components
+        .iter()
+        .filter(|c| c.fields.internet_facing && class_of(c.fields.component_type) == ElementClass::Process)
+        .map(|c| Match {
+            target: comp_target(c),
+            title: format!("Elevation of privilege through {}", c.fields.name),
+            scenario: format!(
+                "A user of {} performs actions that are reserved for a more privileged role, for example by calling an administrative function directly.",
+                c.fields.name
+            ),
+            facts: vec![
+                format!("{} is internet-facing", c.fields.name),
+                format!("{} runs code ({})", c.fields.name, c.fields.component_type),
+            ],
+            asset_ids: c.fields.asset_ids.clone(),
+        })
+        .collect()
+}
+
+fn repud_external(arch: &Architecture) -> Vec<Match> {
+    arch.components
+        .iter()
+        .filter(|c| class_of(c.fields.component_type) == ElementClass::ExternalEntity)
+        .filter(|c| arch.flows.iter().any(|f| f.fields.source_id == c.audit.id))
+        .map(|c| Match {
+            target: comp_target(c),
+            title: format!("{} denies what it sent", c.fields.name),
+            scenario: format!(
+                "{} sends a request or a message and later denies it, and nothing in the system proves otherwise.",
+                c.fields.name
+            ),
+            facts: vec![
+                format!("{} is an external party", c.fields.name),
+                "it is the source of at least one data flow".to_owned(),
+            ],
+            asset_ids: c.fields.asset_ids.clone(),
+        })
+        .collect()
+}
+
 fn repud_audit(arch: &Architecture) -> Vec<Match> {
     arch.components
         .iter()
@@ -578,7 +656,10 @@ mod tests {
         let rec = asset(&mut a, "Customer records", Some(CiaLevel::High), None);
         a.components[0].fields.asset_ids = vec![rec];
         let s = suggest(&a, &none());
-        assert_eq!(ids(&s), ["INFO-PUBLIC-SENSITIVE", "DOS-PUBLIC"]);
+        assert_eq!(
+            ids(&s),
+            ["INFO-PUBLIC-SENSITIVE", "DOS-PUBLIC", "EOP-PUBLIC-PROCESS"]
+        );
         assert_eq!(
             s.candidates[0].title,
             "Unauthorized data access via Customer API"
@@ -659,5 +740,56 @@ mod tests {
     fn recommendations_by_rule() {
         assert_eq!(recommendations("SPOOF-BOUNDARY-AUTH").len(), 2);
         assert!(recommendations("NOPE").is_empty());
+    }
+
+    #[test]
+    fn version_two_rules_cover_elevation_and_external_repudiation() {
+        let mut a = Architecture::default();
+        let api = component(&mut a, "Public API", ArchComponentType::Api, None);
+        a.components[0].fields.internet_facing = true;
+        let user = component(&mut a, "Customer", ArchComponentType::HumanUser, None);
+        flow(&mut a, user, api);
+        let s = suggest(&a, &none());
+        let eop = s
+            .candidates
+            .iter()
+            .find(|c| c.explanation.rule_id == "EOP-PUBLIC-PROCESS")
+            .unwrap();
+        assert_eq!(eop.category, StrideCategory::ElevationOfPrivilege);
+        assert_eq!(eop.target.id, api);
+        assert_eq!(eop.explanation.rule_version, RULESET_VERSION);
+        let rep = s
+            .candidates
+            .iter()
+            .find(|c| c.explanation.rule_id == "REPUD-EXTERNAL")
+            .unwrap();
+        assert_eq!(rep.category, StrideCategory::Repudiation);
+        assert_eq!(rep.target.id, user);
+        // A key that was used is never suggested again, and version 1 keys keep their shape.
+        let used: HashSet<String> = s.candidates.iter().map(|c| c.rule_key.clone()).collect();
+        assert!(suggest(&a, &used).candidates.is_empty());
+        assert_eq!(eop.rule_key, format!("EOP-PUBLIC-PROCESS:component:{api}"));
+    }
+
+    #[test]
+    fn restricted_data_counts_as_high_confidentiality() {
+        let mut a = Architecture::default();
+        component(&mut a, "Customer API", ArchComponentType::Api, None);
+        a.components[0].fields.internet_facing = true;
+        let rec = asset(&mut a, "Customer records", None, None);
+        a.components[0].fields.asset_ids = vec![rec];
+        assert!(!ids(&suggest(&a, &none())).contains(&"INFO-PUBLIC-SENSITIVE"));
+        a.assets[0].fields.classification = Some(Classification::Restricted);
+        let s = suggest(&a, &none());
+        let c = s
+            .candidates
+            .iter()
+            .find(|c| c.explanation.rule_id == "INFO-PUBLIC-SENSITIVE")
+            .unwrap();
+        assert!(c
+            .explanation
+            .facts
+            .iter()
+            .any(|f| f.contains("classified restricted")));
     }
 }

@@ -2,6 +2,16 @@
   <tm-page-header title="Threat modeling"
                   subtitle="What we build, what can go wrong, how serious it is, what we do about it, and whether it worked">
     @if (store.model()) {
+      <button matButton="outlined" type="button" aria-label="Issue tracker" (click)="openTracker()">
+        <mat-icon>confirmation_number</mat-icon>Issue tracker
+        @if (tracker.tracker()) { <tm-pill variant="success" icon="check_circle">On</tm-pill> }
+      </button>
+      <button matButton="outlined" type="button" aria-label="Import architecture" (click)="openImport()">
+        <mat-icon>upload_file</mat-icon>Import
+      </button>
+      <button matButton="outlined" type="button" aria-label="Templates and linked models" (click)="openTemplates()">
+        <mat-icon>content_copy</mat-icon>Templates
+      </button>
       <button matButton="tonal" type="button" class="tmw__ai" [attr.aria-expanded]="aiOpen()" aria-label="AI assistant"
               (click)="aiOpen.set(!aiOpen())">
         <mat-icon>auto_awesome</mat-icon>AI
@@ -37,6 +47,14 @@
         <input matInput [value]="newName()" (input)="newName.set(v.str($event))">
         <mat-hint>Optional</mat-hint>
       </mat-form-field>
+      <mat-form-field>
+        <mat-label>Method</mat-label>
+        <mat-select [value]="newMethod()" (selectionChange)="newMethod.set($event.value)">
+          <mat-option value="tra">Threat and risk analysis (TRA)</mat-option>
+          <mat-option value="stride">STRIDE per element</mat-option>
+        </mat-select>
+        <mat-hint>You can change it later</mat-hint>
+      </mat-form-field>
       <button type="button" matButton="filled" (click)="create()">Create threat model</button>
     </div>
   } @else if (store.model()) {
@@ -57,9 +75,15 @@
         @case ('data-flows') { <tm-flows-tab [selectId]="query().get('select')" /> }
         @case ('zones') { <tm-zones-tab [selectId]="query().get('select')" /> }
         @case ('assets') { <tm-assets-tab [selectId]="query().get('select')" /> }
-        @case ('threats') { <tm-threats-tab [selectId]="query().get('select')" [targetId]="query().get('target')" /> }
+        @case ('threats') { <tm-threats-tab [selectId]="query().get('select')" [targetId]="query().get('target')" [addCategory]="query().get('add')" /> }
+        @case ('stride') { <tm-stride-tab /> }
+        @case ('stride-walkthrough') { <tm-stride-walk-tab /> }
         @case ('risks') { <tm-risks-tab /> }
         @case ('controls') { <tm-controls-tab [selectId]="query().get('select')" /> }
+        @case ('use-cases') { <tm-use-cases-tab /> }
+        @case ('tasks') { <tm-tasks-tab /> }
+        @case ('patterns') { <tm-patterns-tab /> }
+        @case ('requirements') { <tm-requirements-tab /> }
         @case ('security-tests') { <tm-security-tests-tab [selectId]="query().get('select')" /> }
         @case ('baselines') { <tm-baselines-tab /> }
         @case ('report') { <tm-report-tab [baselineId]="query().get('baseline')" /> }

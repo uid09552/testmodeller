@@ -140,8 +140,89 @@ gone stale.
 
 ![The Controls tab: type, status, evidence count, and linked threats and security tests](../screenshots/14-threat-controls.png)
 
+### STRIDE instead of risk ratings
+
+If you do not want likelihood and impact, choose the method **STRIDE per element** when you create the threat model or on
+the **Description** tab. The **STRIDE matrix** tab then lists every component and data flow against the categories that
+can happen to its kind. Open a cell to see its threats, add one, or mark the cell *not applicable* with a reason. The header
+counts how many applicable cells you have considered. Ratings and risk views are hidden, not deleted: switching back to TRA
+shows them again.
+
+#### Walk through the data flows
+
+The **STRIDE walkthrough** tab lists your data flows, the ones that cross a trust boundary first. For each flow it shows
+what you know (protocol, authentication, encryption, assets) and asks one question per category: for example "Can the data
+be changed on the way?" For each, add a threat, choose **Considered, no threat**, or mark it **Not applicable** with a
+reason. Your answers show in the STRIDE matrix. Instead of a rating, give a threat a **Priority** (high, medium or low) in its
+editor; the threat table sorts, filters and groups by it.
+
+### Tickets in Jira or Azure DevOps
+
+Mitigations are usually worked in a ticket system. **Issue tracker** in the page header connects the project to
+**Jira Cloud** (account e-mail and API token), **Jira Data Center** (personal access token) or **Azure DevOps** (a
+personal access token, scope *Work Items: Read & write*). The token is stored sealed and never shown again; leave the field
+empty later to keep it. **Test connection** checks the address, the token and the project.
+
+Then a threat or a control has **Create ticket** in its editor. The ticket's key links to the tracker and its status shows
+as text and an icon. Statuses are read again every ten minutes, when you press **Read status now**, and at once if you add
+the shown webhook address in Jira or in an Azure DevOps service hook (*Work item updated*). When the ticket of a
+*planned* control is done, the control becomes *implemented*. It never becomes *verified* by itself: that still needs
+evidence. A ticket never changes a threat or a rating. The tracker must be reachable on a public `https` address; an
+on-premises server on a private address needs `TM_WEBHOOK_ALLOW_PRIVATE=true`.
+
 From a candidate's editor, **Add as control** creates a planned control linked
 to that threat from the rule's recommendations.
+
+### Import an architecture
+
+**Import** in the page header reads a Microsoft Threat Modeling Tool file (`.tm7`), a JSON list or a CSV list. Press **Preview**
+to see the zones, components and flows that would be created and the warnings (for example that zones need a trust
+level); leave out what you do not want and then **Create from proposal**. Nothing is saved before that. In CSV, one row is
+one element: `kind` is `zone`, `component` or `flow`, with the columns `name`, `type`, `zone`, `source`, `target`, `label`,
+`protocol`, `internetFacing` and `trust`.
+
+### Find drift
+
+When the real system changes, open **Import**, give the new source and press **Compare with the model**. You see what was
+added, removed or changed since the model was made. Nothing changes in the model; the list stays under **Architecture
+tasks → Unmodelled changes** until the next comparison. To take over what was added, use **Preview** and **Create from proposal**.
+
+### Templates and linked models
+
+**Templates** (page header) saves the zones, components, flows and controls of this model under a name, for you and your
+tenant. *Use in this model* adds them to another model (controls start as planned; threats and ratings are never copied).
+For a large system, add a component of type **Linked threat model** and choose the other model: the dialog shows its open
+threats and says when it changed since you last saved the component.
+
+### Architecture tasks
+
+**Architecture tasks** lists what a component of its type usually still needs: a backup for a database, an identity
+provider for an internet-facing app. A task closes by itself when you draw or set what it asks for. If it does not apply,
+**Dismiss** it with a reason; **Reopen** takes that back. The **Palette** searches component types by name, layer or
+product (try *S3*) and adds one to the model.
+
+### Control patterns
+
+Under **Control patterns** the tool shows where a well-known control, such as an API gateway or encryption at rest, would
+cover open threats on a component. These are only *suggested as covered*. Press **Link control** for each threat you agree
+with: the first time this creates a planned control on the component, then the threat is linked to it. Your ratings and the
+threat's status do not change; verify the control with evidence like any other. The diagram shows *Pattern N* under
+components that have such a control.
+
+### Use cases
+
+Under **Use cases** write down how an actor uses the system: a name, the actor and the steps. For a step name the
+component or the data flow it uses. Once saved, each step shows the threats that already sit on that element, or *No
+threat yet* with an **Add threat** button. *Draft from features* turns the scenario descriptions of your features into
+drafts; nothing is saved until you review a draft and save it.
+
+### Requirements and benchmarks
+
+Add a standard (OWASP ASVS or PCI DSS starter set) or import your own list, such as a CIS benchmark, as CSV with the
+columns `ref,text,level,componentTypes` under **Requirements → Manage catalogues**. For each item set a status, link the
+controls and threats that answer it, and add a note. An item counts as covered only when a linked control is **verified**,
+so the *Gaps only* filter shows what still needs a control with evidence. The starter sets are short summaries; check the
+official publication before you claim compliance.
 
 ## 6. Test it
 

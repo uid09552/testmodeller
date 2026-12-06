@@ -11,7 +11,7 @@ import { fv } from '../../../../core/ui/form-events';
 import { MessageBarComponent } from '../../../../shared/components/message-bar/message-bar';
 import { StatusPillComponent } from '../../../../shared/components/status-pill/status-pill';
 import {
-  Confidence, RiskLevel, StrideCategory, Threat, ThreatFlag, ThreatGroupBy, ThreatInput, ThreatStatus,
+  Confidence, RiskLevel, StrideCategory, Threat, ThreatPriority, ThreatFlag, ThreatGroupBy, ThreatInput, ThreatStatus,
 } from '../../../../core/api/threat-model-api';
 import { EditorState, orNull } from '../../state/editor-state';
 import { threatInput } from '../../state/inputs';
@@ -24,6 +24,7 @@ import { NO_FILTERS, ThreatFilters } from '../threat-grid/threat-grid-source';
 import { crossingText } from '../flows-tab/flows-tab';
 import { InvalidFieldDirective } from '../../../../shared/components/invalid-field';
 import { MultiPickComponent } from '../multi-pick/multi-pick';
+import { TicketComponent } from '../ticket/ticket';
 import { CoveringTestsComponent } from '../covering-tests/covering-tests';
 
 export const CATEGORIES: StrideCategory[] = [
@@ -55,7 +56,7 @@ type ThreatDraft = ThreatInput & { targetIds: string[] };
   imports: [
     AiBadgeComponent, MatButtonModule, MatIconModule, MatFormFieldModule, MatInputModule, MatSelectModule, MessageBarComponent, StatusPillComponent, InvalidFieldDirective,
     ThreatGridComponent, EditorDrawerComponent, MultiPickComponent,
-    CoveringTestsComponent,
+    CoveringTestsComponent, TicketComponent,
   ],
   templateUrl: './threats-tab.html',
   styleUrls: ['../tm-shared.scss', './threats-tab.scss'],
@@ -68,6 +69,9 @@ export class ThreatsTabComponent {
   readonly selectId = input<string | null>(null);
   /** Shows only threats on this component or flow (from the diagram). */
   readonly targetId = input<string | null>(null);
+  private readonly modelRead = computed(() => !!this.store.model());
+  /** A STRIDE category (`?add=`): opens the editor for a new threat of it, from a cell of the STRIDE matrix. */
+  readonly addCategory = input<string | null>(null);
   readonly categories = CATEGORIES;
   readonly statuses = STATUSES;
   readonly levels: RiskLevel[] = ['low', 'moderate', 'high', 'critical'];
@@ -80,7 +84,7 @@ export class ThreatsTabComponent {
   readonly groupings: { by: ThreatGroupBy; label: string }[] = [
     { by: 'status', label: 'Status' }, { by: 'category', label: 'Category' },
     { by: 'currentLevel', label: 'Current risk level' }, { by: 'origin', label: 'Origin' },
-    { by: 'treatment', label: 'Treatment' }, { by: 'owner', label: 'Owner' },
+    { by: 'treatment', label: 'Treatment' }, { by: 'priority', label: 'Priority' }, { by: 'owner', label: 'Owner' },
   ];
 
   private readonly view = readView();
@@ -92,6 +96,10 @@ export class ThreatsTabComponent {
   readonly level = signal<string[]>(this.view.filters?.level ?? []);
   readonly target = signal<string[]>([]);
   readonly flag = signal<string[]>(this.view.filters?.flag ?? []);
+  readonly priority = signal<string[]>(this.view.filters?.priority ?? []);
+  readonly priorities: ThreatPriority[] = ['high', 'medium', 'low'];
+  /** A STRIDE review sets a priority by hand and shows no ratings (ADR 0050). */
+  readonly stride = computed(() => this.store.model()?.method === 'stride');
   readonly groupBy = signal<ThreatGroupBy | null>(this.view.groupBy ?? null);
   readonly checked = signal<string[]>([]);
   readonly total = signal<number | null>(null);
@@ -102,7 +110,7 @@ export class ThreatsTabComponent {
 
   readonly filters = computed<ThreatFilters>(() => ({
     q: this.q(), status: this.status(), category: this.category(), origin: this.origin(),
-    level: this.level(), target: this.target(), flag: this.flag(),
+    level: this.level(), target: this.target(), flag: this.flag(), priority: this.priority(),
   }));
   readonly filtered = computed(() => {
     const f = this.filters();
@@ -161,6 +169,10 @@ export class ThreatsTabComponent {
       if (t) untracked(() => this.edit(t));
     });
     effect(() => {
+      const c = this.addCategory();
+      if (c && this.modelRead()) untracked(() => this.add(c as StrideCategory));
+    });
+    effect(() => {
       const id = this.targetId();
       untracked(() => this.target.set(id ? [id] : []));
     });
@@ -190,16 +202,16 @@ export class ThreatsTabComponent {
 
   clearFilters(): void {
     this.search('', true);
-    for (const f of [this.status, this.category, this.origin, this.level, this.target, this.flag]) f.set([]);
+    for (const f of [this.status, this.category, this.origin, this.level, this.target, this.flag, this.priority]) f.set([]);
   }
 
-  add(): void {
+  add(category: StrideCategory = 'spoofing'): void {
     this.editor.open(null, {
-      title: '', category: 'spoofing', scenario: '', attackerObjective: '', preconditions: '',
+      title: '', category, scenario: '', attackerObjective: '', preconditions: '',
       consequences: '', targets: [], targetIds: [...this.target()], assetIds: [],
       controlIds: [], status: 'open', dismissReason: '', inherent: null, current: null,
       threatSource: '', detection: '', existingMitigations: '', confidence: null,
-      treatment: 'undecided',
+      treatment: 'undecided', priority: null,
     });
   }
 

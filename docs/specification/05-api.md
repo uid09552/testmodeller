@@ -33,6 +33,15 @@ REST/JSON under `/api/v1`. Errors use RFC 7807 problem details. Updates of versi
 | ThreatModel | One threat model per project (`/projects/{id}/threat-model`); under `/threat-models/{id}`: scope and risk thresholds, diagram `layout` (opaque, own `layoutVersion`), summary, and CRUD of zones, architecture components, assets, data flows, threats, controls and security tests; suggest threats (STRIDE rules), bulk status, generate security tests, manual results, convert a security test into a feature test case. See [09-threat-modeling.md](09-threat-modeling.md) |
 | ApiKeys | The caller's own API keys for the MCP endpoint, or upload-only keys for one project's test results (`projectId`): list, create (key shown once), revoke (`/me/api-keys`). See [08-usermanagement.md](08-usermanagement.md#api-keys) |
 | Webhooks | Signed outbound webhooks of a project (`/projects/{id}/webhooks`): CRUD, rotate the secret, send a test, list deliveries. Events `testCases.generated`, `results.imported`, `proposal.decided`. See [Webhooks](#webhooks) |
+| StrideMatrix | STRIDE per element of a threat model: `GET /threat-models/{id}/stride-matrix`, the walkthrough of the data flows (`GET …/stride-walkthrough`), record "considered, no threat" (`POST …/stride-matrix/considered`, note optional, `DELETE …/considered/{item}`), record (`POST …/stride-matrix/not-applicable`, reason required) or take back (`DELETE …/not-applicable/{item}`) a not-applicable decision. The threat model's `method` (`tra` or `stride`) is set on create and replace. See [09](09-threat-modeling.md#stride-method) |
+| Tracker | Issue tracker of a project (`/projects/{id}/tracker`): Jira Cloud, Jira Data Center or Azure DevOps (PAT) connection, test, create a ticket for a threat or control, sync status, inbound webhook. See [Issue tracker](#issue-tracker) |
+| Requirements | Tenant catalogues (`/requirement-catalogs`: starter or CSV, import, delete) and the mapping of a threat model (`/threat-models/{id}/requirements`, `…/report`, `PUT …/{item}`). See [Requirements](#requirements) |
+| UseCases | Use cases of a threat model (`/threat-models/{id}/use-cases`, `…/derive`, `…/{item}/misuse`). See [Use cases](#use-cases) |
+| ControlPatterns | Built-in control patterns (`/control-patterns`), suggestions per component and accepting one threat. See [Control patterns](#control-patterns) |
+| ArchitectureTasks | Tasks computed from the architecture (`/threat-models/{id}/tasks`, dismiss and reopen) and the component type palette (`/component-types`). See [Architecture tasks](#architecture-tasks) |
+| Imports | Import an architecture from `.tm7`, JSON or CSV with a preview (`/threat-models/{id}/imports/preview`, `…/accept`). See [Imports](#imports) |
+| Drift | Compare a source with the model (`/threat-models/{id}/drift`). See [Drift](#drift) |
+| Templates | Templates and linked threat models. See [Templates](#templates) |
 | Mcp | Model Context Protocol endpoint for AI clients such as VS Code (`POST /mcp`); see [MCP tools](#mcp-tools) |
 | System | Health |
 
@@ -71,6 +80,9 @@ error. Tools that write (marked ✎) need a key with the `Editor` role.
 | `tm_compare_model_versions` | `modelId`, `from`, `to?` | `GET /models/{id}/versions/compare` |
 | `tm_patch_model` ✎ | `modelId`, `name?`, `description?`, `addStates?`, `addTransitions?`, `removeStateIds?`, `removeTransitionIds?` | `GET` + `PUT /models/{id}` with the current version; removing a state removes its transitions |
 | `tm_tra_create` ✎ | `projectId`, `name?`, `scope?`, `objectives?`, `assumptions?`, `exclusions?` | `GET /projects/{id}` (for the default name), `POST /projects/{id}/threat-model` (409 when it has one) |
+| `tm_tra_get_stride_matrix` | `projectId` | `GET /projects/{id}/threat-model`, `GET /threat-models/{id}/stride-matrix`; returns the `method` and the matrix |
+| `tm_tra_set_stride_cell_not_applicable` ✎ | `projectId`, `kind`, `targetId`, `category`, `reason` (or `remove` with a decision id) | `POST` and `DELETE …/stride-matrix/not-applicable`; Editor |
+| `tm_tra_get_requirements` | `projectId` | `GET /projects/{id}/threat-model`, `GET /threat-models/{id}/requirements/report`; per catalogue the items, those covered by a verified control, counts per status and the gaps |
 | `tm_tra_summary` | `projectId` | `GET /projects/{id}/threat-model`, `GET /threat-models/{id}/summary` |
 | `tm_tra_list` | `projectId`, `collection` (`zones`, `components`, `assets`, `flows`, `threats`, `controls`, `security-tests`, `baselines`), `limit?`, `detail?` | `GET /threat-models/{id}/{collection}`, following the pages of threats, controls and security tests |
 | `tm_tra_save_item` ✎ | `projectId`, `collection` (the first seven above), `item`, `itemId?` | `POST /threat-models/{id}/{collection}`, or with `itemId` `GET` + `PUT` with the current version, the given fields over the stored ones |
@@ -120,6 +132,15 @@ separate, explicit call
 - Computed fields (a flow's `crossing`, `warnings`, a threat's scores, levels, `flags` and `testCaseIds`, a security test's `stale`, `lastResult` and `convertedToTestCaseId`) are derived on every read and ignored on input.
 - Threats and feature test cases are linked from the test case side (`threatIds` on `TestCaseInput`; a threat of another project is `422`). `POST /threat-models/{id}/security-tests/{sid}/convert` with `{featureId, modelId?}` copies a security test into a new manual test case of that feature, linked to its threats (and, with `modelId`, assigned to that model's initial state), and sets the security test obsolete (`201`; already converted `409`; a feature of another project `422`).
 
+## Issue tracker
+
+A project may have one tracker connection (`/projects/{projectId}/tracker`, Editor role to change): `jira-cloud` (account e-mail and API token, REST v3), `jira-server` (Jira Data Center, personal access token as bearer, REST v2) or `azure-devops` (personal access token sent as the basic-auth password with an empty user name, API 7.1). The token is sealed with `TM_SECRET_KEY` and never returned or logged; `hasSecret` says it is stored. See [ADR 0048](../adr/0048-issue-tracker-tickets.md).
+
+- **Tickets:** `POST …/tracker/tickets` with `{kind: threat|control, targetId}` creates a work item titled `THR-n: title` or `CTL-n: name` (description from the scenario, objective and consequences, or description and acceptance criteria) and stores its key, link and status. One ticket per threat or control (`409`). The id is checked against the caller's tenant and the project's threat model (`404`).
+- **Status:** `POST …/tracker/sync` and a server job every ten minutes read each ticket again. Jira is done by its status category (or `doneStates`), Azure DevOps by state name (`doneStates`, default Done, Closed, Resolved, Removed). A done ticket sets a `planned` control to `implemented`; `verified` still needs evidence, and threats and ratings never change.
+- **Inbound webhook:** `POST /tracker-hooks/{projectId}/{token}` (no JWT; the token, shown once on create and by `rotate-hook`, is stored as a hash) lets Jira or an Azure DevOps service hook trigger a read of the named ticket. The payload is not trusted for the status.
+- **SSRF:** as for webhooks, `baseUrl` must be `https` and resolve to public addresses only (`422`); the connection goes to the address that was checked, redirects are not followed, no proxy is used. `TM_WEBHOOK_ALLOW_PRIVATE=true` lifts it for development, which is also how an on-premises Jira Data Center or Azure DevOps Server on a private address is reached.
+
 ## Webhooks
 
 A project may have up to 10 webhooks (`/projects/{projectId}/webhooks`, Editor role to change). Each has a name, an `https` URL, the events it subscribes to and `enabled`. The signing secret (`whsec_…`) is returned once, by create and by `rotate-secret`, and never read back.
@@ -129,3 +150,46 @@ A project may have up to 10 webhooks (`/projects/{projectId}/webhooks`, Editor r
 - **Delivery:** queued in the request that causes the event and sent by a worker, so a slow receiver never delays a request. A `2xx` is success; anything else, a timeout (5 s) or a refused connection is retried after 1 min, 5 min, 30 min and 2 h, then given up (`failed`). Deliveries are kept 30 days.
 - **SSRF:** the URL must be `https`, carry no credentials and resolve only to public addresses; loopback, private, link-local (cloud metadata), carrier-grade NAT, multicast, unspecified and reserved ranges, and IPv4-mapped or translated forms of them, are refused with `422` when saved and again for every delivery. The connection goes to the address that was checked, redirects are not followed, no proxy is used. `TM_WEBHOOK_ALLOW_PRIVATE=true` lifts the restriction for development. See [ADR 0028](../adr/0028-signed-webhooks.md).
 
+## Requirements
+
+- `POST /requirement-catalogs` with `{starter: owasp-asvs|pci-dss}` or `{name, standard?, kind?, version?, csv}`; `POST …/{id}/import` with `{csv}` adds or updates by reference. CSV header `ref,text,level,componentTypes` (types separated by `;`). Bad input is `422`.
+- `GET/PUT /threat-models/{id}/requirements[/{item}]`: status, note and links to threats and controls of that threat model; an item or link of another tenant or threat model is `404`. `covered` is true when a linked control is `verified`.
+- `GET …/requirements/report`: per catalogue totals, covered, per status and the gaps.
+
+## Use cases
+
+- `GET/POST /threat-models/{id}/use-cases`, `GET/PUT/DELETE …/{item}`: `{name, actor?, steps[{text, componentId?, flowId?}], assetIds}`; 1 to 50 steps. A component, flow or asset of another threat model is `404`.
+- `GET …/{item}/misuse`: per step the threats on its component or flow, the flows used and the steps without a threat (`unreviewed`). Computed on read.
+- `POST …/derive`: drafts from feature scenarios; nothing is saved.
+
+## Control patterns
+
+- `GET /control-patterns`: the built-in patterns.
+- `GET /threat-models/{id}/components/{item}/pattern-suggestions`: per pattern the open threats it could cover on the component, and the pattern's control there if any. Computed on read.
+- `POST …/pattern-suggestions/accept` with `{patternKey, threatId}`: links the threat to the pattern's control on the component, creating it as `planned` the first time (`{controlId, created}`). Ratings and statuses never change. A threat of another threat model or one that does not target the component is `404`, an unknown pattern `422`.
+- `GET /threat-models/{id}/pattern-controls`: the controls created from a pattern and their components (the diagram marker).
+
+## Architecture tasks
+
+- `GET /threat-models/{id}/tasks`: `{rulesetVersion, open, done, dismissed, tasks[{ruleId, componentId, title, hint, status, reason?}]}`, computed on read.
+- `PUT /threat-models/{id}/tasks/{rule}/{component}` with `{reason}` dismisses a task (`204`); `DELETE` takes it back. An unknown rule or a component of another threat model is `404`.
+- `GET /component-types?q=`: the palette `[{type, label, layer, examples}]`; `q` matches type, label, layer or an example.
+
+## Imports
+
+- `POST /threat-models/{id}/imports/preview` with `{format: tm7|json|csv, content}`: `{proposal: {zones, components, flows}, warnings[]}`. Nothing is saved. Existing names are left out; a source over 2 MiB is `413`, an unreadable one or a DOCTYPE `422`.
+- `POST …/imports/accept` with the proposal: creates it in one transaction and returns `{zones, components, flows}`. It is validated again; a taken name is `409`.
+- CSV header: `kind,name,type,zone,source,target,label,protocol,internetFacing,trust` with `kind` zone, component or flow.
+
+## Drift
+
+- `POST /threat-models/{id}/drift` with the import source `{format, content}`: `{comparedAt, sourceFormat, added, removed, changed, findings[{change, kind, name, detail?}]}`. Stores the findings; changes nothing else.
+- `GET /threat-models/{id}/drift`: the last comparison, `404` when there is none.
+
+## Templates
+
+- `GET /threat-model-templates`, `GET|DELETE /threat-model-templates/{id}`: templates of the tenant `{id, name, description?, zones, components, flows, controls, createdAt}`.
+- `POST /threat-model-templates` with `{name, description?, threatModelId}`: saves zones, components, flows and controls (no threats, ratings or links). A taken name is `409`, a model of another tenant `404`.
+- `POST /threat-models/{id}/templates/{templateId}/instantiate`: adds the template by name, controls as `planned`; returns `{zones, components, flows, controls}`; a taken name is `409` and nothing is created.
+- Component type `linked-threat-model` with `linkedThreatModelId` (same tenant, not itself, else `404`).
+- `GET /threat-models/{id}/linked-summaries`: `[{componentId, threatModelId, name, openByLevel, changedSinceLinked}]`.

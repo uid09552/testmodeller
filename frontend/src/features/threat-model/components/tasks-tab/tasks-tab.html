@@ -1,0 +1,73 @@
+@if (error(); as err) { <tm-message-bar type="danger" role="alert">{{ err }}</tm-message-bar> }
+
+<div class="row g-2 m-0">
+  <section class="col-12 col-lg-8" aria-label="Architecture tasks">
+    <div class="tk__panel">
+      <div class="tk__head">
+        <h2 class="tm-h5">Architecture tasks</h2>
+        <span class="tm-body-sm tk__muted" role="status">{{ summary() }}</span>
+        <mat-button-toggle-group aria-label="Show tasks" [value]="filter()" (change)="filter.set($event.value)">
+          <mat-button-toggle value="open">Open</mat-button-toggle>
+          <mat-button-toggle value="done">Done</mat-button-toggle>
+          <mat-button-toggle value="dismissed">Dismissed</mat-button-toggle>
+          <mat-button-toggle value="all">All</mat-button-toggle>
+        </mat-button-toggle-group>
+      </div>
+      @for (g of groups(); track g.id) {
+        <h3 class="tm-h6 tk__component"><button type="button" matButton (click)="open(g.id)">{{ g.name }}</button></h3>
+        <ul class="tk__list">
+          @for (t of g.tasks; track t.ruleId) {
+            <li>
+              <mat-icon aria-hidden="true">{{ t.status === 'done' ? 'check_circle' : t.status === 'dismissed' ? 'block' : 'radio_button_unchecked' }}</mat-icon>
+              <span class="tk__text">
+                <span class="tm-body">{{ t.title }}<span class="tm-body-sm tk__muted"> · {{ t.status === 'done' ? 'Done' : t.status === 'dismissed' ? 'Dismissed' : 'Open' }}</span></span>
+                <span class="tm-body-sm tk__muted">{{ t.status === 'dismissed' ? 'Reason: ' + t.reason : t.hint }}</span>
+              </span>
+              @if (t.status === 'open') {
+                <button type="button" matButton [attr.aria-label]="'Dismiss ' + t.title" (click)="dismiss(t)">Dismiss</button>
+              } @else if (t.status === 'dismissed') {
+                <button type="button" matButton [attr.aria-label]="'Reopen ' + t.title" (click)="reopen(t)">Reopen</button>
+              }
+            </li>
+          }
+        </ul>
+      } @empty {
+        <tm-empty-state icon="task_alt" header="Nothing here"
+                        description="Add components to get tasks, or switch the filter to see done and dismissed ones." />
+      }
+      @if (drift(); as d) {
+        <h3 class="tm-h6 tk__component">Unmodelled changes</h3>
+        <p class="tm-body-sm tk__muted" role="status">{{ d.added }} added, {{ d.removed }} removed, {{ d.changed }} changed in the last comparison.</p>
+        <ul class="tk__list">
+          @for (f of d.findings; track f.kind + f.name + f.change) {
+            <li><mat-icon aria-hidden="true">compare_arrows</mat-icon>
+              <span class="tk__text"><span class="tm-body">{{ f.change }} {{ f.kind }}: {{ f.name }}</span>
+                @if (f.detail) { <span class="tm-body-sm tk__muted">{{ f.detail }}</span> }</span></li>
+          }
+        </ul>
+      }
+    </div>
+  </section>
+
+  <section class="col-12 col-lg-4" aria-label="Component type palette">
+    <div class="tk__panel">
+      <h2 class="tm-h5">Palette</h2>
+      <mat-form-field class="tk__search">
+        <mat-label>Search types</mat-label>
+        <mat-icon matPrefix aria-hidden="true">search</mat-icon>
+        <input matInput [value]="query()" (input)="query.set(v.str($event))" placeholder="database, S3, gateway">
+      </mat-form-field>
+      <ul class="tk__types">
+        @for (t of types(); track t.type) {
+          <li>
+            <span class="tk__text">
+              <span class="tm-body">{{ t.label }}</span>
+              <span class="tm-body-sm tk__muted">{{ t.layer }}{{ t.examples.length ? ' · ' + t.examples.join(', ') : '' }}</span>
+            </span>
+            <button type="button" matIconButton [attr.aria-label]="'Add ' + t.label" (click)="add(t)"><mat-icon>add</mat-icon></button>
+          </li>
+        }
+      </ul>
+    </div>
+  </section>
+</div>

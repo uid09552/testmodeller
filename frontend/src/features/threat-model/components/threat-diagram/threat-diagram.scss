@@ -137,6 +137,8 @@
 
 // ── Threat badges ───────────────────────────────────────────────────────
 .dg__badge { cursor: pointer; font: var(--mat-sys-label-medium); }
+.dg__pattern { font: var(--mat-sys-label-medium); fill: var(--mat-sys-on-secondary-container); }
+.dg__pattern-bg { fill: var(--mat-sys-secondary-container); stroke: var(--mat-sys-outline); }
 .dg__badge-bg { stroke: var(--mat-sys-outline); }
 .dg__badge-bg--none { fill: var(--mat-sys-surface-container); }
 .dg__badge-bg--low { fill: var(--tm-success-container); }

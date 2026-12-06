@@ -6,6 +6,7 @@ pub mod payload;
 pub mod validate;
 
 use serde::Deserialize;
+use tm_domain::threat::ThreatModelMethod;
 use uuid::Uuid;
 
 use crate::parse::strip_fence;
@@ -20,6 +21,7 @@ pub use validate::{same_name, validate};
 const SYSTEM: &str = include_str!("../../prompts/tm-system.v1.md");
 const ARCHITECTURE: &str = include_str!("../../prompts/tm-architecture.v1.md");
 const THREATS: &str = include_str!("../../prompts/tm-threats.v1.md");
+const THREATS_STRIDE: &str = include_str!("../../prompts/tm-threats-stride.v1.md");
 const RATINGS: &str = include_str!("../../prompts/tm-ratings.v1.md");
 const CONTROLS: &str = include_str!("../../prompts/tm-controls.v1.md");
 const TESTS: &str = include_str!("../../prompts/tm-security-tests.v1.md");
@@ -54,6 +56,7 @@ pub struct TmRequest<'a> {
 pub fn render_prompt(req: &TmRequest) -> (String, String, RenderedContext) {
     let template = match req.kind {
         TmKind::Architecture => ARCHITECTURE,
+        TmKind::Threats if req.context.method == ThreatModelMethod::Stride => THREATS_STRIDE,
         TmKind::Threats => THREATS,
         TmKind::Ratings => RATINGS,
         TmKind::Controls => CONTROLS,

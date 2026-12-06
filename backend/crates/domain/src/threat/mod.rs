@@ -4,12 +4,17 @@
 pub mod arch;
 pub mod assurance;
 pub mod lifecycle;
+pub mod patterns;
+pub mod requirements;
 pub mod risk;
 pub mod rules;
 pub mod staleness;
+pub mod stride;
+pub mod tasks;
 pub mod templates;
 #[cfg(test)]
 mod testutil;
+pub mod usecase;
 
 use chrono::{DateTime, NaiveDate, Utc};
 use serde::{Deserialize, Serialize};
@@ -52,6 +57,7 @@ string_enum!(
         Library => "library",
         HumanUser => "human-user",
         ExternalSystem => "external-system",
+        LinkedThreatModel => "linked-threat-model",
     }
 );
 string_enum!(
@@ -119,6 +125,14 @@ string_enum!(
 string_enum!(
     /// Yes, no or not documented.
     TriState { Yes => "yes", No => "no", Unknown => "unknown" }
+);
+string_enum!(
+    /// How a threat model is worked: the risk analysis (TRA) or the lighter STRIDE review.
+    ThreatModelMethod { Tra => "tra", Stride => "stride" }
+);
+string_enum!(
+    /// Hand-set priority of a threat in a STRIDE review, instead of likelihood times impact.
+    ThreatPriority { High => "high", Medium => "medium", Low => "low" }
 );
 string_enum!(
     /// STRIDE threat category.
@@ -335,6 +349,8 @@ pub struct ThreatModel {
     pub layout: Option<serde_json::Value>,
     /// Version of the layout, independent of `audit.version`.
     pub layout_version: i32,
+    /// Method; `tra` unless the model was switched to STRIDE.
+    pub method: ThreatModelMethod,
 }
 
 /// Editable fields of an exposure zone.
@@ -384,6 +400,8 @@ pub struct ArchComponentFields {
     pub linked_component_id: Option<Uuid>,
     /// Linked Feature of the same project.
     pub linked_feature_id: Option<Uuid>,
+    /// Another threat model of the tenant that this component stands for (ADR 0058).
+    pub linked_threat_model_id: Option<Uuid>,
     /// Assets it handles.
     pub asset_ids: Vec<Uuid>,
 }
@@ -572,6 +590,8 @@ pub struct ThreatFields {
     pub confidence: Option<Confidence>,
     /// Treatment.
     pub treatment: RiskTreatment,
+    /// Priority set by hand; used by a STRIDE review (ADR 0050).
+    pub priority: Option<ThreatPriority>,
     /// Risk owner.
     pub risk_owner: Option<String>,
     /// Due date.

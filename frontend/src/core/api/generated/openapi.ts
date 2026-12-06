@@ -2584,6 +2584,397 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/projects/{projectId}/tracker": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        /** The project's issue tracker connection (never with its token) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    projectId: components["parameters"]["ProjectId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Tracker"];
+                    };
+                };
+                404: components["responses"]["Problem"];
+            };
+        };
+        /**
+         * Create or replace the connection (Jira Cloud, Jira Data Center or Azure DevOps)
+         * @description `baseUrl` must be `https` and resolve only to public addresses (as for webhooks), otherwise `422`. `secret` is the Jira Cloud API token (with `username`, the account e-mail), the Jira Data Center personal access token, or the Azure DevOps personal access token (PAT, scope Work Items: Read & write). It is required for a new connection; left out on a replace, the stored one is kept. It is sealed and never returned. A new connection answers `201` with `hookPath`, the inbound webhook path with its token, shown once.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    projectId: components["parameters"]["ProjectId"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["TrackerInput"];
+                };
+            };
+            responses: {
+                /** @description Replaced */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Tracker"];
+                    };
+                };
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TrackerWithHook"];
+                    };
+                };
+                404: components["responses"]["Problem"];
+                422: components["responses"]["Problem"];
+            };
+        };
+        post?: never;
+        /** Remove the connection; existing tickets stay as links */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    projectId: components["parameters"]["ProjectId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Deleted */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                404: components["responses"]["Problem"];
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/projects/{projectId}/tracker/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Read the project in the tracker to check address, token and project key */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    projectId: components["parameters"]["ProjectId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Always 200; `ok` says whether the tracker accepted it */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TrackerTest"];
+                    };
+                };
+                404: components["responses"]["Problem"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/projects/{projectId}/tracker/rotate-hook": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Replace the inbound webhook token; the new path is in the answer once */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    projectId: components["parameters"]["ProjectId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TrackerWithHook"];
+                    };
+                };
+                404: components["responses"]["Problem"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/projects/{projectId}/tracker/tickets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        /** The tickets of the project, oldest first */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    projectId: components["parameters"]["ProjectId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TrackerTicket"][];
+                    };
+                };
+                404: components["responses"]["Problem"];
+            };
+        };
+        put?: never;
+        /**
+         * Create a ticket in the tracker for a threat or a control
+         * @description `targetId` must belong to the project's threat model (`404` otherwise, also for another tenant). A threat or control has at most one ticket (`409`). A tracker that refuses or fails answers `502` with a message that says what to check.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    projectId: components["parameters"]["ProjectId"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["TrackerTicketInput"];
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TrackerTicket"];
+                    };
+                };
+                404: components["responses"]["Problem"];
+                409: components["responses"]["Problem"];
+                422: components["responses"]["Problem"];
+                502: components["responses"]["Problem"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/projects/{projectId}/tracker/tickets/{ticketId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: components["parameters"]["ProjectId"];
+                ticketId: components["parameters"]["TicketId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Unlink a ticket; the work item in the tracker stays */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    projectId: components["parameters"]["ProjectId"];
+                    ticketId: components["parameters"]["TicketId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Deleted */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                404: components["responses"]["Problem"];
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/projects/{projectId}/tracker/sync": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Read every ticket's status again
+         * @description A done ticket sets a `planned` control to `implemented`; it never sets `verified` (that needs evidence) and never changes a threat or a rating. The same runs every ten minutes on the server.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    projectId: components["parameters"]["ProjectId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TrackerSync"];
+                    };
+                };
+                404: components["responses"]["Problem"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tracker-hooks/{projectId}/{token}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: components["parameters"]["ProjectId"];
+                token: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Inbound webhook of Jira or Azure DevOps (no JWT; the token in the path is the credential)
+         * @description The payload only names the ticket (`issue.key` for Jira, `resource.workItemId` or `resource.id` for Azure DevOps service hooks); the status is read from the tracker again, so a forged payload cannot set one. A wrong token, an unknown project or a switched-off connection answer `404`.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    projectId: components["parameters"]["ProjectId"];
+                    token: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": Record<string, unknown>;
+                };
+            };
+            responses: {
+                /** @description Accepted */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                404: components["responses"]["Problem"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/projects/{projectId}/export": {
         parameters: {
             query?: never;
@@ -3463,6 +3854,1546 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/threat-models/{threatModelId}/stride-matrix": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                threatModelId: components["parameters"]["ThreatModelId"];
+            };
+            cookie?: never;
+        };
+        /** The STRIDE-per-element matrix (components and flows against the six categories), computed on every read */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    threatModelId: components["parameters"]["ThreatModelId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StrideMatrix"];
+                    };
+                };
+                404: components["responses"]["Problem"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/threat-models/{threatModelId}/stride-matrix/not-applicable": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                threatModelId: components["parameters"]["ThreatModelId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Decide that a category does not apply to an element, with a reason
+         * @description The element must belong to the threat model (`404` otherwise). A second decision for the same cell replaces the reason. An empty reason is `422`.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    threatModelId: components["parameters"]["ThreatModelId"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["StrideNotApplicableInput"];
+                };
+            };
+            responses: {
+                /** @description Recorded */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            id: components["schemas"]["Id"];
+                        };
+                    };
+                };
+                404: components["responses"]["Problem"];
+                422: components["responses"]["Problem"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/threat-models/{threatModelId}/stride-matrix/considered": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                threatModelId: components["parameters"]["ThreatModelId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Record that a cell was walked through and no threat was found
+         * @description The element must belong to the threat model (`404` otherwise). A second decision for the same cell replaces the first. The note is optional.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    threatModelId: components["parameters"]["ThreatModelId"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["StrideConsideredInput"];
+                };
+            };
+            responses: {
+                /** @description Recorded */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            id: components["schemas"]["Id"];
+                        };
+                    };
+                };
+                404: components["responses"]["Problem"];
+                422: components["responses"]["Problem"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/threat-models/{threatModelId}/stride-matrix/considered/{decisionId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                threatModelId: components["parameters"]["ThreatModelId"];
+                decisionId: components["schemas"]["Id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Take back a "considered" decision */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    threatModelId: components["parameters"]["ThreatModelId"];
+                    decisionId: components["schemas"]["Id"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Removed */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                404: components["responses"]["Problem"];
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/threat-models/{threatModelId}/stride-walkthrough": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                threatModelId: components["parameters"]["ThreatModelId"];
+            };
+            cookie?: never;
+        };
+        /** The STRIDE walkthrough of the data flows, boundary crossings first, computed on every read */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    threatModelId: components["parameters"]["ThreatModelId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StrideWalkthrough"];
+                    };
+                };
+                404: components["responses"]["Problem"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/threat-models/{threatModelId}/stride-matrix/not-applicable/{decisionId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                threatModelId: components["parameters"]["ThreatModelId"];
+                decisionId: components["schemas"]["Id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove a "not applicable" decision */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    threatModelId: components["parameters"]["ThreatModelId"];
+                    decisionId: components["schemas"]["Id"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Removed */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                404: components["responses"]["Problem"];
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/requirement-catalogs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the requirement catalogues and benchmarks of the tenant */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RequirementCatalog"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /**
+         * Create a catalogue from a starter set or from CSV
+         * @description Give `starter` (`owasp-asvs`, `pci-dss`; texts are summaries, check the official publication) or `csv` (`ref,text,level,componentTypes`; `level` is 1 or 2, `componentTypes` are separated by `;`). At most 5000 items. `422` for bad CSV.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["RequirementCatalogInput"];
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RequirementCatalog"];
+                    };
+                };
+                422: components["responses"]["Problem"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/requirement-catalogs/{catalogId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                catalogId: components["schemas"]["Id"];
+            };
+            cookie?: never;
+        };
+        /** A catalogue with its items */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    catalogId: components["schemas"]["Id"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RequirementCatalogDetail"];
+                    };
+                };
+                404: components["responses"]["Problem"];
+            };
+        };
+        put?: never;
+        post?: never;
+        /** Delete a catalogue with its items and mappings */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    catalogId: components["schemas"]["Id"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Deleted */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                404: components["responses"]["Problem"];
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/requirement-catalogs/{catalogId}/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                catalogId: components["schemas"]["Id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add or update items from CSV (by `ref`) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    catalogId: components["schemas"]["Id"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        csv: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RequirementCatalog"];
+                    };
+                };
+                404: components["responses"]["Problem"];
+                422: components["responses"]["Problem"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/threat-models/{threatModelId}/requirements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                threatModelId: components["parameters"]["ThreatModelId"];
+            };
+            cookie?: never;
+        };
+        /** Every item of the tenant's catalogues with where this threat model stands (`open` where nothing was recorded) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    threatModelId: components["parameters"]["ThreatModelId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RequirementMapping"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/threat-models/{threatModelId}/requirements/report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                threatModelId: components["parameters"]["ThreatModelId"];
+            };
+            cookie?: never;
+        };
+        /** The compliance gaps by catalogue, an item being a gap when no verified control is linked to it */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    threatModelId: components["parameters"]["ThreatModelId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RequirementReport"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/threat-models/{threatModelId}/requirements/{itemId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                threatModelId: components["parameters"]["ThreatModelId"];
+                itemId: components["schemas"]["Id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Record the status of an item and link threats and controls
+         * @description The item must be in a catalogue of the tenant and every threat and control in this threat model (`404` otherwise).
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    threatModelId: components["parameters"]["ThreatModelId"];
+                    itemId: components["schemas"]["Id"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["RequirementMappingInput"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RequirementMapping"];
+                    };
+                };
+                404: components["responses"]["Problem"];
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/threat-models/{threatModelId}/use-cases": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                threatModelId: components["parameters"]["ThreatModelId"];
+            };
+            cookie?: never;
+        };
+        /** Use cases of the threat model, oldest first */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    threatModelId: components["parameters"]["ThreatModelId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["UseCase"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /**
+         * Create a use case
+         * @description A step may name a component or a data flow; every component, flow and asset must be in this threat model (`404` otherwise).
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    threatModelId: components["parameters"]["ThreatModelId"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["UseCaseInput"];
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["UseCase"];
+                    };
+                };
+                404: components["responses"]["Problem"];
+                422: components["responses"]["Problem"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/threat-models/{threatModelId}/use-cases/derive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                threatModelId: components["parameters"]["ThreatModelId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Drafts from the scenario descriptions of the project's features
+         * @description Nothing is saved; a person reviews a draft and creates it. Features that already have a use case of the same name are left out.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    threatModelId: components["parameters"]["ThreatModelId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["UseCaseDraft"][];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/threat-models/{threatModelId}/use-cases/{itemId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                threatModelId: components["parameters"]["ThreatModelId"];
+                itemId: components["schemas"]["Id"];
+            };
+            cookie?: never;
+        };
+        /** One use case */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    threatModelId: components["parameters"]["ThreatModelId"];
+                    itemId: components["schemas"]["Id"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["UseCase"];
+                    };
+                };
+                404: components["responses"]["Problem"];
+            };
+        };
+        /** Replace a use case */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    threatModelId: components["parameters"]["ThreatModelId"];
+                    itemId: components["schemas"]["Id"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["UseCaseInput"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["UseCase"];
+                    };
+                };
+                404: components["responses"]["Problem"];
+                422: components["responses"]["Problem"];
+            };
+        };
+        post?: never;
+        /** Delete a use case */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    threatModelId: components["parameters"]["ThreatModelId"];
+                    itemId: components["schemas"]["Id"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Deleted */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                404: components["responses"]["Problem"];
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/threat-models/{threatModelId}/use-cases/{itemId}/misuse": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                threatModelId: components["parameters"]["ThreatModelId"];
+                itemId: components["schemas"]["Id"];
+            };
+            cookie?: never;
+        };
+        /**
+         * The data flows a use case uses and the threats on each step
+         * @description A threat counts on a step when it targets the step's component or flow and is not dismissed. `unreviewed` lists the steps that name a component or flow with no threat.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    threatModelId: components["parameters"]["ThreatModelId"];
+                    itemId: components["schemas"]["Id"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["UseCaseMisuse"];
+                    };
+                };
+                404: components["responses"]["Problem"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/control-patterns": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The built-in control patterns (for example an API gateway) with the component types and threat categories they suit */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ControlPattern"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/threat-models/{threatModelId}/pattern-controls": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                threatModelId: components["parameters"]["ThreatModelId"];
+            };
+            cookie?: never;
+        };
+        /** Controls that were created from a pattern and the components they sit on (the diagram marker) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    threatModelId: components["parameters"]["ThreatModelId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PatternControl"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/threat-models/{threatModelId}/components/{itemId}/pattern-suggestions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                threatModelId: components["parameters"]["ThreatModelId"];
+                itemId: components["schemas"]["Id"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Patterns that could cover open threats on a component, "suggested as covered"
+         * @description Computed on read. A suggestion lists the open threats on the component in one of the pattern's categories that are not linked to the pattern's control yet. Nothing changes until a threat is accepted.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    threatModelId: components["parameters"]["ThreatModelId"];
+                    itemId: components["schemas"]["Id"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PatternSuggestion"][];
+                    };
+                };
+                404: components["responses"]["Problem"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/threat-models/{threatModelId}/components/{itemId}/pattern-suggestions/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                threatModelId: components["parameters"]["ThreatModelId"];
+                itemId: components["schemas"]["Id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Link one threat to the pattern's control on the component
+         * @description The first accept creates the control as `planned` on the component; later ones reuse it. Ratings, status and treatment of the threat never change. The threat must be in this threat model and target the component (`404` otherwise); an unknown pattern is `422`.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    threatModelId: components["parameters"]["ThreatModelId"];
+                    itemId: components["schemas"]["Id"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["PatternAcceptInput"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PatternAccepted"];
+                    };
+                };
+                404: components["responses"]["Problem"];
+                422: components["responses"]["Problem"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/component-types": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The component type palette, searched by type, layer or a product name */
+        get: {
+            parameters: {
+                query?: {
+                    q?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ComponentTypeInfo"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/threat-models/{threatModelId}/tasks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                threatModelId: components["parameters"]["ThreatModelId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Best-practice tasks that follow from the component types and flows
+         * @description Computed on read from versioned rules. A task is `done` when the architecture satisfies its rule, `dismissed` when a person gave a reason.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    threatModelId: components["parameters"]["ThreatModelId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ArchitectureTasks"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/threat-models/{threatModelId}/tasks/{ruleId}/{componentId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                threatModelId: components["parameters"]["ThreatModelId"];
+                ruleId: string;
+                componentId: components["schemas"]["Id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /** Dismiss a task with a reason */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    threatModelId: components["parameters"]["ThreatModelId"];
+                    ruleId: string;
+                    componentId: components["schemas"]["Id"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        reason: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Dismissed */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                404: components["responses"]["Problem"];
+            };
+        };
+        post?: never;
+        /** Take a dismissal back */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    threatModelId: components["parameters"]["ThreatModelId"];
+                    ruleId: string;
+                    componentId: components["schemas"]["Id"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Reopened */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                404: components["responses"]["Problem"];
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/threat-models/{threatModelId}/imports/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                threatModelId: components["parameters"]["ThreatModelId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Read a Microsoft TMT `.tm7` file, a JSON list or a CSV list into a proposal; nothing is saved
+         * @description Components and zones whose names already exist are left out of the proposal (warnings say so); flows to existing
+         *     components stay. XML with a DOCTYPE is refused and the source is limited to 2 MiB (`413`); anything else that cannot be read is `422`.
+         *     CSV columns: `kind` (zone, component, flow), `name`, `type`, `zone`, `source`, `target`, `label`, `protocol`, `internetFacing`, `trust`.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    threatModelId: components["parameters"]["ThreatModelId"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ImportSource"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ImportPreview"];
+                    };
+                };
+                413: components["responses"]["Problem"];
+                422: components["responses"]["Problem"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/threat-models/{threatModelId}/imports/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                threatModelId: components["parameters"]["ThreatModelId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create the zones, components and flows of a proposal in one transaction
+         * @description The client posts the proposal it kept. It is checked again; a name that is taken is `409` and nothing is created.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    threatModelId: components["parameters"]["ThreatModelId"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ArchitectureImport"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ImportResult"];
+                    };
+                };
+                409: components["responses"]["Problem"];
+                422: components["responses"]["Problem"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/threat-models/{threatModelId}/drift": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                threatModelId: components["parameters"]["ThreatModelId"];
+            };
+            cookie?: never;
+        };
+        /** The findings of the last comparison (`404` when none was made) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    threatModelId: components["parameters"]["ThreatModelId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["DriftReport"];
+                    };
+                };
+                404: components["responses"]["Problem"];
+            };
+        };
+        put?: never;
+        /**
+         * Compare a source with the model and keep the findings
+         * @description The source is read like an import (`tm7`, `json`, `csv`) and matched by name; flows by their two ends. Nothing in the model changes. Added elements can then be created with the import accept call; removed and changed ones are findings only.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    threatModelId: components["parameters"]["ThreatModelId"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ImportSource"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["DriftReport"];
+                    };
+                };
+                413: components["responses"]["Problem"];
+                422: components["responses"]["Problem"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/threat-model-templates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The templates of the tenant */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ThreatModelTemplate"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /**
+         * Save the zones, components, flows and controls of a threat model as a template
+         * @description Threats, ratings and links to other threat models are not part of a template. The name is unique in the tenant (`409`). The threat model must belong to the caller's tenant (`404`).
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["TemplateInput"];
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ThreatModelTemplate"];
+                    };
+                };
+                404: components["responses"]["Problem"];
+                409: components["responses"]["Problem"];
+                422: components["responses"]["Problem"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/threat-model-templates/{templateId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                templateId: components["schemas"]["Id"];
+            };
+            cookie?: never;
+        };
+        /** One template */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    templateId: components["schemas"]["Id"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ThreatModelTemplate"];
+                    };
+                };
+                404: components["responses"]["Problem"];
+            };
+        };
+        put?: never;
+        post?: never;
+        /** Delete a template (threat models made from it stay as they are) */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    templateId: components["schemas"]["Id"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Deleted */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                404: components["responses"]["Problem"];
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/threat-models/{threatModelId}/templates/{templateId}/instantiate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                threatModelId: components["parameters"]["ThreatModelId"];
+                templateId: components["schemas"]["Id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add the content of a template to a threat model
+         * @description Zones, components, flows and controls are created by name; controls start as `planned`. If a name is already taken nothing is created (`409`).
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    threatModelId: components["parameters"]["ThreatModelId"];
+                    templateId: components["schemas"]["Id"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["InstantiateResult"];
+                    };
+                };
+                404: components["responses"]["Problem"];
+                409: components["responses"]["Problem"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/threat-models/{threatModelId}/linked-summaries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                threatModelId: components["parameters"]["ThreatModelId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * The open threats of every threat model that a component of this one links
+         * @description `changedSinceLinked` is true when the linked model changed after the component was last saved; saving the component acknowledges the change.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    threatModelId: components["parameters"]["ThreatModelId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["LinkedSummary"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/threat-models/{threatModelId}/summary": {
         parameters: {
             query?: never;
@@ -4180,7 +6111,7 @@ export interface paths {
                     cursor?: components["parameters"]["Cursor"];
                     /** @description Start at this row of the filtered, sorted list (random access for a lazily loaded table) */
                     offset?: number;
-                    /** @description Comma-separated `field:asc|desc`. Fields: displayId, title, category, status, origin, currentScore, inherentScore, treatment, riskOwner, dueDate, updatedAt. Missing values sort first ascending, last descending; ties fall back to the number. Default: by number */
+                    /** @description Comma-separated `field:asc|desc`. Fields: displayId, title, category, status, origin, currentScore, inherentScore, treatment, priority, riskOwner, dueDate, updatedAt. Missing values sort first ascending, last descending; ties fall back to the number. Default: by number */
                     sort?: string;
                     /** @description Text in the display id, title or scenario (case-insensitive) */
                     q?: components["parameters"]["ThreatFilterQ"];
@@ -4199,6 +6130,8 @@ export interface paths {
                     flag?: components["parameters"]["ThreatFilterFlag"];
                     /** @description RiskTreatment values, comma-separated */
                     treatment?: components["parameters"]["ThreatFilterTreatment"];
+                    /** @description ThreatPriority values, comma-separated; threats without a priority never match */
+                    priority?: components["parameters"]["ThreatFilterPriority"];
                     /** @description Risk owners (exact), or `none` for no owner, comma-separated */
                     owner?: components["parameters"]["ThreatFilterOwner"];
                 };
@@ -4370,7 +6303,7 @@ export interface paths {
         get: {
             parameters: {
                 query: {
-                    by: "status" | "category" | "origin" | "currentLevel" | "inherentLevel" | "treatment" | "owner";
+                    by: "status" | "category" | "origin" | "currentLevel" | "inherentLevel" | "treatment" | "priority" | "owner";
                     /** @description Text in the display id, title or scenario (case-insensitive) */
                     q?: components["parameters"]["ThreatFilterQ"];
                     /** @description ThreatStatus values, comma-separated (the stored status) */
@@ -4388,6 +6321,8 @@ export interface paths {
                     flag?: components["parameters"]["ThreatFilterFlag"];
                     /** @description RiskTreatment values, comma-separated */
                     treatment?: components["parameters"]["ThreatFilterTreatment"];
+                    /** @description ThreatPriority values, comma-separated; threats without a priority never match */
+                    priority?: components["parameters"]["ThreatFilterPriority"];
                     /** @description Risk owners (exact), or `none` for no owner, comma-separated */
                     owner?: components["parameters"]["ThreatFilterOwner"];
                 };
@@ -5989,6 +7924,426 @@ export interface components {
             items: components["schemas"]["TmProposal"][];
             nextCursor?: string | null;
         };
+        StrideNotApplicableInput: {
+            /** @enum {string} */
+            kind: "component" | "flow";
+            targetId: components["schemas"]["Id"];
+            category: components["schemas"]["StrideCategory"];
+            reason: string;
+        };
+        StrideCell: {
+            category: components["schemas"]["StrideCategory"];
+            /** @description Whether the STRIDE-per-element table applies the category to this kind of element */
+            applicable: boolean;
+            /**
+             * @description `considered` is a walkthrough decision that found no threat; `reason` then holds the optional note
+             * @enum {string}
+             */
+            state: "not-considered" | "candidate" | "open" | "mitigated" | "not-applicable" | "considered";
+            /** @description Threats of the category that target the element */
+            threatIds: components["schemas"]["Id"][];
+            decisionId?: components["schemas"]["Id"];
+            reason?: string;
+        };
+        StrideConsideredInput: {
+            /** @enum {string} */
+            kind: "component" | "flow";
+            targetId: components["schemas"]["Id"];
+            category: components["schemas"]["StrideCategory"];
+            note?: string;
+        };
+        StrideWalkStep: {
+            category: components["schemas"]["StrideCategory"];
+            /** @description The prompt of this category for this kind of element */
+            question: string;
+            /** @enum {string} */
+            state: "not-considered" | "candidate" | "open" | "mitigated" | "not-applicable" | "considered";
+            /** @description True unless the state is not-considered or candidate */
+            reviewed: boolean;
+            threatIds: components["schemas"]["Id"][];
+            decisionId?: components["schemas"]["Id"];
+            note?: string;
+        };
+        StrideWalkFlow: {
+            id: components["schemas"]["Id"];
+            name: string;
+            source: string;
+            target: string;
+            protocol?: string;
+            authentication: string;
+            encrypted: string;
+            crossesBoundary: boolean;
+            /** @description Present when the flow crosses a boundary */
+            direction?: string;
+            assetIds: components["schemas"]["Id"][];
+            /** @description Every step is reviewed */
+            reviewed: boolean;
+            /** @description The categories the STRIDE-per-element table applies to a data flow (tampering */
+            steps: components["schemas"]["StrideWalkStep"][];
+        };
+        StrideWalkthrough: {
+            /** @description Version of the prompt questions (see 09-threat-modeling.md) */
+            questionsVersion: number;
+            /** @description Boundary-crossing flows first */
+            flows: components["schemas"]["StrideWalkFlow"][];
+            /** @description Flows with every step reviewed */
+            reviewed: number;
+        };
+        StrideRow: {
+            /** @enum {string} */
+            kind: "component" | "flow";
+            id: components["schemas"]["Id"];
+            /** @description Component name, or "source → target" for a flow */
+            name: string;
+            /** @enum {string} */
+            elementClass: "external-entity" | "process" | "data-store" | "data-flow";
+            /** @description Six cells: spoofing, tampering, repudiation, information-disclosure, denial-of-service, elevation-of-privilege */
+            cells: components["schemas"]["StrideCell"][];
+        };
+        StrideMatrix: {
+            rows: components["schemas"]["StrideRow"][];
+            /** @description Cells the STRIDE-per-element table applies */
+            applicable: number;
+            /** @description Of those */
+            considered: number;
+        };
+        /** @enum {string} */
+        RequirementStatus: "compliant" | "non-compliant" | "open" | "recommended" | "unable-to-test";
+        RequirementCatalog: {
+            id: components["schemas"]["Id"];
+            name: string;
+            standard: string;
+            /** @enum {string} */
+            kind: "requirements" | "benchmark";
+            version?: string;
+            itemCount: number;
+        };
+        RequirementCatalogInput: {
+            name?: string;
+            standard?: string;
+            /**
+             * @default requirements
+             * @enum {string}
+             */
+            kind?: "requirements" | "benchmark";
+            version?: string;
+            /** @enum {string} */
+            starter?: "owasp-asvs" | "pci-dss";
+            csv?: string;
+        };
+        RequirementItem: {
+            id: components["schemas"]["Id"];
+            ref: string;
+            text: string;
+            /**
+             * @description Benchmark level
+             * @enum {integer}
+             */
+            level?: 1 | 2;
+            /** @description Component types the item applies to; empty for all */
+            componentTypes: string[];
+        };
+        RequirementCatalogDetail: components["schemas"]["RequirementCatalog"] & {
+            items: components["schemas"]["RequirementItem"][];
+        };
+        RequirementMappingInput: {
+            status: components["schemas"]["RequirementStatus"];
+            note?: string;
+            threatIds?: components["schemas"]["Id"][];
+            controlIds?: components["schemas"]["Id"][];
+        };
+        RequirementMapping: {
+            itemId: components["schemas"]["Id"];
+            catalogId: components["schemas"]["Id"];
+            catalogName: string;
+            standard: string;
+            /** @enum {string} */
+            kind: "requirements" | "benchmark";
+            ref: string;
+            text: string;
+            level?: number;
+            componentTypes: string[];
+            status: components["schemas"]["RequirementStatus"];
+            note?: string;
+            threatIds: components["schemas"]["Id"][];
+            controlIds: components["schemas"]["Id"][];
+            /** @description A verified control is linked */
+            covered: boolean;
+        };
+        UseCaseStep: {
+            text: string;
+            componentId?: components["schemas"]["Id"];
+            flowId?: components["schemas"]["Id"];
+        };
+        UseCaseInput: {
+            name: string;
+            actor?: string;
+            steps: components["schemas"]["UseCaseStep"][];
+            assetIds?: components["schemas"]["Id"][];
+        };
+        UseCase: {
+            id: components["schemas"]["Id"];
+            name: string;
+            actor?: string;
+            steps: components["schemas"]["UseCaseStep"][];
+            assetIds: components["schemas"]["Id"][];
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        UseCaseDraft: {
+            name: string;
+            steps: components["schemas"]["UseCaseStep"][];
+        };
+        UseCaseMisuse: {
+            useCaseId: components["schemas"]["Id"];
+            steps: {
+                index: number;
+                text: string;
+                componentId?: components["schemas"]["Id"];
+                flowId?: components["schemas"]["Id"];
+                threatIds: components["schemas"]["Id"][];
+            }[];
+            flowIds: components["schemas"]["Id"][];
+            threatIds: components["schemas"]["Id"][];
+            unreviewed: number[];
+        };
+        DriftFinding: {
+            /** @enum {string} */
+            change: "added" | "removed" | "changed";
+            /** @enum {string} */
+            kind: "zone" | "component" | "flow";
+            name: string;
+            detail?: string;
+        };
+        DriftReport: {
+            /** Format: date-time */
+            comparedAt: string;
+            sourceFormat: string;
+            added: number;
+            removed: number;
+            changed: number;
+            findings: components["schemas"]["DriftFinding"][];
+        };
+        TemplateInput: {
+            name: string;
+            description?: string;
+            threatModelId: components["schemas"]["Id"];
+        };
+        ThreatModelTemplate: {
+            id: components["schemas"]["Id"];
+            name: string;
+            description?: string;
+            zones: number;
+            components: number;
+            flows: number;
+            controls: number;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        InstantiateResult: {
+            zones: number;
+            components: number;
+            flows: number;
+            controls: number;
+        };
+        LinkedSummary: {
+            componentId: components["schemas"]["Id"];
+            threatModelId: components["schemas"]["Id"];
+            name: string;
+            openByLevel: {
+                [key: string]: number;
+            };
+            changedSinceLinked: boolean;
+        };
+        ImportSource: {
+            /** @enum {string} */
+            format: "tm7" | "json" | "csv";
+            content: string;
+        };
+        ImportZone: {
+            name: string;
+            /** @default other */
+            kind?: string;
+            /** @default 2 */
+            trustLevel?: number;
+            description?: string;
+        };
+        ImportComponent: {
+            name: string;
+            type: components["schemas"]["ArchComponentType"];
+            description?: string;
+            technology?: string;
+            /** @default false */
+            internetFacing?: boolean;
+            /** @description Name of a zone of the proposal or of the threat model */
+            zone?: string;
+        };
+        ImportFlow: {
+            /** @description Component name */
+            source: string;
+            /** @description Component name */
+            target: string;
+            /** @default sends-data */
+            relationship?: string;
+            label?: string;
+            protocol?: string;
+        };
+        ArchitectureImport: {
+            zones?: components["schemas"]["ImportZone"][];
+            components?: components["schemas"]["ImportComponent"][];
+            flows?: components["schemas"]["ImportFlow"][];
+        };
+        ImportPreview: {
+            proposal: components["schemas"]["ArchitectureImport"];
+            warnings: string[];
+        };
+        ImportResult: {
+            zones: number;
+            components: number;
+            flows: number;
+        };
+        ComponentTypeInfo: {
+            type: string;
+            label: string;
+            layer: string;
+            examples: string[];
+        };
+        ArchitectureTask: {
+            ruleId: string;
+            componentId: components["schemas"]["Id"];
+            title: string;
+            hint: string;
+            /** @enum {string} */
+            status: "open" | "done" | "dismissed";
+            reason?: string;
+        };
+        ArchitectureTasks: {
+            rulesetVersion: number;
+            open: number;
+            done: number;
+            dismissed: number;
+            tasks: components["schemas"]["ArchitectureTask"][];
+        };
+        ControlPattern: {
+            key: string;
+            name: string;
+            description: string;
+            componentTypes: string[];
+            categories: components["schemas"]["StrideCategory"][];
+            controlCategory: string;
+            controlType: string;
+        };
+        PatternControl: {
+            controlId: components["schemas"]["Id"];
+            patternKey: string;
+            componentIds: components["schemas"]["Id"][];
+        };
+        PatternSuggestion: {
+            patternKey: string;
+            name: string;
+            threatIds: components["schemas"]["Id"][];
+            controlId?: components["schemas"]["Id"];
+        };
+        PatternAcceptInput: {
+            patternKey: string;
+            threatId: components["schemas"]["Id"];
+        };
+        PatternAccepted: {
+            controlId: components["schemas"]["Id"];
+            created: boolean;
+        };
+        RequirementReport: {
+            catalogs: {
+                catalogId: components["schemas"]["Id"];
+                name: string;
+                standard: string;
+                kind: string;
+                total: number;
+                covered: number;
+                byStatus: {
+                    [key: string]: number;
+                };
+                gaps: {
+                    itemId: components["schemas"]["Id"];
+                    ref: string;
+                    text: string;
+                    status: components["schemas"]["RequirementStatus"];
+                }[];
+            }[];
+        };
+        TrackerInput: {
+            /** @enum {string} */
+            provider: "jira-cloud" | "jira-server" | "azure-devops";
+            /** @description Jira: https://example.atlassian.net. Azure DevOps: https://dev.azure.com/{organization} */
+            baseUrl: string;
+            /** @description Jira project key */
+            projectKey: string;
+            /**
+             * @description Jira issue type or Azure DevOps work item type
+             * @default Task
+             */
+            issueType?: string;
+            /** @description The Jira Cloud account e-mail (required for jira-cloud) */
+            username?: string;
+            /** @description API token or personal access token; sealed */
+            secret?: string;
+            /** @description Status names that mean done. Jira uses its status category when empty; Azure DevOps then uses Done, Closed, Resolved and Removed */
+            doneStates?: string[];
+            /** @default true */
+            enabled?: boolean;
+        };
+        Tracker: {
+            /** @enum {string} */
+            provider: "jira-cloud" | "jira-server" | "azure-devops";
+            baseUrl: string;
+            projectKey: string;
+            issueType: string;
+            username?: string;
+            doneStates: string[];
+            enabled: boolean;
+            hasSecret: boolean;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        TrackerWithHook: components["schemas"]["Tracker"] & {
+            /** @description Path below the API root, `/tracker-hooks/{projectId}/{token}`; shown once */
+            hookPath: string;
+        };
+        TrackerTest: {
+            ok: boolean;
+            message: string;
+        };
+        TrackerTicketInput: {
+            /** @enum {string} */
+            kind: "threat" | "control";
+            targetId: components["schemas"]["Id"];
+        };
+        TrackerTicket: {
+            id: components["schemas"]["Id"];
+            threatId?: components["schemas"]["Id"];
+            controlId?: components["schemas"]["Id"];
+            /** @description Jira key or Azure DevOps work item id */
+            externalId: string;
+            url: string;
+            /** @description The tracker's status name when last read */
+            status: string;
+            done: boolean;
+            /** Format: date-time */
+            lastSyncedAt?: string;
+            lastError?: string;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        TrackerSync: {
+            checked: number;
+            changed: number;
+            failed: number;
+            controlsImplemented: number;
+        };
         WebhookInput: {
             name: string;
             /** @description An https URL that resolves to public addresses only */
@@ -6281,7 +8636,7 @@ export interface components {
             };
         };
         /** @enum {string} */
-        ArchComponentType: "web-frontend" | "mobile-app" | "desktop-client" | "browser-extension" | "api-gateway" | "api" | "message-broker" | "webhook" | "external-connector" | "service" | "worker" | "scheduler" | "serverless-function" | "relational-database" | "object-storage" | "cache" | "search-index" | "file-store" | "backup" | "identity-provider" | "authorization-service" | "secrets-manager" | "key-management" | "audit-service" | "cloud-service" | "container-platform" | "cicd-pipeline" | "third-party-saas" | "library" | "human-user" | "external-system";
+        ArchComponentType: "web-frontend" | "mobile-app" | "desktop-client" | "browser-extension" | "api-gateway" | "api" | "message-broker" | "webhook" | "external-connector" | "service" | "worker" | "scheduler" | "serverless-function" | "relational-database" | "object-storage" | "cache" | "search-index" | "file-store" | "backup" | "identity-provider" | "authorization-service" | "secrets-manager" | "key-management" | "audit-service" | "cloud-service" | "container-platform" | "cicd-pipeline" | "third-party-saas" | "library" | "human-user" | "external-system" | "linked-threat-model";
         /** @enum {string} */
         ArchLayer: "client" | "integration" | "logic" | "data" | "identity-security" | "platform" | "external";
         /** @enum {string} */
@@ -6360,6 +8715,12 @@ export interface components {
              */
             aiEnabled?: boolean;
             tags?: components["schemas"]["Tags"];
+            /**
+             * @description `tra` is the risk analysis (ratings, treatment, residual risk); `stride` is the lighter STRIDE review (ADR 0049). Absent keeps the stored method. Switching hides, and never deletes, ratings and treatment.
+             * @default tra
+             * @enum {string}
+             */
+            method?: "tra" | "stride";
         };
         ThreatModel: components["schemas"]["Audit"] & components["schemas"]["ThreatModelInput"] & {
             projectId: components["schemas"]["Id"];
@@ -6437,6 +8798,8 @@ export interface components {
             linkedComponentId?: components["schemas"]["Id"] | null;
             /** @description An existing Feature of the same project */
             linkedFeatureId?: components["schemas"]["Id"] | null;
+            /** @description Another threat model of the same tenant (type `linked-threat-model`); not itself */
+            linkedThreatModelId?: components["schemas"]["Id"] | null;
             assetIds?: components["schemas"]["Id"][];
         };
         ArchComponent: components["schemas"]["Audit"] & components["schemas"]["ArchComponentInput"] & {
@@ -6539,6 +8902,8 @@ export interface components {
              */
             acceptanceExpires?: string | null;
             treatment?: components["schemas"]["RiskTreatment"];
+            /** @description Set by hand; used by a STRIDE review instead of likelihood times impact (ADR 0050) */
+            priority?: components["schemas"]["ThreatPriority"] | null;
             riskOwner?: string;
             /** Format: date */
             dueDate?: string | null;
@@ -6557,6 +8922,8 @@ export interface components {
             /** @description Recommended controls */
             recommendations: string[];
         };
+        /** @enum {string} */
+        ThreatPriority: "high" | "medium" | "low";
         Threat: components["schemas"]["Audit"] & components["schemas"]["ThreatInput"] & {
             /** @example THR-1 */
             displayId: string;
@@ -6821,11 +9188,14 @@ export interface components {
         ThreatFilterFlag: string;
         /** @description RiskTreatment values, comma-separated */
         ThreatFilterTreatment: string;
+        /** @description ThreatPriority values, comma-separated; threats without a priority never match */
+        ThreatFilterPriority: string;
         /** @description Risk owners (exact), or `none` for no owner, comma-separated */
         ThreatFilterOwner: string;
         /** @description Items per page of a threat model list */
         TmLimit: number;
         Cascade: boolean;
+        TicketId: components["schemas"]["Id"];
         WebhookId: components["schemas"]["Id"];
         ThreatModelId: components["schemas"]["Id"];
         ItemId: components["schemas"]["Id"];

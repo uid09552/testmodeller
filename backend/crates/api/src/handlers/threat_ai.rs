@@ -232,6 +232,7 @@ fn threat_fields(p: ThreatPayload) -> ThreatFields {
         acceptance_rationale: None,
         accepted_by: None,
         acceptance_expires: None,
+        priority: None,
     }
 }
 
@@ -282,6 +283,7 @@ fn architecture(p: ArchitecturePayload) -> NewArchitecture {
                     zone_id: None,
                     linked_component_id: None,
                     linked_feature_id: None,
+                    linked_threat_model_id: None,
                     asset_ids: vec![],
                 },
             })
@@ -361,6 +363,7 @@ fn test_fields(p: TestPayload) -> SecurityTestFields {
 fn input_of(agg: &tm_storage::ThreatModelAggregate) -> tm_ai::tm::TmContextInput<'_> {
     tm_ai::tm::TmContextInput {
         model: &agg.model.fields,
+        method: agg.model.method,
         thresholds: &agg.model.thresholds,
         arch: &agg.arch,
         threats: &agg.threats,

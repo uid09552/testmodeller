@@ -32,8 +32,12 @@ pub enum TenantScope {
     Job,
     /// `/threat-models/{id}`
     ThreatModel,
+    /// `/requirement-catalogs/{id}`: a catalogue of a tenant.
+    Catalog,
     /// A threat, named in a request body (`threatIds`, ADR 0016); never a path collection.
     Threat,
+    /// A security control, named in a request body (a tracker ticket); never a path collection.
+    Control,
     /// An item of an IT service, named in a request body (`disruptionId`, `elementId`,
     /// `runbookId`); never a path collection.
     DrItem,
@@ -53,7 +57,9 @@ impl TenantScope {
             Self::Proposal => "proposal",
             Self::Job => "job",
             Self::ThreatModel => "threat model",
+            Self::Catalog => "catalogue",
             Self::Threat => "threat",
+            Self::Control => "control",
             Self::DrItem => "item",
         }
     }
@@ -112,6 +118,7 @@ impl TenantScope {
                  WHERE pr.id = $1"
             }
             Self::Job => "SELECT tenant_id FROM jobs WHERE id = $1",
+            Self::Catalog => "SELECT tenant_id FROM requirement_catalogs WHERE id = $1",
             Self::ThreatModel => {
                 "SELECT p.tenant_id FROM threat_models t
                  JOIN projects p ON p.id = t.project_id
@@ -127,6 +134,12 @@ impl TenantScope {
                  JOIN threat_models t ON t.id = th.threat_model_id
                  JOIN projects p ON p.id = t.project_id
                  WHERE th.id = $1"
+            }
+            Self::Control => {
+                "SELECT p.tenant_id FROM tm_controls c
+                 JOIN threat_models t ON t.id = c.threat_model_id
+                 JOIN projects p ON p.id = t.project_id
+                 WHERE c.id = $1"
             }
         }
     }

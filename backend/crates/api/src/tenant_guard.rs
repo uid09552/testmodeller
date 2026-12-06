@@ -32,6 +32,7 @@ fn scope_for(segment: &str) -> Option<TenantScope> {
         "proposals" => Some(TenantScope::Proposal),
         "jobs" => Some(TenantScope::Job),
         "threat-models" => Some(TenantScope::ThreatModel),
+        "requirement-catalogs" => Some(TenantScope::Catalog),
         _ => None,
     }
 }
@@ -53,6 +54,11 @@ fn scoped_ids(path: &str) -> Result<Vec<(TenantScope, Uuid)>, &str> {
     if path == "/me" || path.starts_with("/me/") {
         return Ok(found);
     }
+    // `/threat-model-templates/…`: a template belongs to the tenant, and storage reads and deletes it
+    // only together with the caller's tenant (ADR 0058).
+    if path == "/threat-model-templates" || path.starts_with("/threat-model-templates/") {
+        return Ok(found);
+    }
     let mut collection: Option<&str> = None;
     let mut in_dr = false;
     for segment in path.trim_start_matches('/').split('/') {
@@ -67,7 +73,7 @@ fn scoped_ids(path: &str) -> Result<Vec<(TenantScope, Uuid)>, &str> {
             // `/projects/{p}/webhooks/{w}`: a webhook is an item of the project, which decides
             // the tenant; storage answers "not found" for one of another project (ADR 0028).
             Ok(_)
-                if collection == Some("webhooks")
+                if matches!(collection, Some("webhooks" | "tickets"))
                     && found.iter().any(|(s, _)| *s == TenantScope::Project) => {}
             Ok(id) => {
                 let name = collection.unwrap_or_default();

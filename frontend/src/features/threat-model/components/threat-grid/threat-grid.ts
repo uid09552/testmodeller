@@ -241,7 +241,7 @@ export class ThreatGridComponent implements OnDestroy {
   /** Why the table is empty: no threats at all, or none that match. */
   private emptyText(): string {
     const f = this.filters();
-    const filtered = !!f.q.trim() || [f.status, f.category, f.origin, f.level, f.target, f.flag].some(x => x.length);
+    const filtered = !!f.q.trim() || [f.status, f.category, f.origin, f.level, f.target, f.flag, f.priority].some(x => x.length);
     return filtered
       ? 'No threats match the filters. Clear filters to see all threats.'
       : 'No threats yet. Add one, or let the STRIDE rules suggest candidates from the architecture.';
@@ -362,6 +362,7 @@ export class ThreatGridComponent implements OnDestroy {
         },
       },
       col('treatment', 'Treatment', 120, t => label(t.treatment)),
+      col('priority', 'Priority', 100, t => (t.priority ? label(t.priority) : '')),
       col('riskOwner', 'Owner', 130, t => t.riskOwner ?? ''),
       col('dueDate', 'Due', 110, t => t.dueDate ?? ''),
       {

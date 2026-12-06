@@ -57,4 +57,15 @@ Use [0000-template.md](0000-template.md). Number sequentially.
 | [0045](0045-mcp-tools-for-tra-and-dr.md) | MCP tools for the threat risk analysis and disaster recovery | Accepted |
 | [0046](0046-tags-on-every-element.md) | Tags on every element | Accepted |
 | [0047](0047-server-side-threat-table.md) | Server-side threat table: filter, sort, group, lazy loading | Accepted |
+| [0048](0048-issue-tracker-tickets.md) | Issue tracker tickets for threats and controls (Jira, Azure DevOps) | Accepted |
+| [0049](0049-stride-method-and-matrix.md) | STRIDE per element as an alternative method to TRA | Accepted |
+| [0050](0050-stride-walkthrough-and-priority.md) | STRIDE walkthrough per data flow and hand-set priority | Accepted |
+| [0051](0051-stride-rules-ai-and-mcp.md) | Rules, AI assistant and MCP tools follow the method | Accepted |
+| [0052](0052-requirement-catalogues.md) | Requirement catalogues and benchmarks mapped to a threat model | Accepted |
+| [0053](0053-use-cases-and-misuse-view.md) | Use cases and the misuse view | Accepted |
+| [0054](0054-control-patterns.md) | Control patterns suggest, a person links | Accepted |
+| [0055](0055-architecture-tasks.md) | Architecture tasks from versioned rules, and a type palette | Accepted |
+| [0056](0056-architecture-import.md) | Architecture import with a preview | Accepted |
+| [0057](0057-drift-detection.md) | Drift detection by comparing a source with the model | Accepted |
+| [0058](0058-templates-and-linked-threat-models.md) | Templates and linked threat models | Accepted |
 | [0044](0044-disaster-recovery-plan-is-created.md) | A disaster recovery plan is created, not implied | Accepted |

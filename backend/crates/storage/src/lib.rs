@@ -3,15 +3,22 @@
 
 mod ai;
 mod api_keys;
+mod arch_tasks;
 mod dr;
+mod drift;
 mod export;
 mod models;
 mod organization;
+mod patterns;
+mod requirements;
 mod results;
+mod templates;
 mod tenancy;
 mod test_cases;
 mod threat_model;
 mod traceability;
+mod tracker;
+mod use_cases;
 mod webhooks;
 
 use std::str::FromStr;
@@ -34,7 +41,10 @@ pub use models::{ModelMeta, StateRecord, TransitionRecord};
 pub use organization::{
     FeatureFields, NamedFields, SearchHit, SearchType, TreeComponent, TreeFeature, TreeModel,
 };
+pub use patterns::PatternControl;
+pub use requirements::{Catalog, Item as RequirementItem, Mapped};
 pub use results::NewResult;
+pub use templates::Template;
 pub use tenancy::TenantScope;
 pub use test_cases::{NewAssignment, TestCaseFilter};
 pub use threat_model::{
@@ -44,6 +54,8 @@ pub use threat_model::{
 pub use traceability::{
     TraceElement, TraceFilter, TraceGap, TraceItem, TraceSummary, TraceTestCase, Traceability,
 };
+pub use tracker::{NewTicket, TicketTarget, TrackerConnection, TrackerFields, TrackerTicket};
+pub use use_cases::{ScenarioFeature, UseCase};
 pub use webhooks::{
     Delivery, DueDelivery, SealedSecret, Webhook, WebhookFields, MAX_ATTEMPTS, MAX_WEBHOOKS,
 };

@@ -184,6 +184,7 @@ async fn main() -> anyhow::Result<()> {
     }
     state.ai.load_persisted_key().await;
     tm_api::webhooks::spawn_worker(state.clone());
+    tm_api::handlers::tracker::spawn_worker(state.clone());
 
     let mut app = router(state, auth_mode(auth)).layer(TraceLayer::new_for_http());
     let origin = config

@@ -146,6 +146,14 @@
               }
             }
             @for (n of nodes(); track n.c.id) {
+              @if (patternCount(n.c.id); as p) {
+                <g class="dg__pattern" role="img"
+                   [attr.aria-label]="p + (p === 1 ? ' control' : ' controls') + ' from a pattern on ' + n.c.name"
+                   [attr.transform]="'translate(' + (n.r.x + 4) + ' ' + (n.r.y + n.r.h + 4) + ')'">
+                  <rect x="0" y="0" width="64" height="16" rx="8" class="dg__pattern-bg" />
+                  <text x="8" y="12">Pattern {{ p }}</text>
+                </g>
+              }
               @if (badge(n.c.id); as b) {
                 <g class="dg__badge" role="button" tabindex="0"
                    [attr.aria-label]="b.count + ' open threats on ' + n.c.name + ', highest ' + (b.level ?? 'not assessed')"
