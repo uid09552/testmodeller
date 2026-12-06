@@ -17,6 +17,7 @@ import {
   aiMark, CONTROL_FLAG_TEXT, download, label, levelText, targetName,
 } from '../../state/threat-model-view';
 import { WorkspaceNav } from '../../state/workspace-nav';
+import { protocolRows, TRANSPORT_TEXT, transportOf } from '../../state/protocols';
 import { RiskMatrixComponent } from '../risk-matrix/risk-matrix';
 
 /**
@@ -99,6 +100,9 @@ export class ReportTabComponent {
       if (gen === this.generation) this.error.set(errorMessage(e));
     }
   }
+
+  protocols(s: ThreatModelSnapshot) { return protocolRows(s.flows); }
+  transport(f: ThreatModelSnapshot['flows'][number]): string { return TRANSPORT_TEXT[transportOf(f)].text; }
 
   flowName(s: ThreatModelSnapshot, id: string): string {
     return targetName({ kind: 'flow', id }, s.components, s.flows);

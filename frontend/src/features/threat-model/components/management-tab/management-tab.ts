@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, effect, inject, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatSelectModule } from '@angular/material/select';
@@ -6,6 +6,7 @@ import { ChangeLog, GateResult, ManagementView, ReleaseSummary, RiskLevel, Secur
 import { KpiComponent } from '../../../../shared/components/kpi/kpi';
 import { MessageBarComponent } from '../../../../shared/components/message-bar/message-bar';
 import { errorMessage, ThreatModelStore } from '../../state/threat-model.store';
+import { adminCrossings, cleartextCrossings } from '../../state/protocols';
 import { label } from '../../state/threat-model-view';
 
 const LEVELS: RiskLevel[] = ['critical', 'high', 'moderate', 'low'];
@@ -26,6 +27,10 @@ export class ManagementTabComponent {
   private readonly api = inject(ThreatModelApi);
   readonly label = label;
   readonly levels = LEVELS;
+
+  /** Flows that carry cleartext across a trust boundary, and administrative protocols across one (issue #119). */
+  readonly cleartext = computed(() => cleartextCrossings(this.store.flows()));
+  readonly admin = computed(() => adminCrossings(this.store.flows()));
 
   readonly view = signal<ManagementView | null>(null);
   readonly debt = signal<SecurityDebtItem[]>([]);
