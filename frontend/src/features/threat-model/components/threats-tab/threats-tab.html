@@ -233,5 +233,6 @@
     @if (e.item) { <tm-covering-tests [testCaseIds]="e.item.testCaseIds ?? []" /> }
     @if (e.item) { <tm-ticket kind="threat" [targetId]="e.item.id" /> }
     @if (!stride()) { <p class="tm-hint tm-body-sm">Rate the risk and decide its treatment on the Risks tab.</p> }
+    @if (e.item) { <tm-comments kind="threat" [targetId]="e.item.id" /> }
   </tm-editor-drawer>
 }

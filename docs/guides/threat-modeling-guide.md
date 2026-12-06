@@ -216,6 +216,15 @@ Give a baseline a **Release label** (for example `2.3.0`) when you create it at 
 changed **since the last release**: threats and controls added, removed or changed, and the items created or updated since. The
 model does not record who made a change.
 
+### Comments and describing your service
+
+Open a threat, control, component or flow and use **Comments** to ask a question or ask someone to look at it. Name the person in
+*Assign to*; **Resolve** the comment when it is dealt with. Only you can edit or delete your own comment. If someone else saved
+the same item first, you are told to reload instead of overwriting their change.
+
+If the assistant is enabled, **Describe your service** (Components) takes a few sentences and proposes zones, components and flows.
+Nothing is saved until you accept the proposal.
+
 ### Architecture tasks
 
 **Architecture tasks** lists what a component of its type usually still needs: a backup for a database, an identity

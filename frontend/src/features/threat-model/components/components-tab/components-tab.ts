@@ -1,7 +1,11 @@
 import {
-  ChangeDetectionStrategy, Component, computed, effect, inject, input, signal, TemplateRef, untracked,
+  ChangeDetectionStrategy, Component, computed, effect, inject, input, signal, TemplateRef, untracked, ViewContainerRef,
 } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
+import { CommentsComponent } from '../comments/comments';
+import { MatDialog } from '@angular/material/dialog';
+import { MatIconModule } from '@angular/material/icon';
+import { DescribeDialogComponent } from '../describe-dialog/describe-dialog';
 import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
@@ -21,9 +25,9 @@ import { MultiPickComponent } from '../multi-pick/multi-pick';
 /** Architecture components (FR-061). Not the project's Components; it may link to one. */
 @Component({
   selector: 'tm-components-tab',
-  imports: [InvalidFieldDirective, 
+  imports: [CommentsComponent, InvalidFieldDirective, 
     AiBadgeComponent, EntityTableComponent, EditorDrawerComponent, MultiPickComponent,
-    MatButtonModule, MatCheckboxModule, MatFormFieldModule, MatInputModule, MatSelectModule,
+    MatButtonModule, MatCheckboxModule, MatIconModule, MatFormFieldModule, MatInputModule, MatSelectModule,
   ],
   templateUrl: './components-tab.html',
   styleUrl: '../tm-shared.scss',
@@ -34,6 +38,8 @@ export class ComponentsTabComponent {
   readonly store = inject(ThreatModelStore);
   private readonly explorer = inject(ExplorerStore);
   private readonly tmApi = inject(ThreatModelApi);
+  private readonly dialog = inject(MatDialog);
+  private readonly vcr = inject(ViewContainerRef);
   /** Other threat models of the tenant, loaded when the picker opens (ADR 0058). */
   readonly linkOptions = signal<{ id: string; label: string }[]>([]);
   readonly selectId = input<string | null>(null);
@@ -52,6 +58,11 @@ export class ComponentsTabComponent {
   readonly projectFeatures = computed(() =>
     this.projectComponents().flatMap(c => c.features.map(f => ({ id: f.id, name: `${c.name} › ${f.name}` }))));
   readonly assetOptions = computed(() => this.store.assets().map(a => ({ id: a.id, label: a.name })));
+
+  /** Opens the assistant's "describe your service" entry (ADR 0063). */
+  describe(): void {
+    this.dialog.open(DescribeDialogComponent, { width: '36rem', autoFocus: 'first-tabbable', viewContainerRef: this.vcr });
+  }
 
   /** Finds the threat models of the tenant's projects, except this one. */
   async loadLinkOptions(): Promise<void> {

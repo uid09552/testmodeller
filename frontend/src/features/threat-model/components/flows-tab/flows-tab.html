@@ -84,5 +84,6 @@
       <p class="tm-hint tm-body-sm">Trust boundary: {{ e.item.crossing.crosses ? 'crosses' : 'does not cross' }}</p>
       @for (w of e.item.warnings; track w.code) { <p class="tm-hint tm-body-sm">Warning: {{ w.message }}</p> }
     }
+    @if (e.item) { <tm-comments kind="flow" [targetId]="e.item.id" /> }
   </tm-editor-drawer>
 }
