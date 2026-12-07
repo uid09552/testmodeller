@@ -16,7 +16,16 @@ describe('protocols', () => {
     expect(transportOf(flow('https', 'no', false))).toBe('cleartext');
     expect(transportOf(flow('mqtt', 'unknown', false))).toBe('cleartext');
     expect(transportOf(flow('SSH', 'unknown', false))).toBe('encrypted');
-    expect(transportOf(flow('grpc', 'unknown', false))).toBe('unknown');
+    expect(transportOf(flow('grpc', 'unknown', false))).toBe('cleartext');
+    expect(transportOf(flow('grpc-tls', 'unknown', false))).toBe('encrypted');
+    expect(transportOf(flow('mybus', 'unknown', false))).toBe('unknown');
+  });
+
+  it('prefers the structured port and reads a custom protocol from its text', () => {
+    const f = { ...flow('custom', 'unknown', false), protocolText: 'MQTT:1883', port: 8883 } as Flow;
+    expect(protocolPort(f)).toBe(8883);
+    expect(protocolName(f)).toBe('mqtt');
+    expect(transportOf(f)).toBe('cleartext');
   });
 
   it('counts crossings per protocol', () => {

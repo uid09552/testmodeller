@@ -289,6 +289,12 @@ Read-only, computed on read (FR-139, ADR 0060). The gate fails while a threat is
 (a lapsed acceptance is open again); unrated open threats are reported, not judged. Security debt lists accepted threats by the date
 their acceptance lapses.
 
+## Protocols and services
+
+A flow names its **protocol** from a versioned catalogue (about 45 entries such as HTTPS, gRPC, MQTT, PostgreSQL, SSH, SMB), or `custom` with free text, and may state a **port** and a **version** such as `TLS 1.2` (FR-144, ADR 0065). Each entry has a default port, a layer, and whether it encrypts and authenticates by itself. Free text is matched to the catalogue case-insensitively; values written earlier are matched when read and rewritten on the next save. A flow whose protocol contradicts its encrypted-in-transit answer carries a warning (a cleartext protocol marked encrypted, or the other way round); the answer is only ever suggested in the editor, never set.
+
+A component can expose **services**: name, protocol, port, who can reach it (`internal`, `partner`, `internet`, `management`), authentication and purpose (`business`, `admin`, `health`, `debug`) (FR-145, ADR 0066). For a component with services, "reachable from the internet" is derived (a service exposed to the internet); a component without services keeps its flag. A flow may name the service of its target component (`targetServiceId`); it takes the service's protocol and port when it has none. The **attack surface** lists every service, the most exposed first, and flags an admin or debug service that the internet or a partner can reach. Threats still target components; the service is shown on the flow. Nothing here changes a rating.
+
 ## Attack trees
 
 A threat can be a step towards another threat, its goal (FR-140, ADR 0061). The goal says whether its steps combine with `and` or `or`.

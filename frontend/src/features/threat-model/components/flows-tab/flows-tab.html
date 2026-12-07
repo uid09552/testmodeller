@@ -6,7 +6,7 @@
   <mat-checkbox toolbar [checked]="crossingOnly()" (change)="crossingOnly.set(v.bool($event))">Crosses trust boundary</mat-checkbox>
   <mat-checkbox toolbar [checked]="cleartextOnly()" (change)="cleartextOnly.set(v.bool($event))">Cleartext across a boundary</mat-checkbox>
   <mat-form-field toolbar subscriptSizing="dynamic">
-    <mat-label>Protocol</mat-label>
+    <mat-label>Filter by protocol</mat-label>
     <mat-select [value]="protocolFilter()" (selectionChange)="protocolFilter.set(v.str($event))">
       <mat-option value="">All protocols</mat-option>
       @for (p of protocolOptions(); track p) { <mat-option [value]="p">{{ p.toUpperCase() }}</mat-option> }
@@ -47,9 +47,40 @@
     </mat-form-field>
     <mat-form-field>
       <mat-label>Protocol</mat-label>
-      <input matInput [value]="e.draft.protocol ?? ''" (input)="e.draft.protocol = v.str($event)">
-      <mat-hint>Optional, for example HTTPS, gRPC, SQL or AMQP</mat-hint>
+      <input matInput [value]="protocolShown(e.draft)" [matAutocomplete]="proto"
+             (input)="typeProtocol(e.draft, v.str($event))">
+      <mat-autocomplete #proto="matAutocomplete" [displayWith]="nameOf" (optionSelected)="pickProtocol(e.draft, $event.option.value)">
+        @for (p of protocolMatches(); track p.key) {
+          <mat-option [value]="p.key">{{ p.name }}@if (p.defaultPort) { <span class="tm-body-sm tm-hint"> · {{ p.defaultPort }}</span> }</mat-option>
+        }
+      </mat-autocomplete>
+      <mat-hint>Pick one, or type your own (kept as custom)</mat-hint>
     </mat-form-field>
+    <div class="row g-2 m-0">
+      <div class="col-6">
+        <mat-form-field>
+          <mat-label>Port</mat-label>
+          <input matInput type="number" min="1" max="65535" [value]="e.draft.port ?? ''" (input)="e.draft.port = v.numNul($event)">
+        </mat-form-field>
+      </div>
+      <div class="col-6">
+        <mat-form-field>
+          <mat-label>Version</mat-label>
+          <input matInput [value]="e.draft.protocolVersion ?? ''" (input)="e.draft.protocolVersion = v.str($event)">
+          <mat-hint>For example TLS 1.2</mat-hint>
+        </mat-form-field>
+      </div>
+    </div>
+    @if (targetServices(e.draft).length > 0) {
+      <mat-form-field>
+        <mat-label>Service used</mat-label>
+        <mat-select [value]="v.sel(e.draft.targetServiceId)" (selectionChange)="pickService(e.draft, v.nul($event))">
+          <mat-option [value]="v.none">Not set</mat-option>
+          @for (sv of targetServices(e.draft); track sv.id) { <mat-option [value]="sv.id">{{ sv.name }}{{ sv.port ? ' (' + sv.port + ')' : '' }}</mat-option> }
+        </mat-select>
+        <mat-hint>A service of the target component</mat-hint>
+      </mat-form-field>
+    }
     <mat-checkbox [checked]="e.draft.bidirectional" (change)="e.draft.bidirectional = v.bool($event)">Data goes both ways</mat-checkbox>
     <mat-form-field>
       <mat-label>Authentication</mat-label>
@@ -86,6 +117,12 @@
         @for (t of tri; track t) { <mat-option [value]="t">{{ t === 'unknown' ? 'Not documented' : label(t) }}</mat-option> }
       </mat-select>
     </mat-form-field>
+    @if (encryptionSuggestion(e.draft); as sg) {
+      <p class="tm-body-sm">
+        {{ sg.text }}
+        <button type="button" matButton (click)="e.draft.encrypted = sg.value">Set to {{ sg.value === 'yes' ? 'Yes' : 'No' }}</button>
+      </p>
+    }
     <tm-multi-pick legend="Data exchanged (assets)" [options]="assetOptions()" [(value)]="e.draft.assetIds"
                    emptyText="No assets registered yet." />
     @if (e.item) {

@@ -45,6 +45,7 @@ REST/JSON under `/api/v1`. Errors use RFC 7807 problem details. Updates of versi
 | Management | Management view, gate, security debt. See [Management](#management) |
 | AttackTrees | Goals and steps. See [Attack trees](#attack-trees) |
 | Releases | Release baselines and the change log. See [Releases](#releases) |
+| Protocols | Protocol catalogue, services of components, attack surface. See [Protocols and services](#protocols-and-services) |
 | Comments | Comments on threats, controls, components and flows. See [Comments](#comments) |
 | Mcp | Model Context Protocol endpoint for AI clients such as VS Code (`POST /mcp`); see [MCP tools](#mcp-tools) |
 | System | Health |
@@ -209,6 +210,14 @@ A project may have up to 10 webhooks (`/projects/{projectId}/webhooks`, Editor r
 
 - A threat has optional `parentId` (the goal it is a way to reach: a threat of the same model, not itself or one of its steps; otherwise `422`) and `childOperator` (`and` | `or`, default `or`). Deleting a goal makes its steps goals of their own.
 - `GET /threat-models/{id}/attack-trees`: `{trees[AttackTreeNode], standalone}`; a node has `{id, displayId, title, status, level?, likelihood?, operator, rolledUpLikelihood?, partial, children[]}`. The roll-up is highest step for `or`, lowest for `and`, display only.
+
+## Protocols and services
+
+- `GET /protocols`: `{version, protocols[{key, name, defaultPort, layer, encrypts, authenticates, admin}]}`, the same for every tenant. Keys are never reused.
+- A flow has `protocol` (a catalogue key or `custom`), `protocolText` (the text of a `custom` one), `port` (1 to 65535), `protocolVersion` and `targetServiceId`. Free text sent as `protocol` is matched to the catalogue (case-insensitive, port and spaces ignored), otherwise it becomes `custom` with that text; values stored before the catalogue are matched the same way when read. A flow whose catalogue protocol contradicts `encrypted` carries the warning `PROTOCOL_CLEARTEXT_MARKED_ENCRYPTED` or `PROTOCOL_ENCRYPTED_MARKED_CLEARTEXT`; `encrypted` is never set automatically.
+- `GET|POST /threat-models/{id}/services`, `GET|PUT|DELETE …/services/{item}`: a service `{componentId, name, protocol, protocolText, port, exposure: internal|partner|internet|management, authentication, purpose: business|admin|health|debug}`; a name is unique per component (`409`); `componentId` and a flow's `targetServiceId` must belong to this threat model and (for a flow) to its target component, otherwise `422`. Deleting a service clears `targetServiceId` on its flows.
+- A component with services has a read-only, derived `internetFacing` (true when a service is exposed to the `internet`); a component without services keeps its stored flag.
+- `GET /threat-models/{id}/attack-surface`: `{entries[{serviceId, name, componentId, component, protocol, protocolText, port, exposure, purpose, authentication, unauthenticated, flag?}], byExposure, flagged}`, most exposed first. `flag` is `admin-or-debug-service-exposed` for an admin or debug service reachable from the internet or a partner. Read only.
 
 ## Releases
 

@@ -17,6 +17,7 @@ export const TABS = [
   { slug: 'components', label: 'Components' },
   { slug: 'tasks', label: 'Architecture tasks' },
   { slug: 'data-flows', label: 'Data flows' },
+  { slug: 'attack-surface', label: 'Attack surface' },
   { slug: 'zones', label: 'Zones' },
   { slug: 'assets', label: 'Assets' },
   { slug: 'use-cases', label: 'Use cases' },
@@ -44,6 +45,7 @@ export const TM_PHASES: PhaseDef[] = [
     { key: 'components', label: 'Components', icon: 'widgets' },
     { key: 'tasks', label: 'Architecture tasks', icon: 'checklist' },
     { key: 'data-flows', label: 'Data flows', icon: 'swap_horiz' },
+    { key: 'attack-surface', label: 'Attack surface', icon: 'shield' },
     { key: 'zones', label: 'Zones', icon: 'security' },
     { key: 'assets', label: 'Assets', icon: 'inventory_2' },
   ] },
@@ -161,6 +163,7 @@ export function tabState(slug: TabSlug, f: TabFacts): DotState | null {
     }
     case 'baselines': return count(f.baselines.length);
     case 'attack-trees': return null;
+    case 'attack-surface': return null;
     case 'management': return null;
     case 'report': return null;
   }

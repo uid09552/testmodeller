@@ -204,6 +204,14 @@ The **Management** tab (Report phase) shows open threats by level, the highest r
 baselines, and the **security debt**: threats you accepted until a date, which are open again after it. A pipeline can ask
 `GET /threat-models/{id}/gate?level=high` and stop when `pass` is false; the answer lists the blocking threats.
 
+### Protocols and services
+
+On a data flow pick the **Protocol** (HTTPS, gRPC, MQTT, SSH, …) from the list, or type your own. Picking one offers its default **port**. If
+the protocol and **Encrypted in transit** disagree, the flow shows a warning; if the answer is not documented, the editor suggests one and
+you decide. On a component, add the **Services** it exposes: protocol, port, who can reach it, how it authenticates and what it is for. A
+flow can name the **service** it uses. The **Attack surface** tab lists every service, the most exposed first, and flags an admin or debug
+service that the internet or a partner can reach. Nothing here changes a rating.
+
 ### Attack trees
 
 To think like an attacker, open a threat and choose its **Goal**: the threat it is a way to reach. On the goal choose whether

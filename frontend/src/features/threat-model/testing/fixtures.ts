@@ -1,7 +1,7 @@
 /** Builders and an in-memory API for the threat modeling specs. */
 import { ApiError } from '../../../core/api/api-error';
 import {
-  ArchComponent, Asset, CollectionName, Collections, Control, Flow, SecurityTest, Threat,
+  ArchComponent, Asset, ProtocolInfo, Service, AttackSurface, CollectionName, Collections, Control, Flow, SecurityTest, Threat,
   ThreatModel, ThreatModelSummary, StrideMatrix, StrideWalkthrough, ThreatModelMethod, Zone, Baseline, BaselineComparison, BaselineDetail, Evidence,
   EvidenceInput, ThreatGroups, ThreatPage, TmContextPreview, TmJob, TmProposal, PatternControl, ArchitectureTasks,
 } from '../../../core/api/threat-model-api';
@@ -45,7 +45,7 @@ export function asset(id: string, name: string, over: Partial<Asset> = {}): Asse
 
 export function flow(id: string, sourceId: string, targetId: string, over: Partial<Flow> = {}): Flow {
   return {
-    ...audit(id), sourceId, targetId, relationship: 'calls', label: null, protocol: null,
+    ...audit(id), sourceId, targetId, relationship: 'calls', label: null, protocol: null, protocolText: null, port: null, protocolVersion: null, targetServiceId: null,
     bidirectional: false, authentication: 'unknown', encrypted: 'unknown', assetIds: [],
     dataClassification: null, authorizationModel: null, entryPoint: false,
     crossing: { crosses: false, direction: null, fromTrust: null, toTrust: null }, warnings: [], ...over,
@@ -105,13 +105,20 @@ export interface Data {
   components: ArchComponent[];
   assets: Asset[];
   flows: Flow[];
+  services: Service[];
   threats: Threat[];
   controls: Control[];
   'security-tests': SecurityTest[];
 }
 
+export const PROTOCOLS: ProtocolInfo[] = [
+  { key: 'http', name: 'HTTP', defaultPort: 80, layer: 'application', encrypts: false, authenticates: false, admin: false },
+  { key: 'https', name: 'HTTPS', defaultPort: 443, layer: 'application', encrypts: true, authenticates: false, admin: false },
+  { key: 'ssh', name: 'SSH', defaultPort: 22, layer: 'transport', encrypts: true, authenticates: true, admin: true },
+];
+
 export function emptyData(): Data {
-  return { zones: [], components: [], assets: [], flows: [], threats: [], controls: [], 'security-tests': [] };
+  return { zones: [], components: [], assets: [], flows: [], services: [], threats: [], controls: [], 'security-tests': [] };
 }
 
 /** One recorded write. */
@@ -167,6 +174,14 @@ export class FakeThreatModelApi {
   }
 
   tasksValue: ArchitectureTasks = { rulesetVersion: 1, open: 0, done: 0, dismissed: 0, tasks: [] };
+
+  async protocols(): Promise<{ version: number; protocols: ProtocolInfo[] }> {
+    return { version: 1, protocols: PROTOCOLS };
+  }
+
+  async attackSurface(): Promise<AttackSurface> {
+    return { entries: [], byExposure: { internet: 0, partner: 0, management: 0, internal: 0 }, flagged: 0 };
+  }
 
   async comments(): Promise<never[]> {
     return [];

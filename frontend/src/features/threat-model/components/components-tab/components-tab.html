@@ -35,7 +35,9 @@
         @for (z of store.zones(); track z.id) { <mat-option [value]="z.id">{{ z.name + ' (trust ' + z.trustLevel + ')' }}</mat-option> }
       </mat-select>
     </mat-form-field>
-    <mat-checkbox [checked]="e.draft.internetFacing" (change)="e.draft.internetFacing = v.bool($event)">Reachable from the internet</mat-checkbox>
+    <mat-checkbox [checked]="e.item && hasServices(e.item.id) ? e.item.internetFacing : e.draft.internetFacing" [disabled]="!!e.item && hasServices(e.item.id)"
+                  (change)="e.draft.internetFacing = v.bool($event)">Reachable from the internet</mat-checkbox>
+    @if (e.item && hasServices(e.item.id)) { <p class="tm-hint tm-body-sm">Set by the exposure of its services.</p> }
     <mat-form-field>
       <mat-label>Criticality</mat-label>
       <mat-select [value]="v.sel(e.draft.criticality)" (selectionChange)="e.draft.criticality = v.nul($event)">
@@ -100,6 +102,7 @@
         @for (w of e.item!.warnings; track w.code) { <li>Warning: {{ w.message }}</li> }
       </ul>
     }
+    @if (e.item) { <tm-services [componentId]="e.item.id" /> }
     @if (e.item) { <tm-comments kind="component" [targetId]="e.item.id" /> }
   </tm-editor-drawer>
 }

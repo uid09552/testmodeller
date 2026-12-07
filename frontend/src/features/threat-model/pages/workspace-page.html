@@ -72,6 +72,7 @@
         @case ('description') { <tm-description-tab /> }
         @case ('diagram') { <tm-threat-diagram /> }
         @case ('components') { <tm-components-tab [selectId]="query().get('select')" /> }
+        @case ('attack-surface') { <tm-attack-surface-tab /> }
         @case ('data-flows') { <tm-flows-tab [selectId]="query().get('select')" /> }
         @case ('zones') { <tm-zones-tab [selectId]="query().get('select')" /> }
         @case ('assets') { <tm-assets-tab [selectId]="query().get('select')" /> }

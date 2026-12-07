@@ -37,6 +37,7 @@ tags:
   - name: AttackTrees
   - name: Releases
   - name: Comments
+  - name: Protocols
   - name: ApiKeys
   - name: Webhooks
   - name: Tracker
@@ -1369,6 +1370,52 @@ paths:
       responses:
         '200': { description: OK, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/SecurityDebtItem' } } } } }
 
+  /protocols:
+    get:
+      tags: [Protocols]
+      summary: The protocol catalogue (versioned, the same for every tenant)
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/ProtocolCatalogue' } } } }
+  /threat-models/{threatModelId}/services:
+    parameters: [ { $ref: '#/components/parameters/ThreatModelId' } ]
+    get:
+      tags: [Protocols]
+      summary: List the services components expose
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/TmService' } } } } }
+    post:
+      tags: [Protocols]
+      summary: Create a service (the component must belong to this threat model, 422 otherwise; a name is unique per component, 409)
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/TmServiceInput' } } } }
+      responses:
+        '201': { description: Created, content: { application/json: { schema: { $ref: '#/components/schemas/TmService' } } } }
+        '409': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+  /threat-models/{threatModelId}/services/{itemId}:
+    parameters: [ { $ref: '#/components/parameters/ThreatModelId' }, { $ref: '#/components/parameters/ItemId' } ]
+    get:
+      tags: [Protocols]
+      summary: Get a service
+      responses: { '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/TmService' } } } }, '404': { $ref: '#/components/responses/Problem' } }
+    put:
+      tags: [Protocols]
+      summary: Replace a service
+      parameters: [ { $ref: '#/components/parameters/IfMatch' } ]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/TmServiceInput' } } } }
+      responses: { '200': { description: Saved, content: { application/json: { schema: { $ref: '#/components/schemas/TmService' } } } }, '409': { $ref: '#/components/responses/Problem' }, '412': { $ref: '#/components/responses/Problem' }, '422': { $ref: '#/components/responses/Problem' } }
+    delete:
+      tags: [Protocols]
+      summary: Delete a service (flows that used it keep their protocol and lose the service)
+      responses: { '204': { description: Deleted }, '404': { $ref: '#/components/responses/Problem' } }
+  /threat-models/{threatModelId}/attack-surface:
+    parameters: [ { $ref: '#/components/parameters/ThreatModelId' } ]
+    get:
+      tags: [Protocols]
+      summary: Every service by exposure, most exposed first
+      description: Read only. An admin or debug service reachable from the internet or a partner is flagged `admin-or-debug-service-exposed`. Ratings are never changed.
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/AttackSurface' } } } }
+
   /threat-models/{threatModelId}/attack-trees:
     parameters: [ { $ref: '#/components/parameters/ThreatModelId' } ]
     get:
@@ -2627,6 +2674,64 @@ components:
       properties:
         trees: { type: array, items: { $ref: '#/components/schemas/AttackTreeNode' } }
         standalone: { type: integer, description: Threats that are neither a goal nor a step }
+    ProtocolInfo:
+      type: object
+      required: [key, name, defaultPort, layer, encrypts, authenticates, admin]
+      properties:
+        key: { type: string }
+        name: { type: string }
+        defaultPort: { type: [integer, 'null'] }
+        layer: { type: string, enum: [transport, application] }
+        encrypts: { type: boolean }
+        authenticates: { type: boolean }
+        admin: { type: boolean }
+    ProtocolCatalogue:
+      type: object
+      required: [version, protocols]
+      properties:
+        version: { type: integer }
+        protocols: { type: array, items: { $ref: '#/components/schemas/ProtocolInfo' } }
+    ServiceExposure: { type: string, enum: [internal, partner, internet, management] }
+    ServicePurpose: { type: string, enum: [business, admin, health, debug] }
+    TmServiceInput:
+      type: object
+      required: [componentId, name, exposure]
+      properties:
+        componentId: { $ref: '#/components/schemas/Id' }
+        name: { type: string, minLength: 1, maxLength: 200 }
+        protocol: { type: [string, 'null'], maxLength: 100, description: 'Catalogue key or "custom", matched as on a flow' }
+        protocolText: { type: [string, 'null'], maxLength: 100 }
+        port: { type: [integer, 'null'], minimum: 1, maximum: 65535 }
+        exposure: { $ref: '#/components/schemas/ServiceExposure' }
+        authentication: { type: string, maxLength: 200, description: '"none", "unknown" (default) or a method' }
+        purpose: { $ref: '#/components/schemas/ServicePurpose' }
+    TmService:
+      allOf:
+        - { $ref: '#/components/schemas/Audit' }
+        - { $ref: '#/components/schemas/TmServiceInput' }
+    SurfaceEntry:
+      type: object
+      required: [serviceId, name, componentId, component, exposure, purpose, authentication, unauthenticated]
+      properties:
+        serviceId: { $ref: '#/components/schemas/Id' }
+        name: { type: string }
+        componentId: { $ref: '#/components/schemas/Id' }
+        component: { type: string }
+        protocol: { type: [string, 'null'] }
+        protocolText: { type: [string, 'null'] }
+        port: { type: [integer, 'null'] }
+        exposure: { $ref: '#/components/schemas/ServiceExposure' }
+        purpose: { $ref: '#/components/schemas/ServicePurpose' }
+        authentication: { type: string }
+        unauthenticated: { type: boolean }
+        flag: { type: string, enum: [admin-or-debug-service-exposed] }
+    AttackSurface:
+      type: object
+      required: [entries, byExposure, flagged]
+      properties:
+        entries: { type: array, items: { $ref: '#/components/schemas/SurfaceEntry' } }
+        byExposure: { type: object, additionalProperties: { type: integer } }
+        flagged: { type: integer }
     AttackTreeNode:
       type: object
       required: [id, displayId, title, status, operator, partial, children]
@@ -3432,7 +3537,11 @@ components:
         targetId: { $ref: '#/components/schemas/Id' }
         relationship: { $ref: '#/components/schemas/FlowRelationship' }
         label: { type: string, maxLength: 200 }
-        protocol: { type: string, maxLength: 100 }
+        protocol: { type: [string, 'null'], maxLength: 100, description: 'A catalogue key from GET /protocols, or "custom". Free text sent here is matched to the catalogue (case-insensitive, port and spaces ignored); text that matches nothing becomes "custom" with that text in protocolText.' }
+        protocolText: { type: [string, 'null'], maxLength: 100, description: 'The text of a "custom" protocol' }
+        port: { type: [integer, 'null'], minimum: 1, maximum: 65535 }
+        protocolVersion: { type: [string, 'null'], maxLength: 40, description: 'For example "TLS 1.2"' }
+        targetServiceId: { oneOf: [ { $ref: '#/components/schemas/Id' }, { type: 'null' } ], description: 'A service of the target component (422 if it belongs to another component or threat model). Set to null when the service is deleted.' }
         bidirectional: { type: boolean, default: false }
         authentication: { type: string, maxLength: 200, description: '"none", "unknown" (default) or a free-text method such as "mTLS"' }
         encrypted: { $ref: '#/components/schemas/TriState' }

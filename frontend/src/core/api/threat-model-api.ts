@@ -179,7 +179,12 @@ export interface FlowInput {
   targetId: string;
   relationship: FlowRelationship;
   label?: string | null;
+  /** A catalogue key (`GET /protocols`) or `custom`; free text is matched by the server. */
   protocol?: string | null;
+  protocolText?: string | null;
+  port?: number | null;
+  protocolVersion?: string | null;
+  targetServiceId?: string | null;
   bidirectional: boolean;
   authentication: string;
   encrypted: TriState;
@@ -261,6 +266,23 @@ export interface ThreatPage {
   /** Threats that match the filters. */
   total: number;
 }
+export type ProtocolInfo = Schemas['ProtocolInfo'];
+export type ProtocolCatalogue = Schemas['ProtocolCatalogue'];
+export type ServiceExposure = Schemas['ServiceExposure'];
+export type ServicePurpose = Schemas['ServicePurpose'];
+export type AttackSurface = Schemas['AttackSurface'];
+export type SurfaceEntry = Schemas['SurfaceEntry'];
+export interface ServiceInput {
+  componentId: string;
+  name: string;
+  protocol?: string | null;
+  protocolText?: string | null;
+  port?: number | null;
+  exposure: ServiceExposure;
+  authentication: string;
+  purpose: ServicePurpose;
+}
+export interface Service extends Audit, ServiceInput {}
 export type ChildOperator = Schemas['ChildOperator'];
 export type AttackTrees = Schemas['AttackTrees'];
 export type AttackTreeNode = Schemas['AttackTreeNode'];
@@ -448,6 +470,7 @@ export interface Collections {
   components: { input: ArchComponentInput; item: ArchComponent };
   assets: { input: AssetInput; item: Asset };
   flows: { input: FlowInput; item: Flow };
+  services: { input: ServiceInput; item: Service };
   threats: { input: ThreatInput; item: Threat };
   controls: { input: ControlInput; item: Control };
   'security-tests': { input: SecurityTestInput; item: SecurityTest };
@@ -521,6 +544,14 @@ export class ThreatModelApi {
 
   deleteComment(id: string, commentId: string): Promise<void> {
     return this.api.delete(`/threat-models/${id}/comments/${commentId}`);
+  }
+
+  protocols(): Promise<ProtocolCatalogue> {
+    return this.api.get<ProtocolCatalogue>('/protocols');
+  }
+
+  attackSurface(id: string): Promise<AttackSurface> {
+    return this.api.get<AttackSurface>(`/threat-models/${id}/attack-surface`);
   }
 
   attackTrees(id: string): Promise<AttackTrees> {

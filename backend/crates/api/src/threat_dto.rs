@@ -33,6 +33,16 @@ pub fn invalid(e: ThreatModelError) -> ApiError {
     }])
 }
 
+fn check_port(port: Option<u16>) -> Result<(), ApiError> {
+    if port == Some(0) {
+        return Err(ApiError::new(
+            axum::http::StatusCode::BAD_REQUEST,
+            "port must be between 1 and 65535",
+        ));
+    }
+    Ok(())
+}
+
 fn blank_to_none(s: Option<String>) -> Option<String> {
     s.filter(|v| !v.trim().is_empty())
 }
@@ -432,6 +442,14 @@ pub struct FlowInput {
     #[serde(default)]
     pub protocol: Option<String>,
     #[serde(default)]
+    pub protocol_text: Option<String>,
+    #[serde(default)]
+    pub port: Option<u16>,
+    #[serde(default)]
+    pub protocol_version: Option<String>,
+    #[serde(default)]
+    pub target_service_id: Option<Uuid>,
+    #[serde(default)]
     pub bidirectional: bool,
     #[serde(default = "default_unknown_auth")]
     pub authentication: String,
@@ -456,12 +474,32 @@ impl FlowInput {
         } else {
             self.authentication.trim().to_owned()
         };
+        check_port(self.port)?;
+        check_len("protocol", self.protocol.as_deref().unwrap_or(""), 0, 100)?;
+        check_len(
+            "protocolText",
+            self.protocol_text.as_deref().unwrap_or(""),
+            0,
+            100,
+        )?;
+        check_len(
+            "protocolVersion",
+            self.protocol_version.as_deref().unwrap_or(""),
+            0,
+            40,
+        )?;
+        let (protocol, protocol_text) =
+            t::protocols::normalize(self.protocol.as_deref(), self.protocol_text.as_deref());
         Ok(t::FlowFields {
             source_id: self.source_id,
             target_id: self.target_id,
             relationship: self.relationship,
             label: blank_to_none(self.label),
-            protocol: blank_to_none(self.protocol),
+            protocol,
+            protocol_text,
+            port: self.port,
+            protocol_version: blank_to_none(self.protocol_version),
+            target_service_id: self.target_service_id,
             bidirectional: self.bidirectional,
             authentication,
             encrypted: self.encrypted,
@@ -493,7 +531,12 @@ pub struct FlowDto {
     pub target_id: Uuid,
     pub relationship: FlowRelationship,
     pub label: Option<String>,
+    /// Catalogue key or `custom`.
     pub protocol: Option<String>,
+    pub protocol_text: Option<String>,
+    pub port: Option<u16>,
+    pub protocol_version: Option<String>,
+    pub target_service_id: Option<Uuid>,
     pub bidirectional: bool,
     pub authentication: String,
     pub encrypted: TriState,
@@ -507,6 +550,80 @@ pub struct FlowDto {
     pub origin: AiOrigin,
     #[serde(default)]
     pub source: Option<String>,
+}
+
+// ---------- services ----------
+
+/// `TmServiceInput`.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ServiceInput {
+    pub component_id: Uuid,
+    pub name: String,
+    #[serde(default)]
+    pub protocol: Option<String>,
+    #[serde(default)]
+    pub protocol_text: Option<String>,
+    #[serde(default)]
+    pub port: Option<u16>,
+    pub exposure: t::services::Exposure,
+    #[serde(default = "default_unknown_auth")]
+    pub authentication: String,
+    #[serde(default = "default_purpose")]
+    pub purpose: t::services::ServicePurpose,
+}
+
+fn default_purpose() -> t::services::ServicePurpose {
+    t::services::ServicePurpose::Business
+}
+
+impl ServiceInput {
+    /// Validates.
+    pub fn into_fields(self) -> Result<t::services::ServiceFields, ApiError> {
+        check_len("name", &self.name, 1, 200)?;
+        check_len("authentication", &self.authentication, 0, 200)?;
+        check_len("protocol", self.protocol.as_deref().unwrap_or(""), 0, 100)?;
+        check_len(
+            "protocolText",
+            self.protocol_text.as_deref().unwrap_or(""),
+            0,
+            100,
+        )?;
+        check_port(self.port)?;
+        let (protocol, protocol_text) =
+            t::protocols::normalize(self.protocol.as_deref(), self.protocol_text.as_deref());
+        let authentication = if self.authentication.trim().is_empty() {
+            "unknown".to_owned()
+        } else {
+            self.authentication.trim().to_owned()
+        };
+        Ok(t::services::ServiceFields {
+            component_id: self.component_id,
+            name: self.name.trim().to_owned(),
+            protocol,
+            protocol_text,
+            port: self.port,
+            exposure: self.exposure,
+            authentication,
+            purpose: self.purpose,
+        })
+    }
+}
+
+/// `TmService`.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ServiceDto {
+    #[serde(flatten)]
+    pub audit: AuditDto,
+    pub component_id: Uuid,
+    pub name: String,
+    pub protocol: Option<String>,
+    pub protocol_text: Option<String>,
+    pub port: Option<u16>,
+    pub exposure: t::services::Exposure,
+    pub authentication: String,
+    pub purpose: t::services::ServicePurpose,
 }
 
 // ---------- threats ----------
@@ -1370,6 +1487,22 @@ impl<'a> View<'a> {
         }
     }
 
+    /// The service DTO.
+    pub fn service(&self, sv: &t::services::Service) -> ServiceDto {
+        let f = &sv.fields;
+        ServiceDto {
+            audit: (&sv.audit).into(),
+            component_id: f.component_id,
+            name: f.name.clone(),
+            protocol: f.protocol.clone(),
+            protocol_text: f.protocol_text.clone(),
+            port: f.port,
+            exposure: f.exposure,
+            authentication: f.authentication.clone(),
+            purpose: f.purpose,
+        }
+    }
+
     /// The asset DTO.
     pub fn asset(&self, a: &t::Asset) -> AssetDto {
         let f = &a.fields;
@@ -1408,6 +1541,10 @@ impl<'a> View<'a> {
             relationship: f.relationship,
             label: f.label.clone(),
             protocol: f.protocol.clone(),
+            protocol_text: f.protocol_text.clone(),
+            port: f.port,
+            protocol_version: f.protocol_version.clone(),
+            target_service_id: f.target_service_id,
             bidirectional: f.bidirectional,
             authentication: f.authentication.clone(),
             encrypted: f.encrypted,
@@ -1885,6 +2022,10 @@ mod tests {
                 relationship: FlowRelationship::Calls,
                 label: None,
                 protocol: None,
+                protocol_text: None,
+                port: None,
+                protocol_version: None,
+                target_service_id: None,
                 bidirectional: false,
                 authentication: "unknown".into(),
                 encrypted: TriState::Unknown,
@@ -1958,6 +2099,7 @@ mod tests {
                 components: vec![web, api],
                 assets: vec![],
                 flows: vec![flow],
+                services: vec![],
             },
             threats: vec![threat],
             controls: vec![],

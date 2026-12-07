@@ -5520,6 +5520,251 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/protocols": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The protocol catalogue (versioned, the same for every tenant) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProtocolCatalogue"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/threat-models/{threatModelId}/services": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                threatModelId: components["parameters"]["ThreatModelId"];
+            };
+            cookie?: never;
+        };
+        /** List the services components expose */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    threatModelId: components["parameters"]["ThreatModelId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TmService"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Create a service (the component must belong to this threat model, 422 otherwise; a name is unique per component, 409) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    threatModelId: components["parameters"]["ThreatModelId"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["TmServiceInput"];
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TmService"];
+                    };
+                };
+                409: components["responses"]["Problem"];
+                422: components["responses"]["Problem"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/threat-models/{threatModelId}/services/{itemId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                threatModelId: components["parameters"]["ThreatModelId"];
+                itemId: components["parameters"]["ItemId"];
+            };
+            cookie?: never;
+        };
+        /** Get a service */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    threatModelId: components["parameters"]["ThreatModelId"];
+                    itemId: components["parameters"]["ItemId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TmService"];
+                    };
+                };
+                404: components["responses"]["Problem"];
+            };
+        };
+        /** Replace a service */
+        put: {
+            parameters: {
+                query?: never;
+                header: {
+                    /** @description Entity `version` for optimistic concurrency */
+                    "If-Match": components["parameters"]["IfMatch"];
+                };
+                path: {
+                    threatModelId: components["parameters"]["ThreatModelId"];
+                    itemId: components["parameters"]["ItemId"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["TmServiceInput"];
+                };
+            };
+            responses: {
+                /** @description Saved */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TmService"];
+                    };
+                };
+                409: components["responses"]["Problem"];
+                412: components["responses"]["Problem"];
+                422: components["responses"]["Problem"];
+            };
+        };
+        post?: never;
+        /** Delete a service (flows that used it keep their protocol and lose the service) */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    threatModelId: components["parameters"]["ThreatModelId"];
+                    itemId: components["parameters"]["ItemId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Deleted */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                404: components["responses"]["Problem"];
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/threat-models/{threatModelId}/attack-surface": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                threatModelId: components["parameters"]["ThreatModelId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Every service by exposure, most exposed first
+         * @description Read only. An admin or debug service reachable from the internet or a partner is flagged `admin-or-debug-service-exposed`. Ratings are never changed.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    threatModelId: components["parameters"]["ThreatModelId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AttackSurface"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/threat-models/{threatModelId}/attack-trees": {
         parameters: {
             query?: never;
@@ -8593,6 +8838,59 @@ export interface components {
             /** @description Threats that are neither a goal nor a step */
             standalone: number;
         };
+        ProtocolInfo: {
+            key: string;
+            name: string;
+            defaultPort: number | null;
+            /** @enum {string} */
+            layer: "transport" | "application";
+            encrypts: boolean;
+            authenticates: boolean;
+            admin: boolean;
+        };
+        ProtocolCatalogue: {
+            version: number;
+            protocols: components["schemas"]["ProtocolInfo"][];
+        };
+        /** @enum {string} */
+        ServiceExposure: "internal" | "partner" | "internet" | "management";
+        /** @enum {string} */
+        ServicePurpose: "business" | "admin" | "health" | "debug";
+        TmServiceInput: {
+            componentId: components["schemas"]["Id"];
+            name: string;
+            /** @description Catalogue key or "custom", matched as on a flow */
+            protocol?: string | null;
+            protocolText?: string | null;
+            port?: number | null;
+            exposure: components["schemas"]["ServiceExposure"];
+            /** @description "none", "unknown" (default) or a method */
+            authentication?: string;
+            purpose?: components["schemas"]["ServicePurpose"];
+        };
+        TmService: components["schemas"]["Audit"] & components["schemas"]["TmServiceInput"];
+        SurfaceEntry: {
+            serviceId: components["schemas"]["Id"];
+            name: string;
+            componentId: components["schemas"]["Id"];
+            component: string;
+            protocol?: string | null;
+            protocolText?: string | null;
+            port?: number | null;
+            exposure: components["schemas"]["ServiceExposure"];
+            purpose: components["schemas"]["ServicePurpose"];
+            authentication: string;
+            unauthenticated: boolean;
+            /** @enum {string} */
+            flag?: "admin-or-debug-service-exposed";
+        };
+        AttackSurface: {
+            entries: components["schemas"]["SurfaceEntry"][];
+            byExposure: {
+                [key: string]: number;
+            };
+            flagged: number;
+        };
         AttackTreeNode: {
             id: components["schemas"]["Id"];
             displayId: string;
@@ -9370,7 +9668,15 @@ export interface components {
             targetId: components["schemas"]["Id"];
             relationship: components["schemas"]["FlowRelationship"];
             label?: string;
-            protocol?: string;
+            /** @description A catalogue key from GET /protocols, or "custom". Free text sent here is matched to the catalogue (case-insensitive, port and spaces ignored); text that matches nothing becomes "custom" with that text in protocolText. */
+            protocol?: string | null;
+            /** @description The text of a "custom" protocol */
+            protocolText?: string | null;
+            port?: number | null;
+            /** @description For example "TLS 1.2" */
+            protocolVersion?: string | null;
+            /** @description A service of the target component (422 if it belongs to another component or threat model). Set to null when the service is deleted. */
+            targetServiceId?: components["schemas"]["Id"] | null;
             /** @default false */
             bidirectional?: boolean;
             /** @description "none", "unknown" (default) or a free-text method such as "mTLS" */

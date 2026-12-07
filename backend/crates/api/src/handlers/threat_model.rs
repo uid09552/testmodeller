@@ -285,6 +285,17 @@ collection!(
     delete_tm_flow
 );
 collection!(
+    services,
+    ServiceInput,
+    ServiceDto,
+    [arch.services],
+    service,
+    "service",
+    create_tm_service,
+    update_tm_service,
+    delete_tm_service
+);
+collection!(
     tests,
     SecurityTestInput,
     SecurityTestDto,

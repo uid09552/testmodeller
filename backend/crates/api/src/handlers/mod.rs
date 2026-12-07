@@ -15,6 +15,7 @@ pub mod organization;
 pub mod patterns;
 pub mod releases;
 pub mod requirements;
+pub mod surface;
 pub mod templates;
 pub mod test_cases;
 pub mod test_results;

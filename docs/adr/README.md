@@ -74,4 +74,6 @@ Use [0000-template.md](0000-template.md). Number sequentially.
 | [0062](0062-release-versions.md) | Release versions on baselines and a change log | Accepted |
 | [0063](0063-comments-and-describe-your-service.md) | Comments on threat model items and the describe-your-service entry | Accepted |
 | [0064](0064-protocols-in-views.md) | Protocols shown in the diagram, flows table, report and management view | Accepted |
+| [0065](0065-protocol-catalogue.md) | Protocol catalogue on data flows | Accepted |
+| [0066](0066-services-and-attack-surface.md) | Services on components and the attack surface | Accepted |
 | [0044](0044-disaster-recovery-plan-is-created.md) | A disaster recovery plan is created, not implied | Accepted |

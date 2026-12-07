@@ -12,6 +12,7 @@ use sqlx::{PgConnection, Row};
 use tm_domain::threat::arch::Architecture;
 use tm_domain::threat::assurance::{Evidence, EvidenceFields};
 use tm_domain::threat::rules::Candidate;
+use tm_domain::threat::services::{Service, ServiceFields};
 use tm_domain::threat::templates::NewSecurityTest;
 use tm_domain::threat::{
     ArchComponent, ArchComponentFields, Asset, AssetFields, Control, ControlFields,
@@ -89,6 +90,32 @@ fn provenance(row: &PgRow) -> Result<Provenance, sqlx::Error> {
         origin: parse_col(row, "origin")?,
         source: row.try_get("ai_source")?,
     })
+}
+
+/// The protocol of a row as `(key, custom text)`; values written before the catalogue are matched to it (ADR 0065).
+fn protocol_col(row: &PgRow) -> Result<(Option<String>, Option<String>), sqlx::Error> {
+    let p: Option<String> = row.try_get("protocol")?;
+    let t: Option<String> = row.try_get("protocol_text")?;
+    Ok(tm_domain::threat::protocols::normalize(
+        p.as_deref(),
+        t.as_deref(),
+    ))
+}
+
+/// A flow with its protocol matched to the catalogue (ADR 0065).
+fn normalized(f: &FlowFields) -> FlowFields {
+    let (protocol, protocol_text) =
+        tm_domain::threat::protocols::normalize(f.protocol.as_deref(), f.protocol_text.as_deref());
+    FlowFields {
+        protocol,
+        protocol_text,
+        ..f.clone()
+    }
+}
+
+fn port_col(row: &PgRow, col: &str) -> Result<Option<u16>, sqlx::Error> {
+    let v: Option<i32> = row.try_get(col)?;
+    Ok(v.and_then(|p| u16::try_from(p).ok()))
 }
 
 fn u8_col(row: &PgRow, col: &str) -> Result<u8, sqlx::Error> {
@@ -658,7 +685,11 @@ impl Store {
                     target_id: r.try_get("target_id")?,
                     relationship: parse_col(r, "relationship")?,
                     label: r.try_get("label")?,
-                    protocol: r.try_get("protocol")?,
+                    protocol: protocol_col(r)?.0,
+                    protocol_text: protocol_col(r)?.1,
+                    port: port_col(r, "port")?,
+                    protocol_version: r.try_get("protocol_version")?,
+                    target_service_id: r.try_get("target_service_id")?,
                     bidirectional: r.try_get("bidirectional")?,
                     authentication: r.try_get("authentication")?,
                     encrypted: parse_col(r, "encrypted")?,
@@ -666,6 +697,32 @@ impl Store {
                     data_classification: parse_opt_col(r, "data_classification")?,
                     authorization_model: r.try_get("authorization_model")?,
                     entry_point: r.try_get("entry_point")?,
+                },
+            })
+        })
+        .collect::<Result<Vec<_>, sqlx::Error>>()?;
+
+        let services = sqlx::query(
+            "SELECT * FROM tm_services WHERE threat_model_id = $1 ORDER BY created_at, id",
+        )
+        .bind(id)
+        .fetch_all(&mut *conn)
+        .await?
+        .iter()
+        .map(|r| {
+            let (protocol, protocol_text) = protocol_col(r)?;
+            Ok(Service {
+                audit: audit(r)?,
+                provenance: provenance(r)?,
+                fields: ServiceFields {
+                    component_id: r.try_get("component_id")?,
+                    name: r.try_get("name")?,
+                    protocol,
+                    protocol_text,
+                    port: port_col(r, "port")?,
+                    exposure: parse_col(r, "exposure")?,
+                    authentication: r.try_get("authentication")?,
+                    purpose: parse_col(r, "purpose")?,
                 },
             })
         })
@@ -932,11 +989,16 @@ impl Store {
 
         Ok(ThreatModelAggregate {
             model,
-            arch: Architecture {
-                zones,
-                components,
-                assets,
-                flows,
+            arch: {
+                let mut arch = Architecture {
+                    zones,
+                    components,
+                    assets,
+                    flows,
+                    services,
+                };
+                tm_domain::threat::services::derive_internet_facing(&mut arch);
+                arch
             },
             threats,
             controls,
@@ -1356,7 +1418,21 @@ impl Store {
     async fn check_flow(conn: &mut PgConnection, tm: Uuid, f: &FlowFields) -> Result<()> {
         ensure_in(conn, "tm_components", tm, &[f.source_id], "sourceId").await?;
         ensure_in(conn, "tm_components", tm, &[f.target_id], "targetId").await?;
-        ensure_in(conn, "tm_assets", tm, &f.asset_ids, "assetIds").await
+        ensure_in(conn, "tm_assets", tm, &f.asset_ids, "assetIds").await?;
+        if let Some(sid) = f.target_service_id {
+            ensure_in(conn, "tm_services", tm, &[sid], "targetServiceId").await?;
+            let owner: Option<Uuid> =
+                sqlx::query_scalar("SELECT component_id FROM tm_services WHERE id = $1")
+                    .bind(sid)
+                    .fetch_optional(&mut *conn)
+                    .await?;
+            if owner != Some(f.target_id) {
+                return Err(StorageError::Invalid(
+                    "targetServiceId: the service must belong to the target component".into(),
+                ));
+            }
+        }
+        Ok(())
     }
 
     /// Creates a data flow.
@@ -1368,13 +1444,14 @@ impl Store {
     }
 
     async fn insert_flow(conn: &mut PgConnection, tm: Uuid, f: &FlowFields) -> Result<Uuid> {
+        let f = &normalized(f);
         Self::check_flow(conn, tm, f).await?;
         let id = Uuid::new_v4();
         sqlx::query(
             "INSERT INTO tm_flows (id, threat_model_id, source_id, target_id, relationship, label,
                  protocol, bidirectional, authentication, encrypted, data_classification,
-                 authorization_model, entry_point)
-             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)",
+                 authorization_model, entry_point, protocol_text, port, protocol_version, target_service_id)
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17)",
         )
         .bind(id)
         .bind(tm)
@@ -1389,6 +1466,10 @@ impl Store {
         .bind(f.data_classification.map(|c| c.as_str()))
         .bind(&f.authorization_model)
         .bind(f.entry_point)
+        .bind(&f.protocol_text)
+        .bind(f.port.map(i32::from))
+        .bind(&f.protocol_version)
+        .bind(f.target_service_id)
         .execute(&mut *conn)
         .await?;
         replace_links(
@@ -1412,11 +1493,13 @@ impl Store {
         f: &FlowFields,
     ) -> Result<()> {
         let mut tx = self.pool.begin().await?;
+        let f = &normalized(f);
         Self::check_flow(&mut tx, tm, f).await?;
         let done = sqlx::query(
             "UPDATE tm_flows SET source_id = $4, target_id = $5, relationship = $6, label = $7,
                  protocol = $8, bidirectional = $9, authentication = $10, encrypted = $11,
                  data_classification = $12, authorization_model = $13, entry_point = $14,
+                 protocol_text = $15, port = $16, protocol_version = $17, target_service_id = $18,
                  version = version + 1, updated_at = now()
              WHERE id = $1 AND threat_model_id = $2 AND version = $3",
         )
@@ -1434,6 +1517,10 @@ impl Store {
         .bind(f.data_classification.map(|c| c.as_str()))
         .bind(&f.authorization_model)
         .bind(f.entry_point)
+        .bind(&f.protocol_text)
+        .bind(f.port.map(i32::from))
+        .bind(&f.protocol_version)
+        .bind(f.target_service_id)
         .execute(&mut *tx)
         .await?;
         if done.rows_affected() == 0 {
@@ -1456,6 +1543,89 @@ impl Store {
     pub async fn delete_tm_flow(&self, tm: Uuid, id: Uuid) -> Result<()> {
         let mut conn = self.pool.acquire().await?;
         delete_in(&mut conn, "tm_flows", "flow", tm, id).await
+    }
+
+    // ---- Services (ADR 0066) ----
+
+    /// Creates a service of a component.
+    pub async fn create_tm_service(&self, tm: Uuid, f: &ServiceFields) -> Result<Uuid> {
+        let mut conn = self.pool.acquire().await?;
+        ensure_in(
+            &mut conn,
+            "tm_components",
+            tm,
+            &[f.component_id],
+            "componentId",
+        )
+        .await?;
+        let id = Uuid::new_v4();
+        sqlx::query(
+            "INSERT INTO tm_services (id, threat_model_id, component_id, name, protocol, protocol_text, port,
+                 exposure, authentication, purpose)
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)",
+        )
+        .bind(id)
+        .bind(tm)
+        .bind(f.component_id)
+        .bind(&f.name)
+        .bind(&f.protocol)
+        .bind(&f.protocol_text)
+        .bind(f.port.map(i32::from))
+        .bind(f.exposure.as_str())
+        .bind(&f.authentication)
+        .bind(f.purpose.as_str())
+        .execute(&mut *conn)
+        .await
+        .map_err(|e| unique_violation(e, || format!("the component already has a service named '{}'", f.name)))?;
+        Ok(id)
+    }
+
+    /// Replaces a service.
+    pub async fn update_tm_service(
+        &self,
+        tm: Uuid,
+        id: Uuid,
+        version: i32,
+        f: &ServiceFields,
+    ) -> Result<()> {
+        let mut conn = self.pool.acquire().await?;
+        ensure_in(
+            &mut conn,
+            "tm_components",
+            tm,
+            &[f.component_id],
+            "componentId",
+        )
+        .await?;
+        let done = sqlx::query(
+            "UPDATE tm_services SET component_id = $4, name = $5, protocol = $6, protocol_text = $7, port = $8,
+                 exposure = $9, authentication = $10, purpose = $11, version = version + 1, updated_at = now()
+             WHERE id = $1 AND threat_model_id = $2 AND version = $3",
+        )
+        .bind(id)
+        .bind(tm)
+        .bind(version)
+        .bind(f.component_id)
+        .bind(&f.name)
+        .bind(&f.protocol)
+        .bind(&f.protocol_text)
+        .bind(f.port.map(i32::from))
+        .bind(f.exposure.as_str())
+        .bind(&f.authentication)
+        .bind(f.purpose.as_str())
+        .execute(&mut *conn)
+        .await
+        .map_err(|e| unique_violation(e, || format!("the component already has a service named '{}'", f.name)))?;
+        if done.rows_affected() == 0 {
+            return Err(missing_or_conflict_in(&mut conn, "tm_services", "service", tm, id).await);
+        }
+        Ok(())
+    }
+
+    /// Deletes a service; flows that used it keep their protocol and lose the service.
+    pub async fn delete_tm_service(&self, tm: Uuid, id: Uuid) -> Result<()> {
+        let mut conn = self.pool.acquire().await?;
+        delete_in(&mut conn, "tm_services", "service", tm, id).await
     }
 
     // ---- Threats ----
