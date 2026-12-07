@@ -190,3 +190,53 @@ async fn threats_and_components_of_another_threat_model_are_not_found() {
         .await;
     assert_eq!(st, StatusCode::UNPROCESSABLE_ENTITY);
 }
+
+/// A protocol pattern covers a threat on a flow that uses the protocol (#117).
+#[tokio::test]
+async fn a_protocol_pattern_covers_a_threat_on_a_flow_of_the_component() {
+    let app = common::app().await;
+    let base = threat_model(&app).await;
+    let web = id(&make(
+        &app,
+        &format!("{base}/components"),
+        json!({"name": "Web", "type": "web-frontend"}),
+    )
+    .await);
+    let api = id(&make(
+        &app,
+        &format!("{base}/components"),
+        json!({"name": "API", "type": "api"}),
+    )
+    .await);
+    let flow = id(&make(
+        &app,
+        &format!("{base}/flows"),
+        json!({"sourceId": web, "targetId": api, "relationship": "calls", "protocol": "https", "encrypted": "yes"}),
+    )
+    .await);
+    let threat = id(&make(
+        &app,
+        &format!("{base}/threats"),
+        json!({"title": "Sniffing", "category": "information-disclosure", "status": "open",
+               "targets": [{"kind": "flow", "id": flow}]}),
+    )
+    .await);
+    let path = format!("{base}/components/{api}/pattern-suggestions");
+    let (st, s) = app.send("GET", &path, None).await;
+    assert_eq!(st, StatusCode::OK, "{s}");
+    let hit = s
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|x| x["threatIds"].as_array().unwrap().contains(&json!(threat)))
+        .unwrap_or_else(|| panic!("no protocol suggestion: {s}"));
+    let key = hit["patternKey"].as_str().unwrap().to_owned();
+    let (st, a) = app
+        .send(
+            "POST",
+            &format!("{path}/accept"),
+            Some(json!({"patternKey": key, "threatId": threat})),
+        )
+        .await;
+    assert_eq!(st, StatusCode::OK, "{a}");
+}

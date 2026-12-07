@@ -132,7 +132,7 @@ Stale tests are never changed or deleted automatically. Manual tests are never s
 - `accepted` requires treatment `accept`; setting treatment `accept` requires `acceptanceRationale` and `acceptedBy` and sets the status to accepted. Changing the treatment away from `accept` returns an accepted threat to open.
 - Treatment: undecided (default), mitigate, avoid, transfer, accept; plus `riskOwner` and optional `dueDate`.
 
-## STRIDE rules (ruleset version 2)
+## STRIDE rules (ruleset version 3)
 
 `POST /threat-models/{id}/threats/suggest` applies every rule to the current architecture. Each match has a **rule key** `<ruleId>:<component|flow>:<targetId>`. A match whose key was ever used in this threat model is skipped — including when its threat was dismissed or deleted — so a rule suggests a threat for a target at most once. New matches become **candidates** (status candidate, origin rule); they are not open threats and are not counted as such until a user confirms them.
 
@@ -150,12 +150,24 @@ Every candidate records an explanation: rule id, version and name, the **facts**
 | `EOP-PUBLIC-PROCESS` | elevation-of-privilege | component | internet-facing and the type runs code (a process in the STRIDE sense) | document how roles and permissions are checked to confirm or dismiss | authorization on every request; least-privilege runtime identity; separation of administrative functions |
 | `REPUD-EXTERNAL` | repudiation | component | a human user, external system or third-party SaaS that is the source of a flow | document how actions of the external party are logged or signed to confirm or dismiss | audit logging of external requests; signed requests or receipts |
 | `REPUD-AUDIT` | repudiation | component | criticality high or critical and no `sends-data` flow from it to an audit-service component | document audit logging to confirm or dismiss | audit logging of security-relevant actions |
+| `INFO-PROTO-CLEARTEXT` | information-disclosure | flow | crosses a trust boundary, its catalogue protocol does not encrypt, and encryption is not `yes` | document encryption in transit or a protected tunnel to confirm or dismiss | encryption in transit (TLS); a protected tunnel or VPN |
+| `TAMPER-PROTO-CLEARTEXT` | tampering | flow | the same match as `INFO-PROTO-CLEARTEXT` | document integrity protection to confirm or dismiss | encryption in transit with integrity; message signing |
+| `EOP-PROTO-ADMIN` | elevation-of-privilege | flow | an administrative protocol (SSH, RDP, WinRM, …) into a more trusted zone | document who may administer and from where to confirm or dismiss | a bastion host; MFA; network allow-lists for administration |
+| `SPOOF-PROTO-ADMIN` | spoofing | flow | an administrative protocol whose authentication is `none` or `unknown` | document the administrative authentication to confirm or dismiss | key-based or certificate authentication; MFA |
+| `EOP-ADMIN-SERVICE` | elevation-of-privilege | component | a service with administrative or debug purpose and exposure `internet` or `partner` | document why it is exposed and how it is protected to confirm or dismiss | remove the exposure; an administration network; strong authentication |
+| `SPOOF-PROTO-BROKER` | spoofing | flow | a message broker protocol (MQTT, AMQP, Kafka, …) whose authentication is `none` or `unknown` | document client authentication to confirm or dismiss | client authentication; per-client credentials or certificates |
+| `TAMPER-PROTO-BROKER` | tampering | flow | the same match as `SPOOF-PROTO-BROKER` | document authorization per topic or queue to confirm or dismiss | topic and queue ACLs; message signing |
+| `INFO-PROTO-DIRECTORY` | information-disclosure | flow | a directory protocol (LDAP, …) with encryption not `yes` | document channel protection to confirm or dismiss | LDAPS or StartTLS; signing |
+| `INFO-PROTO-FILESHARE` | information-disclosure | flow | a file transfer protocol (SMB, FTP, NFS, …) across a trust boundary | document the channel and share permissions to confirm or dismiss | encrypted transfer (SFTP, SMB encryption); least-privilege shares |
+| `TAMPER-PROTO-FILESHARE` | tampering | flow | the same match as `INFO-PROTO-FILESHARE` | document signing and write access to confirm or dismiss | SMB signing; checksums; read-only shares |
+| `REPUD-PROTO-STATELESS` | repudiation | flow | a stateless protocol (SNMP v1/v2c, syslog UDP, …) with authentication `none` or `unknown` | document how senders are identified to confirm or dismiss | authenticated variants (SNMPv3, TLS syslog); audit logging |
+| `TAMPER-PROTO-STATELESS` | tampering | flow | the same match as `REPUD-PROTO-STATELESS` | document integrity protection to confirm or dismiss | message authentication; replay protection |
 
-Version 2 added `EOP-PUBLIC-PROCESS` and `REPUD-EXTERNAL` ([ADR 0051](../adr/0051-stride-rules-ai-and-mcp.md)); the keys of version 1 are unchanged, and an explanation records the ruleset version of the run that made it. In a STRIDE review the candidates fill matrix cells as `candidate`.
+Version 3 added the twelve protocol rules (`*-PROTO-*`, `EOP-ADMIN-SERVICE`), which read the flow's catalogue protocol and the component's services ([ADR 0067](../adr/0067-protocol-aware-stride-rules.md)); a flow whose protocol is empty or custom matches none of them. Version 2 added `EOP-PUBLIC-PROCESS` and `REPUD-EXTERNAL` ([ADR 0051](../adr/0051-stride-rules-ai-and-mcp.md)); the keys of version 1 are unchanged, and an explanation records the ruleset version of the run that made it. In a STRIDE review the candidates fill matrix cells as `candidate`.
 
 Facts name entities and attribute values, e.g. "Web app (Internet, trust 0) → Customer API (Internal, trust 3)", "authentication: unknown", "asset Customer records: confidentiality high", "dependants: Web app, Admin portal".
 
-## Security test generation (template version 1)
+## Security test generation (template version 2)
 
 `POST /threat-models/{id}/security-tests/generate` generates drafts for the given threats, or for every open and accepted threat when none is given; candidates, mitigated and dismissed threats are skipped. A template is chosen by the threat's category and the kind of its first target. Every template is control-specific: a threat with linked controls gets one test per control, a threat without controls gets one test. A test's **template key** is `<templateId>|<threatId>|<controlId or ->`; a key that already belongs to a non-obsolete test is skipped and counted. Generation never changes or deletes existing tests. Generated tests are drafts until a user marks them ready.
 
@@ -170,6 +182,8 @@ Facts name entities and attribute values, e.g. "Web app (Internet, trust 0) → 
 | `ACCESS-COMPONENT` | information-disclosure / component | negative-authorization | As user A, request *asset* belonging to user B from *target* → access is denied; inspect the response → it contains none of user B's data |
 | `RATE-LIMIT` | denial-of-service / any | resilience | Send requests to *target* above the documented rate limit → excess requests are throttled; meanwhile send a normal request as another client → it succeeds |
 | `PRIVILEGE` | elevation-of-privilege / any | negative-authorization | As a low-privilege user, call an administrative operation of *target* → it is denied; try to change your own role → it is denied |
+
+Template version 2 ([ADR 0068](../adr/0068-protocol-prompts-patterns-and-tests.md)) makes `TRANSPORT-FLOW` and `AUTH-FLOW` steps protocol-specific when the first target is a flow with a catalogue protocol (for example a TLS scan of the port for HTTPS, a plaintext call that must be refused for gRPC, an anonymous connect for MQTT or Kafka, key-only login for SSH); other flows keep the generic steps.
 
 *target*/*source* are component names, *asset* the first linked asset (or "protected data"). When the test is for a control, a final step is added: "Verify control CTL-n *name*" → its acceptance criteria (or "the control is in place"). The title is "*template title*: *threat title*" plus " (CTL-n)" when per control; preconditions name the threat ("Threat THR-n is in scope").
 

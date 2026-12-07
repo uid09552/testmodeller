@@ -373,6 +373,11 @@ pub fn normalize(protocol: Option<&str>, text: Option<&str>) -> (Option<String>,
     }
 }
 
+/// The catalogue entry of a stored `protocol` value (a key; `custom` and unknown values have none).
+pub fn info(protocol: Option<&str>) -> Option<&'static Protocol> {
+    find(protocol?)
+}
+
 /// How a protocol and the encrypted flag of a flow disagree.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Contradiction {

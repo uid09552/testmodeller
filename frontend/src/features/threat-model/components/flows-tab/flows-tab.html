@@ -129,6 +129,14 @@
       <p class="tm-hint tm-body-sm">Trust boundary: {{ e.item.crossing.crosses ? 'crosses' : 'does not cross' }}</p>
       @for (w of e.item.warnings; track w.code) { <p class="tm-hint tm-body-sm">Warning: {{ w.message }}</p> }
     }
+    @if (e.item && store.aiEnabled() && e.item.protocol) {
+      <div>
+        <button type="button" matButton="outlined" [disabled]="proposing()" [attr.aria-busy]="proposing()" (click)="proposeForProtocol(e.item)">
+          <mat-icon aria-hidden="true">auto_awesome</mat-icon>Propose threats for this protocol
+        </button>
+        <p class="tm-hint tm-body-sm">The assistant's proposals wait in the AI panel until you accept them.</p>
+      </div>
+    }
     @if (e.item) { <tm-comments kind="flow" [targetId]="e.item.id" /> }
   </tm-editor-drawer>
 }

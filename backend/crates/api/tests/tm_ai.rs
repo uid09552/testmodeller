@@ -259,7 +259,7 @@ async fn a_threat_proposal_is_pending_until_accepted_and_then_an_open_ai_threat(
         .await;
     assert_eq!(list["items"].as_array().unwrap().len(), 1);
     assert_eq!(list["items"][0]["source"], "fake-model");
-    assert_eq!(list["items"][0]["promptVersion"], "v1");
+    assert_eq!(list["items"][0]["promptVersion"], "v2");
     let (_, threats) = app.send("GET", &format!("{}/threats", tm.base), None).await;
     assert!(threats["items"].as_array().unwrap().is_empty());
     let (_, sum) = app.send("GET", &format!("{}/summary", tm.base), None).await;

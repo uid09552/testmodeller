@@ -1,11 +1,13 @@
 //! STRIDE rules that suggest candidate threats from the architecture.
-//! See docs/specification/09-threat-modeling.md#stride-rules-ruleset-version-2.
+//! See docs/specification/09-threat-modeling.md#stride-rules-ruleset-version-3.
 
 use std::collections::{BTreeSet, HashSet};
 
 use uuid::Uuid;
 
 use super::arch::{crossing, layer, Architecture, CrossingDirection};
+use super::protocols::{self, Protocol};
+use super::services::{Exposure, ServicePurpose};
 use super::stride::{class_of, ElementClass};
 use super::{
     ArchComponent, ArchComponentType, ArchLayer, Asset, AuthState, CiaLevel, Classification,
@@ -14,8 +16,9 @@ use super::{
 };
 
 /// Version of the ruleset; stored with every explanation.
-/// Version 2 added `EOP-PUBLIC-PROCESS` and `REPUD-EXTERNAL`; the keys of version 1 are unchanged.
-pub const RULESET_VERSION: i32 = 2;
+/// Version 2 added `EOP-PUBLIC-PROCESS` and `REPUD-EXTERNAL`; version 3 added the protocol rules (`*-PROTO-*`, ADR 0067).
+/// The keys of earlier versions are unchanged.
+pub const RULESET_VERSION: i32 = 3;
 
 /// Reminder added to every explanation.
 pub const UNDOCUMENTED_IS_A_QUESTION: &str =
@@ -227,6 +230,147 @@ const RULES: &[Rule] = &[
         missing: "Document audit logging to confirm or dismiss.",
         recommendations: &["Audit logging of security-relevant actions"],
         find: repud_audit,
+    },
+    Rule {
+        id: "INFO-PROTO-CLEARTEXT",
+        name: "Cleartext protocol across a trust boundary",
+        category: StrideCategory::InformationDisclosure,
+        missing: "Document that the traffic is protected (for example by a VPN or TLS tunnel) to confirm or dismiss.",
+        recommendations: &[
+            "Encryption in transit (TLS)",
+            "Replace the protocol with its encrypted variant",
+        ],
+        find: proto_cleartext,
+    },
+    Rule {
+        id: "TAMPER-PROTO-CLEARTEXT",
+        name: "Cleartext protocol across a trust boundary can be altered",
+        category: StrideCategory::Tampering,
+        missing: "Document integrity protection of the traffic to confirm or dismiss.",
+        recommendations: &[
+            "Encryption in transit (TLS)",
+            "Message integrity (signing or MAC)",
+        ],
+        find: proto_cleartext,
+    },
+    Rule {
+        id: "EOP-PROTO-ADMIN",
+        name: "Remote administration reachable from a less trusted zone",
+        category: StrideCategory::ElevationOfPrivilege,
+        missing: "Document who may reach the administrative interface and how it is restricted to confirm or dismiss.",
+        recommendations: &[
+            "Management network or bastion for administration",
+            "Key-only or multi-factor authentication for administrators",
+            "Restrict by source address",
+        ],
+        find: proto_admin,
+    },
+    Rule {
+        id: "SPOOF-PROTO-ADMIN",
+        name: "Remote administration without documented authentication",
+        category: StrideCategory::Spoofing,
+        missing: "Document the authentication of the administrative protocol to confirm or dismiss.",
+        recommendations: &[
+            "Management network or bastion for administration",
+            "Key-only or multi-factor authentication for administrators",
+            "Restrict by source address",
+        ],
+        find: proto_admin_auth,
+    },
+    Rule {
+        id: "EOP-ADMIN-SERVICE",
+        name: "Administrative or debug service reachable from the internet or a partner",
+        category: StrideCategory::ElevationOfPrivilege,
+        missing: "Document how the service is restricted to confirm or dismiss.",
+        recommendations: &[
+            "Management network or bastion for administration",
+            "Key-only or multi-factor authentication for administrators",
+            "Restrict by source address",
+        ],
+        find: admin_service,
+    },
+    Rule {
+        id: "SPOOF-PROTO-BROKER",
+        name: "Message broker protocol without client authentication",
+        category: StrideCategory::Spoofing,
+        missing: "Document how clients authenticate to the broker to confirm or dismiss.",
+        recommendations: &[
+            "Client authentication (SASL, mTLS or credentials)",
+            "Topic or queue ACLs",
+            "Message signing",
+        ],
+        find: proto_broker,
+    },
+    Rule {
+        id: "TAMPER-PROTO-BROKER",
+        name: "Messages on a broker protocol without client authentication can be altered",
+        category: StrideCategory::Tampering,
+        missing: "Document write restrictions on topics and queues to confirm or dismiss.",
+        recommendations: &[
+            "Client authentication (SASL, mTLS or credentials)",
+            "Topic or queue ACLs",
+            "Message signing",
+        ],
+        find: proto_broker,
+    },
+    Rule {
+        id: "INFO-PROTO-DIRECTORY",
+        name: "Directory protocol without channel protection",
+        category: StrideCategory::InformationDisclosure,
+        missing: "Document that the channel is protected (LDAPS or StartTLS with signing) to confirm or dismiss.",
+        recommendations: &[
+            "LDAPS or StartTLS with signing",
+            "No simple bind over cleartext",
+        ],
+        find: proto_directory,
+    },
+    Rule {
+        id: "INFO-PROTO-FILESHARE",
+        name: "File transfer protocol to another zone",
+        category: StrideCategory::InformationDisclosure,
+        missing: "Document how the transfer is protected to confirm or dismiss.",
+        recommendations: &[
+            "Signing and encryption of the share protocol",
+            "Restrict by source address",
+            "Prefer SFTP or HTTPS for transfers to partners",
+        ],
+        find: proto_fileshare,
+    },
+    Rule {
+        id: "TAMPER-PROTO-FILESHARE",
+        name: "File transfer protocol to another zone can be altered",
+        category: StrideCategory::Tampering,
+        missing: "Document integrity protection of the transfer to confirm or dismiss.",
+        recommendations: &[
+            "Signing and encryption of the share protocol",
+            "Restrict by source address",
+            "Prefer SFTP or HTTPS for transfers to partners",
+        ],
+        find: proto_fileshare,
+    },
+    Rule {
+        id: "REPUD-PROTO-STATELESS",
+        name: "Stateless protocol without integrity or authentication",
+        category: StrideCategory::Repudiation,
+        missing: "Document how senders are identified and messages protected to confirm or dismiss.",
+        recommendations: &[
+            "Integrity protection (signing, TLS or DTLS)",
+            "Authenticated variant of the protocol",
+            "Logging at the receiver",
+        ],
+        find: proto_stateless,
+    },
+    Rule {
+        id: "TAMPER-PROTO-STATELESS",
+        name: "Stateless protocol without integrity can be replayed or altered",
+        category: StrideCategory::Tampering,
+        missing: "Document integrity protection to confirm or dismiss.",
+        recommendations: &[
+            "Integrity protection (signing, TLS or DTLS)",
+            "Authenticated variant of the protocol",
+            "Logging at the receiver",
+        ],
+        find: proto_stateless,
     },
 ];
 
@@ -563,6 +707,220 @@ fn repud_audit(arch: &Architecture) -> Vec<Match> {
         .collect()
 }
 
+// ---- protocol rules (ruleset version 3, ADR 0067) ----
+
+const BROKERS: &[&str] = &[
+    "amqp",
+    "amqps",
+    "mqtt",
+    "mqtts",
+    "kafka",
+    "kafka-tls",
+    "kafka-sasl",
+];
+const FILE_SHARES: &[&str] = &["smb", "nfs", "ftp", "ftps"];
+const STATELESS: &[&str] = &["syslog", "snmpv2", "dns"];
+
+fn protocol_fact(f: &Flow, p: &Protocol) -> String {
+    let port = f
+        .fields
+        .port
+        .or(p.default_port)
+        .map_or_else(String::new, |n| format!(" on port {n}"));
+    let version = f
+        .fields
+        .protocol_version
+        .as_deref()
+        .map_or_else(String::new, |v| format!(" {v}"));
+    format!(
+        "protocol {}{version}{port}: {} by itself, {}",
+        p.name,
+        if p.encrypts {
+            "encrypts"
+        } else {
+            "does not encrypt"
+        },
+        if p.authenticates {
+            "authenticates"
+        } else {
+            "does not authenticate"
+        }
+    )
+}
+
+/// Flows whose catalogue protocol satisfies `pred`, with the match built by `build`.
+fn proto_flows(
+    arch: &Architecture,
+    pred: impl Fn(&Flow, &Protocol) -> bool,
+    title: impl Fn(&str, &Protocol) -> String,
+    scenario: impl Fn(&str, &Protocol) -> String,
+) -> Vec<Match> {
+    arch.flows
+        .iter()
+        .filter_map(|f| {
+            let p = protocols::info(f.fields.protocol.as_deref())?;
+            if !pred(f, p) {
+                return None;
+            }
+            let name = arch.flow_name(f);
+            let mut facts = vec![
+                protocol_fact(f, p),
+                format!("encrypted in transit: {}", f.fields.encrypted),
+            ];
+            if crossing(arch, f).crosses {
+                facts.push(crossing_fact(arch, f));
+            }
+            Some(Match {
+                target: flow_target(f),
+                title: title(&name, p),
+                scenario: scenario(&name, p),
+                facts,
+                asset_ids: f.fields.asset_ids.clone(),
+            })
+        })
+        .collect()
+}
+
+fn proto_cleartext(arch: &Architecture) -> Vec<Match> {
+    proto_flows(
+        arch,
+        |f, p| crossing(arch, f).crosses && !p.encrypts && f.fields.encrypted != TriState::Yes,
+        |n, p| {
+            format!(
+                "{} traffic on {n} crosses a trust boundary in cleartext",
+                p.name
+            )
+        },
+        |n, p| {
+            format!("An attacker on the network path of {n} reads or alters {} traffic, which is not encrypted by the protocol.", p.name)
+        },
+    )
+}
+
+fn proto_admin(arch: &Architecture) -> Vec<Match> {
+    proto_flows(
+        arch,
+        |f, p| p.admin && crossing(arch, f).direction == Some(CrossingDirection::IntoMoreTrusted),
+        |n, p| {
+            format!(
+                "{} administration reachable over {n} from a less trusted zone",
+                p.name
+            )
+        },
+        |n, p| {
+            format!(
+                "An attacker who reaches {} on the target through {n} gains control of it.",
+                p.name
+            )
+        },
+    )
+}
+
+fn proto_admin_auth(arch: &Architecture) -> Vec<Match> {
+    proto_flows(
+        arch,
+        |f, p| {
+            p.admin && crossing(arch, f).crosses && f.fields.auth_state() != AuthState::Documented
+        },
+        |n, p| format!("{} on {n} without documented authentication", p.name),
+        |n, p| {
+            format!(
+                "Someone presents themselves as an administrator over {} on {n}.",
+                p.name
+            )
+        },
+    )
+}
+
+fn proto_broker(arch: &Architecture) -> Vec<Match> {
+    proto_flows(
+        arch,
+        |f, p| {
+            BROKERS.contains(&p.key)
+                && !p.authenticates
+                && f.fields.auth_state() != AuthState::Documented
+        },
+        |n, p| format!("{} client on {n} is not authenticated", p.name),
+        |n, p| {
+            format!(
+                "A client that is not authenticated publishes or subscribes through {n} using {}.",
+                p.name
+            )
+        },
+    )
+}
+
+fn proto_directory(arch: &Architecture) -> Vec<Match> {
+    proto_flows(
+        arch,
+        |f, p| p.key == "ldap" && f.fields.encrypted != TriState::Yes,
+        |n, _| format!("Credentials on {n} can be read from an unprotected directory channel"),
+        |n, _| {
+            format!("An attacker on the network path of {n} captures a simple bind and the directory data.")
+        },
+    )
+}
+
+fn proto_fileshare(arch: &Architecture) -> Vec<Match> {
+    proto_flows(
+        arch,
+        |f, p| FILE_SHARES.contains(&p.key) && crossing(arch, f).crosses,
+        |n, p| format!("{} used across a trust boundary on {n}", p.name),
+        |n, p| {
+            format!("An attacker relays, reads or alters {} traffic on {n}, or reaches shares that were meant to stay inside.", p.name)
+        },
+    )
+}
+
+fn proto_stateless(arch: &Architecture) -> Vec<Match> {
+    proto_flows(
+        arch,
+        |f, p| {
+            STATELESS.contains(&p.key)
+                && !p.encrypts
+                && !p.authenticates
+                && f.fields.encrypted != TriState::Yes
+        },
+        |n, p| {
+            format!(
+                "{} on {n} has no integrity or sender authentication",
+                p.name
+            )
+        },
+        |n, p| {
+            format!("An attacker replays, forges or alters {} messages on {n}, and the sender cannot be proven.", p.name)
+        },
+    )
+}
+
+/// An admin or debug service that the internet or a partner can reach.
+fn admin_service(arch: &Architecture) -> Vec<Match> {
+    arch.services
+        .iter()
+        .filter(|s| {
+            matches!(s.fields.purpose, ServicePurpose::Admin | ServicePurpose::Debug)
+                && matches!(s.fields.exposure, Exposure::Internet | Exposure::Partner)
+        })
+        .filter_map(|s| {
+            let c = arch.component(s.fields.component_id)?;
+            let port = s.fields.port.map_or_else(String::new, |p| format!(":{p}"));
+            Some(Match {
+                target: comp_target(c),
+                title: format!("{} ({}) on {} is reachable from outside", s.fields.name, s.fields.purpose, c.fields.name),
+                scenario: format!(
+                    "An attacker reaches the {} service {}{port} of {} from the {} and uses it to take control.",
+                    s.fields.purpose, s.fields.name, c.fields.name, s.fields.exposure
+                ),
+                facts: vec![
+                    format!("service {} on {} is {}, exposed to {}", s.fields.name, c.fields.name, s.fields.purpose, s.fields.exposure),
+                    format!("authentication: {}", s.fields.authentication),
+                ],
+                asset_ids: vec![],
+            })
+        })
+        .collect()
+}
+
 #[cfg(test)]
 mod tests {
     use super::super::testutil::*;
@@ -791,5 +1149,159 @@ mod tests {
             .facts
             .iter()
             .any(|f| f.contains("classified restricted")));
+    }
+
+    // ---- protocol rules (version 3) ----
+
+    fn with_protocol(p: &str) -> Architecture {
+        let (mut a, _) = boundary();
+        a.flows[0].fields.protocol = Some(p.into());
+        a.flows[0].fields.authentication = "mTLS".into();
+        a
+    }
+
+    fn proto_ids(a: &Architecture) -> Vec<String> {
+        let s = suggest(a, &none());
+        s.candidates
+            .iter()
+            .map(|c| c.explanation.rule_id.clone())
+            .filter(|id| id.contains("-PROTO-") || id == "EOP-ADMIN-SERVICE")
+            .collect()
+    }
+
+    #[test]
+    fn cleartext_protocol_across_a_boundary_is_disclosure_and_tampering() {
+        let a = with_protocol("http");
+        assert_eq!(
+            proto_ids(&a),
+            ["INFO-PROTO-CLEARTEXT", "TAMPER-PROTO-CLEARTEXT"]
+        );
+        let c = &suggest(&a, &none()).candidates[0];
+        assert!(c
+            .explanation
+            .facts
+            .iter()
+            .any(|f| f.contains("HTTP") && f.contains("does not encrypt")));
+        assert_eq!(c.explanation.rule_version, 3);
+        // Negative: an encrypting protocol, an explicit tunnel, or no boundary.
+        assert!(proto_ids(&with_protocol("https")).is_empty());
+        let mut tunnelled = with_protocol("http");
+        tunnelled.flows[0].fields.encrypted = TriState::Yes;
+        assert!(proto_ids(&tunnelled).is_empty());
+        let mut inside = with_protocol("http");
+        inside.components[0].fields.zone_id = inside.components[1].fields.zone_id;
+        assert!(proto_ids(&inside).is_empty());
+    }
+
+    #[test]
+    fn remote_administration_from_a_less_trusted_zone_is_elevation() {
+        let a = with_protocol("ssh");
+        assert_eq!(proto_ids(&a), ["EOP-PROTO-ADMIN"]);
+        let mut open_auth = with_protocol("rdp");
+        open_auth.flows[0].fields.authentication = "unknown".into();
+        assert_eq!(
+            proto_ids(&open_auth),
+            ["EOP-PROTO-ADMIN", "SPOOF-PROTO-ADMIN"]
+        );
+        // Negative: not an admin protocol, or going towards a less trusted zone.
+        assert!(proto_ids(&with_protocol("https")).is_empty());
+        let mut out = with_protocol("ssh");
+        out.flows[0].fields.source_id = out.components[1].audit.id;
+        out.flows[0].fields.target_id = out.components[0].audit.id;
+        assert!(proto_ids(&out).is_empty());
+    }
+
+    #[test]
+    fn broker_protocol_without_client_authentication_is_spoofing_and_tampering() {
+        let mut a = with_protocol("mqtt");
+        a.flows[0].fields.authentication = "unknown".into();
+        a.flows[0].fields.encrypted = TriState::Yes;
+        assert_eq!(proto_ids(&a), ["SPOOF-PROTO-BROKER", "TAMPER-PROTO-BROKER"]);
+        // Negative: documented authentication, or a protocol that authenticates by itself.
+        let mut documented = with_protocol("mqtt");
+        documented.flows[0].fields.encrypted = TriState::Yes;
+        assert!(proto_ids(&documented).is_empty());
+        let mut sasl = with_protocol("kafka-sasl");
+        sasl.flows[0].fields.authentication = "unknown".into();
+        assert!(proto_ids(&sasl).is_empty());
+    }
+
+    #[test]
+    fn ldap_without_channel_protection_is_disclosure() {
+        let mut a = with_protocol("ldap");
+        a.components[0].fields.zone_id = a.components[1].fields.zone_id;
+        assert_eq!(proto_ids(&a), ["INFO-PROTO-DIRECTORY"]);
+        a.flows[0].fields.encrypted = TriState::Yes;
+        assert!(proto_ids(&a).is_empty());
+        assert!(proto_ids(&with_protocol("ldaps")).is_empty());
+    }
+
+    #[test]
+    fn file_sharing_across_a_boundary_is_disclosure_and_tampering() {
+        let mut smb = with_protocol("smb");
+        smb.flows[0].fields.encrypted = TriState::Yes;
+        assert_eq!(
+            proto_ids(&smb),
+            ["INFO-PROTO-FILESHARE", "TAMPER-PROTO-FILESHARE"]
+        );
+        let mut inside = with_protocol("smb");
+        inside.components[0].fields.zone_id = inside.components[1].fields.zone_id;
+        assert!(proto_ids(&inside).is_empty());
+        assert!(proto_ids(&with_protocol("sftp")).is_empty());
+    }
+
+    #[test]
+    fn stateless_protocols_without_integrity_are_repudiation_and_tampering() {
+        let mut a = with_protocol("syslog");
+        a.components[0].fields.zone_id = a.components[1].fields.zone_id;
+        assert_eq!(
+            proto_ids(&a),
+            ["REPUD-PROTO-STATELESS", "TAMPER-PROTO-STATELESS"]
+        );
+        assert!(proto_ids(&with_protocol("syslog-tls")).is_empty());
+    }
+
+    #[test]
+    fn custom_and_unknown_protocols_never_match() {
+        assert!(proto_ids(&with_protocol("custom")).is_empty());
+        assert!(proto_ids(&with_protocol("not-in-the-catalogue")).is_empty());
+    }
+
+    #[test]
+    fn an_exposed_admin_service_is_elevation_on_its_component() {
+        use super::super::services::{Service, ServiceFields};
+        let (mut a, _) = boundary();
+        let api = a.components[1].audit.id;
+        let svc = |exposure, purpose| Service {
+            audit: audit(),
+            provenance: super::super::Provenance::default(),
+            fields: ServiceFields {
+                component_id: api,
+                name: "console".into(),
+                protocol: Some("https".into()),
+                protocol_text: None,
+                port: Some(8443),
+                exposure,
+                authentication: "none".into(),
+                purpose,
+            },
+        };
+        a.services
+            .push(svc(Exposure::Internet, ServicePurpose::Admin));
+        let s = suggest(&a, &none());
+        let c = s
+            .candidates
+            .iter()
+            .find(|c| c.explanation.rule_id == "EOP-ADMIN-SERVICE")
+            .unwrap();
+        assert_eq!(
+            (c.category, c.target.kind),
+            (StrideCategory::ElevationOfPrivilege, TargetKind::Component)
+        );
+        // Negative: the same service on the management network, or a business service on the internet.
+        a.services[0].fields.exposure = Exposure::Management;
+        assert!(proto_ids(&a).is_empty());
+        a.services[0].fields = svc(Exposure::Internet, ServicePurpose::Business).fields;
+        assert!(proto_ids(&a).is_empty());
     }
 }

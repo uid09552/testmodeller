@@ -87,7 +87,8 @@ impl Store {
         let targets: bool = sqlx::query_scalar(
             "SELECT EXISTS (SELECT 1 FROM tm_threats t
                 JOIN tm_threat_targets x ON x.threat_id = t.id
-                WHERE t.id = $1 AND t.threat_model_id = $2 AND x.component_id = $3)",
+                WHERE t.id = $1 AND t.threat_model_id = $2 AND (x.component_id = $3 OR x.flow_id IN (
+                    SELECT id FROM tm_flows WHERE threat_model_id = $2 AND (source_id = $3 OR target_id = $3))))",
         )
         .bind(threat)
         .bind(tm)
