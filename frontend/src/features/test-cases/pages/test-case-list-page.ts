@@ -9,7 +9,7 @@ import { ProjectScope } from '../../../core/layout/project-scope';
 import { ExplorerStore } from '../../explorer/state/explorer.store';
 import { testFromApi as testFromApiRow, testToInput } from '../../models/state/model-mapping';
 import {
-  StateTest, TestCategory, gherkinClause, safeExternalUrl, resultLabel,
+  StateTest, gherkinClause, safeExternalUrl, resultLabel,
 } from '../../models/state/model-editor.store';
 import {
   TestCaseDialogComponent, TestDraft,
@@ -32,18 +32,21 @@ import { MessageBarComponent } from '../../../shared/components/message-bar/mess
 import { PageHeaderComponent } from '../../../shared/components/page-header/page-header';
 import type { ImportResultsDialogData } from '../../test-results/import-results-dialog';
 import {
-  CATEGORY_ORDER, EMPTY_FILTERS, LinkFilter, PAGE_SIZE, SortKey, SortState, TestCaseFilters,
-  TestRow, activeFilterCount, toQuery, toTestRow, toggleSort,
+  EMPTY_COLUMNS, EMPTY_FILTERS, FILTER_COLUMNS, GROUP_OPTIONS, GroupKey, PAGE_SIZE, SortKey, SortState,
+  TestCaseFilters, TestRow, activeFilterCount, filterParams, sortParam, toTestRow, toggleSort,
 } from '../state/test-case-view';
-import { RowLoader, TestCaseGridComponent } from '../components/test-case-grid/test-case-grid';
+import type { TestField, TestValue } from '../../../core/api/org-api';
+import { TestCaseGridComponent } from '../components/test-case-grid/test-case-grid';
+import { ColumnFilterComponent } from '../components/column-filter/column-filter';
 
 /** Table layout the user chose; remembered across visits (per browser). */
 interface ViewPrefs {
   filters: TestCaseFilters;
   sort: SortState;
+  groupBy: GroupKey;
 }
 
-const VIEW_KEY = 'test-cases:view';
+const VIEW_KEY = 'test-cases:view:v2';
 const DEFAULT_SORT: SortState = { key: 'ref', dir: 'asc' };
 /** The Gherkin export reads the matches page by page, up to this many. */
 const EXPORT_MAX = 2000;
@@ -55,7 +58,7 @@ const SEARCH_DELAY_MS = 250;
     MatButtonModule, MatButtonToggleModule, MatFormFieldModule, MatIconModule, MatInputModule,
     MatProgressSpinnerModule, MatRadioModule, MatSelectModule,
     EmptyStateComponent, KpiComponent, MessageBarComponent, PageHeaderComponent,
-    TestCaseDialogComponent, TestCaseGridComponent,
+    TestCaseDialogComponent, TestCaseGridComponent, ColumnFilterComponent,
   ],
   templateUrl: './test-case-list-page.html',
   styleUrl: './test-case-list-page.scss',
@@ -85,36 +88,31 @@ export class TestCaseListPageComponent {
     this.grid()?.reload();
   }
 
-  // ── Filters and sort (the server applies them) ────────────────────────────
+  // ── Filters, grouping and sort (the server applies them) ──────────────────
   private readonly saved = readJson<Partial<ViewPrefs>>(VIEW_KEY);
 
-  readonly filters = signal<TestCaseFilters>({ ...EMPTY_FILTERS, ...this.saved?.filters });
-  readonly sort    = signal<SortState>(this.saved?.sort ?? DEFAULT_SORT);
-
-  readonly categoryFilters: TestCategory[] = CATEGORY_ORDER;
-  readonly polarityFilters: TestCaseFilters['polarity'][] = ['all', 'positive', 'negative'];
-  readonly linkFilters: { value: LinkFilter; label: string }[] = [
-    { value: 'all',           label: 'Any links' },
-    { value: 'implemented',   label: 'Has implementation' },
-    { value: 'unimplemented', label: 'No implementation' },
-    { value: 'backlog',       label: 'Has backlog item' },
-    { value: 'none',          label: 'No links' },
-  ];
-
-  /** The rows of the current filters and sort, 100 at a time; a new filter makes the grid start again. */
-  readonly loader = computed<RowLoader>(() => {
-    const query = toQuery(this.filters(), this.sort());
-    return async (offset, limit) => {
-      const page = await this.api.testCaseRows({ ...query, offset, limit });
-      return { rows: page.items.map(toTestRow), total: page.total };
-    };
+  readonly filters = signal<TestCaseFilters>({
+    ...EMPTY_FILTERS, ...this.saved?.filters,
+    columns: { ...EMPTY_COLUMNS, ...this.saved?.filters?.columns },
   });
+  readonly sort    = signal<SortState>(this.saved?.sort ?? DEFAULT_SORT);
+  readonly groupBy = signal<GroupKey>(this.saved?.groupBy ?? 'none');
+
+  readonly filterColumns = FILTER_COLUMNS;
+  readonly groupOptions = GROUP_OPTIONS;
+
+  /** The values of one column under the filters of the other columns: an Excel-style filter list. */
+  readonly facetLoader = (field: TestField) => async (): Promise<TestValue[]> =>
+    (await this.api.testCaseFacet(field, filterParams(this.filters(), field))).values;
 
   constructor() {
     // The project is chosen in the left drawer.
     effect(() => {
-      const id = this.scope.projectId() ?? 'all';
-      untracked(() => { if (this.filters().projectId !== id) this.setProject(id); });
+      const id = this.scope.projectId();
+      untracked(() => {
+        const current = this.filters().columns.project;
+        if (id ? !(current.length === 1 && current[0] === id) : current.length > 0) this.setColumn('project', id ? [id] : []);
+      });
     });
     effect(() => {
       const id = this.openId()?.get('open');
@@ -127,29 +125,14 @@ export class TestCaseListPageComponent {
       });
     });
     effect(() => {
-      writeJson(VIEW_KEY, { filters: this.filters(), sort: this.sort() } satisfies ViewPrefs);
+      writeJson(VIEW_KEY, {
+        filters: this.filters(), sort: this.sort(), groupBy: this.groupBy(),
+      } satisfies ViewPrefs);
     });
   }
 
   readonly projects = computed(() =>
     this.explorer.projects().map(p => ({ id: p.id, name: p.name })));
-
-  /** Hierarchy options from the Explorer's tree; each level only offers what is inside the levels above. */
-  readonly facets = computed(() => {
-    const f = this.filters();
-    const paths = this.explorer.modelPaths();
-    const unique = (list: { id: string; name: string }[]) =>
-      [...new Map(list.map(o => [o.id, o])).values()]
-        .sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' }));
-    const inProject   = paths.filter(p => f.projectId === 'all' || p.projectId === f.projectId);
-    const inComponent = inProject.filter(p => f.componentId === 'all' || p.componentId === f.componentId);
-    const inFeature   = inComponent.filter(p => f.featureId === 'all' || p.featureId === f.featureId);
-    return {
-      components: unique(inProject.map(p => ({ id: p.componentId, name: p.componentName }))),
-      features:   unique(inComponent.map(p => ({ id: p.featureId, name: p.featureName }))),
-      models:     unique(inFeature.map(p => ({ id: p.model.id, name: p.model.name }))),
-    };
-  });
 
   readonly staleTextFn = (row: TestRow): string => this.staleText(row);
   readonly summaryFn = (row: TestRow): string => this.summary(row.test);
@@ -159,11 +142,21 @@ export class TestCaseListPageComponent {
   }
 
   readonly activeFilters = computed(() => activeFilterCount(this.filters()));
-  readonly hasMatches = computed(() => this.total() === null || this.total()! > 0);
 
   patchFilters(changes: Partial<TestCaseFilters>): void {
     this.filters.update(f => ({ ...f, ...changes }));
   }
+
+  /** Sets the ticked values of one column; the project choice is shared with coverage and traceability. */
+  setColumn(field: TestField, values: string[]): void {
+    this.filters.update(f => ({ ...f, columns: { ...f.columns, [field]: values } }));
+    if (field === 'project' && (values.length === 1 || values.length === 0)) {
+      const id = values[0] ?? null;
+      if (this.scope.projectId() !== id) this.scope.projectId.set(id);
+    }
+  }
+
+  columnValues(field: TestField): string[] { return this.filters().columns[field]; }
 
   private searchTimer: ReturnType<typeof setTimeout> | undefined;
   /** The search box: the server is asked once typing pauses. */
@@ -174,29 +167,14 @@ export class TestCaseListPageComponent {
   }
   readonly searchText = signal(this.filters().search);
 
-  /** From the project select: the choice is shared with coverage and traceability. */
-  chooseProject(id: string): void {
-    this.scope.projectId.set(id === 'all' ? null : id);
-    this.setProject(id);
-  }
-
-  setProject(id: string): void {
-    this.patchFilters({ projectId: id, componentId: 'all', featureId: 'all', modelId: 'all' });
-  }
-  setComponent(id: string): void { this.patchFilters({ componentId: id, featureId: 'all', modelId: 'all' }); }
-  setFeature(id: string):   void { this.patchFilters({ featureId: id, modelId: 'all' }); }
-  setModel(id: string):     void { this.patchFilters({ modelId: id }); }
-
-  toggleCategory(c: TestCategory): void {
-    const cur = this.filters().categories;
-    this.patchFilters({ categories: cur.includes(c) ? cur.filter(x => x !== c) : [...cur, c] });
-  }
-
   clearFilters(): void {
     clearTimeout(this.searchTimer);
     this.searchText.set('');
     this.filters.set(EMPTY_FILTERS);
+    this.scope.projectId.set(null);
   }
+
+  setGroupBy(g: string): void { this.groupBy.set(g as GroupKey); }
 
   sortBy(key: SortKey): void { this.sort.update(s => toggleSort(s, key)); }
 
@@ -209,9 +187,6 @@ export class TestCaseListPageComponent {
     this.error.set('The test cases could not be loaded. Check your connection and retry.');
   }
 
-  linkOf(e: unknown): LinkFilter { return (fv.str(e) || 'all') as LinkFilter; }
-  polarityOf(e: unknown): TestCaseFilters['polarity'] { return (fv.str(e) || 'all') as TestCaseFilters['polarity']; }
-  cap(text: string): string { return text.charAt(0).toUpperCase() + text.slice(1); }
 
   readonly resultLabel = resultLabel;
   implHref(t: StateTest):    string | null { return safeExternalUrl(t.implementationUrl); }
@@ -287,7 +262,8 @@ export class TestCaseListPageComponent {
         featureId: path.featureId, featureName: path.featureName,
         modelId: assignment ? path.model.id : '', modelName: assignment ? path.model.name : 'Not assigned',
         stateLabel: '', nodeId: assignment?.stateId ?? '',
-        ref: tc.id.slice(0, 8), test: testFromApiRow(tc, 0, assignment?.modelId),
+        ref: tc.id.slice(0, 8), status: tc.status ?? 'draft', origin: tc.origin ?? 'manual',
+        test: testFromApiRow(tc, 0, assignment?.modelId),
       });
     } catch {
       this.toasts.show({ type: 'error', message: 'The test case could not be opened. It may have been removed.' });
@@ -338,8 +314,8 @@ export class TestCaseListPageComponent {
 
   /** The project filter, if one is chosen, preselects the import's project. */
   readonly importProject = computed(() => {
-    const id = this.filters().projectId;
-    return id === 'all' ? null : id;
+    const ids = this.filters().columns.project;
+    return ids.length === 1 ? ids[0] : null;
   });
 
   /** New results change the badges: read what is shown again. */
@@ -351,7 +327,7 @@ export class TestCaseListPageComponent {
   // ── Export ─────────────────────────────────────────────────────────────────
   /** Exports the matches of the current filters as Gherkin, the first 2,000 at most. */
   async exportGherkin(): Promise<void> {
-    const query = toQuery(this.filters(), this.sort());
+    const query = { ...filterParams(this.filters()), ...sortParam(this.sort()) };
     const rows: TestRow[] = [];
     try {
       let total = Infinity;

@@ -23,16 +23,10 @@
     display: flex;
     align-items: center;
     flex-wrap: wrap;
-    gap: var(--tm-space-30) var(--tm-space-50);
+    gap: var(--tm-space-30);
+    margin-bottom: var(--tm-space-40);
   }
-
-  &__spacer { flex: 1 1 0; }
-
-  &__type { display: flex; align-items: center; gap: var(--tm-space-30); }
-  &__radios { display: flex; flex-wrap: wrap; }
 }
-
-.chips { display: flex; align-items: center; flex-wrap: wrap; }
 
 // ── Summary ───────────────────────────────────────────────────────────────────
 .stat-row {

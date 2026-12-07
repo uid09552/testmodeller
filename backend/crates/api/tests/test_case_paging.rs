@@ -26,7 +26,7 @@ async fn the_list_pages_filters_sorts_and_counts() {
         let tags = if i % 2 == 0 {
             json!(["feature", "positive"])
         } else {
-            json!(["security", "negative"])
+            json!(["unit", "negative"])
         };
         make(&app, t.feature, &format!("Case {i:02}"), tags).await;
     }
@@ -45,7 +45,7 @@ async fn the_list_pages_filters_sorts_and_counts() {
         .send("GET", "/test-cases?polarity=negative&limit=200", None)
         .await;
     assert_eq!(p["total"], 12);
-    let (_, p) = app.send("GET", "/test-cases?category=security", None).await;
+    let (_, p) = app.send("GET", "/test-cases?category=unit", None).await;
     assert_eq!(p["total"], 12);
     let (_, p) = app.send("GET", "/test-cases?q=case%202", None).await;
     assert_eq!(p["total"], 5, "Case 20 to 24: {p}");
@@ -241,4 +241,180 @@ async fn a_tenant_with_100000_test_cases_pages_filters_and_sorts_fast() {
         )
         .await;
     assert_eq!(st, StatusCode::CONFLICT, "{v}");
+}
+
+async fn make_linked(app: &common::App, feature: uuid::Uuid, name: &str, body: Value) -> Value {
+    let mut b = json!({"name": name, "steps": []});
+    b.as_object_mut()
+        .unwrap()
+        .extend(body.as_object().unwrap().clone());
+    let (st, v) = app
+        .send("POST", &format!("/features/{feature}/test-cases"), Some(b))
+        .await;
+    assert_eq!(st, StatusCode::CREATED, "{v}");
+    v
+}
+
+fn counts(v: &Value, key: &str) -> Vec<(String, i64)> {
+    v[key]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|x| {
+            (
+                x["key"].as_str().unwrap().to_owned(),
+                x["count"].as_i64().unwrap(),
+            )
+        })
+        .collect()
+}
+
+/// Excel-style filters, groups and Azure DevOps links (ADR 0070).
+#[tokio::test]
+async fn facets_groups_and_azure_devops_links() {
+    let app = common::app().await;
+    let t = common::tree(&app.store, "dev").await;
+    let ado = "https://dev.azure.com/org/proj/_workitems/edit/42";
+    make_linked(
+        &app,
+        t.feature,
+        "A",
+        json!({"backlogUrl": ado, "tags": ["unit", "negative"]}),
+    )
+    .await;
+    make_linked(
+        &app,
+        t.feature,
+        "B",
+        json!({"implementationUrl": "https://org.visualstudio.com/p/_git/r", "tags": ["unit"]}),
+    )
+    .await;
+    make_linked(
+        &app,
+        t.feature,
+        "C",
+        json!({"backlogUrl": "https://example.com/browse/X-1", "tags": ["integration"]}),
+    )
+    .await;
+    make_linked(&app, t.feature, "D", json!({"status": "approved"})).await;
+
+    let (st, g) = app.send("GET", "/test-cases/groups?by=links", None).await;
+    assert_eq!(st, StatusCode::OK, "{g}");
+    assert_eq!(g["total"], 4);
+    assert_eq!(
+        counts(&g, "groups"),
+        [
+            ("azure-devops".to_owned(), 2),
+            ("none".to_owned(), 1),
+            ("other-link".to_owned(), 1)
+        ]
+    );
+    assert_eq!(g["groups"][0]["label"], "Azure DevOps");
+
+    let (_, p) = app
+        .send("GET", "/test-cases?links=azure-devops", None)
+        .await;
+    assert_eq!(p["total"], 2);
+    let (_, p) = app
+        .send("GET", "/test-cases?links=azure-devops,none", None)
+        .await;
+    assert_eq!(p["total"], 3);
+
+    // The column's own filter is ignored in its facet, the other filters apply.
+    let (_, f) = app
+        .send(
+            "GET",
+            "/test-cases/facets?field=category&category=unit&polarity=positive",
+            None,
+        )
+        .await;
+    assert_eq!(
+        counts(&f, "values"),
+        [
+            ("feature".to_owned(), 1),
+            ("integration".to_owned(), 1),
+            ("unit".to_owned(), 1)
+        ]
+    );
+    let (_, f) = app
+        .send("GET", "/test-cases/facets?field=status&category=unit", None)
+        .await;
+    assert_eq!(counts(&f, "values"), [("draft".to_owned(), 2)]);
+    let (_, f) = app
+        .send("GET", "/test-cases/facets?field=polarity", None)
+        .await;
+    assert_eq!(
+        counts(&f, "values"),
+        [("negative".to_owned(), 1), ("positive".to_owned(), 3)]
+    );
+    let (_, f) = app
+        .send("GET", "/test-cases/facets?field=feature", None)
+        .await;
+    assert_eq!(f["values"][0]["label"], "F");
+
+    let (_, p) = app
+        .send("GET", "/test-cases?sort=type:asc&limit=1", None)
+        .await;
+    assert_eq!(
+        p["items"][0]["testCase"]["name"], "A",
+        "negative sorts before positive when ascending"
+    );
+
+    for bad in [
+        "/test-cases/facets",
+        "/test-cases/facets?field=x",
+        "/test-cases/groups?by=model",
+        "/test-cases?status=gone",
+        "/test-cases?category=x",
+        "/test-cases?projectId=nope",
+    ] {
+        let (st, _) = app.send("GET", bad, None).await;
+        assert_eq!(st, StatusCode::BAD_REQUEST, "{bad}");
+    }
+}
+
+#[tokio::test]
+async fn facets_and_groups_never_count_another_tenants_test_cases() {
+    let app = common::app().await;
+    let mine = common::tree(&app.store, "dev").await;
+    let theirs = common::tree(&app.store, "other").await;
+    make_linked(&app, mine.feature, "Mine", json!({})).await;
+    let other = app
+        .store
+        .create_test_case(
+            theirs.feature,
+            &tm_domain::TestCaseData {
+                name: "Theirs".into(),
+                description: None,
+                preconditions: None,
+                priority: None,
+                status: tm_domain::TestCaseStatus::Draft,
+                tags: vec![],
+                steps: vec![],
+                implementation_url: None,
+                backlog_url: None,
+            },
+            tm_domain::Origin::Manual,
+            &[],
+            &[],
+        )
+        .await
+        .unwrap();
+    let _ = other;
+    let (_, g) = app.send("GET", "/test-cases/groups?by=project", None).await;
+    assert_eq!(g["total"], 1);
+    for q in [
+        format!(
+            "/test-cases/facets?field=status&projectId={}",
+            theirs.project
+        ),
+        format!("/test-cases/groups?by=feature&featureId={}", theirs.feature),
+        format!(
+            "/test-cases/groups?by=feature&componentId={},{}",
+            mine.component, theirs.component
+        ),
+    ] {
+        let (st, _) = app.send("GET", &q, None).await;
+        assert_eq!(st, StatusCode::NOT_FOUND, "{q}");
+    }
 }

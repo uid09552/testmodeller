@@ -405,6 +405,8 @@ fn api(state: AppState, auth: AuthMode, mcp: Option<mcp_http::McpState>) -> Rout
             put(tc::assign_transition).delete(tc::unassign_transition),
         )
         .route("/test-cases", get(tc::list_tenant_test_cases))
+        .route("/test-cases/facets", get(tc::test_case_facets))
+        .route("/test-cases/groups", get(tc::test_case_groups))
         .route("/models/{id}/test-cases", get(tc::model_test_cases))
         .route("/models/{id}/generate", post(tc::generate))
         .route("/models/{id}/coverage", get(tc::model_coverage))

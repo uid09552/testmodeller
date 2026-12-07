@@ -12,8 +12,8 @@ use tm_domain::{
 };
 use tm_generation::{CoverageReport, GenerationError, GenerationOptions};
 use tm_storage::{
-    NewAssignment, TenantScope, TenantTestFilter, TenantTestSort, TestCaseFilter, TraceFilter,
-    TraceGap,
+    NewAssignment, TenantScope, TenantTestFilter, TenantTestSort, TestCaseFilter, TestField,
+    TraceFilter, TraceGap,
 };
 use uuid::Uuid;
 
@@ -191,23 +191,129 @@ pub async fn transition_test_cases(
     Ok(to_dtos(&cases))
 }
 
-/// Query of `GET /test-cases` (ADR 0069).
+/// Query of `GET /test-cases`, `/test-cases/facets` and `/test-cases/groups` (ADR 0069, 0070). Lists are
+/// comma-separated.
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct TenantTestQuery {
     limit: Option<i64>,
     offset: Option<i64>,
-    project_id: Option<Uuid>,
-    component_id: Option<Uuid>,
-    feature_id: Option<Uuid>,
+    project_id: Option<String>,
+    component_id: Option<String>,
+    feature_id: Option<String>,
     model_id: Option<Uuid>,
-    status: Option<TestCaseStatus>,
-    origin: Option<Origin>,
+    status: Option<String>,
+    origin: Option<String>,
     category: Option<String>,
     polarity: Option<String>,
     links: Option<String>,
     q: Option<String>,
     sort: Option<String>,
+    /// `/facets`: the column; `/groups`: the grouping.
+    field: Option<String>,
+    by: Option<String>,
+}
+
+fn list(raw: &Option<String>) -> Vec<String> {
+    raw.iter()
+        .flat_map(|c| c.split(','))
+        .map(|c| c.trim().to_lowercase())
+        .filter(|c| !c.is_empty())
+        .collect()
+}
+
+fn ids(name: &str, raw: &Option<String>) -> ApiResult<Vec<Uuid>> {
+    raw.iter()
+        .flat_map(|c| c.split(','))
+        .map(str::trim)
+        .filter(|c| !c.is_empty())
+        .map(|c| {
+            c.parse()
+                .map_err(|_| ApiError::bad_request(format!("{name} must be ids, comma-separated")))
+        })
+        .collect()
+}
+
+fn one_of(name: &str, values: Vec<String>, allowed: &[&str]) -> ApiResult<Vec<String>> {
+    match values.iter().find(|v| !allowed.contains(&v.as_str())) {
+        Some(bad) => Err(ApiError::bad_request(format!(
+            "{name} has an unknown value {bad}; use {}",
+            allowed.join(", ")
+        ))),
+        None => Ok(values),
+    }
+}
+
+/// Reads the filters of a query and checks every id against the tenant (AGENTS.md rule 10).
+async fn tenant_filter(
+    state: &AppState,
+    identity: &Identity,
+    q: &TenantTestQuery,
+) -> ApiResult<TenantTestFilter> {
+    let projects = ids("projectId", &q.project_id)?;
+    let components = ids("componentId", &q.component_id)?;
+    let features = ids("featureId", &q.feature_id)?;
+    for (scope, list) in [
+        (TenantScope::Project, &projects),
+        (TenantScope::Component, &components),
+        (TenantScope::Feature, &features),
+    ] {
+        for id in list {
+            require_tenant(state, identity, scope, *id).await?;
+        }
+    }
+    if let Some(id) = q.model_id {
+        require_tenant(state, identity, TenantScope::Model, id).await?;
+    }
+    Ok(TenantTestFilter {
+        project_ids: projects,
+        component_ids: components,
+        feature_ids: features,
+        model_id: q.model_id,
+        statuses: one_of(
+            "status",
+            list(&q.status),
+            &["draft", "approved", "deprecated"],
+        )?,
+        origins: one_of("origin", list(&q.origin), &["manual", "generated", "ai"])?,
+        categories: one_of(
+            "category",
+            list(&q.category),
+            &["unit", "integration", "feature"],
+        )?,
+        polarities: one_of("polarity", list(&q.polarity), &["positive", "negative"])?,
+        links: one_of(
+            "links",
+            list(&q.links).into_iter().filter(|l| l != "all").collect(),
+            &[
+                "azure-devops",
+                "other-link",
+                "none",
+                "implemented",
+                "unimplemented",
+                "backlog",
+            ],
+        )?,
+        q: q.q.clone().filter(|t| !t.trim().is_empty()),
+    })
+}
+
+fn field_of(name: &str, raw: &Option<String>) -> ApiResult<TestField> {
+    Ok(match raw.as_deref() {
+        Some("project") => TestField::Project,
+        Some("component") => TestField::Component,
+        Some("feature") => TestField::Feature,
+        Some("status") => TestField::Status,
+        Some("origin") => TestField::Origin,
+        Some("category") => TestField::Category,
+        Some("polarity") => TestField::Polarity,
+        Some("links") => TestField::Links,
+        _ => {
+            return Err(ApiError::bad_request(format!(
+                "{name} must be project, component, feature, status, origin, category, polarity or links"
+            )))
+        }
+    })
 }
 
 /// `GET /test-cases`: the tenant's test cases, filtered, sorted and paged with random access.
@@ -216,17 +322,7 @@ pub async fn list_tenant_test_cases(
     identity: Identity,
     ApiQuery(q): ApiQuery<TenantTestQuery>,
 ) -> ApiResult<Json<TestCaseRowPage>> {
-    // Ids in the query are not covered by the tenant guard (AGENTS.md rule 10).
-    for (scope, id) in [
-        (TenantScope::Project, q.project_id),
-        (TenantScope::Component, q.component_id),
-        (TenantScope::Feature, q.feature_id),
-        (TenantScope::Model, q.model_id),
-    ] {
-        if let Some(id) = id {
-            require_tenant(&state, &identity, scope, id).await?;
-        }
-    }
+    let filter = tenant_filter(&state, &identity, &q).await?;
     let limit = q.limit.unwrap_or(100);
     if !(1..=200).contains(&limit) {
         return Err(ApiError::bad_request("limit must be between 1 and 200"));
@@ -235,20 +331,19 @@ pub async fn list_tenant_test_cases(
     if offset < 0 {
         return Err(ApiError::bad_request("offset must not be negative"));
     }
-    let (field, dir) = q
-        .sort
-        .as_deref()
-        .unwrap_or("number:asc")
-        .split_once(':')
-        .unwrap_or((q.sort.as_deref().unwrap_or("number"), "asc"));
+    let spec = q.sort.as_deref().unwrap_or("number:asc");
+    let (field, dir) = spec.split_once(':').unwrap_or((spec, "asc"));
     let sort = match field {
         "number" => TenantTestSort::Number,
         "name" => TenantTestSort::Name,
         "status" => TenantTestSort::Status,
         "updated" => TenantTestSort::Updated,
+        "origin" => TenantTestSort::Origin,
+        "type" => TenantTestSort::Type,
+        "category" => TenantTestSort::Category,
         _ => {
             return Err(ApiError::bad_request(
-                "sort must be number, name, status or updated",
+                "sort must be number, name, status, updated, origin, type or category",
             ))
         }
     };
@@ -257,36 +352,6 @@ pub async fn list_tenant_test_cases(
         "desc" => true,
         _ => return Err(ApiError::bad_request("sort direction must be asc or desc")),
     };
-    let links = match q.links.as_deref() {
-        None | Some("") | Some("all") => None,
-        Some(l @ ("implemented" | "unimplemented" | "backlog" | "none")) => Some(l.to_owned()),
-        Some(_) => {
-            return Err(ApiError::bad_request(
-                "links must be implemented, unimplemented, backlog or none",
-            ))
-        }
-    };
-    let filter = TenantTestFilter {
-        project_id: q.project_id,
-        component_id: q.component_id,
-        feature_id: q.feature_id,
-        model_id: q.model_id,
-        status: q.status,
-        origin: q.origin,
-        categories: q
-            .category
-            .iter()
-            .flat_map(|c| c.split(','))
-            .map(|c| c.trim().to_lowercase())
-            .filter(|c| !c.is_empty())
-            .collect(),
-        polarity: q
-            .polarity
-            .filter(|p| !p.is_empty())
-            .map(|p| p.to_lowercase()),
-        links,
-        q: q.q.filter(|t| !t.trim().is_empty()),
-    };
     let page = state
         .store
         .list_tenant_test_cases(&identity.tenant, &filter, sort, descending, offset, limit)
@@ -294,6 +359,56 @@ pub async fn list_tenant_test_cases(
     Ok(Json(TestCaseRowPage {
         items: page.items.iter().map(Into::into).collect(),
         total: page.total,
+    }))
+}
+
+fn value_dtos(values: Vec<tm_storage::TestValueCount>) -> Vec<TestValueDto> {
+    values
+        .into_iter()
+        .map(|v| TestValueDto {
+            key: v.key,
+            label: v.label,
+            count: v.count,
+        })
+        .collect()
+}
+
+/// `GET /test-cases/facets?field=`: the values of one column with their counts, under the filters of the
+/// other columns (an Excel-style filter list).
+pub async fn test_case_facets(
+    State(state): State<AppState>,
+    identity: Identity,
+    ApiQuery(q): ApiQuery<TenantTestQuery>,
+) -> ApiResult<Json<TestFacetDto>> {
+    let field = field_of("field", &q.field)?;
+    let filter = tenant_filter(&state, &identity, &q).await?;
+    let values = state
+        .store
+        .count_tenant_test_cases_by(&identity.tenant, &filter, field, true)
+        .await?;
+    Ok(Json(TestFacetDto {
+        field: q.field.unwrap_or_default(),
+        total: values.iter().map(|v| v.count).sum(),
+        values: value_dtos(values),
+    }))
+}
+
+/// `GET /test-cases/groups?by=`: the groups of the matching test cases with their counts.
+pub async fn test_case_groups(
+    State(state): State<AppState>,
+    identity: Identity,
+    ApiQuery(q): ApiQuery<TenantTestQuery>,
+) -> ApiResult<Json<TestGroupsDto>> {
+    let field = field_of("by", &q.by)?;
+    let filter = tenant_filter(&state, &identity, &q).await?;
+    let groups = state
+        .store
+        .count_tenant_test_cases_by(&identity.tenant, &filter, field, false)
+        .await?;
+    Ok(Json(TestGroupsDto {
+        by: q.by.unwrap_or_default(),
+        total: groups.iter().map(|v| v.count).sum(),
+        groups: value_dtos(groups),
     }))
 }
 

@@ -1449,28 +1449,35 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * The tenant's test cases, filtered, sorted and paged with random access (ADR 0069)
-         * @description At most 100000 test cases per tenant; creating more answers 409. Ids in the query that belong to another tenant answer 404.
+         * The tenant's test cases, filtered, sorted and paged with random access (ADR 0069, 0070)
+         * @description At most 100000 test cases per tenant; creating more answers 409. Ids in the query that belong to another tenant answer 404. List parameters are comma-separated; the values of one list are alternatives, the parameters together are all required.
          */
         get: {
             parameters: {
                 query?: {
                     limit?: number;
                     offset?: number;
-                    projectId?: components["schemas"]["Id"];
-                    componentId?: components["schemas"]["Id"];
-                    featureId?: components["schemas"]["Id"];
+                    /** @description Project ids, comma-separated */
+                    projectId?: components["parameters"]["TestFilterProjectId"];
+                    /** @description Component ids, comma-separated */
+                    componentId?: components["parameters"]["TestFilterComponentId"];
+                    /** @description Feature ids, comma-separated */
+                    featureId?: components["parameters"]["TestFilterFeatureId"];
                     /** @description Only test cases assigned in this model */
                     modelId?: components["schemas"]["Id"];
-                    status?: components["schemas"]["TestCaseStatus"];
-                    origin?: components["schemas"]["Origin"];
-                    /** @description Tags (the category), comma-separated, any of */
-                    category?: string;
-                    polarity?: "positive" | "negative";
-                    links?: "all" | "implemented" | "unimplemented" | "backlog" | "none";
+                    /** @description draft, approved, deprecated; comma-separated */
+                    status?: components["parameters"]["TestFilterStatus"];
+                    /** @description manual, generated, ai; comma-separated */
+                    origin?: components["parameters"]["TestFilterOrigin"];
+                    /** @description unit, integration, feature (a test case without a category tag is feature); comma-separated */
+                    category?: components["parameters"]["TestFilterCategory"];
+                    /** @description positive, negative (a test case without the tag is positive); comma-separated */
+                    polarity?: components["parameters"]["TestFilterPolarity"];
+                    /** @description azure-devops (a backlog or implementation link to dev.azure.com or *.visualstudio.com), other-link, none, implemented, unimplemented, backlog; comma-separated */
+                    links?: components["parameters"]["TestFilterLinks"];
                     /** @description Text in name, description, preconditions or tags, or a number such as TC-12 (case-insensitive) */
-                    q?: string;
-                    /** @description field:asc or field:desc; fields number (default), name, status, updated; ties by number */
+                    q?: components["parameters"]["TestFilterQ"];
+                    /** @description field:asc or field:desc; fields number (default), name, status, updated, origin, type, category; ties by number */
                     sort?: string;
                 };
                 header?: never;
@@ -1486,6 +1493,130 @@ export interface paths {
                     };
                     content: {
                         "application/json": components["schemas"]["TestCaseRowPage"];
+                    };
+                };
+                400: components["responses"]["Problem"];
+                404: components["responses"]["Problem"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/test-cases/facets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The values of one column with their counts, for an Excel-style filter list (ADR 0070)
+         * @description Counts the test cases that match the filters of all other columns; the column's own filter is ignored, so the values that are not ticked stay on offer.
+         */
+        get: {
+            parameters: {
+                query: {
+                    field: components["schemas"]["TestField"];
+                    /** @description Project ids, comma-separated */
+                    projectId?: components["parameters"]["TestFilterProjectId"];
+                    /** @description Component ids, comma-separated */
+                    componentId?: components["parameters"]["TestFilterComponentId"];
+                    /** @description Feature ids, comma-separated */
+                    featureId?: components["parameters"]["TestFilterFeatureId"];
+                    modelId?: components["schemas"]["Id"];
+                    /** @description draft, approved, deprecated; comma-separated */
+                    status?: components["parameters"]["TestFilterStatus"];
+                    /** @description manual, generated, ai; comma-separated */
+                    origin?: components["parameters"]["TestFilterOrigin"];
+                    /** @description unit, integration, feature (a test case without a category tag is feature); comma-separated */
+                    category?: components["parameters"]["TestFilterCategory"];
+                    /** @description positive, negative (a test case without the tag is positive); comma-separated */
+                    polarity?: components["parameters"]["TestFilterPolarity"];
+                    /** @description azure-devops (a backlog or implementation link to dev.azure.com or *.visualstudio.com), other-link, none, implemented, unimplemented, backlog; comma-separated */
+                    links?: components["parameters"]["TestFilterLinks"];
+                    /** @description Text in name, description, preconditions or tags, or a number such as TC-12 (case-insensitive) */
+                    q?: components["parameters"]["TestFilterQ"];
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TestFacets"];
+                    };
+                };
+                400: components["responses"]["Problem"];
+                404: components["responses"]["Problem"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/test-cases/groups": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The groups of the matching test cases with their counts (ADR 0070)
+         * @description A group's test cases are loaded with the list and the group's key as the filter of the grouped field.
+         */
+        get: {
+            parameters: {
+                query: {
+                    by: components["schemas"]["TestField"];
+                    /** @description Project ids, comma-separated */
+                    projectId?: components["parameters"]["TestFilterProjectId"];
+                    /** @description Component ids, comma-separated */
+                    componentId?: components["parameters"]["TestFilterComponentId"];
+                    /** @description Feature ids, comma-separated */
+                    featureId?: components["parameters"]["TestFilterFeatureId"];
+                    modelId?: components["schemas"]["Id"];
+                    /** @description draft, approved, deprecated; comma-separated */
+                    status?: components["parameters"]["TestFilterStatus"];
+                    /** @description manual, generated, ai; comma-separated */
+                    origin?: components["parameters"]["TestFilterOrigin"];
+                    /** @description unit, integration, feature (a test case without a category tag is feature); comma-separated */
+                    category?: components["parameters"]["TestFilterCategory"];
+                    /** @description positive, negative (a test case without the tag is positive); comma-separated */
+                    polarity?: components["parameters"]["TestFilterPolarity"];
+                    /** @description azure-devops (a backlog or implementation link to dev.azure.com or *.visualstudio.com), other-link, none, implemented, unimplemented, backlog; comma-separated */
+                    links?: components["parameters"]["TestFilterLinks"];
+                    /** @description Text in name, description, preconditions or tags, or a number such as TC-12 (case-insensitive) */
+                    q?: components["parameters"]["TestFilterQ"];
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TestGroups"];
                     };
                 };
                 400: components["responses"]["Problem"];
@@ -9286,6 +9417,27 @@ export interface components {
             stateId?: components["schemas"]["Id"];
             stateName?: string;
         };
+        /** @enum {string} */
+        TestField: "project" | "component" | "feature" | "status" | "origin" | "category" | "polarity" | "links";
+        TestValueCount: {
+            /** @description The value to filter by */
+            key: string;
+            label: string;
+            /** Format: int64 */
+            count: number;
+        };
+        TestFacets: {
+            field: string;
+            /** Format: int64 */
+            total: number;
+            values: components["schemas"]["TestValueCount"][];
+        };
+        TestGroups: {
+            by: string;
+            /** Format: int64 */
+            total: number;
+            groups: components["schemas"]["TestValueCount"][];
+        };
         TestCaseRowPage: {
             items: components["schemas"]["TestCaseRow"][];
             /**
@@ -10125,6 +10277,24 @@ export interface components {
         ThreatFilterOwner: string;
         /** @description Items per page of a threat model list */
         TmLimit: number;
+        /** @description Project ids, comma-separated */
+        TestFilterProjectId: string;
+        /** @description Component ids, comma-separated */
+        TestFilterComponentId: string;
+        /** @description Feature ids, comma-separated */
+        TestFilterFeatureId: string;
+        /** @description draft, approved, deprecated; comma-separated */
+        TestFilterStatus: string;
+        /** @description manual, generated, ai; comma-separated */
+        TestFilterOrigin: string;
+        /** @description unit, integration, feature (a test case without a category tag is feature); comma-separated */
+        TestFilterCategory: string;
+        /** @description positive, negative (a test case without the tag is positive); comma-separated */
+        TestFilterPolarity: string;
+        /** @description azure-devops (a backlog or implementation link to dev.azure.com or *.visualstudio.com), other-link, none, implemented, unimplemented, backlog; comma-separated */
+        TestFilterLinks: string;
+        /** @description Text in name, description, preconditions or tags, or a number such as TC-12 (case-insensitive) */
+        TestFilterQ: string;
         Cascade: boolean;
         TicketId: components["schemas"]["Id"];
         WebhookId: components["schemas"]["Id"];

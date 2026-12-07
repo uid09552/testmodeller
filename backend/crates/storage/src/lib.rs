@@ -50,7 +50,7 @@ pub use templates::Template;
 pub use tenancy::TenantScope;
 pub use test_cases::{
     NewAssignment, TenantTestFilter, TenantTestPage, TenantTestRow, TenantTestSort, TestCaseFilter,
-    MAX_TEST_CASES_PER_TENANT,
+    TestField, TestValueCount, MAX_TEST_CASES_PER_TENANT,
 };
 pub use threat_model::{
     BaselineMeta, ControlApply, CoveringTestCase, EvidenceOwner, NewArchitecture, NewBaseline,

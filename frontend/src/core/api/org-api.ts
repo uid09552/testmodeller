@@ -25,20 +25,11 @@ export interface ModelSummary extends Audit {
   stateCount: number;
   transitionCount: number;
 }
-/** Query of `GET /test-cases`. */
-export interface TestCaseRowQuery {
-  limit?: number;
-  offset?: number;
-  projectId?: string;
-  componentId?: string;
-  featureId?: string;
-  modelId?: string;
-  category?: string;
-  polarity?: string;
-  links?: string;
-  q?: string;
-  sort?: string;
-}
+/** Query of `GET /test-cases` and its facets and groups: names as in openapi.yaml, lists comma-separated. */
+export type TestCaseRowQuery = Record<string, string | number | undefined>;
+/** A value of a column filter or a group, with its number of test cases. */
+export interface TestValue { key: string; label: string; count: number }
+export type TestField = Schemas['TestField'];
 /** A test case with where it lives (`TestCaseRow` in openapi.yaml). */
 export interface TestCaseRow {
   number: number;
@@ -266,13 +257,27 @@ export class OrgApi {
     return all;
   }
 
-  /** `GET /test-cases` — one page of the tenant's test cases (ADR 0069). */
-  async testCaseRows(query: TestCaseRowQuery): Promise<TestCaseRowPage> {
+  /** `GET /test-cases/facets` — the values of one column, under the filters of the other columns (ADR 0070). */
+  async testCaseFacet(field: TestField, query: TestCaseRowQuery): Promise<{ total: number; values: TestValue[] }> {
+    return this.api.get(`/test-cases/facets?${this.params({ ...query, field })}`);
+  }
+
+  /** `GET /test-cases/groups` — the groups of the matching test cases with their counts (ADR 0070). */
+  async testCaseGroups(by: TestField, query: TestCaseRowQuery): Promise<{ total: number; groups: TestValue[] }> {
+    return this.api.get(`/test-cases/groups?${this.params({ ...query, by })}`);
+  }
+
+  private params(query: TestCaseRowQuery): string {
     const params = new URLSearchParams();
     for (const [k, v] of Object.entries(query)) {
-      if (v !== undefined && v !== null && v !== '') params.set(k, String(v));
+      if (v !== undefined && v !== '') params.set(k, String(v));
     }
-    return this.api.get<TestCaseRowPage>(`/test-cases?${params.toString()}`);
+    return params.toString();
+  }
+
+  /** `GET /test-cases` — one page of the tenant's test cases (ADR 0069). */
+  async testCaseRows(query: TestCaseRowQuery): Promise<TestCaseRowPage> {
+    return this.api.get<TestCaseRowPage>(`/test-cases?${this.params(query)}`);
   }
 
   async createTestCase(featureId: string, input: TestCaseInput): Promise<TestCase> {

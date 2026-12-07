@@ -1735,3 +1735,30 @@ impl From<&tm_storage::TenantTestRow> for TestCaseRowDto {
         }
     }
 }
+
+/// One value of a facet or group (ADR 0070).
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TestValueDto {
+    pub key: String,
+    pub label: String,
+    pub count: i64,
+}
+
+/// `GET /test-cases/facets`.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TestFacetDto {
+    pub field: String,
+    pub total: i64,
+    pub values: Vec<TestValueDto>,
+}
+
+/// `GET /test-cases/groups`.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TestGroupsDto {
+    pub by: String,
+    pub total: i64,
+    pub groups: Vec<TestValueDto>,
+}
