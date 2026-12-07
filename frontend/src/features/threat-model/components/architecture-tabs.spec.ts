@@ -3,7 +3,7 @@ import { ComponentsTabComponent } from './components-tab/components-tab';
 import { FlowsTabComponent } from './flows-tab/flows-tab';
 import { ZonesTabComponent } from './zones-tab/zones-tab';
 import { asset, component, flow, zone } from '../testing/fixtures';
-import { byText, fieldByLabel, mount, optionsOf, pickOption, typeInto } from '../testing/setup';
+import { byText, fieldByLabel, inputByLabel, mount, optionsOf, pickOption, typeInto } from '../testing/setup';
 
 /** Ticks the Material checkbox with this label (the multi-pick rows and the editors' checkboxes). */
 function tick(root: HTMLElement, label: string): void {
@@ -169,6 +169,23 @@ describe('architecture tabs', () => {
       expect(h.api.writes('createItem')[0].args[1]).toEqual(expect.objectContaining({
         sourceId: 'a', targetId: 'b', authentication: 'mTLS', encrypted: 'unknown',
       }));
+    });
+
+    it('offers a suggestion for the encryption answer from the protocol and never sets it by itself', async () => {
+      const h = await mount(FlowsTabComponent, api => { api.data.components = [component('a', 'A'), component('b', 'B')]; });
+      byText(h.root, 'button', 'Add data flow').click();
+      await h.settle();
+      await h.settle();
+      inputByLabel(h.root, 'Protocol').focus();
+      typeInto(h.root, 'Protocol', 'HTTP');
+      await h.settle();
+      const option = [...document.querySelectorAll<HTMLElement>('mat-option')].find(o => o.textContent?.includes('HTTP') && !o.textContent.includes('HTTPS'));
+      option!.click();
+      await h.settle();
+      expect(h.root.textContent).toContain('HTTP does not encrypt by itself.');
+      byText(h.root, 'button', 'Save').click();
+      await h.settle();
+      expect(h.api.writes('createItem')[0].args[1]).toEqual(expect.objectContaining({ protocol: 'http', port: 80, encrypted: 'unknown' }));
     });
   });
 });

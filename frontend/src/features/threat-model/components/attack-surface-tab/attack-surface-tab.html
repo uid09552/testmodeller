@@ -1,0 +1,44 @@
+@if (error(); as e) { <tm-message-bar type="danger">{{ e }}</tm-message-bar> }
+
+@if (data(); as d) {
+  @if (d.entries.length === 0) {
+    <tm-empty-state icon="shield" header="No services yet"
+      description="Open a component and add the services it exposes, such as HTTPS on 443. They make up the attack surface." />
+  } @else {
+    <div class="row g-2 m-0">
+      @for (x of exposures; track x) {
+        <div class="col-6 col-lg-3">
+          <tm-kpi [label]="label(x)" [value]="count(d.byExposure, x)" [state]="x === 'internet' && count(d.byExposure, x) > 0 ? 'alarm' : 'neutral'" />
+        </div>
+      }
+    </div>
+    @if (d.flagged > 0) {
+      <tm-message-bar type="warning">{{ d.flagged }} admin or debug {{ d.flagged === 1 ? 'service is' : 'services are' }} reachable from the internet or a partner.</tm-message-bar>
+    }
+    <table class="tm-table tm-body" aria-label="Attack surface">
+      <thead>
+        <tr><th>Service</th><th>Component</th><th>Protocol</th><th>Port</th><th>Reachable from</th><th>Purpose</th><th>Authentication</th><th>Attention</th></tr>
+      </thead>
+      <tbody>
+        @for (e of d.entries; track e.serviceId) {
+          <tr>
+            <td>{{ e.name }}</td>
+            <td>{{ e.component }}</td>
+            <td>{{ protocol(e) }}</td>
+            <td>{{ e.port ?? '—' }}</td>
+            <td>{{ label(e.exposure) }}</td>
+            <td>{{ label(e.purpose) }}</td>
+            <td>{{ e.authentication }}</td>
+            <td>
+              @if (e.flag) { <mat-icon aria-hidden="true">warning</mat-icon>Admin or debug service exposed }
+              @else if (e.unauthenticated) { <mat-icon aria-hidden="true">lock_open</mat-icon>No authentication documented }
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+    <p class="tm-hint tm-body-sm">Read from the services of the components. It never changes a rating.</p>
+  }
+} @else if (!error()) {
+  <p class="tm-body tm-hint" role="status">Loading…</p>
+}

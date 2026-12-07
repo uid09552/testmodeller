@@ -2,7 +2,7 @@ import { computed, inject, Injectable, signal } from '@angular/core';
 import { ApiError } from '../../../core/api/api-error';
 import { ThreatModelIndex } from './threat-model-index';
 import {
-  ArchComponent, Asset, Baseline, BaselineComparison, BaselineDetail, BaselineInput, CollectionName, Collections, Control, Flow, SecurityTest, Threat,
+  ArchComponent, Asset, ProtocolInfo, Service, Baseline, BaselineComparison, BaselineDetail, BaselineInput, CollectionName, Collections, Control, Flow, SecurityTest, Threat,
   Evidence, EvidenceInput, TmContextPreview, TmJob, TmProposal, TmProposalKind, ThreatModel, ThreatModelApi, ThreatModelMethod, ArchitectureImport, ImportResult, InstantiateResult, ArchitectureTasks, PatternControl, PatternAccepted, StrideMatrix, StrideNotApplicableInput, StrideConsideredInput, StrideWalkthrough, ThreatModelInput, ThreatModelSummary, Zone,
 } from '../../../core/api/threat-model-api';
 
@@ -39,6 +39,10 @@ export class ThreatModelStore {
   readonly components = signal<ArchComponent[]>([]);
   readonly assets = signal<Asset[]>([]);
   readonly flows = signal<Flow[]>([]);
+  /** Services the components expose (ADR 0066). */
+  readonly services = signal<Service[]>([]);
+  /** The protocol catalogue (ADR 0065), read once. */
+  readonly protocols = signal<ProtocolInfo[]>([]);
   readonly threats = signal<Threat[]>([]);
   readonly controls = signal<Control[]>([]);
   readonly tests = signal<SecurityTest[]>([]);
@@ -92,6 +96,7 @@ export class ThreatModelStore {
     this.components.set([]);
     this.assets.set([]);
     this.flows.set([]);
+    this.services.set([]);
     this.threats.set([]);
     this.controls.set([]);
     this.tests.set([]);
@@ -130,12 +135,13 @@ export class ThreatModelStore {
   async refresh(gen = this.generation): Promise<void> {
     const id = this.id();
     if (!id) return;
-    const [model, zones, components, assets, flows, threats, controls, tests, summary, baselines, proposals] = await Promise.all([
+    const [model, zones, components, assets, flows, services, threats, controls, tests, summary, baselines, proposals] = await Promise.all([
       this.api.ofProject(this.projectId()!),
       this.api.list(id, 'zones'),
       this.api.list(id, 'components'),
       this.api.list(id, 'assets'),
       this.api.list(id, 'flows'),
+      this.api.list(id, 'services'),
       this.api.list(id, 'threats'),
       this.api.list(id, 'controls'),
       this.api.list(id, 'security-tests'),
@@ -150,6 +156,8 @@ export class ThreatModelStore {
     this.components.set(components);
     this.assets.set(assets);
     this.flows.set(flows);
+    this.services.set(services);
+    if (this.protocols().length === 0) void this.api.protocols().then(c => this.protocols.set(c.protocols)).catch(() => undefined);
     this.threats.set(threats);
     this.controls.set(controls);
     this.tests.set(tests);

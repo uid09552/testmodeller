@@ -34,7 +34,7 @@ use crate::auth::{AuthMode, Authenticator};
 use crate::handlers::{
     ai, api_keys as keys, arch_tasks as at, attack_trees as atree, comments as cmt, dr, drift,
     export, imports as imp, management as mgmt, models, organization as org, patterns as pat,
-    releases as rel, requirements as req, templates as tpl, test_cases as tc,
+    releases as rel, requirements as req, surface, templates as tpl, test_cases as tc,
     test_results as results, threat_ai, threat_model as tmh, tracker as trk, use_cases as uc,
     webhooks as wh,
 };
@@ -485,6 +485,21 @@ fn api(state: AppState, auth: AuthMode, mcp: Option<mcp_http::McpState>) -> Rout
                 .put(tmh::assets::replace)
                 .delete(tmh::assets::delete),
         )
+        .route(
+            "/threat-models/{id}/services",
+            get(tmh::services::list).post(tmh::services::create),
+        )
+        .route(
+            "/threat-models/{id}/services/{item}",
+            get(tmh::services::get)
+                .put(tmh::services::replace)
+                .delete(tmh::services::delete),
+        )
+        .route(
+            "/threat-models/{id}/attack-surface",
+            get(surface::attack_surface),
+        )
+        .route("/protocols", get(surface::protocols))
         .route(
             "/threat-models/{id}/flows",
             get(tmh::flows::list).post(tmh::flows::create),

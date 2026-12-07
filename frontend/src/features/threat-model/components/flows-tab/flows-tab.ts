@@ -3,6 +3,7 @@ import {
 } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { CommentsComponent } from '../comments/comments';
+import { MatAutocompleteModule } from '@angular/material/autocomplete';
 import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
@@ -38,7 +39,7 @@ type FlowDraft = FlowInput & { authMode: AuthMode; method: string };
   selector: 'tm-flows-tab',
   imports: [CommentsComponent, 
     AiBadgeComponent, EntityTableComponent, EditorDrawerComponent, MultiPickComponent,
-    MatButtonModule, MatCheckboxModule, MatFormFieldModule, MatInputModule, MatSelectModule,
+    MatAutocompleteModule, MatButtonModule, MatCheckboxModule, MatFormFieldModule, MatInputModule, MatSelectModule,
   ],
   templateUrl: './flows-tab.html',
   styleUrl: '../tm-shared.scss',
@@ -58,6 +59,14 @@ export class FlowsTabComponent {
   readonly classifications: Classification[] = ['public', 'internal', 'confidential', 'restricted'];
   readonly label = label;
   readonly crossingOnly = signal(false);
+  /** What is typed in the protocol field, to filter the catalogue. */
+  readonly protocolQuery = signal('');
+  readonly protocolMatches = computed(() => {
+    const q = this.protocolQuery().trim().toLowerCase();
+    return this.store.protocols().filter(p => !q || p.name.toLowerCase().includes(q) || p.key.includes(q));
+  });
+  /** Display of an option's key in the field. */
+  readonly nameOf = (key: string): string => this.store.protocols().find(p => p.key === key)?.name ?? key;
 
   /** Show only flows that carry cleartext across a trust boundary (issue #119). */
   readonly cleartextOnly = signal(false);
@@ -79,7 +88,7 @@ export class FlowsTabComponent {
   readonly columns = computed<Column<Flow>[]>(() => [
     { key: 'flow', label: 'Flow', text: f => this.name(f) + (f.label ? ` — ${f.label}` : '') + aiMark(f) },
     { key: 'rel', label: 'Relationship', text: f => label(f.relationship) },
-    { key: 'protocol', label: 'Protocol', text: f => f.protocol ?? '—' },
+    { key: 'protocol', label: 'Protocol', text: f => (f.protocol === 'custom' ? f.protocolText : f.protocol ? this.nameOf(f.protocol) : null) ?? '—' },
     { key: 'port', label: 'Port', text: f => protocolPort(f)?.toString() ?? '—', sort: f => protocolPort(f) ?? 0 },
     { key: 'auth', label: 'Authentication', text: f => f.authentication },
     { key: 'enc', label: 'Encrypted', text: f => label(f.encrypted) },
@@ -94,12 +103,57 @@ export class FlowsTabComponent {
       const { authMode, method, ...input } = d;
       const authentication = authMode === 'method' ? method.trim() || 'unknown' : authMode;
       return this.store.save('flows', {
-        ...input, authentication, label: orNull(input.label), protocol: orNull(input.protocol),
+        ...input, authentication, label: orNull(input.label), protocol: orNull(input.protocol), protocolText: orNull(input.protocolText ?? ''),
+        protocolVersion: orNull(input.protocolVersion ?? ''), port: input.port || null, targetServiceId: input.targetServiceId || null,
         authorizationModel: orNull(input.authorizationModel ?? ''),
       }, item ?? undefined);
     },
     f => this.store.remove('flows', f.id),
   );
+
+  /** The text the protocol field shows: the catalogue name, or the text of a custom protocol. */
+  protocolShown(d: FlowInput): string {
+    if (d.protocol === 'custom') return d.protocolText ?? '';
+    return d.protocol ? this.nameOf(d.protocol) : '';
+  }
+
+  /** Typed text is sent as it is; the server matches it to the catalogue or keeps it as custom. */
+  typeProtocol(d: FlowInput, text: string): void {
+    this.protocolQuery.set(text);
+    d.protocol = text;
+    d.protocolText = null;
+  }
+
+  /** A catalogue entry picked: its key, and its default port when none is set. */
+  pickProtocol(d: FlowInput, key: string): void {
+    d.protocol = key;
+    d.protocolText = null;
+    const info = this.store.protocols().find(p => p.key === key);
+    if (info?.defaultPort && !d.port) d.port = info.defaultPort;
+  }
+
+  /** Services of the flow's target component. */
+  targetServices(d: FlowInput) {
+    return this.store.services().filter(s => s.componentId === d.targetId);
+  }
+
+  /** A service picked: its protocol and port become the flow's, when they are not set (ADR 0066). */
+  pickService(d: FlowInput, id: string | null): void {
+    d.targetServiceId = id;
+    const sv = this.store.services().find(s => s.id === id);
+    if (!sv) return;
+    if (!d.protocol && sv.protocol) { d.protocol = sv.protocol; d.protocolText = sv.protocolText ?? null; }
+    if (!d.port && sv.port) d.port = sv.port;
+  }
+
+  /** A suggestion for "encrypted in transit", offered when the answer is not documented. Never set automatically. */
+  encryptionSuggestion(d: FlowInput): { text: string; value: TriState } | null {
+    const info = this.store.protocols().find(p => p.key === d.protocol);
+    if (!info || d.encrypted !== 'unknown') return null;
+    return info.encrypts
+      ? { text: `${info.name} encrypts by itself.`, value: 'yes' }
+      : { text: `${info.name} does not encrypt by itself.`, value: 'no' };
+  }
 
   constructor() {
     effect(() => {
@@ -115,7 +169,7 @@ export class FlowsTabComponent {
     const target = cs.find(c => c.id !== source)?.id ?? source;
     this.editor.open(null, {
       sourceId: source, targetId: target, relationship: 'calls',
-      label: '', protocol: '', bidirectional: false, authentication: 'unknown', encrypted: 'unknown',
+      label: '', protocol: '', protocolText: null, port: null, protocolVersion: '', targetServiceId: null, bidirectional: false, authentication: 'unknown', encrypted: 'unknown',
       assetIds: [], authMode: 'unknown', method: '', dataClassification: null,
       authorizationModel: '', entryPoint: false,
     });
@@ -126,7 +180,8 @@ export class FlowsTabComponent {
     const authMode: AuthMode = a === 'none' ? 'none' : a === 'unknown' ? 'unknown' : 'method';
     this.editor.open(f, {
       sourceId: f.sourceId, targetId: f.targetId, relationship: f.relationship, label: f.label ?? '',
-      protocol: f.protocol ?? '', bidirectional: f.bidirectional, authentication: f.authentication,
+      protocol: f.protocol ?? '', protocolText: f.protocolText ?? null, port: f.port ?? null,
+      protocolVersion: f.protocolVersion ?? '', targetServiceId: f.targetServiceId ?? null, bidirectional: f.bidirectional, authentication: f.authentication,
       encrypted: f.encrypted, assetIds: [...f.assetIds], authMode,
       method: authMode === 'method' ? f.authentication : '',
       dataClassification: f.dataClassification ?? null, authorizationModel: f.authorizationModel ?? '',

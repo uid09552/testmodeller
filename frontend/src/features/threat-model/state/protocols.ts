@@ -7,38 +7,42 @@ import { Flow } from '../../../core/api/threat-model-api';
 export type Transport = 'encrypted' | 'cleartext' | 'unknown';
 
 const ENCRYPTED = new Set([
+  'http2', 'grpc-tls', 'wss', 'amqps', 'mqtts', 'kafka-tls', 'kafka-sasl', 'redis-tls', 'sftp', 'rdp', 'snmpv3',
+  'smtp-starttls', 'syslog-tls', 'doh', 'winrm', 'graphql',
   'https', 'tls', 'ssl', 'mtls', 'ssh', 'sftp', 'scp', 'ftps', 'grpcs', 'wss', 'amqps', 'mqtts', 'ldaps', 'smtps',
   'imaps', 'pop3s', 'ipsec', 'wireguard', 'dtls', 'quic', 'https2', 'http3',
 ]);
 const CLEARTEXT = new Set([
+  'grpc', 'websocket', 'kafka', 'postgresql', 'mysql', 'tds', 'mongodb', 'snmpv2',
   'http', 'ftp', 'telnet', 'ws', 'mqtt', 'amqp', 'ldap', 'smtp', 'imap', 'pop3', 'snmp', 'tftp', 'rsh', 'vnc', 'syslog',
   'nfs', 'redis',
 ]);
 /** Protocols that give administrative access to a host. */
-const ADMIN = new Set(['ssh', 'rdp', 'telnet', 'vnc', 'winrm', 'rsh', 'snmp']);
+const ADMIN = new Set(['ssh', 'rdp', 'telnet', 'vnc', 'winrm', 'rsh', 'snmp', 'snmpv2', 'snmpv3']);
 
 /** The protocol name without port or version: "HTTPS:443" and "https 1.1" both give "https". */
-export function protocolName(f: Pick<Flow, 'protocol'>): string {
-  const p = (f.protocol ?? '').trim().toLowerCase();
+export function protocolName(f: Pick<Flow, 'protocol' | 'protocolText'>): string {
+  const p = ((f.protocol === 'custom' ? f.protocolText : f.protocol) ?? '').trim().toLowerCase();
   const m = /^[a-z][a-z0-9+-]*/.exec(p);
   return m ? m[0].replace(/\+tls$/, 's') : '';
 }
 
 /** A port written after the name ("https:443", "sql/1433"), or null. */
-export function protocolPort(f: Pick<Flow, 'protocol'>): number | null {
-  const m = /[:/\s](\d{1,5})\b/.exec((f.protocol ?? '').trim());
+export function protocolPort(f: Pick<Flow, 'protocol' | 'protocolText' | 'port'>): number | null {
+  if (f.port) return f.port;
+  const m = /[:/\s](\d{1,5})\b/.exec(((f.protocol === 'custom' ? f.protocolText : f.protocol) ?? '').trim());
   const n = m ? Number(m[1]) : NaN;
   return n >= 1 && n <= 65535 ? n : null;
 }
 
-export function transportOf(f: Pick<Flow, 'protocol' | 'encrypted'>): Transport {
+export function transportOf(f: Pick<Flow, 'protocol' | 'protocolText' | 'encrypted'>): Transport {
   if (f.encrypted === 'yes') return 'encrypted';
   if (f.encrypted === 'no') return 'cleartext';
   const n = protocolName(f);
   return ENCRYPTED.has(n) ? 'encrypted' : CLEARTEXT.has(n) ? 'cleartext' : 'unknown';
 }
 
-export function isAdminProtocol(f: Pick<Flow, 'protocol'>): boolean {
+export function isAdminProtocol(f: Pick<Flow, 'protocol' | 'protocolText'>): boolean {
   return ADMIN.has(protocolName(f));
 }
 

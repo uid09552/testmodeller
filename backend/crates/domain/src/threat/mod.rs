@@ -5,9 +5,11 @@ pub mod arch;
 pub mod assurance;
 pub mod lifecycle;
 pub mod patterns;
+pub mod protocols;
 pub mod requirements;
 pub mod risk;
 pub mod rules;
+pub mod services;
 pub mod staleness;
 pub mod stride;
 pub mod tasks;
@@ -489,8 +491,16 @@ pub struct FlowFields {
     pub relationship: FlowRelationship,
     /// Label.
     pub label: Option<String>,
-    /// Protocol.
+    /// Protocol: a catalogue key (`protocols::CATALOGUE`) or `custom`.
     pub protocol: Option<String>,
+    /// Text of a `custom` protocol.
+    pub protocol_text: Option<String>,
+    /// Port.
+    pub port: Option<u16>,
+    /// Protocol version, for example `TLS 1.2`.
+    pub protocol_version: Option<String>,
+    /// The service of the target component this flow uses.
+    pub target_service_id: Option<Uuid>,
     /// Data goes both ways.
     pub bidirectional: bool,
     /// `none`, `unknown` or a method.
@@ -861,6 +871,10 @@ mod tests {
             relationship: FlowRelationship::Calls,
             label: None,
             protocol: None,
+            protocol_text: None,
+            port: None,
+            protocol_version: None,
+            target_service_id: None,
             bidirectional: false,
             authentication: String::new(),
             encrypted: TriState::Unknown,

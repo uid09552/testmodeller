@@ -2,6 +2,7 @@ import {
   ChangeDetectionStrategy, Component, computed, effect, inject, input, signal, TemplateRef, untracked, ViewContainerRef,
 } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
+import { ServicesComponent } from '../services/services';
 import { CommentsComponent } from '../comments/comments';
 import { MatDialog } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
@@ -25,7 +26,7 @@ import { MultiPickComponent } from '../multi-pick/multi-pick';
 /** Architecture components (FR-061). Not the project's Components; it may link to one. */
 @Component({
   selector: 'tm-components-tab',
-  imports: [CommentsComponent, InvalidFieldDirective, 
+  imports: [ServicesComponent, CommentsComponent, InvalidFieldDirective, 
     AiBadgeComponent, EntityTableComponent, EditorDrawerComponent, MultiPickComponent,
     MatButtonModule, MatCheckboxModule, MatIconModule, MatFormFieldModule, MatInputModule, MatSelectModule,
   ],
@@ -125,6 +126,11 @@ export class ComponentsTabComponent {
       const c = this.store.components().find(x => x.id === id);
       if (c) untracked(() => this.edit(c));
     });
+  }
+
+  /** A component with services gets "reachable from the internet" from them (ADR 0066). */
+  hasServices(id: string): boolean {
+    return this.store.services().some(sv => sv.componentId === id);
   }
 
   add(): void {

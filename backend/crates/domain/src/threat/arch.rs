@@ -18,6 +18,8 @@ pub struct Architecture {
     pub assets: Vec<Asset>,
     /// Data flows.
     pub flows: Vec<Flow>,
+    /// Services the components expose.
+    pub services: Vec<super::services::Service>,
 }
 
 impl Architecture {
@@ -211,6 +213,14 @@ const CROSSING_ENCRYPTION: Warning = Warning {
     code: "CROSSING_ENCRYPTION_UNDOCUMENTED",
     message: "encryption in transit not documented",
 };
+const PROTOCOL_CLEARTEXT_MARKED_ENCRYPTED: Warning = Warning {
+    code: "PROTOCOL_CLEARTEXT_MARKED_ENCRYPTED",
+    message: "the protocol does not encrypt, but the flow is marked encrypted",
+};
+const PROTOCOL_ENCRYPTED_MARKED_CLEARTEXT: Warning = Warning {
+    code: "PROTOCOL_ENCRYPTED_MARKED_CLEARTEXT",
+    message: "the protocol encrypts, but the flow is marked not encrypted",
+};
 const CROSSING_SENSITIVE: Warning = Warning {
     code: "CROSSING_SENSITIVE_DATA",
     message: "sensitive data towards less trusted zone",
@@ -249,6 +259,15 @@ pub fn component_warnings(arch: &Architecture, component: &ArchComponent) -> Vec
 /// Warnings of a flow.
 pub fn flow_warnings(arch: &Architecture, flow: &Flow) -> Vec<Warning> {
     let mut out = Vec::new();
+    match super::protocols::contradiction(flow.fields.protocol.as_deref(), flow.fields.encrypted) {
+        Some(super::protocols::Contradiction::CleartextMarkedEncrypted) => {
+            out.push(PROTOCOL_CLEARTEXT_MARKED_ENCRYPTED);
+        }
+        Some(super::protocols::Contradiction::EncryptedMarkedCleartext) => {
+            out.push(PROTOCOL_ENCRYPTED_MARKED_CLEARTEXT);
+        }
+        None => {}
+    }
     if crossing(arch, flow).crosses {
         if flow.fields.auth_state() == AuthState::Unknown {
             out.push(CROSSING_AUTH);
@@ -378,6 +397,27 @@ mod tests {
         assert!(c.crosses);
         assert_eq!(c.direction, Some(CrossingDirection::IntoMoreTrusted));
         assert!(!crossing(&a, a.flow(f2).unwrap()).crosses);
+    }
+
+    #[test]
+    fn protocol_contradicting_the_encrypted_flag_warns() {
+        let (mut a, f) = two_zone_arch(0, 0);
+        a.flows[0].fields.protocol = Some("http".into());
+        a.flows[0].fields.encrypted = TriState::Yes;
+        let codes: Vec<_> = flow_warnings(&a, a.flow(f).unwrap())
+            .iter()
+            .map(|w| w.code)
+            .collect();
+        assert_eq!(codes, ["PROTOCOL_CLEARTEXT_MARKED_ENCRYPTED"]);
+        a.flows[0].fields.protocol = Some("https".into());
+        a.flows[0].fields.encrypted = TriState::No;
+        let codes: Vec<_> = flow_warnings(&a, a.flow(f).unwrap())
+            .iter()
+            .map(|w| w.code)
+            .collect();
+        assert_eq!(codes, ["PROTOCOL_ENCRYPTED_MARKED_CLEARTEXT"]);
+        a.flows[0].fields.encrypted = TriState::Unknown;
+        assert!(flow_warnings(&a, a.flow(f).unwrap()).is_empty());
     }
 
     #[test]
