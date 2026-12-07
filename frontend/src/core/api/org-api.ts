@@ -25,6 +25,35 @@ export interface ModelSummary extends Audit {
   stateCount: number;
   transitionCount: number;
 }
+/** Query of `GET /test-cases`. */
+export interface TestCaseRowQuery {
+  limit?: number;
+  offset?: number;
+  projectId?: string;
+  componentId?: string;
+  featureId?: string;
+  modelId?: string;
+  category?: string;
+  polarity?: string;
+  links?: string;
+  q?: string;
+  sort?: string;
+}
+/** A test case with where it lives (`TestCaseRow` in openapi.yaml). */
+export interface TestCaseRow {
+  number: number;
+  testCase: TestCase;
+  projectId: string;
+  projectName: string;
+  componentId: string;
+  componentName: string;
+  featureName: string;
+  modelId?: string;
+  modelName?: string;
+  stateId?: string;
+  stateName?: string;
+}
+export interface TestCaseRowPage { items: TestCaseRow[]; total: number }
 /** Why a generated test case no longer fits its model (`StaleReason` in openapi.yaml). */
 export type StaleReason = Schemas['StaleReason'];
 export type StaleTest = Schemas['StaleTest'];
@@ -223,9 +252,27 @@ export class OrgApi {
     return this.api.post<Model>(`/models/${modelId}/versions/${version}/restore`, {});
   }
 
-  /** `GET /models/{id}/test-cases` — every test case assigned in the model. */
+  /** `GET /models/{id}/test-cases` — every test case assigned in the model, read page by page. */
   async modelTestCases(modelId: string): Promise<TestCase[]> {
-    return this.api.get<TestCase[]>(`/models/${modelId}/test-cases`);
+    const all: TestCase[] = [];
+    let cursor: string | null = null;
+    do {
+      const q = `limit=200${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''}`;
+      const page: { items: TestCase[]; nextCursor?: string | null } =
+        await this.api.get(`/models/${modelId}/test-cases?${q}`);
+      all.push(...page.items);
+      cursor = page.nextCursor ?? null;
+    } while (cursor);
+    return all;
+  }
+
+  /** `GET /test-cases` — one page of the tenant's test cases (ADR 0069). */
+  async testCaseRows(query: TestCaseRowQuery): Promise<TestCaseRowPage> {
+    const params = new URLSearchParams();
+    for (const [k, v] of Object.entries(query)) {
+      if (v !== undefined && v !== null && v !== '') params.set(k, String(v));
+    }
+    return this.api.get<TestCaseRowPage>(`/test-cases?${params.toString()}`);
   }
 
   async createTestCase(featureId: string, input: TestCaseInput): Promise<TestCase> {

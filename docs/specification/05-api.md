@@ -68,7 +68,7 @@ error. Tools that write (marked ✎) need a key with the `Editor` role.
 | `tm_get_model` | `modelId` | `GET /models/{id}`, `POST /models/{id}/validate`, `GET /models/{id}/coverage` |
 | `tm_save_model` ✎ | `featureId` (create) or `modelId` (replace), `name`, `states`, `transitions`, `description?` | `POST /features/{id}/models`, or `GET` + `PUT /models/{id}` with the current version |
 | `tm_generate_test_cases` ✎ | `modelId`, `criterion?` (default `transition`; also `requirement`, `sneak-path`), `seed?`, `maxPathLength?`, `data?`, `maxDataRows?`, `compose?`, `save?` | `POST /models/{id}/generate` |
-| `tm_list_test_cases` | `featureId` or `modelId`, `limit?`, `detail?` | `GET /features/{id}/test-cases` or `GET /models/{id}/test-cases` |
+| `tm_list_test_cases` | `featureId` or `modelId`, `limit?`, `detail?` | `GET /features/{id}/test-cases` or `GET /models/{id}/test-cases` (following the pages) |
 | `tm_export` | `projectId`, `format` (`gherkin`, `csv`, `json`, `playwright`), `featureId?`, `componentId?` | `GET /projects/{id}/export` |
 | `tm_import_test_results` ✎ | `projectId`, `format` (`junit`, `cucumber`), `content`, `dryRun?` | `POST /projects/{id}/test-results` |
 | `tm_get_coverage` | one of `modelId`, `featureId`, `componentId` | `GET /{models,features,components}/{id}/coverage` |
@@ -125,6 +125,7 @@ separate, explicit call
 ## Conventions
 - IDs are UUIDs; timestamps RFC 3339 UTC; fields camelCase.
 - Pagination: `?limit=&cursor=`.
+- Test cases scale to 100,000 per tenant ([ADR 0069](../adr/0069-test-case-paging.md)): `GET /test-cases` lists the tenant's test cases (`limit` 1–200, default 100, `offset`, `projectId`, `componentId`, `featureId`, `modelId`, `status`, `origin`, `category`, `polarity`, `links`, `q`, `sort=number|name|status|updated:asc|desc`) and answers `{items, total}`; each item has the test case, its stable `number` (shown as `TC-n`) and where it lives (project, component, feature, model, state). `GET /models/{id}/test-cases` is paged with `limit` and `cursor` like the feature list. A query id of another tenant is `404`; a bad limit, offset, sort or links value is `400`; creating the 100,001st test case of a tenant is `409`.
 - AI endpoints may be slow: return `202` with a job resource, poll `/jobs/{id}`. `POST /ai/proposals` is rate limited per project and per tenant (`429`, see [07-ai-integration.md](07-ai-integration.md)).
 - Concurrency: `PUT`/`PATCH` of a versioned entity require `If-Match`; mismatch returns `412`. Exceptions, which take no `If-Match`:
   - `PATCH /states/{id}` and `PATCH /transitions/{id}`: fine-grained edits of one element; the model's own version still guards `PUT /models/{id}`.

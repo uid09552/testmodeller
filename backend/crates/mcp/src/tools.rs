@@ -1061,8 +1061,12 @@ async fn list_test_cases(backend: &dyn Backend, args: &Args) -> Out {
             all_pages(backend, request, cap).await?
         }
         (None, Some(mid)) => {
-            let all = get(backend, format!("/models/{mid}/test-cases")).await?;
-            capped(all.as_array().cloned().unwrap_or_default(), cap)
+            all_pages(
+                backend,
+                ApiRequest::new(Method::Get, format!("/models/{mid}/test-cases")),
+                cap,
+            )
+            .await?
         }
         (None, None) => return Err(Fail("give featureId, modelId or both".into())),
     };

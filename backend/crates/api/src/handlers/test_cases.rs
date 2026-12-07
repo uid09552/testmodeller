@@ -11,7 +11,10 @@ use tm_domain::{
     Assignment, AssignmentTarget, Audit, CoverageCriterion, Origin, TestCase, TestCaseStatus,
 };
 use tm_generation::{CoverageReport, GenerationError, GenerationOptions};
-use tm_storage::{NewAssignment, TenantScope, TestCaseFilter, TraceFilter, TraceGap};
+use tm_storage::{
+    NewAssignment, TenantScope, TenantTestFilter, TenantTestSort, TestCaseFilter, TraceFilter,
+    TraceGap,
+};
 use uuid::Uuid;
 
 use crate::auth::Identity;
@@ -188,12 +191,128 @@ pub async fn transition_test_cases(
     Ok(to_dtos(&cases))
 }
 
+/// Query of `GET /test-cases` (ADR 0069).
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TenantTestQuery {
+    limit: Option<i64>,
+    offset: Option<i64>,
+    project_id: Option<Uuid>,
+    component_id: Option<Uuid>,
+    feature_id: Option<Uuid>,
+    model_id: Option<Uuid>,
+    status: Option<TestCaseStatus>,
+    origin: Option<Origin>,
+    category: Option<String>,
+    polarity: Option<String>,
+    links: Option<String>,
+    q: Option<String>,
+    sort: Option<String>,
+}
+
+/// `GET /test-cases`: the tenant's test cases, filtered, sorted and paged with random access.
+pub async fn list_tenant_test_cases(
+    State(state): State<AppState>,
+    identity: Identity,
+    ApiQuery(q): ApiQuery<TenantTestQuery>,
+) -> ApiResult<Json<TestCaseRowPage>> {
+    // Ids in the query are not covered by the tenant guard (AGENTS.md rule 10).
+    for (scope, id) in [
+        (TenantScope::Project, q.project_id),
+        (TenantScope::Component, q.component_id),
+        (TenantScope::Feature, q.feature_id),
+        (TenantScope::Model, q.model_id),
+    ] {
+        if let Some(id) = id {
+            require_tenant(&state, &identity, scope, id).await?;
+        }
+    }
+    let limit = q.limit.unwrap_or(100);
+    if !(1..=200).contains(&limit) {
+        return Err(ApiError::bad_request("limit must be between 1 and 200"));
+    }
+    let offset = q.offset.unwrap_or(0);
+    if offset < 0 {
+        return Err(ApiError::bad_request("offset must not be negative"));
+    }
+    let (field, dir) = q
+        .sort
+        .as_deref()
+        .unwrap_or("number:asc")
+        .split_once(':')
+        .unwrap_or((q.sort.as_deref().unwrap_or("number"), "asc"));
+    let sort = match field {
+        "number" => TenantTestSort::Number,
+        "name" => TenantTestSort::Name,
+        "status" => TenantTestSort::Status,
+        "updated" => TenantTestSort::Updated,
+        _ => {
+            return Err(ApiError::bad_request(
+                "sort must be number, name, status or updated",
+            ))
+        }
+    };
+    let descending = match dir {
+        "asc" => false,
+        "desc" => true,
+        _ => return Err(ApiError::bad_request("sort direction must be asc or desc")),
+    };
+    let links = match q.links.as_deref() {
+        None | Some("") | Some("all") => None,
+        Some(l @ ("implemented" | "unimplemented" | "backlog" | "none")) => Some(l.to_owned()),
+        Some(_) => {
+            return Err(ApiError::bad_request(
+                "links must be implemented, unimplemented, backlog or none",
+            ))
+        }
+    };
+    let filter = TenantTestFilter {
+        project_id: q.project_id,
+        component_id: q.component_id,
+        feature_id: q.feature_id,
+        model_id: q.model_id,
+        status: q.status,
+        origin: q.origin,
+        categories: q
+            .category
+            .iter()
+            .flat_map(|c| c.split(','))
+            .map(|c| c.trim().to_lowercase())
+            .filter(|c| !c.is_empty())
+            .collect(),
+        polarity: q
+            .polarity
+            .filter(|p| !p.is_empty())
+            .map(|p| p.to_lowercase()),
+        links,
+        q: q.q.filter(|t| !t.trim().is_empty()),
+    };
+    let page = state
+        .store
+        .list_tenant_test_cases(&identity.tenant, &filter, sort, descending, offset, limit)
+        .await?;
+    Ok(Json(TestCaseRowPage {
+        items: page.items.iter().map(Into::into).collect(),
+        total: page.total,
+    }))
+}
+
+/// Query of `GET /models/{modelId}/test-cases`.
+#[derive(Debug, Deserialize)]
+pub struct ModelTestQuery {
+    limit: Option<i64>,
+    cursor: Option<String>,
+}
+
 /// `GET /models/{modelId}/test-cases`
 pub async fn model_test_cases(
     State(state): State<AppState>,
     ApiPath(id): ApiPath<Uuid>,
-) -> ApiResult<Json<Vec<TestCaseDto>>> {
-    Ok(to_dtos(&state.store.test_cases_for_model(id).await?))
+    ApiQuery(q): ApiQuery<ModelTestQuery>,
+) -> ApiResult<Json<PageDto<TestCaseDto>>> {
+    let paging = Paging::new(q.limit, q.cursor).to_request()?;
+    let page = state.store.list_model_test_cases(id, paging).await?;
+    Ok(Json(PageDto::from_page(page)))
 }
 
 /// `PUT /states/{stateId}/test-cases/{testCaseId}`

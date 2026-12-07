@@ -31,7 +31,7 @@ describe('SearchDialogComponent', () => {
           provide: SearchIndex,
           useValue: {
             items: signal(items), recent: signal<string[]>([]), testCaseState: signal(state),
-            ensureTestCases: vi.fn(async () => undefined), remember,
+            searchTestCases: vi.fn(async () => undefined), remember,
           },
         },
       ],

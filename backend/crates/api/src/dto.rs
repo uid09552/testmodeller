@@ -1687,3 +1687,51 @@ mod tests {
         assert_eq!((data.implementation_url, data.backlog_url), (None, None));
     }
 }
+
+/// One row of `GET /test-cases`: a test case with the place it lives in (ADR 0069).
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TestCaseRowDto {
+    pub number: i64,
+    pub test_case: TestCaseDto,
+    pub project_id: Uuid,
+    pub project_name: String,
+    pub component_id: Uuid,
+    pub component_name: String,
+    pub feature_name: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub model_id: Option<Uuid>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub model_name: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub state_id: Option<Uuid>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub state_name: Option<String>,
+}
+
+/// Page of `GET /test-cases`.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TestCaseRowPage {
+    pub items: Vec<TestCaseRowDto>,
+    /// Number of test cases matching the filter.
+    pub total: i64,
+}
+
+impl From<&tm_storage::TenantTestRow> for TestCaseRowDto {
+    fn from(r: &tm_storage::TenantTestRow) -> Self {
+        Self {
+            number: r.number,
+            test_case: (&r.test_case).into(),
+            project_id: r.project_id,
+            project_name: r.project_name.clone(),
+            component_id: r.component_id,
+            component_name: r.component_name.clone(),
+            feature_name: r.feature_name.clone(),
+            model_id: r.model_id,
+            model_name: r.model_name.clone(),
+            state_id: r.state_id,
+            state_name: r.state_name.clone(),
+        }
+    }
+}

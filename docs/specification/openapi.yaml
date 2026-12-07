@@ -369,6 +369,29 @@ paths:
       requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/TestCaseInput' } } } }
       responses:
         '201': { description: Created, content: { application/json: { schema: { $ref: '#/components/schemas/TestCase' } } } }
+  /test-cases:
+    get:
+      tags: [TestCases]
+      summary: The tenant's test cases, filtered, sorted and paged with random access (ADR 0069)
+      description: At most 100000 test cases per tenant; creating more answers 409. Ids in the query that belong to another tenant answer 404.
+      parameters:
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 200, default: 100 } }
+        - { name: offset, in: query, schema: { type: integer, minimum: 0, default: 0 } }
+        - { name: projectId, in: query, schema: { $ref: '#/components/schemas/Id' } }
+        - { name: componentId, in: query, schema: { $ref: '#/components/schemas/Id' } }
+        - { name: featureId, in: query, schema: { $ref: '#/components/schemas/Id' } }
+        - { name: modelId, in: query, description: Only test cases assigned in this model, schema: { $ref: '#/components/schemas/Id' } }
+        - { name: status, in: query, schema: { $ref: '#/components/schemas/TestCaseStatus' } }
+        - { name: origin, in: query, schema: { $ref: '#/components/schemas/Origin' } }
+        - { name: category, in: query, description: 'Tags (the category), comma-separated, any of', schema: { type: string } }
+        - { name: polarity, in: query, schema: { type: string, enum: [positive, negative] } }
+        - { name: links, in: query, schema: { type: string, enum: [all, implemented, unimplemented, backlog, none] } }
+        - { name: q, in: query, description: 'Text in name, description, preconditions or tags, or a number such as TC-12 (case-insensitive)', schema: { type: string } }
+        - { name: sort, in: query, description: 'field:asc or field:desc; fields number (default), name, status, updated; ties by number', schema: { type: string, default: 'number:asc' } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/TestCaseRowPage' } } } }
+        '400': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
   /test-cases/{testCaseId}:
     parameters: [ { $ref: '#/components/parameters/TestCaseId' } ]
     get:
@@ -470,9 +493,12 @@ paths:
     parameters: [ { $ref: '#/components/parameters/ModelId' } ]
     get:
       tags: [Assignments]
-      summary: Test cases assigned anywhere in the model, with their assignments
+      summary: Test cases assigned anywhere in the model, with their assignments, a page at a time
+      parameters:
+        - { $ref: '#/components/parameters/Limit' }
+        - { $ref: '#/components/parameters/Cursor' }
       responses:
-        '200': { description: OK, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/TestCase' } } } } }
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/TestCasePage' } } } }
 
   /models/{modelId}/generate:
     parameters: [ { $ref: '#/components/parameters/ModelId' } ]
@@ -3081,6 +3107,28 @@ components:
     TestCasePage:
       type: object
       properties: { items: { type: array, items: { $ref: '#/components/schemas/TestCase' } }, nextCursor: { type: [string, 'null'] } }
+
+    TestCaseRow:
+      type: object
+      required: [number, testCase, projectId, projectName, componentId, componentName, featureName]
+      properties:
+        number: { type: integer, format: int64, description: 'Stable number, shown as TC-n' }
+        testCase: { $ref: '#/components/schemas/TestCase' }
+        projectId: { $ref: '#/components/schemas/Id' }
+        projectName: { type: string }
+        componentId: { $ref: '#/components/schemas/Id' }
+        componentName: { type: string }
+        featureName: { type: string }
+        modelId: { $ref: '#/components/schemas/Id', description: Model of the first state assignment }
+        modelName: { type: string }
+        stateId: { $ref: '#/components/schemas/Id' }
+        stateName: { type: string }
+    TestCaseRowPage:
+      type: object
+      required: [items, total]
+      properties:
+        items: { type: array, items: { $ref: '#/components/schemas/TestCaseRow' } }
+        total: { type: integer, format: int64, description: Number of test cases matching the filter }
 
     AssignmentInput:
       type: object

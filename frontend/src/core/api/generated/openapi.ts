@@ -1441,6 +1441,65 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/test-cases": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The tenant's test cases, filtered, sorted and paged with random access (ADR 0069)
+         * @description At most 100000 test cases per tenant; creating more answers 409. Ids in the query that belong to another tenant answer 404.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    limit?: number;
+                    offset?: number;
+                    projectId?: components["schemas"]["Id"];
+                    componentId?: components["schemas"]["Id"];
+                    featureId?: components["schemas"]["Id"];
+                    /** @description Only test cases assigned in this model */
+                    modelId?: components["schemas"]["Id"];
+                    status?: components["schemas"]["TestCaseStatus"];
+                    origin?: components["schemas"]["Origin"];
+                    /** @description Tags (the category), comma-separated, any of */
+                    category?: string;
+                    polarity?: "positive" | "negative";
+                    links?: "all" | "implemented" | "unimplemented" | "backlog" | "none";
+                    /** @description Text in name, description, preconditions or tags, or a number such as TC-12 (case-insensitive) */
+                    q?: string;
+                    /** @description field:asc or field:desc; fields number (default), name, status, updated; ties by number */
+                    sort?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TestCaseRowPage"];
+                    };
+                };
+                400: components["responses"]["Problem"];
+                404: components["responses"]["Problem"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/test-cases/{testCaseId}": {
         parameters: {
             query?: never;
@@ -1900,10 +1959,13 @@ export interface paths {
             };
             cookie?: never;
         };
-        /** Test cases assigned anywhere in the model, with their assignments */
+        /** Test cases assigned anywhere in the model, with their assignments, a page at a time */
         get: {
             parameters: {
-                query?: never;
+                query?: {
+                    limit?: components["parameters"]["Limit"];
+                    cursor?: components["parameters"]["Cursor"];
+                };
                 header?: never;
                 path: {
                     modelId: components["parameters"]["ModelId"];
@@ -1918,7 +1980,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["TestCase"][];
+                        "application/json": components["schemas"]["TestCasePage"];
                     };
                 };
             };
@@ -9205,6 +9267,32 @@ export interface components {
         TestCasePage: {
             items?: components["schemas"]["TestCase"][];
             nextCursor?: string | null;
+        };
+        TestCaseRow: {
+            /**
+             * Format: int64
+             * @description Stable number, shown as TC-n
+             */
+            number: number;
+            testCase: components["schemas"]["TestCase"];
+            projectId: components["schemas"]["Id"];
+            projectName: string;
+            componentId: components["schemas"]["Id"];
+            componentName: string;
+            featureName: string;
+            /** @description Model of the first state assignment */
+            modelId?: components["schemas"]["Id"];
+            modelName?: string;
+            stateId?: components["schemas"]["Id"];
+            stateName?: string;
+        };
+        TestCaseRowPage: {
+            items: components["schemas"]["TestCaseRow"][];
+            /**
+             * Format: int64
+             * @description Number of test cases matching the filter
+             */
+            total: number;
         };
         /** @description Exactly one of stateId or transitionId. A test case may be assigned to many states/transitions, also across models of its feature. */
         AssignmentInput: {

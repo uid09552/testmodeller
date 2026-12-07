@@ -17,6 +17,9 @@ use crate::{
     Result, StorageError, Store,
 };
 
+/// Most test cases one tenant may hold (ADR 0069).
+pub const MAX_TEST_CASES_PER_TENANT: i64 = 100_000;
+
 /// Assignment to create; the test case is implied by context.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct NewAssignment {
@@ -326,12 +329,29 @@ pub(crate) async fn insert_test_case(
         return Err(StorageError::NotFound("feature"));
     }
     validate_assignments(conn, feature_id, data.steps.len(), assignments).await?;
+    let tenant: String = sqlx::query_scalar(
+        "SELECT p.tenant_id FROM features f JOIN components c ON c.id = f.component_id
+           JOIN projects p ON p.id = c.project_id WHERE f.id = $1",
+    )
+    .bind(feature_id)
+    .fetch_one(&mut *conn)
+    .await?;
+    let used: Option<i64> =
+        sqlx::query_scalar("SELECT n FROM tenant_test_case_counts WHERE tenant_id = $1")
+            .bind(&tenant)
+            .fetch_optional(&mut *conn)
+            .await?;
+    if used.unwrap_or(0) >= MAX_TEST_CASES_PER_TENANT {
+        return Err(StorageError::Conflict(format!(
+            "The limit of {MAX_TEST_CASES_PER_TENANT} test cases per tenant is reached. Delete test cases you no longer need."
+        )));
+    }
     let id = Uuid::new_v4();
     sqlx::query(
-        "INSERT INTO test_cases (id, feature_id, name, description, preconditions, priority,
+        "INSERT INTO test_cases (id, tenant_id, feature_id, name, description, preconditions, priority,
              status, tags, origin, generated_from_model_id, steps,
              implementation_url, backlog_url, backlog_key)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)",
+         VALUES ($1, $15, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)",
     )
     .bind(id)
     .bind(feature_id)
@@ -347,10 +367,243 @@ pub(crate) async fn insert_test_case(
     .bind(&data.implementation_url)
     .bind(&data.backlog_url)
     .bind(key_of(&data.backlog_url))
+    .bind(&tenant)
     .execute(&mut *conn)
     .await?;
     insert_assignments(conn, id, assignments).await?;
     Ok(id)
+}
+
+/// Filters of the tenant-wide test case list (ADR 0069). Every id is checked against the tenant by the handler.
+#[derive(Debug, Clone, Default)]
+pub struct TenantTestFilter {
+    /// Only test cases of this project.
+    pub project_id: Option<Uuid>,
+    /// Only test cases of this component.
+    pub component_id: Option<Uuid>,
+    /// Only test cases of this feature.
+    pub feature_id: Option<Uuid>,
+    /// Only test cases assigned somewhere in this model.
+    pub model_id: Option<Uuid>,
+    /// Only this status.
+    pub status: Option<TestCaseStatus>,
+    /// Only this origin.
+    pub origin: Option<Origin>,
+    /// Only test cases with one of these tags (category), lower case.
+    pub categories: Vec<String>,
+    /// Only this polarity tag (`positive` or `negative`).
+    pub polarity: Option<String>,
+    /// `implemented`, `unimplemented`, `backlog` or `none`.
+    pub links: Option<String>,
+    /// Text in the name, description, preconditions or tags, or a number (`TC-12`).
+    pub q: Option<String>,
+}
+
+/// Sort of the tenant-wide list.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum TenantTestSort {
+    /// By number (the default).
+    #[default]
+    Number,
+    /// By name.
+    Name,
+    /// By status.
+    Status,
+    /// By last change.
+    Updated,
+}
+
+/// One row of the tenant-wide list: the test case with where it lives.
+#[derive(Debug, Clone)]
+pub struct TenantTestRow {
+    /// Stable number, shown as `TC-n`.
+    pub number: i64,
+    /// The test case with assignments and latest result.
+    pub test_case: TestCase,
+    /// Project.
+    pub project_id: Uuid,
+    /// Project name.
+    pub project_name: String,
+    /// Component.
+    pub component_id: Uuid,
+    /// Component name.
+    pub component_name: String,
+    /// Feature name.
+    pub feature_name: String,
+    /// Model of the first state assignment.
+    pub model_id: Option<Uuid>,
+    /// Name of that model.
+    pub model_name: Option<String>,
+    /// State of the first state assignment.
+    pub state_id: Option<Uuid>,
+    /// Name of that state.
+    pub state_name: Option<String>,
+}
+
+/// A page of the tenant-wide list with the number of matches.
+#[derive(Debug, Clone)]
+pub struct TenantTestPage {
+    /// Rows of this page.
+    pub items: Vec<TenantTestRow>,
+    /// Number of test cases matching the filter.
+    pub total: i64,
+}
+
+fn like_pattern(q: &str) -> String {
+    let escaped: String = q
+        .chars()
+        .flat_map(|c| match c {
+            '\\' | '%' | '_' => vec!['\\', c],
+            c => vec![c],
+        })
+        .collect();
+    format!("%{escaped}%")
+}
+
+impl Store {
+    /// Lists the test cases of a tenant with filters, sort and random access (ADR 0069).
+    pub async fn list_tenant_test_cases(
+        &self,
+        tenant: &str,
+        f: &TenantTestFilter,
+        sort: TenantTestSort,
+        descending: bool,
+        offset: i64,
+        limit: i64,
+    ) -> Result<TenantTestPage> {
+        let number =
+            f.q.as_deref()
+                .map(|q| {
+                    q.trim()
+                        .trim_start_matches(|c: char| c.is_ascii_alphabetic() || c == '-')
+                })
+                .and_then(|d| d.parse::<i64>().ok());
+        let like =
+            f.q.as_deref()
+                .filter(|q| !q.trim().is_empty())
+                .map(|q| like_pattern(q.trim()));
+        // $1 tenant, $2 project, $3 component, $4 feature, $5 model, $6 status, $7 origin,
+        // $8 categories, $9 polarity, $10 links, $11 like, $12 number
+        let wher = "t.tenant_id = $1
+            AND ($2::uuid IS NULL OR t.feature_id IN (SELECT f.id FROM features f
+                  JOIN components c ON c.id = f.component_id WHERE c.project_id = $2))
+            AND ($3::uuid IS NULL OR t.feature_id IN (SELECT id FROM features WHERE component_id = $3))
+            AND ($4::uuid IS NULL OR t.feature_id = $4)
+            AND ($5::uuid IS NULL OR EXISTS (SELECT 1 FROM assignments a
+                  WHERE a.test_case_id = t.id AND a.model_id = $5))
+            AND ($6::text IS NULL OR t.status = $6)
+            AND ($7::text IS NULL OR t.origin = $7)
+            AND (cardinality($8::text[]) = 0 OR t.tags && $8)
+            AND ($9::text IS NULL OR $9 = ANY (t.tags))
+            AND ($10::text IS NULL
+                 OR ($10 = 'implemented' AND coalesce(t.implementation_url, '') <> '')
+                 OR ($10 = 'unimplemented' AND coalesce(t.implementation_url, '') = '')
+                 OR ($10 = 'backlog' AND coalesce(t.backlog_url, '') <> '')
+                 OR ($10 = 'none' AND coalesce(t.implementation_url, '') = ''
+                      AND coalesce(t.backlog_url, '') = ''))
+            AND (($11::text IS NULL AND $12::bigint IS NULL)
+                 OR ($12::bigint IS NOT NULL AND t.number = $12)
+                 OR ($11::text IS NOT NULL AND (t.name ILIKE $11 OR t.description ILIKE $11
+                      OR t.preconditions ILIKE $11 OR array_to_string(t.tags, ' ') ILIKE $11)))";
+        let dir = if descending { "DESC" } else { "ASC" };
+        let order = match sort {
+            TenantTestSort::Number => format!("t.number {dir}"),
+            TenantTestSort::Name => format!("t.name {dir}, t.number {dir}"),
+            TenantTestSort::Status => format!("t.status {dir}, t.number {dir}"),
+            TenantTestSort::Updated => format!("t.updated_at {dir}, t.number {dir}"),
+        };
+        macro_rules! bind_all {
+            ($q:expr) => {
+                $q.bind(tenant)
+                    .bind(f.project_id)
+                    .bind(f.component_id)
+                    .bind(f.feature_id)
+                    .bind(f.model_id)
+                    .bind(f.status.map(|s| s.as_str()))
+                    .bind(f.origin.map(|o| o.as_str()))
+                    .bind(&f.categories)
+                    .bind(f.polarity.as_deref())
+                    .bind(f.links.as_deref())
+                    .bind(like.as_deref())
+                    .bind(number)
+            };
+        }
+        let total: i64 = bind_all!(sqlx::query_scalar(&format!(
+            "SELECT count(*) FROM test_cases t WHERE {wher}"
+        )))
+        .fetch_one(&self.pool)
+        .await?;
+        let sql = format!(
+            "WITH page AS (
+                SELECT t.* FROM test_cases t WHERE {wher} ORDER BY {order} LIMIT $13 OFFSET $14)
+             SELECT t.*, p.id AS project_id, p.name AS project_name, c.id AS component_id,
+                    c.name AS component_name, f.name AS feature_name,
+                    a.model_id AS a_model_id, m.name AS model_name,
+                    a.state_id AS a_state_id, s.name AS state_name
+               FROM page t
+               JOIN features f ON f.id = t.feature_id
+               JOIN components c ON c.id = f.component_id
+               JOIN projects p ON p.id = c.project_id
+               LEFT JOIN LATERAL (SELECT model_id, state_id FROM assignments
+                                   WHERE test_case_id = t.id AND state_id IS NOT NULL
+                                   ORDER BY created_at, step_order LIMIT 1) a ON true
+               LEFT JOIN models m ON m.id = a.model_id
+               LEFT JOIN states s ON s.id = a.state_id
+              ORDER BY {order}"
+        );
+        let rows = bind_all!(sqlx::query(&sql))
+            .bind(limit)
+            .bind(offset)
+            .fetch_all(&self.pool)
+            .await?;
+        let mut cases = rows.iter().map(test_case).collect::<Result<Vec<_>, _>>()?;
+        let mut conn = self.pool.acquire().await?;
+        attach_assignments(&mut conn, &mut cases).await?;
+        let mut items = Vec::with_capacity(rows.len());
+        for (row, test_case) in rows.iter().zip(cases) {
+            items.push(TenantTestRow {
+                number: row.try_get("number")?,
+                test_case,
+                project_id: row.try_get("project_id")?,
+                project_name: row.try_get("project_name")?,
+                component_id: row.try_get("component_id")?,
+                component_name: row.try_get("component_name")?,
+                feature_name: row.try_get("feature_name")?,
+                model_id: row.try_get("a_model_id")?,
+                model_name: row.try_get("model_name")?,
+                state_id: row.try_get("a_state_id")?,
+                state_name: row.try_get("state_name")?,
+            });
+        }
+        Ok(TenantTestPage { items, total })
+    }
+
+    /// Lists the test cases assigned in a model, a page at a time (ADR 0069).
+    pub async fn list_model_test_cases(
+        &self,
+        model_id: Uuid,
+        page: PageRequest,
+    ) -> Result<Page<TestCase>> {
+        let (ts, id) = page.cursor_parts();
+        let sql = format!(
+            "SELECT t.* FROM test_cases t WHERE EXISTS (SELECT 1 FROM assignments a
+                 WHERE a.test_case_id = t.id AND a.model_id = $1) AND {}
+             ORDER BY created_at, id LIMIT $4",
+            keyset(2, 3)
+        );
+        let mut conn = self.pool.acquire().await?;
+        let rows = sqlx::query(&sql)
+            .bind(model_id)
+            .bind(ts)
+            .bind(id)
+            .bind(page.limit + 1)
+            .fetch_all(&mut *conn)
+            .await?;
+        let items = rows.iter().map(test_case).collect::<Result<Vec<_>, _>>()?;
+        let mut page = into_page(items, page.limit, |c| (c.audit.created_at, c.audit.id));
+        attach_assignments(&mut conn, &mut page.items).await?;
+        Ok(page)
+    }
 }
 
 impl Store {
@@ -489,6 +742,8 @@ impl Store {
         let mut tx = self.pool.begin().await?;
         let done = sqlx::query(
             "UPDATE test_cases SET feature_id = $2, generated_from_model_id = NULL,
+                 tenant_id = (SELECT p.tenant_id FROM features f JOIN components c ON c.id = f.component_id
+                              JOIN projects p ON p.id = c.project_id WHERE f.id = $2),
                  version = version + 1, updated_at = now()
              WHERE id = $1",
         )
