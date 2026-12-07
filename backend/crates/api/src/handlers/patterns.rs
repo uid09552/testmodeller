@@ -72,7 +72,7 @@ pub async fn suggestions(
     let linked = state.store.linked_pattern_threats(tm, component).await?;
     let controls = state.store.list_pattern_controls(tm).await?;
     Ok(Json(
-        patterns::suggest(comp, &agg.threats, &linked)
+        patterns::suggest(comp, &agg.threats, &agg.arch.flows, &linked)
             .into_iter()
             .map(|s| SuggestionDto {
                 pattern_key: s.key,

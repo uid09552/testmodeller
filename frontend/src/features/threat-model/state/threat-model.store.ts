@@ -292,6 +292,16 @@ export class ThreatModelStore {
   }
 
   /**
+   * Asks the assistant for threats of the protocol of one flow or service (issue #116). The proposals wait in the AI
+   * panel; nothing is saved until one is accepted (AGENTS.md rule 8).
+   */
+  proposeThreatsForProtocol(targetId: string, protocolName: string): Promise<TmProposal[]> {
+    return this.requestProposals('tm-threats',
+      `Propose threats typical of the protocol ${protocolName} and its version for the targeted flow or service. Name the protocol fact in the rationale.`,
+      [targetId]);
+  }
+
+  /**
    * Accepts a proposal, with an edited payload if given. The workspace is
    * reloaded afterwards, so what was created shows up everywhere.
    */

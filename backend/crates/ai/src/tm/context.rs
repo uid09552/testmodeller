@@ -79,6 +79,23 @@ fn relevant(input: &TmContextInput, targets: &[Uuid]) -> HashSet<Uuid> {
         keep.extend(c.fields.threat_ids.iter().copied());
         keep.extend(c.fields.component_ids.iter().copied());
     }
+    // A targeted service stands for its component and the flows that use it.
+    for sv in input
+        .arch
+        .services
+        .iter()
+        .filter(|s| targets.contains(&s.audit.id))
+    {
+        keep.insert(sv.fields.component_id);
+        keep.extend(
+            input
+                .arch
+                .flows
+                .iter()
+                .filter(|f| f.fields.target_service_id == Some(sv.audit.id))
+                .map(|f| f.audit.id),
+        );
+    }
     // One hop: flows touching a kept component, the components at their ends.
     let comps: HashSet<Uuid> = keep.clone();
     for f in &input.arch.flows {
@@ -144,9 +161,26 @@ fn build(
             let c = tm_domain::threat::arch::crossing(a, f);
             json!({"id": f.audit.id, "source": comp_name(f.fields.source_id),
                    "target": comp_name(f.fields.target_id), "relationship": f.fields.relationship,
-                   "protocol": opt(&f.fields.protocol), "authentication": f.fields.authentication,
+                   "protocol": opt(&f.fields.protocol), "protocolText": opt(&f.fields.protocol_text),
+                   "port": f.fields.port, "protocolVersion": opt(&f.fields.protocol_version),
+                   "protocolFacts": protocol_facts(f.fields.protocol.as_deref()),
+                   "targetService": f.fields.target_service_id.and_then(|id| a.services.iter().find(|s| s.audit.id == id)).map(|s| &s.fields.name),
+                   "authentication": f.fields.authentication,
                    "encrypted": f.fields.encrypted, "crossesTrustBoundary": c.crosses,
                    "assets": f.fields.asset_ids.iter().filter_map(|i| a.asset(*i)).map(|x| &x.fields.name).collect::<Vec<_>>()})
+        })
+        .collect();
+    let services: Vec<Value> = a
+        .services
+        .iter()
+        .filter(|s| keep(s.audit.id) || keep(s.fields.component_id))
+        .take(take(a.services.len()))
+        .map(|s| {
+            json!({"id": s.audit.id, "name": s.fields.name, "component": comp_name(s.fields.component_id),
+                   "protocol": opt(&s.fields.protocol), "protocolText": opt(&s.fields.protocol_text),
+                   "protocolFacts": protocol_facts(s.fields.protocol.as_deref()), "port": s.fields.port,
+                   "exposure": s.fields.exposure, "purpose": s.fields.purpose,
+                   "authentication": s.fields.authentication})
         })
         .collect();
     let assets: Vec<Value> = a
@@ -193,7 +227,7 @@ fn build(
             "assumptions": opt(&input.model.assumptions),
             "exclusions": opt(&input.model.exclusions),
         },
-        "zones": zones, "components": components, "flows": flows, "assets": assets,
+        "zones": zones, "components": components, "flows": flows, "services": services, "assets": assets,
         "threats": threats, "controls": controls,
     });
     if matches!(kind, TmKind::SecurityTests | TmKind::Review) {
@@ -208,6 +242,14 @@ fn build(
             .collect::<Vec<_>>());
     }
     v
+}
+
+/// What the catalogue says about a protocol: facts, so the model does not have to guess them. Null for `custom`.
+fn protocol_facts(key: Option<&str>) -> Value {
+    tm_domain::threat::protocols::info(key).map_or(Value::Null, |p| {
+        json!({"name": p.name, "encrypts": p.encrypts, "authenticates": p.authenticates,
+               "defaultPort": p.default_port, "layer": p.layer, "administrative": p.admin})
+    })
 }
 
 /// Makes a JSON text safe between `<context>` tags: a `</` inside a string

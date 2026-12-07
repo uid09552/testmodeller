@@ -12,3 +12,6 @@ Rules:
   evidence, verification or thresholds, and never propose deleting anything. Propose; the analyst decides.
 - Ratings use likelihood 1 (rare) to 5 (almost certain) and impact 1 (negligible) to 5 (severe).
 - Be specific to the system in the context. Do not repeat what the context already contains.
+- Flows and services may carry a protocol from a catalogue with its facts (encrypts, authenticates, default port). Use
+  those facts; do not assume a protocol encrypts or authenticates when the facts say it does not, and do not guess for
+  a custom protocol.

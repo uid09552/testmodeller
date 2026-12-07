@@ -248,6 +248,11 @@ with: the first time this creates a planned control on the component, then the t
 threat's status do not change; verify the control with evidence like any other. The diagram shows *Pattern N* under
 components that have such a control.
 
+**Controls and tests for protocols.** When a flow of a component uses a catalogue protocol such as HTTPS, gRPC, SSH, MQTT,
+LDAP, SNMP or SMB, protocol patterns (modern TLS, mutual TLS, key-only SSH, broker authentication, LDAPS, SNMPv3, SMB
+signing) are suggested for the component and cover open threats on that component and on those flows. Generated security
+tests for such flows name the protocol and port, for example a TLS scan or a plaintext call that must be refused.
+
 ### Use cases
 
 Under **Use cases** write down how an actor uses the system: a name, the actor and the steps. For a step name the
@@ -294,6 +299,12 @@ risk assessment. *Export Markdown* gives you the text.
 ![The Report tab](../screenshots/17-threat-report.png)
 
 ## Using the AI assistant
+
+**Threats from protocols.** The assistant sees each flow's protocol, port, version and known weaknesses and the services of
+every component. In the flows table and in the services list, *Propose threats for this protocol* asks for threats of that
+protocol only. You see proposals as cards and nothing is saved until you accept one. The STRIDE candidates of the rules
+(ruleset version 3) also use the protocols: cleartext across a boundary, administration, brokers, directories, file
+transfer and exposed administrative services.
 
 Each threat model has an **AI** launcher in the bottom-right corner of the
 workspace. It is **off by default**: turning it on shows which provider and

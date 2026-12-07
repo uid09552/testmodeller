@@ -2,12 +2,14 @@ import {
   ChangeDetectionStrategy, Component, computed, effect, inject, input, signal, TemplateRef, untracked,
 } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
+import { MatIconModule } from '@angular/material/icon';
 import { CommentsComponent } from '../comments/comments';
 import { MatAutocompleteModule } from '@angular/material/autocomplete';
 import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
+import { ToastService } from '../../../../core/ui/toast';
 import { fv } from '../../../../core/ui/form-events';
 import { Classification, Flow, FlowInput, FlowRelationship, TriState } from '../../../../core/api/threat-model-api';
 import { EditorState, orNull } from '../../state/editor-state';
@@ -39,7 +41,7 @@ type FlowDraft = FlowInput & { authMode: AuthMode; method: string };
   selector: 'tm-flows-tab',
   imports: [CommentsComponent, 
     AiBadgeComponent, EntityTableComponent, EditorDrawerComponent, MultiPickComponent,
-    MatAutocompleteModule, MatButtonModule, MatCheckboxModule, MatFormFieldModule, MatInputModule, MatSelectModule,
+    MatAutocompleteModule, MatButtonModule, MatCheckboxModule, MatIconModule, MatFormFieldModule, MatInputModule, MatSelectModule,
   ],
   templateUrl: './flows-tab.html',
   styleUrl: '../tm-shared.scss',
@@ -58,6 +60,8 @@ export class FlowsTabComponent {
   readonly tri: TriState[] = ['unknown', 'yes', 'no'];
   readonly classifications: Classification[] = ['public', 'internal', 'confidential', 'restricted'];
   readonly label = label;
+  private readonly toasts = inject(ToastService);
+  readonly proposing = signal(false);
   readonly crossingOnly = signal(false);
   /** What is typed in the protocol field, to filter the catalogue. */
   readonly protocolQuery = signal('');
@@ -153,6 +157,22 @@ export class FlowsTabComponent {
     return info.encrypts
       ? { text: `${info.name} encrypts by itself.`, value: 'yes' }
       : { text: `${info.name} does not encrypt by itself.`, value: 'no' };
+  }
+
+  /** "Propose threats for this protocol": the assistant's proposals wait in the AI panel until accepted. */
+  async proposeForProtocol(f: Flow): Promise<void> {
+    this.proposing.set(true);
+    try {
+      const found = await this.store.proposeThreatsForProtocol(f.id, this.nameOf(f.protocol ?? '') || 'of this flow');
+      this.toasts.show({
+        message: found.length ? 'The assistant made a proposal. Review it in the AI panel.' : 'The assistant had nothing to propose for this protocol.',
+        type: found.length ? 'success' : 'info',
+      });
+    } catch (e) {
+      this.toasts.show({ message: String(e instanceof Error ? e.message : e), type: 'error' });
+    } finally {
+      this.proposing.set(false);
+    }
   }
 
   constructor() {

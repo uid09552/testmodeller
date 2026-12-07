@@ -187,5 +187,20 @@ describe('architecture tabs', () => {
       await h.settle();
       expect(h.api.writes('createItem')[0].args[1]).toEqual(expect.objectContaining({ protocol: 'http', port: 80, encrypted: 'unknown' }));
     });
+
+    it('asks the assistant for threats of a flow\'s protocol, saving nothing', async () => {
+      const h = await mount(FlowsTabComponent, api => {
+        api.model = { ...api.model!, aiEnabled: true };
+        api.data.components = [component('a', 'A'), component('b', 'B')];
+        api.data.flows = [flow('f1', 'a', 'b', { protocol: 'mqtt' })];
+      });
+      h.fixture.componentInstance.edit(h.store.flows()[0]);
+      await h.settle();
+      byText(h.root, 'button', 'Propose threats for this protocol').click();
+      await h.settle();
+      const [req] = h.api.writes('tmRequest');
+      expect(req.args[0]).toEqual(expect.objectContaining({ kind: 'tm-threats', targetIds: ['f1'] }));
+      expect(h.api.writes('createItem')).toHaveLength(0);
+    });
   });
 });
