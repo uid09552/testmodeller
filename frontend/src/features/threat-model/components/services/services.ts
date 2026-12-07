@@ -4,6 +4,8 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
+import { MatTooltipModule } from '@angular/material/tooltip';
+import { ToastService } from '../../../../core/ui/toast';
 import { Service, ServiceExposure, ServiceInput, ServicePurpose } from '../../../../core/api/threat-model-api';
 import { ConfirmService } from '../../../../core/ui/confirm';
 import { fv } from '../../../../core/ui/form-events';
@@ -20,7 +22,7 @@ export const PURPOSES: ServicePurpose[] = ['business', 'admin', 'health', 'debug
  */
 @Component({
   selector: 'tm-services',
-  imports: [MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule, MatSelectModule, MessageBarComponent],
+  imports: [MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule, MatSelectModule, MatTooltipModule, MessageBarComponent],
   template: `
     <section class="tms" aria-labelledby="tms-title">
       <h3 id="tms-title" class="tm-h6">Services</h3>
@@ -32,6 +34,9 @@ export const PURPOSES: ServicePurpose[] = ['business', 'admin', 'health', 'debug
               <strong>{{ s.name }}</strong>
               <span class="tm-body-sm tm-hint">{{ protocolText(s) }}{{ s.port ? ':' + s.port : '' }} · {{ label(s.exposure) }} · {{ label(s.purpose) }} · auth: {{ s.authentication }}</span>
             </span>
+            @if (store.aiEnabled() && s.protocol) {
+              <button type="button" matIconButton [attr.aria-label]="'Propose threats for the protocol of service ' + s.name" matTooltip="Propose threats for this protocol" [disabled]="proposing()" (click)="propose(s)"><mat-icon>auto_awesome</mat-icon></button>
+            }
             <button type="button" matIconButton [attr.aria-label]="'Edit service ' + s.name" (click)="edit(s)"><mat-icon>edit</mat-icon></button>
             <button type="button" matIconButton [attr.aria-label]="'Delete service ' + s.name" (click)="remove(s)"><mat-icon>delete</mat-icon></button>
           </li>
@@ -110,6 +115,8 @@ export class ServicesComponent {
   readonly draft = signal<ServiceInput | null>(null);
   readonly editing = signal<Service | null>(null);
   readonly busy = signal(false);
+  readonly proposing = signal(false);
+  private readonly toasts = inject(ToastService);
   readonly error = signal<string | null>(null);
 
   protocolText(s: Service): string {
@@ -149,6 +156,22 @@ export class ServicesComponent {
       this.error.set(errorMessage(e));
     } finally {
       this.busy.set(false);
+    }
+  }
+
+  /** The assistant proposes threats typical of the service's protocol; they wait in the AI panel. */
+  async propose(s: Service): Promise<void> {
+    this.proposing.set(true);
+    try {
+      const found = await this.store.proposeThreatsForProtocol(s.id, this.protocolText(s));
+      this.toasts.show({
+        message: found.length ? 'The assistant made a proposal. Review it in the AI panel.' : 'The assistant had nothing to propose for this protocol.',
+        type: found.length ? 'success' : 'info',
+      });
+    } catch (e) {
+      this.toasts.show({ message: String(e instanceof Error ? e.message : e), type: 'error' });
+    } finally {
+      this.proposing.set(false);
     }
   }
 

@@ -32,7 +32,7 @@
           <section class="sw__flow" [attr.aria-label]="f.name">
             <h3 class="tm-h6">{{ f.name }}</h3>
             <dl class="sw__facts tm-body-sm">
-              <div><dt>Protocol</dt><dd>{{ f.protocol || 'Not set' }}</dd></div>
+              <div><dt>Protocol</dt><dd>{{ protocolName(f) || 'Not set' }}</dd></div>
               <div><dt>Authentication</dt><dd>{{ f.authentication || 'unknown' }}</dd></div>
               <div><dt>Encrypted</dt><dd>{{ humanize(f.encrypted) }}</dd></div>
               <div><dt>Assets</dt><dd>{{ f.assetIds.length }}</dd></div>
@@ -51,6 +51,7 @@
                     </ng-template>
                     <ng-template matStepperIcon="done"><mat-icon>{{ stateIcon[s.state] }}</mat-icon></ng-template>
                     <p class="tm-body-paragraph">{{ s.question }}</p>
+                    @if (protocolPrompt(flow, s); as pp) { <p class="tm-body-sm sw__note"><mat-icon aria-hidden="true">cable</mat-icon>{{ pp }}</p> }
                     @if (s.note) { <p class="tm-body-sm sw__note">{{ s.note }}</p> }
                     <div class="sw__actions">
                       <button type="button" matButton="outlined" (click)="addThreat(flow, s)"><mat-icon>add</mat-icon>Add threat</button>

@@ -538,6 +538,64 @@ fn every_kind_has_a_prompt_that_names_its_shape() {
     }
 }
 
+#[test]
+fn the_context_gives_the_protocol_facts_and_services_and_the_prompt_asks_for_them() {
+    use tm_domain::threat::services::{Exposure, Service, ServiceFields, ServicePurpose};
+    let mut m = model();
+    m.arch.flows[0].fields.protocol = Some("mqtt".into());
+    m.arch.flows[0].fields.port = Some(1883);
+    m.arch.flows[0].fields.protocol_version = Some("3.1.1".into());
+    let svc = Service {
+        audit: audit(),
+        provenance: Provenance::default(),
+        fields: ServiceFields {
+            component_id: m.api,
+            name: "console".into(),
+            protocol: Some("custom".into()),
+            protocol_text: Some("MyBus".into()),
+            port: Some(9000),
+            exposure: Exposure::Partner,
+            authentication: "none".into(),
+            purpose: ServicePurpose::Admin,
+        },
+    };
+    let sid = svc.audit.id;
+    m.arch.services.push(svc);
+    let ctx = render(TmKind::Threats, &m.input(), &[]);
+    let v: serde_json::Value = serde_json::from_str(&ctx.text).unwrap();
+    let flow = &v["flows"][0];
+    assert_eq!(flow["protocolFacts"]["encrypts"], false);
+    assert_eq!(flow["protocolFacts"]["defaultPort"], 1883);
+    assert_eq!(
+        (flow["port"].as_u64(), flow["protocolVersion"].as_str()),
+        (Some(1883), Some("3.1.1"))
+    );
+    // A custom protocol has no facts to give.
+    assert!(v["services"][0]["protocolFacts"].is_null());
+    assert_eq!(v["services"][0]["exposure"], "partner");
+    // A targeted service brings its component into a reduced context.
+    let (_, user, _) = render_prompt(&TmRequest {
+        kind: TmKind::Threats,
+        context: m.input(),
+        prompt: None,
+        targets: &[sid],
+        count: 2,
+    });
+    assert!(user.contains("protocolFacts") && user.contains("rationale"));
+    assert!(
+        user.contains("Kafka without ACLs"),
+        "the prompt names protocol weaknesses"
+    );
+    let (_, review, _) = render_prompt(&TmRequest {
+        kind: TmKind::Review,
+        context: m.input(),
+        prompt: None,
+        targets: &[],
+        count: 1,
+    });
+    assert!(review.contains("contradicts its encryption answer"));
+}
+
 // ---- generate with a fake provider ----
 
 struct Fake {

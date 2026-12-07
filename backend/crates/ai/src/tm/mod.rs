@@ -10,7 +10,6 @@ use tm_domain::threat::ThreatModelMethod;
 use uuid::Uuid;
 
 use crate::parse::strip_fence;
-use crate::prompts::PROMPT_VERSION;
 use crate::providers::{LlmProvider, LlmRequest};
 use crate::AiError;
 
@@ -20,12 +19,12 @@ pub use validate::{same_name, validate};
 
 const SYSTEM: &str = include_str!("../../prompts/tm-system.v1.md");
 const ARCHITECTURE: &str = include_str!("../../prompts/tm-architecture.v1.md");
-const THREATS: &str = include_str!("../../prompts/tm-threats.v1.md");
-const THREATS_STRIDE: &str = include_str!("../../prompts/tm-threats-stride.v1.md");
+const THREATS: &str = include_str!("../../prompts/tm-threats.v2.md");
+const THREATS_STRIDE: &str = include_str!("../../prompts/tm-threats-stride.v2.md");
 const RATINGS: &str = include_str!("../../prompts/tm-ratings.v1.md");
 const CONTROLS: &str = include_str!("../../prompts/tm-controls.v1.md");
 const TESTS: &str = include_str!("../../prompts/tm-security-tests.v1.md");
-const REVIEW: &str = include_str!("../../prompts/tm-review.v1.md");
+const REVIEW: &str = include_str!("../../prompts/tm-review.v2.md");
 
 /// One validated proposal from the provider.
 #[derive(Debug, Clone, PartialEq)]
@@ -152,7 +151,8 @@ pub async fn generate_tm_proposals(
 }
 
 /// Version of the threat model prompts, recorded with each proposal.
-pub const TM_PROMPT_VERSION: &str = PROMPT_VERSION;
+/// Version 2: threat and review prompts use the protocol facts (ADR 0068).
+pub const TM_PROMPT_VERSION: &str = "v2";
 
 #[cfg(test)]
 mod tests;

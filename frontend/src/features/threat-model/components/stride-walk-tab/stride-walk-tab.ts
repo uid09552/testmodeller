@@ -42,6 +42,32 @@ export class StrideWalkTabComponent {
 
   readonly label = label;
   readonly humanize = humanize;
+
+  /** The catalogue name of the protocol a walkthrough flow carries (the server sends its key). */
+  protocolName(f: StrideWalkFlow): string {
+    const key = f.protocol ?? '';
+    return this.store.protocols().find(p => p.key === key)?.name ?? (key === 'custom' ? 'Custom' : key);
+  }
+
+  /**
+   * A protocol-specific question for a step (ADR 0067): what the protocol itself does or does not give on this
+   * flow. Only shown for the flows and categories it matters for.
+   */
+  protocolPrompt(f: StrideWalkFlow, s: StrideWalkStep): string | null {
+    const p = this.store.protocols().find(x => x.key === f.protocol);
+    if (!p) return null;
+    const where = f.crossesBoundary ? ' across a trust boundary' : '';
+    if (!p.encrypts && (s.category === 'information-disclosure' || s.category === 'tampering')) {
+      return `${p.name}${where}: the protocol does not encrypt. Is the content protected some other way?`;
+    }
+    if (p.admin && s.category === 'elevation-of-privilege') {
+      return `${p.name} gives administrative access${where}. Who can reach it, and how is it restricted?`;
+    }
+    if (!p.authenticates && s.category === 'spoofing') {
+      return `${p.name}${where}: the protocol does not authenticate by itself. How are the parties identified?`;
+    }
+    return null;
+  }
   readonly stateText = STATE_TEXT;
   readonly stateIcon = STATE_ICON;
   readonly error = signal<string | null>(null);

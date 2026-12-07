@@ -9,7 +9,8 @@ use std::collections::HashSet;
 use uuid::Uuid;
 
 use super::{
-    ArchComponent, ControlCategory, ControlType, StrideCategory, TargetKind, Threat, ThreatStatus,
+    ArchComponent, ControlCategory, ControlType, Flow, StrideCategory, TargetKind, Threat,
+    ThreatStatus,
 };
 use StrideCategory::{
     DenialOfService as Dos, ElevationOfPrivilege as Eop, InformationDisclosure as Info,
@@ -33,6 +34,9 @@ pub struct Pattern {
     pub category: ControlCategory,
     /// Control type.
     pub control_type: ControlType,
+    /// Catalogue protocols (`protocols::CATALOGUE` keys) it suits. A pattern with protocols applies to every
+    /// component that has a data flow using one of them, whatever its type; empty means the types decide.
+    pub protocols: &'static [&'static str],
 }
 
 /// The built-in patterns.
@@ -45,6 +49,7 @@ pub const PATTERNS: &[Pattern] = &[
         categories: &[Spoof, Dos, Eop],
         category: ControlCategory::ApplicationNetwork,
         control_type: ControlType::Preventive,
+        protocols: &[],
     },
     Pattern {
         key: "waf",
@@ -54,6 +59,7 @@ pub const PATTERNS: &[Pattern] = &[
         categories: &[Tamper, Dos, Eop],
         category: ControlCategory::ApplicationNetwork,
         control_type: ControlType::Preventive,
+        protocols: &[],
     },
     Pattern {
         key: "central-authentication",
@@ -63,6 +69,7 @@ pub const PATTERNS: &[Pattern] = &[
         categories: &[Spoof, Eop],
         category: ControlCategory::IdentityAccess,
         control_type: ControlType::Preventive,
+        protocols: &[],
     },
     Pattern {
         key: "encryption-at-rest",
@@ -72,6 +79,7 @@ pub const PATTERNS: &[Pattern] = &[
         categories: &[Info, Tamper],
         category: ControlCategory::DataProtection,
         control_type: ControlType::Preventive,
+        protocols: &[],
     },
     Pattern {
         key: "secrets-management",
@@ -81,6 +89,7 @@ pub const PATTERNS: &[Pattern] = &[
         categories: &[Info, Spoof],
         category: ControlCategory::DataProtection,
         control_type: ControlType::Preventive,
+        protocols: &[],
     },
     Pattern {
         key: "audit-logging",
@@ -90,6 +99,7 @@ pub const PATTERNS: &[Pattern] = &[
         categories: &[Repud, Tamper],
         category: ControlCategory::DetectionResponse,
         control_type: ControlType::Detective,
+        protocols: &[],
     },
     Pattern {
         key: "input-validation",
@@ -99,6 +109,7 @@ pub const PATTERNS: &[Pattern] = &[
         categories: &[Tamper, Eop],
         category: ControlCategory::SecureDevelopment,
         control_type: ControlType::Preventive,
+        protocols: &[],
     },
     Pattern {
         key: "message-signing",
@@ -108,6 +119,77 @@ pub const PATTERNS: &[Pattern] = &[
         categories: &[Spoof, Tamper, Repud],
         category: ControlCategory::ApplicationNetwork,
         control_type: ControlType::Preventive,
+        protocols: &[],
+    },
+    Pattern {
+        key: "tls-modern",
+        name: "TLS 1.2 or later with modern ciphers",
+        description: "Terminate TLS 1.2 or later with modern cipher suites on every HTTPS, HTTP/2, WebSocket and GraphQL endpoint, set HSTS, and verify with testssl.sh.",
+        component_types: &[],
+        categories: &[Info, Tamper],
+        category: ControlCategory::DataProtection,
+        control_type: ControlType::Preventive,
+        protocols: &["https", "http2", "wss", "graphql", "doh"],
+    },
+    Pattern {
+        key: "mtls-grpc",
+        name: "Mutual TLS for gRPC",
+        description: "Require client certificates between gRPC services, turn off server reflection outside development, and check that a plaintext call is refused.",
+        component_types: &[],
+        categories: &[Spoof, Info, Tamper],
+        category: ControlCategory::IdentityAccess,
+        control_type: ControlType::Preventive,
+        protocols: &["grpc", "grpc-tls"],
+    },
+    Pattern {
+        key: "ssh-key-only",
+        name: "SSH with keys only and no root login",
+        description: "Allow key-based SSH only, disable password and root login, restrict by source address and log every session.",
+        component_types: &[],
+        categories: &[Spoof, Eop],
+        category: ControlCategory::IdentityAccess,
+        control_type: ControlType::Preventive,
+        protocols: &["ssh", "sftp"],
+    },
+    Pattern {
+        key: "broker-auth-acl",
+        name: "Authenticated clients and ACLs on the broker",
+        description: "Require SASL/SCRAM, mTLS or credentials for every broker client and limit topics and queues by ACL, with TLS on the listener (Kafka, MQTT, AMQP).",
+        component_types: &[],
+        categories: &[Spoof, Tamper, Info],
+        category: ControlCategory::IdentityAccess,
+        control_type: ControlType::Preventive,
+        protocols: &["kafka", "kafka-tls", "kafka-sasl", "mqtt", "mqtts", "amqp", "amqps"],
+    },
+    Pattern {
+        key: "ldaps-signing",
+        name: "LDAPS or StartTLS with signing",
+        description: "Refuse simple binds over cleartext; require LDAPS or StartTLS and LDAP signing and channel binding.",
+        component_types: &[],
+        categories: &[Info, Spoof],
+        category: ControlCategory::DataProtection,
+        control_type: ControlType::Preventive,
+        protocols: &["ldap", "ldaps"],
+    },
+    Pattern {
+        key: "snmpv3-authpriv",
+        name: "SNMPv3 with authentication and privacy",
+        description: "Use SNMPv3 authPriv with per-user keys; turn off v1 and v2c and the default community strings.",
+        component_types: &[],
+        categories: &[Info, Tamper, Repud],
+        category: ControlCategory::ApplicationNetwork,
+        control_type: ControlType::Preventive,
+        protocols: &["snmpv2", "snmpv3"],
+    },
+    Pattern {
+        key: "smb-signing",
+        name: "SMB signing and encryption",
+        description: "Require SMB signing and encryption, disable SMB1 and NTLM relay paths, and keep shares off other zones.",
+        component_types: &[],
+        categories: &[Info, Tamper, Eop],
+        category: ControlCategory::ApplicationNetwork,
+        control_type: ControlType::Preventive,
+        protocols: &["smb", "nfs"],
     },
 ];
 
@@ -127,29 +209,55 @@ pub struct Suggestion {
 }
 
 /// Suggestions for a component. `linked` holds the threats already linked to a control of each pattern on this
-/// component, as `(pattern key, threat id)`.
+/// component, as `(pattern key, threat id)`. A protocol pattern suits a component with a data flow (into or out of
+/// it) that uses one of its protocols, and also covers open threats on those flows.
 pub fn suggest(
     component: &ArchComponent,
     threats: &[Threat],
+    flows: &[Flow],
     linked: &HashSet<(String, Uuid)>,
 ) -> Vec<Suggestion> {
     let ty = component.fields.component_type.as_str();
+    let id = component.audit.id;
     PATTERNS
         .iter()
-        .filter(|p| p.component_types.contains(&ty))
         .filter_map(|p| {
+            // The flows of the component this pattern is about.
+            let own_flows: Vec<Uuid> = if p.protocols.is_empty() {
+                Vec::new()
+            } else {
+                flows
+                    .iter()
+                    .filter(|f| f.fields.source_id == id || f.fields.target_id == id)
+                    .filter(|f| {
+                        f.fields
+                            .protocol
+                            .as_deref()
+                            .is_some_and(|k| p.protocols.contains(&k))
+                    })
+                    .map(|f| f.audit.id)
+                    .collect()
+            };
+            let suits = if p.protocols.is_empty() {
+                p.component_types.contains(&ty)
+            } else {
+                !own_flows.is_empty()
+            };
+            if !suits {
+                return None;
+            }
             let threat_ids: Vec<Uuid> = threats
                 .iter()
                 .filter(|t| t.fields.status == ThreatStatus::Open)
                 .filter(|t| p.categories.contains(&t.fields.category))
                 .filter(|t| {
-                    t.fields
-                        .targets
-                        .iter()
-                        .any(|x| x.kind == TargetKind::Component && x.id == component.audit.id)
+                    t.fields.targets.iter().any(|x| match x.kind {
+                        TargetKind::Component => x.id == id,
+                        TargetKind::Flow => own_flows.contains(&x.id),
+                    })
                 })
                 .map(|t| t.audit.id)
-                .filter(|id| !linked.contains(&(p.key.to_owned(), *id)))
+                .filter(|tid| !linked.contains(&(p.key.to_owned(), *tid)))
                 .collect();
             (!threat_ids.is_empty()).then_some(Suggestion {
                 key: p.key,
@@ -168,7 +276,17 @@ mod tests {
         let mut keys = HashSet::new();
         for p in PATTERNS {
             assert!(keys.insert(p.key), "{}", p.key);
-            assert!(!p.categories.is_empty() && !p.component_types.is_empty());
+            assert!(
+                !p.categories.is_empty()
+                    && (!p.component_types.is_empty() || !p.protocols.is_empty())
+            );
+            for k in p.protocols {
+                assert!(
+                    super::super::protocols::find(k).is_some(),
+                    "{k} in {}",
+                    p.key
+                );
+            }
             for t in p.component_types {
                 assert!(
                     t.parse::<super::super::ArchComponentType>().is_ok(),

@@ -6,13 +6,15 @@ use std::collections::{HashMap, HashSet};
 use uuid::Uuid;
 
 use super::arch::Architecture;
+use super::protocols;
 use super::{
     Control, SecurityTestFields, SecurityTestStatus, SecurityTestStep, SecurityTestType,
     StrideCategory, TargetKind, TemplateSource, Threat, ThreatStatus,
 };
 
 /// Version of the templates; stored with every generated test.
-pub const TEMPLATE_VERSION: i32 = 1;
+/// Version 2: transport and authentication tests of a flow get concrete steps for its protocol (ADR 0068).
+pub const TEMPLATE_VERSION: i32 = 2;
 
 /// A test to be created.
 #[derive(Debug, Clone, PartialEq)]
@@ -36,6 +38,9 @@ struct Ctx<'a> {
     target: &'a str,
     source: &'a str,
     asset: &'a str,
+    /// The catalogue key of the flow's protocol, and its port (the flow's own or the protocol's default).
+    protocol: Option<&'a str>,
+    port: Option<u16>,
 }
 
 struct Template {
@@ -253,6 +258,142 @@ fn template_for(category: StrideCategory, kind: TargetKind) -> Option<&'static T
         .find(|t| t.category == category && t.kind.is_none_or(|k| k == kind))
 }
 
+fn step(action: String, expected: &str) -> (String, String) {
+    (action, expected.to_owned())
+}
+
+/// Concrete steps for the protocol of a flow, for the transport and authentication templates (ADR 0068). The
+/// steps are drafts: a person edits them before marking a test ready.
+fn protocol_steps(template: &str, c: &Ctx) -> Option<Vec<(String, String)>> {
+    let key = c.protocol?;
+    let hp = c
+        .port
+        .map_or_else(|| c.target.to_owned(), |p| format!("{}:{p}", c.target));
+    let t = c.target;
+    match (template, key) {
+        ("TRANSPORT-FLOW", "https" | "http2" | "graphql" | "wss") => Some(vec![
+            step(
+                format!("Run testssl.sh against {hp}"),
+                "No TLS version below 1.2 and no weak cipher is offered",
+            ),
+            step(
+                format!("Request https://{hp} and inspect the response headers"),
+                "Strict-Transport-Security is set",
+            ),
+            step(
+                format!("Connect to {t} over plain HTTP"),
+                "The connection is refused or redirected to HTTPS",
+            ),
+        ]),
+        ("TRANSPORT-FLOW", "grpc" | "grpc-tls") => Some(vec![
+            step(
+                format!("Run grpcurl -plaintext against {hp}"),
+                "The connection is refused",
+            ),
+            step(
+                format!("Run grpcurl list against {hp} without a client certificate"),
+                "The call fails",
+            ),
+            step(
+                format!("Run testssl.sh against {hp}"),
+                "No TLS version below 1.2 is offered",
+            ),
+        ]),
+        ("TRANSPORT-FLOW", "mqtt" | "mqtts") => Some(vec![
+            step(
+                format!("Run mosquitto_sub -h {t} -t '#' without credentials"),
+                "The subscription is refused",
+            ),
+            step(
+                format!("Connect to {hp} without TLS"),
+                "The connection is refused",
+            ),
+        ]),
+        ("TRANSPORT-FLOW", "kafka" | "kafka-tls" | "kafka-sasl") => Some(vec![
+            step(
+                format!("Connect a client to {hp} without SASL or a client certificate"),
+                "The connection is refused",
+            ),
+            step(
+                format!("Produce to a topic of {t} with an identity that has no ACL for it"),
+                "The write is denied",
+            ),
+        ]),
+        ("TRANSPORT-FLOW", "amqp" | "amqps") => Some(vec![
+            step(
+                format!("Connect to {hp} without TLS"),
+                "The connection is refused",
+            ),
+            step(
+                format!("Publish to {t} without credentials"),
+                "The publish is refused",
+            ),
+        ]),
+        ("TRANSPORT-FLOW", "ldap" | "ldaps") => Some(vec![
+            step(
+                format!("Run ldapsearch with a simple bind to {hp} without TLS"),
+                "The bind is refused (LDAPS or StartTLS is required)",
+            ),
+            step(
+                format!("Run ldapsearch against {hp} with signing disabled"),
+                "The connection is refused",
+            ),
+        ]),
+        ("TRANSPORT-FLOW", "smb") => Some(vec![
+            step(
+                format!("Run smbclient against {hp} with signing not required"),
+                "The session is refused",
+            ),
+            step(
+                format!("Capture traffic from {} to {t}", c.source),
+                "The payload is encrypted",
+            ),
+        ]),
+        ("TRANSPORT-FLOW", "snmpv2" | "snmpv3") => Some(vec![
+            step(
+                format!("Run snmpwalk -v2c -c public against {t}"),
+                "There is no answer",
+            ),
+            step(
+                format!("Run snmpwalk -v3 -l authPriv against {t} with valid credentials"),
+                "The walk succeeds",
+            ),
+        ]),
+        ("AUTH-FLOW", "ssh" | "sftp") => Some(vec![
+            step(
+                format!("Run ssh -o PreferredAuthentications=password {t}"),
+                "Password login is refused",
+            ),
+            step(
+                format!("Run ssh root@{t} with a valid key"),
+                "Root login is refused",
+            ),
+            step(
+                format!("Run ssh from {} with an authorized key", c.source),
+                "The login succeeds",
+            ),
+        ]),
+        (
+            "AUTH-FLOW",
+            "mqtt" | "mqtts" | "amqp" | "amqps" | "kafka" | "kafka-tls" | "kafka-sasl",
+        ) => Some(vec![
+            step(
+                format!("Connect from {} to {hp} without credentials", c.source),
+                "The connection is refused",
+            ),
+            step(
+                format!("Connect with invalid or expired credentials to {hp}"),
+                "The connection is refused",
+            ),
+            step(
+                format!("Connect with valid credentials to {hp}"),
+                "The connection is accepted",
+            ),
+        ]),
+        _ => None,
+    }
+}
+
 /// Generates draft tests for the given threats (09-threat-modeling.md).
 /// Only open and accepted threats are used. `existing_keys` are the template
 /// keys of non-obsolete tests.
@@ -297,10 +438,21 @@ pub fn generate(
             .iter()
             .find_map(|id| arch.asset(*id))
             .map_or("protected data".to_owned(), |a| a.fields.name.clone());
+        let flow = (target.kind == TargetKind::Flow)
+            .then(|| arch.flow(target.id))
+            .flatten();
+        let protocol = flow.and_then(|fl| fl.fields.protocol.as_deref());
+        let port = flow.and_then(|fl| {
+            fl.fields
+                .port
+                .or_else(|| protocols::info(protocol).and_then(|p| p.default_port))
+        });
         let ctx = Ctx {
             target: &target_name,
             source: &source_name,
             asset: &asset_name,
+            protocol,
+            port,
         };
 
         let linked: Vec<&Control> = f
@@ -324,7 +476,8 @@ pub fn generate(
                 out.skipped += 1;
                 continue;
             }
-            let mut steps: Vec<SecurityTestStep> = (tpl.steps)(&ctx)
+            let mut steps: Vec<SecurityTestStep> = protocol_steps(tpl.id, &ctx)
+                .unwrap_or_else(|| (tpl.steps)(&ctx))
                 .into_iter()
                 .map(|(action, expected)| SecurityTestStep { action, expected })
                 .collect();
@@ -492,5 +645,68 @@ mod tests {
                 assert!(template_for(cat, kind).is_some(), "{cat} / {kind}");
             }
         }
+    }
+
+    #[test]
+    fn transport_tests_name_the_protocol_and_port() {
+        let (mut a, _, f, _) = api_arch();
+        let mut fields = threat_fields(ThreatTarget {
+            kind: TargetKind::Flow,
+            id: f,
+        });
+        fields.category = StrideCategory::InformationDisclosure;
+        let t = threat(3, fields);
+        // No protocol: the generic steps.
+        let g = generate(&[&t], &a, &HashMap::new(), &HashSet::new());
+        assert!(g.tests[0].fields.steps[0]
+            .action
+            .starts_with("Observe traffic"));
+        // gRPC on its default port, then HTTPS on the flow's own port.
+        a.flows[0].fields.protocol = Some("grpc-tls".into());
+        let g = generate(&[&t], &a, &HashMap::new(), &HashSet::new());
+        assert!(g.tests[0].fields.steps[0]
+            .action
+            .contains("grpcurl -plaintext against"));
+        assert!(g.tests[0].fields.steps[0].action.ends_with(":443"));
+        a.flows[0].fields.protocol = Some("https".into());
+        a.flows[0].fields.port = Some(8443);
+        let g = generate(&[&t], &a, &HashMap::new(), &HashSet::new());
+        assert!(
+            g.tests[0].fields.steps[0]
+                .action
+                .contains("testssl.sh against")
+                && g.tests[0].fields.steps[0].action.ends_with(":8443")
+        );
+        // A protocol without a specific template keeps the generic steps.
+        a.flows[0].fields.protocol = Some("custom".into());
+        let g = generate(&[&t], &a, &HashMap::new(), &HashSet::new());
+        assert!(g.tests[0].fields.steps[0]
+            .action
+            .starts_with("Observe traffic"));
+    }
+
+    #[test]
+    fn authentication_tests_of_ssh_and_brokers_are_specific() {
+        let (mut a, _, f, _) = api_arch();
+        let t = threat(
+            4,
+            threat_fields(ThreatTarget {
+                kind: TargetKind::Flow,
+                id: f,
+            }),
+        );
+        a.flows[0].fields.protocol = Some("ssh".into());
+        let g = generate(&[&t], &a, &HashMap::new(), &HashSet::new());
+        assert!(g.tests[0]
+            .fields
+            .steps
+            .iter()
+            .any(|s| s.action.contains("PreferredAuthentications=password")));
+        a.flows[0].fields.protocol = Some("mqtt".into());
+        let g = generate(&[&t], &a, &HashMap::new(), &HashSet::new());
+        assert!(g.tests[0].fields.steps[0]
+            .action
+            .contains("without credentials"));
+        assert_eq!(g.tests[0].source.template_version, 2);
     }
 }
