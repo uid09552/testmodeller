@@ -369,6 +369,71 @@ paths:
       requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/TestCaseInput' } } } }
       responses:
         '201': { description: Created, content: { application/json: { schema: { $ref: '#/components/schemas/TestCase' } } } }
+  /test-cases:
+    get:
+      tags: [TestCases]
+      summary: The tenant's test cases, filtered, sorted and paged with random access (ADR 0069, 0070)
+      description: At most 100000 test cases per tenant; creating more answers 409. Ids in the query that belong to another tenant answer 404. List parameters are comma-separated; the values of one list are alternatives, the parameters together are all required.
+      parameters:
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 200, default: 100 } }
+        - { name: offset, in: query, schema: { type: integer, minimum: 0, default: 0 } }
+        - { $ref: '#/components/parameters/TestFilterProjectId' }
+        - { $ref: '#/components/parameters/TestFilterComponentId' }
+        - { $ref: '#/components/parameters/TestFilterFeatureId' }
+        - { name: modelId, in: query, description: Only test cases assigned in this model, schema: { $ref: '#/components/schemas/Id' } }
+        - { $ref: '#/components/parameters/TestFilterStatus' }
+        - { $ref: '#/components/parameters/TestFilterOrigin' }
+        - { $ref: '#/components/parameters/TestFilterCategory' }
+        - { $ref: '#/components/parameters/TestFilterPolarity' }
+        - { $ref: '#/components/parameters/TestFilterLinks' }
+        - { $ref: '#/components/parameters/TestFilterQ' }
+        - { name: sort, in: query, description: 'field:asc or field:desc; fields number (default), name, status, updated, origin, type, category; ties by number', schema: { type: string, default: 'number:asc' } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/TestCaseRowPage' } } } }
+        '400': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+  /test-cases/facets:
+    get:
+      tags: [TestCases]
+      summary: The values of one column with their counts, for an Excel-style filter list (ADR 0070)
+      description: Counts the test cases that match the filters of all other columns; the column's own filter is ignored, so the values that are not ticked stay on offer.
+      parameters:
+        - { name: field, in: query, required: true, schema: { $ref: '#/components/schemas/TestField' } }
+        - { $ref: '#/components/parameters/TestFilterProjectId' }
+        - { $ref: '#/components/parameters/TestFilterComponentId' }
+        - { $ref: '#/components/parameters/TestFilterFeatureId' }
+        - { name: modelId, in: query, schema: { $ref: '#/components/schemas/Id' } }
+        - { $ref: '#/components/parameters/TestFilterStatus' }
+        - { $ref: '#/components/parameters/TestFilterOrigin' }
+        - { $ref: '#/components/parameters/TestFilterCategory' }
+        - { $ref: '#/components/parameters/TestFilterPolarity' }
+        - { $ref: '#/components/parameters/TestFilterLinks' }
+        - { $ref: '#/components/parameters/TestFilterQ' }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/TestFacets' } } } }
+        '400': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+  /test-cases/groups:
+    get:
+      tags: [TestCases]
+      summary: The groups of the matching test cases with their counts (ADR 0070)
+      description: A group's test cases are loaded with the list and the group's key as the filter of the grouped field.
+      parameters:
+        - { name: by, in: query, required: true, schema: { $ref: '#/components/schemas/TestField' } }
+        - { $ref: '#/components/parameters/TestFilterProjectId' }
+        - { $ref: '#/components/parameters/TestFilterComponentId' }
+        - { $ref: '#/components/parameters/TestFilterFeatureId' }
+        - { name: modelId, in: query, schema: { $ref: '#/components/schemas/Id' } }
+        - { $ref: '#/components/parameters/TestFilterStatus' }
+        - { $ref: '#/components/parameters/TestFilterOrigin' }
+        - { $ref: '#/components/parameters/TestFilterCategory' }
+        - { $ref: '#/components/parameters/TestFilterPolarity' }
+        - { $ref: '#/components/parameters/TestFilterLinks' }
+        - { $ref: '#/components/parameters/TestFilterQ' }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/TestGroups' } } } }
+        '400': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
   /test-cases/{testCaseId}:
     parameters: [ { $ref: '#/components/parameters/TestCaseId' } ]
     get:
@@ -470,9 +535,12 @@ paths:
     parameters: [ { $ref: '#/components/parameters/ModelId' } ]
     get:
       tags: [Assignments]
-      summary: Test cases assigned anywhere in the model, with their assignments
+      summary: Test cases assigned anywhere in the model, with their assignments, a page at a time
+      parameters:
+        - { $ref: '#/components/parameters/Limit' }
+        - { $ref: '#/components/parameters/Cursor' }
       responses:
-        '200': { description: OK, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/TestCase' } } } } }
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/TestCasePage' } } } }
 
   /models/{modelId}/generate:
     parameters: [ { $ref: '#/components/parameters/ModelId' } ]
@@ -1996,6 +2064,15 @@ components:
     ThreatFilterPriority: { name: priority, in: query, schema: { type: string }, description: 'ThreatPriority values, comma-separated; threats without a priority never match' }
     ThreatFilterOwner: { name: owner, in: query, schema: { type: string }, description: 'Risk owners (exact), or `none` for no owner, comma-separated' }
     TmLimit: { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 500, default: 100 }, description: Items per page of a threat model list }
+    TestFilterProjectId: { name: projectId, in: query, description: 'Project ids, comma-separated', schema: { type: string } }
+    TestFilterComponentId: { name: componentId, in: query, description: 'Component ids, comma-separated', schema: { type: string } }
+    TestFilterFeatureId: { name: featureId, in: query, description: 'Feature ids, comma-separated', schema: { type: string } }
+    TestFilterStatus: { name: status, in: query, description: 'draft, approved, deprecated; comma-separated', schema: { type: string } }
+    TestFilterOrigin: { name: origin, in: query, description: 'manual, generated, ai; comma-separated', schema: { type: string } }
+    TestFilterCategory: { name: category, in: query, description: 'unit, integration, feature (a test case without a category tag is feature); comma-separated', schema: { type: string } }
+    TestFilterPolarity: { name: polarity, in: query, description: 'positive, negative (a test case without the tag is positive); comma-separated', schema: { type: string } }
+    TestFilterLinks: { name: links, in: query, description: 'azure-devops (a backlog or implementation link to dev.azure.com or *.visualstudio.com), other-link, none, implemented, unimplemented, backlog; comma-separated', schema: { type: string } }
+    TestFilterQ: { name: q, in: query, description: 'Text in name, description, preconditions or tags, or a number such as TC-12 (case-insensitive)', schema: { type: string } }
     Cascade: { name: cascade, in: query, schema: { type: boolean, default: false } }
     TicketId: { name: ticketId, in: path, required: true, schema: { $ref: '#/components/schemas/Id' } }
     WebhookId: { name: webhookId, in: path, required: true, schema: { $ref: '#/components/schemas/Id' } }
@@ -3081,6 +3158,51 @@ components:
     TestCasePage:
       type: object
       properties: { items: { type: array, items: { $ref: '#/components/schemas/TestCase' } }, nextCursor: { type: [string, 'null'] } }
+
+    TestCaseRow:
+      type: object
+      required: [number, testCase, projectId, projectName, componentId, componentName, featureName]
+      properties:
+        number: { type: integer, format: int64, description: 'Stable number, shown as TC-n' }
+        testCase: { $ref: '#/components/schemas/TestCase' }
+        projectId: { $ref: '#/components/schemas/Id' }
+        projectName: { type: string }
+        componentId: { $ref: '#/components/schemas/Id' }
+        componentName: { type: string }
+        featureName: { type: string }
+        modelId: { $ref: '#/components/schemas/Id', description: Model of the first state assignment }
+        modelName: { type: string }
+        stateId: { $ref: '#/components/schemas/Id' }
+        stateName: { type: string }
+    TestField: { type: string, enum: [project, component, feature, status, origin, category, polarity, links] }
+    TestValueCount:
+      type: object
+      required: [key, label, count]
+      properties:
+        key: { type: string, description: The value to filter by }
+        label: { type: string }
+        count: { type: integer, format: int64 }
+    TestFacets:
+      type: object
+      required: [field, total, values]
+      properties:
+        field: { type: string }
+        total: { type: integer, format: int64 }
+        values: { type: array, items: { $ref: '#/components/schemas/TestValueCount' } }
+    TestGroups:
+      type: object
+      required: [by, total, groups]
+      properties:
+        by: { type: string }
+        total: { type: integer, format: int64 }
+        groups: { type: array, items: { $ref: '#/components/schemas/TestValueCount' } }
+
+    TestCaseRowPage:
+      type: object
+      required: [items, total]
+      properties:
+        items: { type: array, items: { $ref: '#/components/schemas/TestCaseRow' } }
+        total: { type: integer, format: int64, description: Number of test cases matching the filter }
 
     AssignmentInput:
       type: object

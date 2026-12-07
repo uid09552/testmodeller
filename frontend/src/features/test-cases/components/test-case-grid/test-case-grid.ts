@@ -1,12 +1,18 @@
 import {
-  ChangeDetectionStrategy, Component, ElementRef, OnDestroy, ViewEncapsulation, effect, input, output, viewChild,
+  ChangeDetectionStrategy, Component, ElementRef, OnDestroy, ViewEncapsulation, effect, inject, input, output, viewChild,
 } from '@angular/core';
 import type {
-  ColDef, GridApi, ICellRendererParams, Theme,
+  ColDef, GridApi, IGetRowsParams, ICellRendererParams, Theme,
 } from 'ag-grid-community';
 import { gridTheme } from '../../../../shared/grid/grid-theme';
-import { resultLabel, safeExternalUrl } from '../../../models/state/model-editor.store';
-import { GridLine, SortKey, SortState, TestRow } from '../../state/test-case-view';
+import { resultLabel } from '../../../models/state/model-editor.store';
+import { TestValue } from '../../../../core/api/org-api';
+import { loadLines, TestLayout, TestLine } from '../../state/test-case-layout';
+import {
+  filterParams, GroupKey, linksOf, PAGE_SIZE, sortParam, SortKey, SortState, TestCaseFilters, TestRow,
+  toTestRow,
+} from '../../state/test-case-view';
+import { OrgApi } from '../../../../core/api/org-api';
 
 
 /** Builds `<tag>` with text and properties, without ever parsing markup. */
@@ -35,7 +41,12 @@ function pill(text: string, variant: string, title?: string, icon?: string): HTM
   return p;
 }
 
-/** The test case table (ADR 0025 follow-up): AG Grid with a Material-token theme, loaded on first view. */
+/**
+ * The test case table: AG Grid's infinite row model with a Material-token theme (ADR 0069, 0070). It asks
+ * the server for 100 rows at a time as they scroll into view and keeps at most 50 blocks, so 100,000 test
+ * cases never sit in the browser together. With a grouping, each group is a header line followed by its
+ * test cases; a group's rows load when they are scrolled into view and collapsing a group hides them.
+ */
 @Component({
   selector: 'tm-test-case-grid',
   template: `<div #host class="grid" role="region" aria-label="Test cases"></div>`,
@@ -56,6 +67,7 @@ function pill(text: string, variant: string, title?: string, icon?: string): HTM
     .tcg-pill--success { background: var(--tm-success-container); color: var(--tm-success); border-color: var(--tm-success); }
     .tcg-pill--warning { background: var(--tm-warning-container); color: var(--tm-warning); border-color: var(--tm-warning); }
     .tcg-pill--danger { background: var(--mat-sys-error-container); color: var(--mat-sys-on-error-container); border-color: var(--mat-sys-error); }
+    .tcg-pill--information { background: var(--mat-sys-secondary-container); color: var(--mat-sys-on-secondary-container); border-color: var(--mat-sys-secondary); }
     .tcg-btn {
       display: inline-flex; align-items: center; justify-content: center;
       padding: var(--tm-space-20); border: 0; border-radius: var(--mat-sys-corner-full);
@@ -73,35 +85,49 @@ function pill(text: string, variant: string, title?: string, icon?: string): HTM
     }
     .tcg-group__toggle:hover { background: var(--tm-hover); }
     .tcg-group__toggle:focus-visible { outline: 2px solid var(--mat-sys-primary); }
+    .tcg-link { display: inline-flex; align-items: center; gap: var(--tm-space-10); margin-right: var(--tm-space-30); }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class TestCaseGridComponent implements OnDestroy {
-  /** Group headers and rows, in display order. */
-  readonly lines = input.required<GridLine[]>();
+  private readonly api = inject(OrgApi);
+
+  readonly filters = input.required<TestCaseFilters>();
+  readonly groupBy = input<GroupKey>('none');
   readonly sort = input.required<SortState>();
   /** Why a row is stale, as one sentence; empty when it is not. */
   readonly staleText = input.required<(row: TestRow) => string>();
   readonly summaryOf = input.required<(row: TestRow) => string>();
 
   readonly sortChange = output<SortKey>();
-  readonly toggleGroup = output<string>();
   readonly edit = output<TestRow>();
   readonly remove = output<TestRow>();
   readonly showPath = output<TestRow>();
+  /** Number of matches, after each load. */
+  readonly totalChange = output<number>();
+  /** Rows that were just loaded. */
+  readonly loaded = output<TestRow[]>();
+  readonly failed = output<void>();
 
   private readonly host = viewChild.required<ElementRef<HTMLElement>>('host');
-  private api: GridApi<GridLine> | null = null;
+  private grid: GridApi<TestLine> | null = null;
   private destroyed = false;
+  private layout: Promise<TestLayout> | null = null;
+  private lastGroups: { groups: TestValue[]; total: number } | null = null;
+  private readonly collapsed = new Set<string>();
 
   constructor() {
+    // A new query (filters, grouping, sort) starts from the top.
     effect(() => {
-      const lines = this.lines();
-      this.api?.setGridOption('rowData', lines);
+      this.filters();
+      this.groupBy();
+      this.sort();
+      this.collapsed.clear();
+      this.reload(true);
     });
     effect(() => {
       const s = this.sort();
-      const api = this.api;
+      const api = this.grid;
       if (!api) return;
       const current = api.getColumnState().find(c => c.sort);
       if (current?.colId === s.key && current.sort === s.dir) return;
@@ -112,8 +138,25 @@ export class TestCaseGridComponent implements OnDestroy {
 
   ngOnDestroy(): void {
     this.destroyed = true;
-    this.api?.destroy();
-    this.api = null;
+    this.grid?.destroy();
+    this.grid = null;
+  }
+
+  /** Draws the visible cells again, e.g. when stale reasons arrived. */
+  redraw(): void { this.grid?.refreshCells({ force: true }); }
+
+  /** Reads the rows again, keeping the scroll position (after an edit or a removal). */
+  reload(fromTop = false): void {
+    this.layout = null;
+    this.lastGroups = null;
+    const api = this.grid;
+    if (!api) return;
+    if (fromTop) {
+      api.purgeInfiniteCache();
+      api.ensureIndexVisible(0);
+    } else {
+      api.refreshInfiniteCache();
+    }
   }
 
   private async start(): Promise<void> {
@@ -121,17 +164,21 @@ export class TestCaseGridComponent implements OnDestroy {
     ag.ModuleRegistry.registerModules([ag.AllCommunityModule]);
     const theme: Theme = gridTheme(ag);
     if (this.destroyed) return;
-    this.api = ag.createGrid<GridLine>(this.host().nativeElement, {
+    this.grid = ag.createGrid<TestLine>(this.host().nativeElement, {
       theme,
-      rowData: this.lines(),
+      rowModelType: 'infinite',
+      datasource: { getRows: p => void this.getRows(p) },
+      cacheBlockSize: PAGE_SIZE,
+      maxBlocksInCache: 50,
+      infiniteInitialRowCount: 1,
       columnDefs: this.columns(),
       getRowId: p => p.data.id,
       rowHeight: 64,
       suppressCellFocus: false,
       suppressMovableColumns: true,
       isFullWidthRow: p => p.rowNode.data?.kind === 'group',
-      fullWidthCellRenderer: (p: ICellRendererParams<GridLine>) => this.groupRow(p),
-      // The page sorts (it keeps groups together); the grid only reports header clicks.
+      fullWidthCellRenderer: (p: ICellRendererParams<TestLine>) => this.groupRow(p),
+      // The server sorts; the grid only reports header clicks.
       onSortChanged: e => {
         const col = e.api.getColumnState().find(c => c.sort);
         const key = col?.colId as SortKey | undefined;
@@ -146,62 +193,121 @@ export class TestCaseGridComponent implements OnDestroy {
     });
   }
 
-  private rowOf(p: ICellRendererParams<GridLine>): TestRow | null {
+  private async getRows(p: IGetRowsParams): Promise<void> {
+    const base = { ...filterParams(this.filters()), ...sortParam(this.sort()) };
+    const by = this.groupBy() === 'none' ? null : (this.groupBy() as Exclude<GroupKey, 'none'>);
+    const fetchRows = async (query: Record<string, string | number | undefined>) => {
+      const page = await this.api.testCaseRows(query);
+      return { rows: page.items.map(toTestRow), total: page.total };
+    };
+    try {
+      if (!by) {
+        const { rows, total } = await fetchRows({ ...base, offset: p.startRow, limit: p.endRow - p.startRow });
+        p.successCallback(rows.map(row => ({ kind: 'row', id: row.test.id, row })), total);
+        this.totalChange.emit(total);
+        this.loaded.emit(rows);
+        return;
+      }
+      this.layout ??= this.api.testCaseGroups(by, filterParams(this.filters())).then(r => {
+        this.lastGroups = { groups: r.groups, total: r.total };
+        this.totalChange.emit(r.total);
+        return new TestLayout(r.groups, r.total, new Set(this.collapsed));
+      });
+      const layout = await this.layout;
+      const lines = await loadLines(layout, p.startRow, p.endRow, base, by, async q => ({ rows: (await fetchRows(q)).rows }));
+      p.successCallback(lines, layout.length);
+      this.loaded.emit(lines.flatMap(l => (l.kind === 'row' ? [l.row] : [])));
+    } catch {
+      this.layout = null;
+      p.failCallback();
+      this.failed.emit();
+    }
+  }
+
+  /** Collapses or expands a group: the layout changes, nothing is read again. */
+  private toggle(key: string): void {
+    const g = this.lastGroups;
+    const api = this.grid;
+    if (!g || !api) return;
+    if (this.collapsed.has(key)) this.collapsed.delete(key);
+    else this.collapsed.add(key);
+    const layout = new TestLayout(g.groups, g.total, new Set(this.collapsed));
+    this.layout = Promise.resolve(layout);
+    api.setRowCount(layout.length, true);
+    api.refreshInfiniteCache();
+  }
+
+  private rowOf(p: ICellRendererParams<TestLine>): TestRow | null {
     return p.data?.kind === 'row' ? p.data.row : null;
   }
 
-  private columns(): ColDef<GridLine>[] {
-    const base: ColDef<GridLine> = { sortable: true, comparator: () => 0, suppressHeaderMenuButton: true };
-    const text = (id: SortKey, headerName: string, width: number, get: (r: TestRow) => string): ColDef<GridLine> => ({
-      ...base, colId: id, headerName, width,
-      valueGetter: p => (p.data?.kind === 'row' ? get(p.data.row) : ''),
-    });
+  private columns(): ColDef<TestLine>[] {
+    const sorted: ColDef<TestLine> = { sortable: true, suppressHeaderMenuButton: true };
+    const plain: ColDef<TestLine> = { sortable: false, suppressHeaderMenuButton: true };
+    const get = (f: (r: TestRow) => string) => (p: { data?: TestLine }) => (p.data?.kind === 'row' ? f(p.data.row) : '');
+    const cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
     return [
       {
-        ...text('ref', 'ID', 150, r => r.ref),
-        cellRenderer: (p: ICellRendererParams<GridLine>) => el('code', String(p.value ?? '')),
+        ...sorted, colId: 'ref', headerName: 'ID', width: 110, valueGetter: get(r => r.ref),
+        cellRenderer: (p: ICellRendererParams<TestLine>) => el('code', String(p.value ?? '')),
       },
-      text('component', 'Component', 140, r => r.componentName),
-      text('feature', 'Scenario', 140, r => r.featureName),
       {
-        ...text('model', 'Model', 170, r => r.modelName),
-        cellRenderer: (p: ICellRendererParams<GridLine>) => {
+        ...sorted, colId: 'polarity', headerName: 'Type', width: 110, valueGetter: get(r => r.test.polarity),
+        cellRenderer: (p: ICellRendererParams<TestLine>) => {
+          if (!this.rowOf(p)) return el('span');
+          return p.value === 'positive'
+            ? pill('Positive', 'success', undefined, 'add_circle')
+            : pill('Negative', 'danger', undefined, 'do_not_disturb_on');
+        },
+      },
+      {
+        ...sorted, colId: 'category', headerName: 'Category', width: 120, valueGetter: get(r => r.test.category),
+        cellRenderer: (p: ICellRendererParams<TestLine>) => (this.rowOf(p) ? pill(cap(String(p.value)), 'neutral') : el('span')),
+      },
+      {
+        ...sorted, colId: 'name', headerName: 'Test case', width: 0, flex: 1, minWidth: 260,
+        valueGetter: get(r => r.test.name),
+        cellRenderer: (p: ICellRendererParams<TestLine>) => this.nameCell(p),
+      },
+      {
+        ...sorted, colId: 'status', headerName: 'Status', width: 120, valueGetter: get(r => r.status),
+        cellRenderer: (p: ICellRendererParams<TestLine>) => {
+          if (!this.rowOf(p)) return el('span');
+          const v = String(p.value);
+          return pill(cap(v), v === 'approved' ? 'success' : v === 'deprecated' ? 'warning' : 'neutral');
+        },
+      },
+      {
+        ...sorted, colId: 'origin', headerName: 'Origin', width: 110, valueGetter: get(r => r.origin),
+        cellRenderer: (p: ICellRendererParams<TestLine>) => (this.rowOf(p) ? pill(p.value === 'ai' ? 'AI' : cap(String(p.value)), p.value === 'ai' ? 'information' : 'neutral') : el('span')),
+      },
+      {
+        ...plain, colId: 'path', headerName: 'Scenario', width: 220,
+        valueGetter: get(r => `${r.componentName} › ${r.featureName}`),
+        cellRenderer: (p: ICellRendererParams<TestLine>) => {
           const row = this.rowOf(p);
           const box = el('div');
           if (!row) return box;
-          box.append(el('div', row.modelName), el('div', row.stateLabel, { className: 'tm-body-sm' }));
+          box.append(
+            el('div', `${row.componentName} › ${row.featureName}`),
+            el('div', row.modelId ? `${row.modelName} › ${row.stateLabel}` : row.modelName, { className: 'tm-body-sm' }),
+          );
           return box;
         },
       },
       {
-        ...text('name', 'Test case', 0, r => r.test.name),
-        flex: 1, minWidth: 260,
-        cellRenderer: (p: ICellRendererParams<GridLine>) => this.nameCell(p),
-      },
-      {
-        ...text('category', 'Category', 120, r => r.test.category),
-        cellRenderer: (p: ICellRendererParams<GridLine>) => pill(String(p.value), 'neutral'),
-      },
-      {
-        ...text('polarity', 'Type', 110, r => r.test.polarity),
-        cellRenderer: (p: ICellRendererParams<GridLine>) =>
-          p.value === 'positive'
-            ? pill('Positive', 'success', undefined, 'add_circle')
-            : pill('Negative', 'danger', undefined, 'do_not_disturb_on'),
-      },
-      {
-        colId: 'links', headerName: 'Links', width: 150, sortable: false,
-        cellRenderer: (p: ICellRendererParams<GridLine>) => this.linksCell(p),
+        ...plain, colId: 'links', headerName: 'Azure DevOps and links', width: 220,
+        cellRenderer: (p: ICellRendererParams<TestLine>) => this.linksCell(p),
       },
       {
         colId: 'actions', headerName: '', width: 130, sortable: false, pinned: 'right',
         headerComponentParams: { ariaLabel: 'Actions' },
-        cellRenderer: (p: ICellRendererParams<GridLine>) => this.actionsCell(p),
+        cellRenderer: (p: ICellRendererParams<TestLine>) => this.actionsCell(p),
       },
     ];
   }
 
-  private nameCell(p: ICellRendererParams<GridLine>): HTMLElement {
+  private nameCell(p: ICellRendererParams<TestLine>): HTMLElement {
     const box = el('div');
     const row = this.rowOf(p);
     if (!row) return box;
@@ -218,21 +324,24 @@ export class TestCaseGridComponent implements OnDestroy {
     return box;
   }
 
-  private linksCell(p: ICellRendererParams<GridLine>): HTMLElement {
+  /** Azure DevOps links first, with what they point to (work item, pull request, repository); then other links. */
+  private linksCell(p: ICellRendererParams<TestLine>): HTMLElement {
     const box = el('div');
     const row = this.rowOf(p);
     if (!row) return box;
-    const link = (href: string | null, label: string): void => {
-      if (!href) return;
-      box.append(el('a', label, { href, target: '_blank', rel: 'noopener noreferrer' }), ' ');
-    };
-    link(safeExternalUrl(row.test.implementationUrl), 'Implementation');
-    link(safeExternalUrl(row.test.backlogUrl), 'Backlog');
-    if (!box.hasChildNodes()) box.textContent = 'None';
+    const links = linksOf(row.test).sort((a, b) => (a.kind === b.kind ? 0 : a.kind === 'azure-devops' ? -1 : 1));
+    for (const l of links) {
+      const a = el('a', undefined, { href: l.url, target: '_blank', rel: 'noopener noreferrer', className: 'tcg-link' });
+      a.title = `${l.role}: ${l.url}`;
+      a.append(glyph(l.kind === 'azure-devops' ? 'assignment' : 'open_in_new'), el('span', l.kind === 'azure-devops' ? `${l.text}` : `${l.role}: ${l.text}`));
+      if (l.kind === 'azure-devops') a.append(el('span', ` (${l.role.toLowerCase()})`, { className: 'tm-body-sm' }));
+      box.append(a);
+    }
+    if (!links.length) box.textContent = 'None';
     return box;
   }
 
-  private actionsCell(p: ICellRendererParams<GridLine>): HTMLElement {
+  private actionsCell(p: ICellRendererParams<TestLine>): HTMLElement {
     const box = el('div', undefined, { className: 'tcg-group' });
     const row = this.rowOf(p);
     if (!row) return box;
@@ -243,26 +352,23 @@ export class TestCaseGridComponent implements OnDestroy {
       b.addEventListener('click', e => { e.stopPropagation(); run(); });
       box.append(b);
     };
-    button('route', 'Show path on the model', () => this.showPath.emit(row));
+    if (row.modelId) button('route', 'Show path on the model', () => this.showPath.emit(row));
     button('edit', 'Edit Gherkin', () => this.edit.emit(row));
     button('delete', 'Remove', () => this.remove.emit(row), true);
     return box;
   }
 
-  private groupRow(p: ICellRendererParams<GridLine>): HTMLElement {
-    const line = p.data;
+  private groupRow(p: ICellRendererParams<TestLine>): HTMLElement {
     const box = el('div', undefined, { className: 'tcg-group' });
+    const line = p.data;
     if (line?.kind !== 'group') return box;
-    const g = line.group;
+    const open = !line.collapsed;
     const button = el('button', undefined, { type: 'button', className: 'tcg-group__toggle tm-body-sbold' });
-    button.append(glyph(line.collapsed ? 'chevron_right' : 'expand_more'), `${g.label}${g.context ? ` · ${g.context}` : ''}`);
-    button.setAttribute('aria-expanded', String(!line.collapsed));
-    button.addEventListener('click', () => this.toggleGroup.emit(g.key));
-    box.append(
-      button, pill(String(g.rows.length), 'neutral', 'Test cases'),
-      pill(`+${g.positive}`, 'success', 'Positive'), pill(`−${g.negative}`, 'danger', 'Negative'),
-    );
+    button.append(glyph(open ? 'expand_more' : 'chevron_right'), line.group.label);
+    button.setAttribute('aria-expanded', String(open));
+    button.setAttribute('aria-label', `${line.group.label}, ${line.group.count} test case${line.group.count === 1 ? '' : 's'}`);
+    button.addEventListener('click', () => this.toggle(line.group.key));
+    box.append(button, pill(String(line.group.count), 'neutral', 'Test cases'));
     return box;
   }
 }
-

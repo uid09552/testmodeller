@@ -566,10 +566,10 @@ async fn lists_stop_at_the_limit_and_say_so() {
 #[tokio::test]
 async fn concise_test_cases_keep_identity_and_last_result() {
     let fake = Fake::new(|_| {
-        ok(json!([{
+        ok(json!({ "items": [{
             "id": P, "name": "Lockout", "status": "draft", "featureId": F, "threatIds": [M],
             "steps": [{ "action": "a", "expected": "b" }], "lastResult": { "status": "failed", "message": "x" }
-        }]))
+        }], "nextCursor": null }))
     });
     let r = call(&fake, "tm_list_test_cases", json!({ "modelId": M })).await;
     assert_eq!(r["isError"], false, "{r}");

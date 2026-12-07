@@ -48,7 +48,10 @@ pub use requirements::{Catalog, Item as RequirementItem, Mapped};
 pub use results::NewResult;
 pub use templates::Template;
 pub use tenancy::TenantScope;
-pub use test_cases::{NewAssignment, TestCaseFilter};
+pub use test_cases::{
+    NewAssignment, TenantTestFilter, TenantTestPage, TenantTestRow, TenantTestSort, TestCaseFilter,
+    TestField, TestValueCount, MAX_TEST_CASES_PER_TENANT,
+};
 pub use threat_model::{
     BaselineMeta, ControlApply, CoveringTestCase, EvidenceOwner, NewArchitecture, NewBaseline,
     NewComponent, NewFlow, NewTmProposal, ThreatModelAggregate, TmProposalRow, MAX_BASELINES,

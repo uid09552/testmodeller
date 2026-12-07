@@ -10,14 +10,12 @@ import { SearchItem } from './search-engine';
 
 const RECENT_KEY = 'search:recent';
 const RECENT_MAX = 8;
-/** Test cases are read from the server on demand; a result older than this is read again. */
-const TEST_CASES_FRESH_MS = 60_000;
 
 export type LoadState = 'idle' | 'loading' | 'ready' | 'error';
 
 /**
  * Everything the global search can find. What the Explorer already holds (projects, components, features,
- * models, threat models) is there at once; test cases come from the server when the search is opened.
+ * models, threat models) is there at once; test cases are searched on the server while the user types.
  */
 @Injectable({ providedIn: 'root' })
 export class SearchIndex {
@@ -29,8 +27,6 @@ export class SearchIndex {
 
   readonly testCaseState = signal<LoadState>('idle');
   private readonly testCases = signal<SearchItem[]>([]);
-  private loadedAt = 0;
-  private loadedFor = '';
   readonly recent = signal<string[]>(readJson<string[]>(RECENT_KEY) ?? []);
 
   private go(commands: unknown[], extras?: Parameters<Router['navigate']>[1]): void {
@@ -105,32 +101,40 @@ export class SearchIndex {
   /** Every searchable item known right now. */
   readonly items = computed<SearchItem[]>(() => [...this.pages(), ...this.explorerItems(), ...this.testCases()]);
 
-  /** Read the test cases of every model: at once when none were read, again when the models changed or it was a while ago. */
-  async ensureTestCases(): Promise<void> {
-    const paths = this.explorer.modelPaths();
-    const key = paths.map(p => p.model.id).sort().join(',');
-    const fresh = Date.now() - this.loadedAt < TEST_CASES_FRESH_MS;
-    if (this.testCaseState() === 'loading' || (key === this.loadedFor && fresh && this.testCaseState() === 'ready')) return;
+  private searchSeq = 0;
+
+  /**
+   * Asks the server for the test cases that match the typed text (at most 50), so a tenant with
+   * 100,000 test cases never loads them all (ADR 0069). A newer question makes an older answer stale.
+   */
+  async searchTestCases(text: string): Promise<void> {
+    const q = text.trim();
+    const seq = ++this.searchSeq;
+    if (q.length < 2) {
+      this.testCases.set([]);
+      this.testCaseState.set('idle');
+      return;
+    }
     this.testCaseState.set('loading');
-    let failed = false;
-    const lists = await Promise.all(paths.map(async path => {
-      try {
-        return (await this.api.modelTestCases(path.model.id)).map((t): SearchItem => ({
+    try {
+      const page = await this.api.testCaseRows({ q, limit: 50, sort: 'updated:desc' });
+      if (seq !== this.searchSeq) return;
+      this.testCases.set(page.items.map((r): SearchItem => {
+        const t = r.testCase;
+        return {
           id: `testcase:${t.id}`, kind: 'testcase', title: t.name,
-          path: `${path.projectName} › ${path.componentName} › ${path.featureName} › ${path.model.name}`,
-          keywords: [t.description, t.preconditions, ...(t.tags ?? []), ...t.steps.flatMap(s => [s.action, s.expected])]
-            .filter(Boolean).join(' '),
+          path: [r.projectName, r.componentName, r.featureName, r.modelName].filter(Boolean).join(' › '),
+          // The server already matched the text, so the item always passes the client's own ranking.
+          keywords: [q, t.description, t.preconditions, ...(t.tags ?? [])].filter(Boolean).join(' '),
           go: () => this.go(['/test-cases'], { queryParams: { open: t.id } }),
-        }));
-      } catch {
-        failed = true;
-        return [];
-      }
-    }));
-    this.testCases.set(lists.flat());
-    this.loadedFor = key;
-    this.loadedAt = Date.now();
-    this.testCaseState.set(failed ? 'error' : 'ready');
+        };
+      }));
+      this.testCaseState.set('ready');
+    } catch {
+      if (seq !== this.searchSeq) return;
+      this.testCases.set([]);
+      this.testCaseState.set('error');
+    }
   }
 
   /** Remember a chosen item, so it ranks first next time. */

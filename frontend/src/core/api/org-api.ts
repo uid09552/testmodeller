@@ -25,6 +25,26 @@ export interface ModelSummary extends Audit {
   stateCount: number;
   transitionCount: number;
 }
+/** Query of `GET /test-cases` and its facets and groups: names as in openapi.yaml, lists comma-separated. */
+export type TestCaseRowQuery = Record<string, string | number | undefined>;
+/** A value of a column filter or a group, with its number of test cases. */
+export interface TestValue { key: string; label: string; count: number }
+export type TestField = Schemas['TestField'];
+/** A test case with where it lives (`TestCaseRow` in openapi.yaml). */
+export interface TestCaseRow {
+  number: number;
+  testCase: TestCase;
+  projectId: string;
+  projectName: string;
+  componentId: string;
+  componentName: string;
+  featureName: string;
+  modelId?: string;
+  modelName?: string;
+  stateId?: string;
+  stateName?: string;
+}
+export interface TestCaseRowPage { items: TestCaseRow[]; total: number }
 /** Why a generated test case no longer fits its model (`StaleReason` in openapi.yaml). */
 export type StaleReason = Schemas['StaleReason'];
 export type StaleTest = Schemas['StaleTest'];
@@ -223,9 +243,41 @@ export class OrgApi {
     return this.api.post<Model>(`/models/${modelId}/versions/${version}/restore`, {});
   }
 
-  /** `GET /models/{id}/test-cases` — every test case assigned in the model. */
+  /** `GET /models/{id}/test-cases` — every test case assigned in the model, read page by page. */
   async modelTestCases(modelId: string): Promise<TestCase[]> {
-    return this.api.get<TestCase[]>(`/models/${modelId}/test-cases`);
+    const all: TestCase[] = [];
+    let cursor: string | null = null;
+    do {
+      const q = `limit=200${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''}`;
+      const page: { items: TestCase[]; nextCursor?: string | null } =
+        await this.api.get(`/models/${modelId}/test-cases?${q}`);
+      all.push(...page.items);
+      cursor = page.nextCursor ?? null;
+    } while (cursor);
+    return all;
+  }
+
+  /** `GET /test-cases/facets` — the values of one column, under the filters of the other columns (ADR 0070). */
+  async testCaseFacet(field: TestField, query: TestCaseRowQuery): Promise<{ total: number; values: TestValue[] }> {
+    return this.api.get(`/test-cases/facets?${this.params({ ...query, field })}`);
+  }
+
+  /** `GET /test-cases/groups` — the groups of the matching test cases with their counts (ADR 0070). */
+  async testCaseGroups(by: TestField, query: TestCaseRowQuery): Promise<{ total: number; groups: TestValue[] }> {
+    return this.api.get(`/test-cases/groups?${this.params({ ...query, by })}`);
+  }
+
+  private params(query: TestCaseRowQuery): string {
+    const params = new URLSearchParams();
+    for (const [k, v] of Object.entries(query)) {
+      if (v !== undefined && v !== '') params.set(k, String(v));
+    }
+    return params.toString();
+  }
+
+  /** `GET /test-cases` — one page of the tenant's test cases (ADR 0069). */
+  async testCaseRows(query: TestCaseRowQuery): Promise<TestCaseRowPage> {
+    return this.api.get<TestCaseRowPage>(`/test-cases?${this.params(query)}`);
   }
 
   async createTestCase(featureId: string, input: TestCaseInput): Promise<TestCase> {

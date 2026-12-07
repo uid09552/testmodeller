@@ -1,16 +1,15 @@
 import {
-  ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked,
+  ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked, viewChild,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { OrgApi, StaleReason } from '../../../core/api/org-api';
 import { readJson, writeJson } from '../../../core/persistence/local-store';
-import { singleLine } from '../../models/state/node-fit';
 import { ProjectScope } from '../../../core/layout/project-scope';
 import { ExplorerStore } from '../../explorer/state/explorer.store';
-import { fromRemote, PersistedModel, testToInput } from '../../models/state/model-mapping';
+import { testFromApi as testFromApiRow, testToInput } from '../../models/state/model-mapping';
 import {
-  StateTest, TestCategory, gherkinClause, testRefPrefix, safeExternalUrl, resultLabel,
+  StateTest, gherkinClause, safeExternalUrl, resultLabel,
 } from '../../models/state/model-editor.store';
 import {
   TestCaseDialogComponent, TestDraft,
@@ -33,10 +32,12 @@ import { MessageBarComponent } from '../../../shared/components/message-bar/mess
 import { PageHeaderComponent } from '../../../shared/components/page-header/page-header';
 import type { ImportResultsDialogData } from '../../test-results/import-results-dialog';
 import {
-  CATEGORY_ORDER, EMPTY_FILTERS, GroupKey, LinkFilter, SortKey, SortState, TestCaseFilters,
-  TestRow, activeFilterCount, facetOptions, filterRows, groupRows, sortRows, toggleSort, toGridLines,
+  EMPTY_COLUMNS, EMPTY_FILTERS, FILTER_COLUMNS, GROUP_OPTIONS, GroupKey, PAGE_SIZE, SortKey, SortState,
+  TestCaseFilters, TestRow, activeFilterCount, filterParams, sortParam, toTestRow, toggleSort,
 } from '../state/test-case-view';
+import type { TestField, TestValue } from '../../../core/api/org-api';
 import { TestCaseGridComponent } from '../components/test-case-grid/test-case-grid';
+import { ColumnFilterComponent } from '../components/column-filter/column-filter';
 
 /** Table layout the user chose; remembered across visits (per browser). */
 interface ViewPrefs {
@@ -45,8 +46,11 @@ interface ViewPrefs {
   groupBy: GroupKey;
 }
 
-const VIEW_KEY = 'test-cases:view';
+const VIEW_KEY = 'test-cases:view:v2';
 const DEFAULT_SORT: SortState = { key: 'ref', dir: 'asc' };
+/** The Gherkin export reads the matches page by page, up to this many. */
+const EXPORT_MAX = 2000;
+const SEARCH_DELAY_MS = 250;
 
 @Component({
   selector: 'tm-test-case-list-page',
@@ -54,7 +58,7 @@ const DEFAULT_SORT: SortState = { key: 'ref', dir: 'asc' };
     MatButtonModule, MatButtonToggleModule, MatFormFieldModule, MatIconModule, MatInputModule,
     MatProgressSpinnerModule, MatRadioModule, MatSelectModule,
     EmptyStateComponent, KpiComponent, MessageBarComponent, PageHeaderComponent,
-    TestCaseDialogComponent, TestCaseGridComponent,
+    TestCaseDialogComponent, TestCaseGridComponent, ColumnFilterComponent,
   ],
   templateUrl: './test-case-list-page.html',
   styleUrl: './test-case-list-page.scss',
@@ -71,118 +75,50 @@ export class TestCaseListPageComponent {
   private readonly router   = inject(Router);
   /** `?open=<testCaseId>`: a link from another page (e.g. Traceability) to the editor. */
   private readonly openId   = toSignal(this.route.queryParamMap);
+  private readonly grid     = viewChild(TestCaseGridComponent);
 
-  /** Every model's content, as stored in the database. */
-  private readonly stored = signal<Record<string, PersistedModel>>({});
   readonly error = signal<string | null>(null);
-  /** The first load has finished (successfully or not), so the page can show its real state. */
-  private readonly firstLoad = signal(false);
-  readonly ready = computed(() => this.explorer.loaded() && this.firstLoad());
+  /** Number of test cases matching the filters; `null` until the first page arrived. */
+  readonly total = signal<number | null>(null);
+  readonly ready = computed(() => this.explorer.loaded());
 
   /** Loads the test cases again after an error. */
   retry(): void {
-    void this.load(this.explorer.modelPaths().map(p => p.model.id));
+    this.error.set(null);
+    this.grid()?.reload();
   }
 
-  private async load(ids: string[]): Promise<void> {
-    try {
-      const entries = await Promise.all(ids.map(id => this.fetchModel(id)));
-      this.stored.set(Object.fromEntries(entries.map(m => [m.id, m])));
-      this.error.set(null);
-    } catch {
-      this.error.set('The test cases could not be loaded. Check your connection and retry.');
-    } finally {
-      this.firstLoad.set(true);
-    }
-  }
-
-  /** Model id -> (test case id -> reasons) for stale generated tests. */
-  private readonly staleByModel = signal<Record<string, Record<string, StaleReason[]>>>({});
-
-  private async fetchModel(id: string): Promise<PersistedModel> {
-    const [model, testCases, stale] = await Promise.all([
-      this.api.getModel(id), this.api.modelTestCases(id),
-      // A model the check cannot run on still lists its tests.
-      this.api.staleTests(id).catch(() => []),
-    ]);
-    this.staleByModel.update(s => ({
-      ...s, [id]: Object.fromEntries(stale.map(x => [x.testCaseId, x.reasons])),
-    }));
-    return { ...fromRemote(model, testCases, id, '', null), id };
-  }
-
-  /** Why a row's test is stale; empty when it is not. */
-  staleReasons(row: TestRow): StaleReason[] {
-    return this.staleByModel()[row.modelId]?.[row.test.id] ?? [];
-  }
-
-  staleText(row: TestRow): string {
-    return this.staleReasons(row).map(r => r.message).join('; ');
-  }
-
-  private async reloadModel(id: string): Promise<void> {
-    try {
-      const model = await this.fetchModel(id);
-      this.stored.update(s => ({ ...s, [id]: model }));
-    } catch {
-      this.error.set('The test cases could not be loaded.');
-    }
-  }
-
-  // ── Filters, sorting, grouping ────────────────────────────────────────────
+  // ── Filters, grouping and sort (the server applies them) ──────────────────
   private readonly saved = readJson<Partial<ViewPrefs>>(VIEW_KEY);
 
-  readonly filters = signal<TestCaseFilters>({ ...EMPTY_FILTERS, ...this.saved?.filters });
+  readonly filters = signal<TestCaseFilters>({
+    ...EMPTY_FILTERS, ...this.saved?.filters,
+    columns: { ...EMPTY_COLUMNS, ...this.saved?.filters?.columns },
+  });
   readonly sort    = signal<SortState>(this.saved?.sort ?? DEFAULT_SORT);
   readonly groupBy = signal<GroupKey>(this.saved?.groupBy ?? 'none');
-  /** Keys of collapsed groups; reset when the grouping changes. */
-  readonly collapsed = signal<ReadonlySet<string>>(new Set());
 
-  readonly categoryFilters: TestCategory[] = CATEGORY_ORDER;
-  readonly polarityFilters: TestCaseFilters['polarity'][] = ['all', 'positive', 'negative'];
-  readonly linkFilters: { value: LinkFilter; label: string }[] = [
-    { value: 'all',           label: 'Any links' },
-    { value: 'implemented',   label: 'Has implementation' },
-    { value: 'unimplemented', label: 'No implementation' },
-    { value: 'backlog',       label: 'Has backlog item' },
-    { value: 'none',          label: 'No links' },
-  ];
-  readonly sortColumns: { key: SortKey; label: string; width: string | null }[] = [
-    { key: 'ref',       label: 'ID',        width: '118px' },
-    { key: 'component', label: 'Component', width: '130px' },
-    { key: 'feature',   label: 'Scenario',  width: '130px' },
-    { key: 'model',     label: 'Model',     width: '130px' },
-    { key: 'name',      label: 'Test Case', width: null },
-    { key: 'category',  label: 'Category',  width: '100px' },
-    { key: 'polarity',  label: 'Type',      width: '78px' },
-  ];
-  readonly groupOptions: { value: GroupKey; label: string }[] = [
-    { value: 'none',      label: 'No grouping' },
-    { value: 'project',   label: 'Project' },
-    { value: 'component', label: 'Component' },
-    { value: 'feature',   label: 'Scenario' },
-    { value: 'model',     label: 'Model' },
-    { value: 'state',     label: 'State' },
-    { value: 'category',  label: 'Category' },
-    { value: 'polarity',  label: 'Type' },
-  ];
+  readonly filterColumns = FILTER_COLUMNS;
+  readonly groupOptions = GROUP_OPTIONS;
+
+  /** The values of one column under the filters of the other columns: an Excel-style filter list. */
+  readonly facetLoader = (field: TestField) => async (): Promise<TestValue[]> =>
+    (await this.api.testCaseFacet(field, filterParams(this.filters(), field))).values;
 
   constructor() {
     // The project is chosen in the left drawer.
     effect(() => {
-      const id = this.scope.projectId() ?? 'all';
-      untracked(() => { if (this.filters().projectId !== id) this.setProject(id); });
-    });
-    effect(() => {
-      const ids = this.explorer.modelPaths().map(p => p.model.id);
-      untracked(() => void this.load(ids));
+      const id = this.scope.projectId();
+      untracked(() => {
+        const current = this.filters().columns.project;
+        if (id ? !(current.length === 1 && current[0] === id) : current.length > 0) this.setColumn('project', id ? [id] : []);
+      });
     });
     effect(() => {
       const id = this.openId()?.get('open');
-      const row = id ? this.allRows().find(r => r.test.id === id) : undefined;
-      if (!row) return;
+      if (!id || !this.explorer.loaded()) return;
       untracked(() => {
-        this.editRow(row);
+        void this.openById(id);
         void this.router.navigate([], {
           queryParams: { open: null }, queryParamsHandling: 'merge', replaceUrl: true,
         });
@@ -198,55 +134,6 @@ export class TestCaseListPageComponent {
   readonly projects = computed(() =>
     this.explorer.projects().map(p => ({ id: p.id, name: p.name })));
 
-  readonly selectedProjectName = computed(() => {
-    const id = this.filters().projectId;
-    if (id === 'all') return 'All projects';
-    return this.projects().find(p => p.id === id)?.name ?? 'All projects';
-  });
-
-  /**
-   * Join the Explorer hierarchy with stored model content so every test case
-   * carries its full Component > Feature > Model path.
-   */
-  readonly allRows = computed<TestRow[]>(() => {
-    const stored = this.stored();
-    return this.explorer.modelPaths().flatMap(path => {
-      const model = stored[path.model.id];
-      if (!model) return [];
-      const prefix = testRefPrefix(model.name);
-      return model.nodes.flatMap(node =>
-        (node.tests ?? []).map(test => ({
-          projectId: path.projectId,
-          projectName: path.projectName,
-          componentId: path.componentId,
-          componentName: path.componentName,
-          featureId: path.featureId,
-          featureName: path.featureName,
-          modelId: path.model.id,
-          modelName: model.name,
-          stateLabel: singleLine(node.label),
-          nodeId: node.id,
-          ref: `${prefix}_${test.seq}`,
-          test,
-        })),
-      );
-    });
-  });
-
-  readonly projectCounts = computed(() => {
-    const counts = new Map<string, number>();
-    for (const r of this.allRows()) counts.set(r.projectId, (counts.get(r.projectId) ?? 0) + 1);
-    return counts;
-  });
-
-  readonly facets = computed(() => facetOptions(this.allRows(), this.filters()));
-
-  /** Filtered and sorted — the set that is shown, counted and exported. */
-  readonly rows = computed(() => sortRows(filterRows(this.allRows(), this.filters()), this.sort()));
-
-  readonly groups = computed(() => groupRows(this.rows(), this.groupBy()));
-
-  readonly gridLines = computed(() => toGridLines(this.groups(), this.groupBy(), this.collapsed()));
   readonly staleTextFn = (row: TestRow): string => this.staleText(row);
   readonly summaryFn = (row: TestRow): string => this.summary(row.test);
 
@@ -260,68 +147,78 @@ export class TestCaseListPageComponent {
     this.filters.update(f => ({ ...f, ...changes }));
   }
 
-  /** Picking a level clears the levels below it, which may no longer exist under it. */
-  /** From the project select: the choice is shared with coverage and traceability. */
-  chooseProject(id: string): void {
-    this.scope.projectId.set(id === 'all' ? null : id);
-    this.setProject(id);
+  /** Sets the ticked values of one column; the project choice is shared with coverage and traceability. */
+  setColumn(field: TestField, values: string[]): void {
+    this.filters.update(f => ({ ...f, columns: { ...f.columns, [field]: values } }));
+    if (field === 'project' && (values.length === 1 || values.length === 0)) {
+      const id = values[0] ?? null;
+      if (this.scope.projectId() !== id) this.scope.projectId.set(id);
+    }
   }
 
-  setProject(id: string): void {
-    this.patchFilters({ projectId: id, componentId: 'all', featureId: 'all', modelId: 'all' });
-  }
-  setComponent(id: string): void { this.patchFilters({ componentId: id, featureId: 'all', modelId: 'all' }); }
-  setFeature(id: string):   void { this.patchFilters({ featureId: id, modelId: 'all' }); }
-  setModel(id: string):     void { this.patchFilters({ modelId: id }); }
+  columnValues(field: TestField): string[] { return this.filters().columns[field]; }
 
-  toggleCategory(c: TestCategory): void {
-    const cur = this.filters().categories;
-    this.patchFilters({ categories: cur.includes(c) ? cur.filter(x => x !== c) : [...cur, c] });
+  private searchTimer: ReturnType<typeof setTimeout> | undefined;
+  /** The search box: the server is asked once typing pauses. */
+  searchFor(text: string): void {
+    this.searchText.set(text);
+    clearTimeout(this.searchTimer);
+    this.searchTimer = setTimeout(() => this.patchFilters({ search: text }), SEARCH_DELAY_MS);
+  }
+  readonly searchText = signal(this.filters().search);
+
+  clearFilters(): void {
+    clearTimeout(this.searchTimer);
+    this.searchText.set('');
+    this.filters.set(EMPTY_FILTERS);
+    this.scope.projectId.set(null);
   }
 
-  clearFilters(): void { this.filters.set(EMPTY_FILTERS); }
+  setGroupBy(g: string): void { this.groupBy.set(g as GroupKey); }
 
   sortBy(key: SortKey): void { this.sort.update(s => toggleSort(s, key)); }
 
-  ariaSort(key: SortKey): 'ascending' | 'descending' | 'none' {
-    const s = this.sort();
-    if (s.key !== key) return 'none';
-    return s.dir === 'asc' ? 'ascending' : 'descending';
+  onTotal(total: number): void {
+    this.total.set(total);
+    this.error.set(null);
   }
 
-  setGroupBy(g: GroupKey): void {
-    this.groupBy.set(g);
-    this.collapsed.set(new Set());
+  onLoadFailed(): void {
+    this.error.set('The test cases could not be loaded. Check your connection and retry.');
   }
 
-  isCollapsed(key: string): boolean { return this.collapsed().has(key); }
-
-  toggleGroup(key: string): void {
-    this.collapsed.update(set => {
-      const next = new Set(set);
-      if (next.has(key)) next.delete(key); else next.add(key);
-      return next;
-    });
-  }
-
-  collapseAll(): void { this.collapsed.set(new Set(this.groups().map(g => g.key))); }
-  expandAll():   void { this.collapsed.set(new Set()); }
-
-  // ── Summary ────────────────────────────────────────────────────────────────
-  readonly positiveCount = computed(() => this.rows().filter(r => r.test.polarity === 'positive').length);
-  readonly negativeCount = computed(() => this.rows().filter(r => r.test.polarity === 'negative').length);
-  readonly modelCount    = computed(() => new Set(this.rows().map(r => r.modelId)).size);
-  readonly implementedCount = computed(() =>
-    this.rows().filter(r => !!r.test.implementationUrl?.trim()).length);
-
-  linkOf(e: unknown): LinkFilter { return (fv.str(e) || 'all') as LinkFilter; }
-  groupOf(e: unknown): GroupKey { return (fv.str(e) || 'none') as GroupKey; }
-  polarityOf(e: unknown): TestCaseFilters['polarity'] { return (fv.str(e) || 'all') as TestCaseFilters['polarity']; }
-  cap(text: string): string { return text.charAt(0).toUpperCase() + text.slice(1); }
 
   readonly resultLabel = resultLabel;
   implHref(t: StateTest):    string | null { return safeExternalUrl(t.implementationUrl); }
   backlogHref(t: StateTest): string | null { return safeExternalUrl(t.backlogUrl); }
+
+  // ── Stale generated tests: read once per model that shows up in a page ───
+  private readonly staleByModel = signal<Record<string, Record<string, StaleReason[]>>>({});
+  private readonly staleAsked = new Set<string>();
+
+  /** A page arrived: ask which of its generated tests are stale, for models not asked yet. */
+  async onLoaded(rows: TestRow[]): Promise<void> {
+    const models = [...new Set(rows.map(r => r.modelId).filter(Boolean))]
+      .filter(id => !this.staleAsked.has(id));
+    if (!models.length) return;
+    models.forEach(id => this.staleAsked.add(id));
+    const lists = await Promise.all(models.map(async id => {
+      // A model the check cannot run on still lists its tests.
+      const stale = await this.api.staleTests(id).catch(() => []);
+      return [id, Object.fromEntries(stale.map(x => [x.testCaseId, x.reasons]))] as const;
+    }));
+    this.staleByModel.update(s => ({ ...s, ...Object.fromEntries(lists) }));
+    this.grid()?.redraw();
+  }
+
+  /** Why a row's test is stale; empty when it is not. */
+  staleReasons(row: TestRow): StaleReason[] {
+    return this.staleByModel()[row.modelId]?.[row.test.id] ?? [];
+  }
+
+  staleText(row: TestRow): string {
+    return this.staleReasons(row).map(r => r.message).join('; ');
+  }
 
   /** One-line Given/When/Then digest. */
   summary(test: StateTest): string {
@@ -334,44 +231,58 @@ export class TestCaseListPageComponent {
   }
 
   // ── Gherkin overlay (double-click a row) ──────────────────────────────────
-  readonly editingIds = signal<{ modelId: string; nodeId: string; testId: string } | null>(null);
+  readonly editingRow = signal<TestRow | null>(null);
 
   readonly editing = computed(() => {
-    const ids = this.editingIds();
-    if (!ids) return null;
-    const model = this.stored()[ids.modelId];
-    const node  = model?.nodes.find(n => n.id === ids.nodeId);
-    const test  = node?.tests?.find(t => t.id === ids.testId);
-    if (!model || !node || !test) return null;
+    const row = this.editingRow();
+    if (!row) return null;
     return {
-      test,
-      stateName: `${model.name} › ${singleLine(node.label)}`,
-      ref: `${testRefPrefix(model.name)}_${test.seq}`,
-      projectId: this.explorer.modelPaths().find(p => p.model.id === ids.modelId)?.projectId ?? null,
+      test: row.test,
+      stateName: row.modelId ? `${row.modelName} › ${row.stateLabel}` : row.featureName,
+      ref: row.ref,
+      projectId: row.projectId,
     };
   });
 
-  editRow(row: TestRow): void {
-    this.editingIds.set({ modelId: row.modelId, nodeId: row.nodeId, testId: row.test.id });
-  }
+  editRow(row: TestRow): void { this.editingRow.set(row); }
 
-  closeEditor(): void { this.editingIds.set(null); }
+  closeEditor(): void { this.editingRow.set(null); }
+
+  /** Opens the test case a link points to, wherever it is in the list. */
+  private async openById(id: string): Promise<void> {
+    try {
+      const tc = await this.api.getTestCase(id);
+      const assignment = tc.assignments.find(a => a.stateId);
+      const path = this.explorer.modelPaths().find(p =>
+        assignment ? p.model.id === assignment.modelId : p.featureId === tc.featureId);
+      if (!path) return;
+      this.editRow({
+        projectId: path.projectId, projectName: path.projectName,
+        componentId: path.componentId, componentName: path.componentName,
+        featureId: path.featureId, featureName: path.featureName,
+        modelId: assignment ? path.model.id : '', modelName: assignment ? path.model.name : 'Not assigned',
+        stateLabel: '', nodeId: assignment?.stateId ?? '',
+        ref: tc.id.slice(0, 8), status: tc.status ?? 'draft', origin: tc.origin ?? 'manual',
+        test: testFromApiRow(tc, 0, assignment?.modelId),
+      });
+    } catch {
+      this.toasts.show({ type: 'error', message: 'The test case could not be opened. It may have been removed.' });
+    }
+  }
 
   /** Writes the edited test through the API, keeping its other assignments. */
   async saveTest(changes: TestDraft): Promise<void> {
-    const ids = this.editingIds();
-    if (!ids) return;
-    const test = this.editing()?.test;
+    const row = this.editingRow();
     this.closeEditor();
-    if (!test) return;
+    if (!row) return;
     try {
-      const current = await this.api.getTestCase(test.id);
+      const current = await this.api.getTestCase(row.test.id);
       const input = {
-        ...testToInput({ ...test, ...changes }, ids.modelId, ids.nodeId),
+        ...testToInput({ ...row.test, ...changes }, row.modelId, row.nodeId),
         assignments: current.assignments.map(({ testCaseId: _id, ...a }) => a),
       };
       await this.api.replaceTestCase(current.id, current.version, input);
-      await this.reloadModel(ids.modelId);
+      this.grid()?.reload();
       this.toasts.show({ type: 'success', message: 'The test case was saved.' });
     } catch {
       this.toasts.show({ type: 'error', message: 'The test case could not be saved. Try again.' });
@@ -381,7 +292,7 @@ export class TestCaseListPageComponent {
   async removeRow(row: TestRow): Promise<void> {
     try {
       await this.api.deleteTestCase(row.test.id);
-      await this.reloadModel(row.modelId);
+      this.grid()?.reload();
       this.toasts.show({ type: 'success', message: `Test case ${row.ref} was removed.` });
     } catch {
       this.toasts.show({ type: 'error', message: `Test case ${row.ref} could not be removed. Try again.` });
@@ -403,19 +314,34 @@ export class TestCaseListPageComponent {
 
   /** The project filter, if one is chosen, preselects the import's project. */
   readonly importProject = computed(() => {
-    const id = this.filters().projectId;
-    return id === 'all' ? null : id;
+    const ids = this.filters().columns.project;
+    return ids.length === 1 ? ids[0] : null;
   });
 
-  /** New results change the badges: reload what is shown. */
+  /** New results change the badges: read what is shown again. */
   onImported(): void {
-    void this.load(Object.keys(this.stored()));
+    this.grid()?.reload();
     this.toasts.show({ type: 'success', message: 'Test results were imported.' });
   }
 
   // ── Export ─────────────────────────────────────────────────────────────────
-  exportGherkin(): void {
-    const rows = this.rows();
+  /** Exports the matches of the current filters as Gherkin, the first 2,000 at most. */
+  async exportGherkin(): Promise<void> {
+    const query = { ...filterParams(this.filters()), ...sortParam(this.sort()) };
+    const rows: TestRow[] = [];
+    try {
+      let total = Infinity;
+      while (rows.length < Math.min(total, EXPORT_MAX)) {
+        const page = await this.api.testCaseRows({ ...query, offset: rows.length, limit: Math.min(200, PAGE_SIZE * 2) });
+        total = page.total;
+        if (!page.items.length) break;
+        rows.push(...page.items.map(toTestRow));
+      }
+      if (total > EXPORT_MAX) rows.length = EXPORT_MAX;
+    } catch {
+      this.toasts.show({ type: 'error', message: 'The test cases could not be exported. Try again.' });
+      return;
+    }
     if (!rows.length) return;
     const byModel = new Map<string, TestRow[]>();
     for (const r of rows) {
@@ -442,6 +368,7 @@ export class TestCaseListPageComponent {
     a.download = 'test-cases.feature';
     a.click();
     URL.revokeObjectURL(url);
-    this.toasts.show({ type: 'success', message: `Exported ${rows.length} test cases as test-cases.feature.` });
+    const more = (this.total() ?? 0) > rows.length ? ` of ${this.total()}; narrow the filters to export the rest` : '';
+    this.toasts.show({ type: 'success', message: `Exported ${rows.length} test cases${more} as test-cases.feature.` });
   }
 }

@@ -1,5 +1,5 @@
 import {
-  ChangeDetectionStrategy, Component, computed, ElementRef, inject, signal, viewChild,
+  ChangeDetectionStrategy, Component, computed, effect, ElementRef, inject, signal, viewChild,
 } from '@angular/core';
 import { MatChipsModule } from '@angular/material/chips';
 import { MatDialogRef } from '@angular/material/dialog';
@@ -17,6 +17,7 @@ import { SearchIndex } from './search-index';
 const PER_KIND = 5;
 const SCOPED_LIMIT = 60;
 const RECENT_SHOWN = 6;
+const CASE_SEARCH_DELAY_MS = 250;
 
 interface Group { info: KindInfo | null; title: string; hits: (Hit & { n: number })[] }
 
@@ -161,8 +162,15 @@ export class SearchDialogComponent {
   /** Test cases come from the server, so they are only needed when they could be in the result. */
   readonly needsCases = computed(() => !this.parsed().scope || this.parsed().scope === 'testcase');
 
+  private caseTimer: ReturnType<typeof setTimeout> | undefined;
+
   constructor() {
-    void this.index.ensureTestCases();
+    // Test cases are searched on the server once typing pauses (ADR 0069).
+    effect(() => {
+      const text = this.needsCases() ? this.parsed().text : '';
+      clearTimeout(this.caseTimer);
+      this.caseTimer = setTimeout(() => void this.index.searchTestCases(text), CASE_SEARCH_DELAY_MS);
+    });
   }
 
   /** Hits of every kind for the text, ignoring the kind scope: they give the counts of the proposals. */

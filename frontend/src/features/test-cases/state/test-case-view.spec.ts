@@ -1,87 +1,80 @@
-import { StateTest } from '../../models/state/model-editor.store';
+import { describe, expect, it } from 'vitest';
+import type { TestCaseRow } from '../../../core/api/org-api';
+import type { StateTest } from '../../models/state/model-editor.store';
 import {
-  EMPTY_FILTERS, TestRow, activeFilterCount, facetOptions, filterRows, groupRows, sortRows,
-  toggleSort, toGridLines,
+  EMPTY_COLUMNS, EMPTY_FILTERS, activeFilterCount, adoText, filterParams, groupParams, linksOf, refOf,
+  sortParam, toTestRow, toggleSort,
 } from './test-case-view';
 
-function row(over: Partial<Omit<TestRow, 'test'>> & { test?: Partial<StateTest> } = {}): TestRow {
-  const { test, ...rest } = over;
-  const t: StateTest = {
-    id: 't1', seq: 1, name: 'Login works', category: 'unit', polarity: 'positive',
-    given: 'a user', when: 'they log in', then: 'they see the dashboard', ...test,
-  };
-  return {
-    projectId: 'p1', projectName: 'Shop', componentId: 'c1', componentName: 'Auth',
-    featureId: 'f1', featureName: 'Login', modelId: 'm1', modelName: 'LoginFlow',
-    stateLabel: 'Start', nodeId: 'n1', ref: `LoginFlow_${t.seq}`, ...rest, test: t,
-  };
-}
+const withColumns = (columns: Partial<typeof EMPTY_COLUMNS>, search = '') =>
+  ({ columns: { ...EMPTY_COLUMNS, ...columns }, search });
 
-describe('test case view (FR-004)', () => {
-  const rows = [
-    row({ test: { id: 'a', seq: 10, name: 'Zeta', category: 'feature', polarity: 'negative' } }),
-    row({ test: { id: 'b', seq: 2, name: 'alpha', implementationUrl: 'https://x/y' } }),
-    row({
-      componentId: 'c2', componentName: 'Cart', featureId: 'f2', featureName: 'Checkout',
-      modelId: 'm2', modelName: 'CheckoutFlow', stateLabel: 'Paid',
-      test: { id: 'c', seq: 1, name: 'Pay', category: 'integration', backlogUrl: 'https://jira/1' },
-    }),
-  ];
-  const ids = (rs: TestRow[]) => rs.map(r => r.test.id);
-
-  it('filters by hierarchy, categories, polarity and links', () => {
-    expect(ids(filterRows(rows, { ...EMPTY_FILTERS, componentId: 'c2' }))).toEqual(['c']);
-    expect(ids(filterRows(rows, { ...EMPTY_FILTERS, categories: ['unit', 'feature'] }))).toEqual(['a', 'b']);
-    expect(ids(filterRows(rows, { ...EMPTY_FILTERS, polarity: 'negative' }))).toEqual(['a']);
-    expect(ids(filterRows(rows, { ...EMPTY_FILTERS, links: 'implemented' }))).toEqual(['b']);
-    expect(ids(filterRows(rows, { ...EMPTY_FILTERS, links: 'backlog' }))).toEqual(['c']);
-    expect(ids(filterRows(rows, { ...EMPTY_FILTERS, links: 'none' }))).toEqual(['a']);
+describe('test case view', () => {
+  it('turns the column filters into the lists of the paged list', () => {
+    expect(filterParams(EMPTY_FILTERS)).toEqual({});
+    const f = withColumns({ polarity: ['negative'], category: ['unit', 'feature'], links: ['azure-devops'], project: ['p1', 'p2'] }, ' lock ');
+    expect(filterParams(f)).toEqual({
+      polarity: 'negative', category: 'unit,feature', links: 'azure-devops', projectId: 'p1,p2', q: 'lock',
+    });
   });
 
-  it('searches state names and Gherkin steps', () => {
-    expect(ids(filterRows(rows, { ...EMPTY_FILTERS, search: 'paid' }))).toEqual(['c']);
-    expect(ids(filterRows(rows, { ...EMPTY_FILTERS, search: 'DASHBOARD' }))).toEqual(['a', 'b', 'c']);
+  it('leaves out the filter of a column for its own value list', () => {
+    const f = withColumns({ polarity: ['negative'], status: ['approved'] });
+    expect(filterParams(f, 'polarity')).toEqual({ status: 'approved' });
   });
 
-  it('counts active filters', () => {
+  it('loads a group with its key as the filter of the grouped field', () => {
+    expect(groupParams('polarity', 'negative')).toEqual({ polarity: 'negative' });
+    expect(groupParams('feature', 'f1')).toEqual({ featureId: 'f1' });
+    expect(groupParams('links', 'azure-devops')).toEqual({ links: 'azure-devops' });
+  });
+
+  it('counts the active filters and toggles the sort', () => {
     expect(activeFilterCount(EMPTY_FILTERS)).toBe(0);
-    expect(activeFilterCount({ ...EMPTY_FILTERS, categories: ['unit'], search: ' x ' })).toBe(2);
+    expect(activeFilterCount(withColumns({ status: ['draft'], origin: ['ai'] }, 'x'))).toBe(3);
+    expect(toggleSort({ key: 'ref', dir: 'asc' }, 'ref')).toEqual({ key: 'ref', dir: 'desc' });
+    expect(toggleSort({ key: 'ref', dir: 'desc' }, 'name')).toEqual({ key: 'name', dir: 'asc' });
+    expect(sortParam({ key: 'polarity', dir: 'desc' })).toEqual({ sort: 'type:desc' });
   });
 
-  it('narrows facet options by the levels above', () => {
-    const f = facetOptions(rows, { ...EMPTY_FILTERS, componentId: 'c1' });
-    expect(f.components.map(o => o.name)).toEqual(['Auth', 'Cart']);
-    expect(f.features.map(o => o.name)).toEqual(['Login']);
-    expect(f.models).toEqual([{ id: 'm1', name: 'LoginFlow', count: 2 }]);
+  it('recognises Azure DevOps links by host and says what they point to', () => {
+    const test = (backlogUrl: string, implementationUrl = '') => ({ backlogUrl, implementationUrl }) as StateTest;
+    expect(linksOf(test('https://dev.azure.com/org/proj/_workitems/edit/42'))).toEqual([
+      { kind: 'azure-devops', role: 'Backlog', text: 'Work item 42', url: 'https://dev.azure.com/org/proj/_workitems/edit/42' },
+    ]);
+    expect(linksOf(test('', 'https://org.visualstudio.com/p/_git/repo/pullrequest/7'))[0])
+      .toMatchObject({ kind: 'azure-devops', role: 'Implementation', text: 'Pull request 7' });
+    expect(linksOf(test('https://example.com/browse/X-1'))[0])
+      .toMatchObject({ kind: 'other', text: 'example.com' });
+    expect(linksOf(test('javascript:alert(1)', 'not a url'))).toEqual([]);
+    expect(linksOf(test('https://evil.example/dev.azure.com/x'))[0].kind).toBe('other');
+    expect(adoText(new URL('https://dev.azure.com/o/p/_git/r'))).toBe('Repository');
   });
 
-  it('sorts ids numerically within a model and flips direction', () => {
-    const asc = { key: 'ref' as const, dir: 'asc' as const };
-    expect(ids(sortRows(rows, asc))).toEqual(['c', 'b', 'a']);
-    expect(ids(sortRows(rows, toggleSort(asc, 'ref')))).toEqual(['a', 'b', 'c']);
-    expect(toggleSort(asc, 'name')).toEqual({ key: 'name', dir: 'asc' });
-    expect(ids(sortRows(rows, { key: 'name', dir: 'asc' }))).toEqual(['b', 'c', 'a']);
-    expect(ids(sortRows(rows, { key: 'category', dir: 'asc' }))).toEqual(['b', 'c', 'a']);
+  it('shows a server row with its number, status, origin and place', () => {
+    const row = toTestRow({
+      number: 12, projectId: 'p', projectName: 'P', componentId: 'c', componentName: 'C', featureName: 'F',
+      modelId: 'm', modelName: 'Login', stateId: 's', stateName: 'Locked',
+      testCase: {
+        id: 't', version: 1, featureId: 'f', name: 'Lockout', tags: ['unit', 'negative'], steps: [],
+        status: 'approved', origin: 'ai',
+        assignments: [{ testCaseId: 't', modelId: 'm', stateId: 's' }],
+      },
+    } as TestCaseRow);
+    expect(row).toMatchObject({
+      ref: refOf(12), featureId: 'f', modelId: 'm', modelName: 'Login', stateLabel: 'Locked', nodeId: 's',
+      status: 'approved', origin: 'ai',
+    });
+    expect(row.test).toMatchObject({ name: 'Lockout', polarity: 'negative', category: 'unit' });
   });
 
-  it('groups rows keeping their order and counting polarity', () => {
-    const groups = groupRows(sortRows(rows, { key: 'ref', dir: 'asc' }), 'component');
-    expect(groups.map(g => g.label)).toEqual(['Auth', 'Cart']);
-    expect(ids(groups[0].rows)).toEqual(['b', 'a']);
-    expect([groups[0].positive, groups[0].negative]).toEqual([1, 1]);
-
-    expect(groupRows(rows, 'category').map(g => g.key)).toEqual(['unit', 'integration', 'feature']);
-    expect(groupRows(rows, 'none')).toHaveLength(1);
-  });
-
-  it('flattens groups into header and row lines, hiding collapsed rows', () => {
-    const groups = groupRows(rows, 'component');
-    const flat = toGridLines(groups, 'none', new Set());
-    expect(flat.every(l => l.kind === 'row')).toBe(true);
-    const open = toGridLines(groups, 'component', new Set());
-    expect(open.map(l => l.kind)).toEqual(['group', 'row', 'row', 'group', 'row']);
-    const closed = toGridLines(groups, 'component', new Set(['c1']));
-    expect(closed.map(l => l.kind)).toEqual(['group', 'group', 'row']);
-    expect(closed[0]).toMatchObject({ kind: 'group', collapsed: true });
+  it('marks a test case without a state assignment as not assigned', () => {
+    const row = toTestRow({
+      number: 1, projectId: 'p', projectName: 'P', componentId: 'c', componentName: 'C', featureName: 'F',
+      testCase: { id: 't', version: 1, featureId: 'f', name: 'N', steps: [], assignments: [] },
+    } as unknown as TestCaseRow);
+    expect(row.modelName).toBe('Not assigned');
+    expect(row.modelId).toBe('');
+    expect(row.status).toBe('draft');
   });
 });

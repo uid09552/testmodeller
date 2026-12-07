@@ -10,7 +10,7 @@ async fn counts(app: &common::App, model: uuid::Uuid) -> (i64, i64) {
     let (_, tcs) = app
         .send("GET", &format!("/models/{model}/test-cases"), None)
         .await;
-    let cases = tcs.as_array().unwrap();
+    let cases = tcs["items"].as_array().unwrap();
     let assignments: usize = cases
         .iter()
         .map(|c| c["assignments"].as_array().unwrap().len())
