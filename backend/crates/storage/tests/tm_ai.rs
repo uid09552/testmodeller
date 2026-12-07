@@ -279,6 +279,7 @@ async fn an_architecture_proposal_creates_everything_with_provenance_and_resolve
         zones: vec![zone("DMZ", 1)],
         assets: vec![asset("Orders")],
         components: vec![NewComponent {
+            services: vec![],
             fields: comp("Gateway", None),
             zone: Some("dmz".into()),
             assets: vec!["Orders".into(), "records".into()],
@@ -349,6 +350,7 @@ async fn a_failing_architecture_proposal_creates_nothing_and_stays_pending() {
         zones: vec![zone("DMZ", 1)],
         assets: vec![],
         components: vec![NewComponent {
+            services: vec![],
             fields: comp("Gateway", None),
             zone: Some("Moon".into()),
             assets: vec![],

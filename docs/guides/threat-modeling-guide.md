@@ -179,16 +179,16 @@ to that threat from the rule's recommendations.
 to see the zones, components and flows that would be created and the warnings (for example that zones need a trust
 level); leave out what you do not want and then **Create from proposal**. Nothing is saved before that. In CSV, one row is
 one element: `kind` is `zone`, `component` or `flow`, with the columns `name`, `type`, `zone`, `source`, `target`, `label`,
-`protocol`, `internetFacing` and `trust`.
+`protocol`, `port`, `protocolVersion`, `encrypted`, `authentication`, `internetFacing` and `trust`. A `.tm7` file also gives the protocol, port, authentication and encryption of each data flow where the template filled them in.
 
 Infrastructure code works the same way: choose **Terraform**, **CloudFormation** or **Bicep**, add the file and press **Preview**.
 Networks become zones, resources become components and references become dependency flows. Check them: a reference is a
-dependency, not necessarily a data flow, and trust levels are yours to set.
+dependency, not necessarily a data flow, and trust levels are yours to set. Security group, network security group and firewall rules and load balancer listeners give each component its **services** and the flows between groups a protocol and port. A rule opens a port, not a protocol, so the protocol is **guessed** from the port (443 → HTTPS); the preview warns, so check each one before you create the proposal.
 
 ### Find drift
 
 When the real system changes, open **Import**, give the new source and press **Compare with the model**. You see what was
-added, removed or changed since the model was made. Nothing changes in the model; the list stays under **Architecture
+added, removed or changed since the model was made. A flow that now uses another protocol, port or encryption (`Web → API: protocol HTTPS → HTTP`) is listed as changed. Nothing changes in the model; the list stays under **Architecture
 tasks → Unmodelled changes** until the next comparison. To take over what was added, use **Preview** and **Create from proposal**.
 
 ### Templates and linked models
@@ -202,7 +202,7 @@ threats and says when it changed since you last saved the component.
 
 The **Management** tab (Report phase) shows open threats by level, the highest risks, how the open threats changed between your
 baselines, and the **security debt**: threats you accepted until a date, which are open again after it. A pipeline can ask
-`GET /threat-models/{id}/gate?level=high` and stop when `pass` is false; the answer lists the blocking threats.
+`GET /threat-models/{id}/gate?level=high` and stop when `pass` is false; the answer lists the blocking threats. Add `&blockCleartextCrossings=true` to also stop while a data flow crosses a trust boundary in cleartext; the answer then lists those flows. The check is off by default. The report's **Protocols in use** table shows, per protocol, the flows, boundary crossings, cleartext crossings and the admin or debug services that partners or the internet can reach.
 
 ### Protocols and services
 

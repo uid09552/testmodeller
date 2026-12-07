@@ -187,3 +187,50 @@ async fn another_tenants_model_is_not_found() {
         assert_eq!(st, StatusCode::NOT_FOUND, "{p}");
     }
 }
+
+#[tokio::test]
+async fn the_gate_can_also_block_cleartext_boundary_crossings() {
+    let app = common::app().await;
+    let (base, _) = setup(&app).await;
+    let (st, r) = app
+        .send(
+            "POST",
+            &format!("{base}/imports/accept"),
+            Some(json!({
+                "zones": [
+                    {"name": "Outside", "kind": "internet", "trustLevel": 0},
+                    {"name": "Inside", "kind": "internal", "trustLevel": 3}
+                ],
+                "components": [
+                    {"name": "Web", "type": "web-frontend", "zone": "Outside"},
+                    {"name": "Db", "type": "relational-database", "zone": "Inside"},
+                    {"name": "Cache", "type": "cache", "zone": "Inside"}
+                ],
+                "flows": [
+                    {"source": "Web", "target": "Db", "protocol": "mysql"},
+                    {"source": "Web", "target": "Cache", "protocol": "mysql", "encrypted": "yes"}
+                ]
+            })),
+        )
+        .await;
+    assert_eq!(st, StatusCode::OK, "{r}");
+
+    // Off by default: the call is unchanged and lists nothing.
+    let (_, g) = app.send("GET", &format!("{base}/gate"), None).await;
+    assert_eq!(g["pass"], true);
+    assert_eq!(g["cleartextCrossings"], json!([]));
+
+    let (st, g) = app
+        .send(
+            "GET",
+            &format!("{base}/gate?blockCleartextCrossings=true"),
+            None,
+        )
+        .await;
+    assert_eq!(st, StatusCode::OK, "{g}");
+    assert_eq!(g["pass"], false);
+    let flows = g["cleartextCrossings"].as_array().unwrap();
+    assert_eq!(flows.len(), 1, "an encrypted answer clears the flow");
+    assert_eq!(flows[0]["name"], "Web → Db");
+    assert_eq!(flows[0]["protocol"], "mysql");
+}

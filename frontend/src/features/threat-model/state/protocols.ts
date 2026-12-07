@@ -1,4 +1,4 @@
-import { Flow } from '../../../core/api/threat-model-api';
+import { Flow, Service } from '../../../core/api/threat-model-api';
 
 /**
  * Protocols on data flows (issue #119). The protocol is free text on a flow, so it is read here, never stored:
@@ -59,14 +59,28 @@ export interface ProtocolRow {
   crossings: number;
   cleartextCrossings: number;
   admin: boolean;
+  /** Admin or debug services of this protocol that partners or the internet can reach; null where services are not known (a baseline). */
+  adminExposed: number | null;
 }
 
 /** One row per protocol in use, the ones with cleartext crossings first. */
-export function protocolRows(flows: Flow[]): ProtocolRow[] {
+export function protocolRows(flows: Flow[], services: Service[] | null = null): ProtocolRow[] {
   const by = new Map<string, ProtocolRow>();
+  const blank = (key: string): ProtocolRow => ({
+    protocol: key ? key.toUpperCase() : 'Not documented', flows: 0, crossings: 0, cleartextCrossings: 0, admin: false,
+    adminExposed: services ? 0 : null,
+  });
+  for (const sv of services ?? []) {
+    const key = protocolName(sv);
+    const r = by.get(key) ?? blank(key);
+    if ((sv.purpose === 'admin' || sv.purpose === 'debug') && (sv.exposure === 'internet' || sv.exposure === 'partner')) {
+      r.adminExposed = (r.adminExposed ?? 0) + 1;
+    }
+    by.set(key, r);
+  }
   for (const f of flows) {
     const key = protocolName(f) || '';
-    const r = by.get(key) ?? { protocol: key ? key.toUpperCase() : 'Not documented', flows: 0, crossings: 0, cleartextCrossings: 0, admin: false };
+    const r = by.get(key) ?? blank(key);
     r.flows++;
     if (f.crossing.crosses) {
       r.crossings++;

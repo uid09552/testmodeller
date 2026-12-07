@@ -117,3 +117,42 @@ async fn another_tenants_findings_are_not_found() {
         .await;
     assert_eq!(st, StatusCode::NOT_FOUND);
 }
+
+#[tokio::test]
+async fn a_changed_protocol_or_service_is_a_changed_finding() {
+    let app = common::app().await;
+    let base = threat_model(&app).await;
+    let (st, _) = app
+        .send(
+            "POST",
+            &format!("{base}/imports/accept"),
+            Some(json!({"components": [
+                {"name": "Web", "type": "web-frontend"},
+                {"name": "API", "type": "api", "services": [{"name": "HTTPS", "protocol": "https", "port": 443}]}],
+                "flows": [{"source": "Web", "target": "API", "protocol": "https", "port": 443, "encrypted": "yes"}]})),
+        )
+        .await;
+    assert_eq!(st, StatusCode::OK);
+    let csv = "kind,name,type,source,target,protocol,port,encrypted\ncomponent,Web,web-frontend,,,,,\ncomponent,API,api,,,,,\nflow,,calls,Web,API,http,80,no\n";
+    let (st, r) = app
+        .send(
+            "POST",
+            &format!("{base}/drift"),
+            Some(json!({"format": "csv", "content": csv})),
+        )
+        .await;
+    assert_eq!(st, StatusCode::OK, "{r}");
+    let f = r["findings"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|f| f["kind"] == "flow" && f["change"] == "changed")
+        .expect("a changed flow");
+    assert_eq!(f["name"], "Web → API");
+    assert_eq!(
+        f["detail"],
+        "protocol HTTPS → HTTP; port 443 → 80; encrypted yes → no"
+    );
+    let (_, flows) = app.send("GET", &format!("{base}/flows"), None).await;
+    assert_eq!(flows[0]["protocol"], "https", "drift never edits the model");
+}

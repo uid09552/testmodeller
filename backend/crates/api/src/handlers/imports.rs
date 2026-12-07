@@ -117,6 +117,7 @@ pub async fn accept(
             .components
             .into_iter()
             .map(|c| NewComponent {
+                services: c.services.into_iter().map(import_service).collect(),
                 zone: c.zone,
                 assets: vec![],
                 fields: ArchComponentFields {
@@ -138,7 +139,12 @@ pub async fn accept(
         flows: p
             .flows
             .into_iter()
-            .map(|f| NewFlow {
+            .map(|f| {
+                let (protocol, protocol_text) =
+                    tm_domain::threat::protocols::normalize(f.protocol.as_deref(), None);
+                (f, protocol, protocol_text)
+            })
+            .map(|(f, protocol, protocol_text)| NewFlow {
                 source: f.source,
                 target: f.target,
                 assets: vec![],
@@ -147,14 +153,14 @@ pub async fn accept(
                     target_id: Uuid::nil(),
                     relationship: f.relationship,
                     label: f.label,
-                    protocol: f.protocol,
-                    protocol_text: None,
-                    port: None,
-                    protocol_version: None,
+                    protocol,
+                    protocol_text,
+                    port: f.port,
+                    protocol_version: f.protocol_version,
                     target_service_id: None,
                     bidirectional: false,
-                    authentication: "unknown".into(),
-                    encrypted: t::TriState::Unknown,
+                    authentication: f.authentication.unwrap_or_else(|| "unknown".into()),
+                    encrypted: f.encrypted.unwrap_or(t::TriState::Unknown),
                     asset_ids: vec![],
                     data_classification: None,
                     authorization_model: None,
@@ -165,4 +171,26 @@ pub async fn accept(
     };
     state.store.apply_imported_architecture(tm, arch).await?;
     Ok(Json(result))
+}
+
+/// A proposed service as stored: the protocol is matched to the catalogue and an administrative protocol marks an
+/// admin service. The component id is set where it is inserted.
+fn import_service(sv: crate::arch_import::ServiceIn) -> tm_domain::threat::services::ServiceFields {
+    use tm_domain::threat::{protocols, services::ServicePurpose};
+    let (protocol, protocol_text) = protocols::normalize(sv.protocol.as_deref(), None);
+    let admin = protocols::info(protocol.as_deref()).is_some_and(|p| p.admin);
+    tm_domain::threat::services::ServiceFields {
+        component_id: Uuid::nil(),
+        name: sv.name,
+        protocol,
+        protocol_text,
+        port: sv.port,
+        exposure: sv.exposure,
+        authentication: sv.authentication.unwrap_or_else(|| "unknown".into()),
+        purpose: if admin {
+            ServicePurpose::Admin
+        } else {
+            ServicePurpose::Business
+        },
+    }
 }

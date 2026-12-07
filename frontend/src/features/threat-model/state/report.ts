@@ -5,7 +5,7 @@
  */
 import { protocolRows, TRANSPORT_TEXT, transportOf } from './protocols';
 import {
-  Evidence, RiskLevel, RiskThreshold, Threat, ThreatModelSnapshot,
+  Evidence, RiskLevel, RiskThreshold, Service, Threat, ThreatModelSnapshot,
 } from '../../../core/api/threat-model-api';
 import {
   aiMark, CONTROL_FLAG_TEXT, FLAG_TEXT, label, levelText, LIKELIHOOD, IMPACT, targetName,
@@ -28,6 +28,8 @@ export interface ReportInput {
   /** Set when the report is of a baseline. */
   baseline: { name: string; createdAt: string; note: string | null } | null;
   generatedOn: string;
+  /** Services of the live model; a baseline does not carry them. */
+  services?: Service[] | null;
 }
 
 export type MatrixBasis = 'inherent' | 'current' | 'residual';
@@ -116,7 +118,7 @@ export function reportMarkdown(r: ReportInput): string {
   out.push(`### Zones\n${head('Zone', 'Kind', 'Trust level')}\n${s.zones.map(z => row(z.name, label(z.kind), z.trustLevel)).join('\n')}`);
   out.push(`### Components\n${head('Component', 'Type', 'Zone', 'Owner', 'Internet-facing')}\n${s.components.map(c => row(c.name, label(c.type), zoneName(c.zoneId), c.owner, c.internetFacing ? 'yes' : 'no')).join('\n')}`);
   out.push(`### Data flows\n${head('Flow', 'Relationship', 'Protocol', 'Authentication', 'Encrypted', 'Transport', 'Crosses trust boundary')}\n${s.flows.map(f => row(targetName({ kind: 'flow', id: f.id }, s.components, s.flows), label(f.relationship), f.protocol, f.authentication, label(f.encrypted), TRANSPORT_TEXT[transportOf(f)].text, f.crossing.crosses ? `yes (${f.crossing.fromTrust ?? '–'} → ${f.crossing.toTrust ?? '–'})` : 'no')).join('\n')}`);
-  out.push(`### Protocols in use\n${head('Protocol', 'Flows', 'Boundary crossings', 'Cleartext crossings', 'Administrative')}\n${protocolRows(s.flows).map(r => row(r.protocol, r.flows, r.crossings, r.cleartextCrossings, r.admin ? 'yes' : 'no')).join('\n')}`);
+  out.push(`### Protocols in use\n${head('Protocol', 'Flows', 'Boundary crossings', 'Cleartext crossings', 'Administrative', 'Admin services exposed')}\n${protocolRows(s.flows, r.services ?? null).map(x => row(x.protocol, x.flows, x.crossings, x.cleartextCrossings, x.admin ? 'yes' : 'no', x.adminExposed ?? '–')).join('\n')}`);
 
   out.push(`## ${REPORT_SECTIONS[2]}`);
   out.push(`${head('Asset', 'Category', 'C / I / A', 'Classification', 'Personal data')}\n${s.assets.map(a => row(a.name, label(a.category), [a.confidentiality, a.integrity, a.availability].map(x => label(x) || '–').join(' / '), label(a.classification), a.personalData ? 'yes' : 'no')).join('\n')}`);

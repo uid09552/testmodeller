@@ -184,13 +184,14 @@ A project may have up to 10 webhooks (`/projects/{projectId}/webhooks`, Editor r
 ## Imports
 
 - `POST /threat-models/{id}/imports/preview` with `{format: tm7|json|csv, content}`: `{proposal: {zones, components, flows}, warnings[]}`. Nothing is saved. Existing names are left out; a source over 2 MiB is `413`, an unreadable one or a DOCTYPE `422`.
+- Flows carry `protocol`, `port`, `protocolVersion`, `encrypted` and `authentication` when the source states them: `.tm7` reads the protocol, port, authentication and encryption properties of a data flow; CSV has the columns `port`, `protocolVersion`, `encrypted` and `authentication`; Terraform, CloudFormation and Bicep read inbound security group, network security group and firewall rules, load balancer listeners and gateways into component `services[]` and flow protocols, guessing the protocol from the default port (a warning says so). A bad `port` or `encrypted` value in CSV is `422`.
 - `POST …/imports/accept` with the proposal: creates it in one transaction and returns `{zones, components, flows}`. It is validated again; a taken name is `409`.
 - `format` is `tm7`, `json`, `csv`, `terraform`, `cloudformation` (JSON or YAML) or `bicep`. Infrastructure code gives zones for networks, components for architecture resources and `depends-on` flows where one resource names another; other resources are skipped with a warning (ADR 0059).
 - CSV header: `kind,name,type,zone,source,target,label,protocol,internetFacing,trust` with `kind` zone, component or flow.
 
 ## Drift
 
-- `POST /threat-models/{id}/drift` with the import source `{format, content}`: `{comparedAt, sourceFormat, added, removed, changed, findings[{change, kind, name, detail?}]}`. Stores the findings; changes nothing else.
+- `POST /threat-models/{id}/drift` with the import source `{format, content}`: `{comparedAt, sourceFormat, added, removed, changed, findings[{change, kind, name, detail?}]}`. A matched flow or component whose protocol, port, version, encryption, authentication or service differs from what the source states is `changed`, with the difference in `detail` (`protocol HTTPS → HTTP`); what the source does not state is not compared. Stores the findings; changes nothing else.
 - `GET /threat-models/{id}/drift`: the last comparison, `404` when there is none.
 
 ## Templates
@@ -204,7 +205,7 @@ A project may have up to 10 webhooks (`/projects/{projectId}/webhooks`, Editor r
 ## Management
 
 - `GET /threat-models/{id}/management`: `{openByLevel, topRisks[ThreatRef], trend[{label, baselineId?, at, openByLevel}], debt{active, expiring, expired}}`. The trend is the last 12 baselines, then "Now".
-- `GET /threat-models/{id}/gate?level=low|moderate|high|critical` (default `high`): `{pass, threshold, blocking[ThreatRef], unassessed}`; always `200`, the pipeline reads `pass`; a bad level is `400`.
+- `GET /threat-models/{id}/gate?level=low|moderate|high|critical&blockCleartextCrossings=true` (default level `high`; the cleartext check is off by default): `{pass, threshold, blocking[ThreatRef], cleartextCrossings[{id, name, protocol?}], unassessed}`; always `200`, the pipeline reads `pass`; a bad level is `400`. With the check on, a flow that crosses a trust boundary in cleartext also fails the gate.
 - `GET /threat-models/{id}/security-debt`: accepted threats with their lapse date `[{…ThreatRef, acceptanceExpires, acceptedBy, rationale, state: active|expiring|expired}]`.
 
 ## Attack trees

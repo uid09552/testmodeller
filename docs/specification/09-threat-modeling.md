@@ -285,10 +285,12 @@ of zones, components and flows by name with warnings and writes nothing; accepti
 one transaction and checks it again. Components and zones whose names exist are left out of a preview. Sources are at most 2 MiB and XML with a DOCTYPE
 is refused.
 
+A flow in a source may state its protocol, port, version, encryption and authentication (FR-152, ADR 0071): the `.tm7` data-flow properties, CSV columns and JSON fields. Infrastructure code also gives **services** and flow protocols: inbound rules of security groups, network security groups and firewalls open a port on the components that use the group (a service, `internet` when the rule is open to `0.0.0.0/0`, else `internal`) and a rule that names another group gives a flow from that group's components; listeners give a service on the load balancer. A rule opens a port, not a protocol, so the protocol is a guess from the catalogue's default port and the preview says so. Outbound and deny rules are ignored. Nothing is saved before the person accepts.
+
 ## Drift
 
 Comparing a source with the model (FR-136, ADR 0057) matches by name and lists `added`, `removed` and `changed` zones, components
-and flows. The model is not changed; the findings are stored (last comparison only) and shown as unmodelled changes.
+and flows. A flow or service whose protocol, port, version or encryption differs is `changed` with the difference (`Web → API: protocol HTTPS → HTTP`; FR-152). The model is not changed; the findings are stored (last comparison only) and shown as unmodelled changes.
 
 ## Templates and linked threat models
 
@@ -301,7 +303,7 @@ model changed since the component was last saved.
 
 Read-only, computed on read (FR-139, ADR 0060). The gate fails while a threat is open at or above a level by its current rating
 (a lapsed acceptance is open again); unrated open threats are reported, not judged. Security debt lists accepted threats by the date
-their acceptance lapses.
+their acceptance lapses. The gate has an optional second check, `blockCleartextCrossings` (off by default, FR-153): it also fails while a flow crosses a trust boundary in cleartext and lists those flows. The report's **Protocols in use** table counts, per protocol, flows, boundary crossings, cleartext crossings and the administrative or debug services that partners or the internet can reach (FR-153).
 
 ## Protocols and services
 
