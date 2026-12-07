@@ -227,7 +227,7 @@ async fn a_tenant_with_100000_test_cases_pages_filters_and_sorts_fast() {
         let (st, p) = app.send("GET", path, None).await;
         let took = started.elapsed();
         assert_eq!(st, StatusCode::OK, "{path}: {p}");
-        assert_eq!(p["items"].as_array().is_some(), true);
+        assert!(p["items"].as_array().is_some());
         assert!(took.as_millis() < 3000, "{path} took {took:?}");
         eprintln!("{path}: {} ms, total {}", took.as_millis(), p["total"]);
     }
