@@ -63,6 +63,7 @@ export class ReportTabComponent {
       const model = this.store.model();
       this.store.controls();
       this.store.threats();
+      this.store.services();
       if (!model) return;
       untracked(() => void this.build(id));
     });
@@ -95,13 +96,13 @@ export class ReportTabComponent {
       )).flat();
       if (gen !== this.generation) return;
       this.liveEvidence.set(evidence);
-      this.report.set({ snapshot: this.liveSnapshot(evidence), generatedOn: today, baseline: null });
+      this.report.set({ snapshot: this.liveSnapshot(evidence), generatedOn: today, baseline: null, services: this.store.services() });
     } catch (e) {
       if (gen === this.generation) this.error.set(errorMessage(e));
     }
   }
 
-  protocols(s: ThreatModelSnapshot) { return protocolRows(s.flows); }
+  protocols(s: ThreatModelSnapshot) { return protocolRows(s.flows, this.report()?.services ?? null); }
   transport(f: ThreatModelSnapshot['flows'][number]): string { return TRANSPORT_TEXT[transportOf(f)].text; }
 
   flowName(s: ThreatModelSnapshot, id: string): string {

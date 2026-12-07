@@ -6,9 +6,13 @@
 
 use std::collections::HashMap;
 
+use tm_domain::threat::protocols;
+use tm_domain::threat::services::Exposure;
 use tm_domain::threat::{ArchComponentType as T, FlowRelationship, ZoneKind};
 
-use crate::arch_import::{invalid, ComponentIn, FlowIn, ParseError, Parsed, Proposal, ZoneIn};
+use crate::arch_import::{
+    invalid, ComponentIn, FlowIn, ParseError, Parsed, Proposal, ServiceIn, ZoneIn, MAX_SERVICES,
+};
 
 /// One declared resource.
 struct Res {
@@ -42,6 +46,9 @@ fn classify(rtype: &str) -> Class {
     let has = |ws: &[&str]| t.iter().any(|x| ws.contains(&x.as_str()));
     let pre = |ws: &[&str]| t.iter().any(|x| ws.iter().any(|w| x.starts_with(w)));
     let lower = rtype.to_lowercase();
+    if is_security_group(rtype) {
+        return Class::Skip;
+    }
     if lower == "aws_vpc"
         || lower == "aws::ec2::vpc"
         || lower == "azurerm_virtual_network"
@@ -355,7 +362,7 @@ fn cloudformation(text: &str) -> Result<Vec<Res>, ParseError> {
                     id: id.clone(),
                     name: id.clone(),
                     rtype: t,
-                    body: r.to_string(),
+                    body: serde_json::to_string_pretty(r).unwrap_or_default(),
                 })
             })
             .collect());
@@ -403,6 +410,344 @@ fn cloudformation(text: &str) -> Result<Vec<Res>, ParseError> {
         return invalid("the template has no Resources section");
     }
     Ok(out)
+}
+
+// ---- Rules and listeners (ADR 0071) ----
+
+/// An inbound rule that opens one port.
+struct Rule {
+    port: u16,
+    /// Reachable from anywhere (`0.0.0.0/0`, `*`, Internet).
+    open: bool,
+    /// Resources the rule names: the security groups that may reach it.
+    named: Vec<usize>,
+}
+
+/// `key: value` or `key = value` of a line: lower-case key without quotes, value as written.
+fn key_value(line: &str) -> Option<(String, String)> {
+    let t = line.trim().trim_start_matches("- ").trim();
+    let i = t.find([':', '='])?;
+    let key = t[..i]
+        .trim()
+        .trim_matches(['"', '\''])
+        .to_lowercase()
+        .replace('_', "");
+    let value = t[i + 1..].trim().trim_end_matches(',').to_owned();
+    (!key.is_empty() && !key.contains(' ')).then_some((key, value))
+}
+
+fn numbers(v: &str) -> Vec<u32> {
+    v.split(|c: char| !c.is_ascii_digit())
+        .filter_map(|n| n.parse().ok())
+        .collect()
+}
+
+/// The inbound rules of a security group, network security group or firewall block, or of a rule resource. The text is
+/// cut into chunks at nested blocks and list items; each chunk is one rule, read in any key order.
+fn rules_of(rtype: &str, body: &str, res: &[Res], me: usize) -> Vec<Rule> {
+    let mut chunks: Vec<(bool, String)> = Vec::new();
+    let mut inbound = !rtype.to_lowercase().contains("egress");
+    let mut cur = (inbound, String::new());
+    for line in body.lines() {
+        let t = line.trim();
+        let low = t.to_lowercase();
+        let opener = t.ends_with(['{', '[', ':']);
+        if opener && low.contains("ingress") {
+            inbound = true;
+        } else if opener && low.contains("egress") {
+            inbound = false;
+        }
+        if t.starts_with("- ") || t.starts_with('{') || (t.ends_with('{') && !cur.1.is_empty()) {
+            chunks.push(std::mem::replace(&mut cur, (inbound, String::new())));
+        }
+        cur.1.push_str(line);
+        cur.1.push('\n');
+    }
+    chunks.push(cur);
+    let mut out = Vec::new();
+    for (mut inbound, text) in chunks {
+        let (mut from, mut to, mut open, mut deny) = (None, None, false, false);
+        for line in text.lines() {
+            let Some((k, v)) = key_value(line) else {
+                continue;
+            };
+            let vl = v.to_lowercase();
+            match k.as_str() {
+                "fromport" => from = numbers(&v).first().copied(),
+                "toport" => to = numbers(&v).first().copied(),
+                "ports" | "destinationportrange" | "destinationportranges" | "port" => {
+                    if let Some(n) = numbers(&v).first() {
+                        from = from.or(Some(*n));
+                        to = to.or(Some(*n));
+                    }
+                }
+                "type" | "direction" => {
+                    if vl.contains("egress") || vl.contains("outbound") {
+                        inbound = false;
+                    }
+                }
+                "access" if vl.contains("deny") => deny = true,
+                "sourceaddressprefix" | "sourceaddressprefixes"
+                    if ["*", "internet", "any"]
+                        .iter()
+                        .any(|w| vl.trim_matches(['"', '\'']) == *w) =>
+                {
+                    open = true;
+                }
+                _ => {}
+            }
+            if vl.contains("0.0.0.0/0") || vl.contains("::/0") {
+                open = true;
+            }
+        }
+        let (Some(f), Some(t)) = (from, to.or(from)) else {
+            continue;
+        };
+        if !inbound || deny || f == 0 || f > 65535 || t.saturating_sub(f) > 10 {
+            continue;
+        }
+        let named = (0..res.len())
+            .filter(|&j| j != me && mentions(&text, &res[j].id))
+            .collect();
+        out.push(Rule {
+            port: f as u16,
+            open,
+            named,
+        });
+    }
+    out
+}
+
+/// A first value of `key` (case-insensitive, without underscores) in a block.
+fn first_value(body: &str, keys: &[&str]) -> Option<String> {
+    body.lines().find_map(|l| {
+        let (k, v) = key_value(l)?;
+        keys.contains(&k.as_str())
+            .then(|| v.trim_matches(['"', '\'', ',']).to_owned())
+            .filter(|v| !v.is_empty())
+    })
+}
+
+fn is_security_group(rtype: &str) -> bool {
+    let l = rtype.to_lowercase().replace('_', "");
+    l.contains("securitygroup")
+        || l.contains("networksecuritygroup")
+        || l.contains("computefirewall")
+}
+
+/// Adds the service a port opens to a component, once per name; the protocol is a guess from the default port.
+fn add_service(
+    c: &mut ComponentIn,
+    port: u16,
+    proto: Option<&str>,
+    exposure: Exposure,
+    guessed: &mut usize,
+) {
+    if c.services.len() >= MAX_SERVICES {
+        return;
+    }
+    let found = proto
+        .and_then(protocols::match_text)
+        .or_else(|| protocols::by_default_port(port));
+    if proto.is_none() {
+        *guessed += 1;
+    }
+    let name = match found {
+        Some(p) => format!("{} {port}", p.name),
+        None => format!("Port {port}"),
+    };
+    if c.services.iter().any(|s| s.name == name) {
+        return;
+    }
+    c.services.push(ServiceIn {
+        name,
+        protocol: found.map(|p| p.key.to_owned()),
+        port: Some(port),
+        exposure,
+        authentication: None,
+    });
+}
+
+/// Services and flow protocols from security rules, listeners and gateways.
+fn read_rules(
+    res: &[Res],
+    classes: &[Class],
+    refs: &dyn Fn(usize) -> Vec<usize>,
+    display: &dyn Fn(&Res) -> String,
+    proposal: &mut Proposal,
+    warnings: &mut Vec<String>,
+) {
+    let comp_pos: HashMap<String, usize> = proposal
+        .components
+        .iter()
+        .enumerate()
+        .map(|(i, c)| (c.name.clone(), i))
+        .collect();
+    let users_of = |sg: usize| -> Vec<usize> {
+        (0..res.len())
+            .filter(|&i| matches!(classes[i], Class::Comp(..)) && refs(i).contains(&sg))
+            .collect()
+    };
+    let mut guessed = 0usize;
+    let (mut services, mut flows) = (0usize, 0usize);
+    for (i, r) in res.iter().enumerate() {
+        if !matches!(classes[i], Class::Skip) {
+            continue;
+        }
+        let lower = r.rtype.to_lowercase();
+        if is_security_group(&r.rtype) {
+            // A rule resource points at its group; a group carries its own rules.
+            let is_rule = lower.contains("rule");
+            let rules = rules_of(&r.rtype, &r.body, res, i);
+            for rule in rules {
+                let groups: Vec<usize> = if is_rule {
+                    let sg: Vec<usize> = refs(i)
+                        .into_iter()
+                        .filter(|&j| is_security_group(&res[j].rtype))
+                        .collect();
+                    sg.first().copied().into_iter().collect()
+                } else {
+                    vec![i]
+                };
+                let sources: Vec<usize> = rule
+                    .named
+                    .iter()
+                    .copied()
+                    .filter(|&j| is_security_group(&res[j].rtype) && !groups.contains(&j))
+                    .collect();
+                for g in groups {
+                    for c in users_of(g) {
+                        let Some(&pos) = comp_pos.get(&display(&res[c])) else {
+                            continue;
+                        };
+                        let exposure = if rule.open {
+                            Exposure::Internet
+                        } else {
+                            Exposure::Internal
+                        };
+                        let before = proposal.components[pos].services.len();
+                        add_service(
+                            &mut proposal.components[pos],
+                            rule.port,
+                            None,
+                            exposure,
+                            &mut guessed,
+                        );
+                        services += proposal.components[pos].services.len() - before;
+                        for src in &sources {
+                            for d in users_of(*src).into_iter().filter(|&d| d != c) {
+                                let (from, to) = (display(&res[d]), display(&res[c]));
+                                let p = protocols::by_default_port(rule.port);
+                                let existing = proposal
+                                    .flows
+                                    .iter_mut()
+                                    .find(|f| f.source == from && f.target == to);
+                                let flow = match existing {
+                                    Some(f) => f,
+                                    None => {
+                                        proposal.flows.push(FlowIn::new(
+                                            from,
+                                            to,
+                                            FlowRelationship::SendsData,
+                                        ));
+                                        proposal.flows.last_mut().expect("just pushed")
+                                    }
+                                };
+                                if flow.port.is_none() {
+                                    flow.port = Some(rule.port);
+                                    flow.protocol = p.map(|p| p.key.to_owned());
+                                    flows += 1;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        } else if lower.contains("listener") && !lower.contains("rule") {
+            let Some(lb) = refs(i)
+                .into_iter()
+                .find(|&j| matches!(classes[j], Class::Comp(..)))
+            else {
+                continue;
+            };
+            let Some(&pos) = comp_pos.get(&display(&res[lb])) else {
+                continue;
+            };
+            let port =
+                first_value(&r.body, &["port", "frontendport"]).and_then(|v| v.parse::<u16>().ok());
+            let proto = first_value(&r.body, &["protocol"]);
+            let port = port.or_else(|| {
+                proto
+                    .as_deref()
+                    .and_then(protocols::match_text)
+                    .and_then(|p| p.default_port)
+            });
+            if let Some(port) = port {
+                let public = matches!(classes[lb], Class::Comp(_, true));
+                let exposure = if public {
+                    Exposure::Internet
+                } else {
+                    Exposure::Internal
+                };
+                let before = proposal.components[pos].services.len();
+                add_service(
+                    &mut proposal.components[pos],
+                    port,
+                    proto.as_deref(),
+                    exposure,
+                    &mut guessed,
+                );
+                services += proposal.components[pos].services.len() - before;
+            }
+        }
+    }
+    // Gateways and ingresses that name a certificate serve HTTPS; the port is the default.
+    for (i, r) in res.iter().enumerate() {
+        let Class::Comp(_, public) = classes[i] else {
+            continue;
+        };
+        let l = r.rtype.to_lowercase();
+        let gw = [
+            "ingress",
+            "apigateway",
+            "api_gateway",
+            "apimanagement",
+            "applicationgateway",
+        ]
+        .iter()
+        .any(|w| l.contains(w));
+        let body = r.body.to_lowercase();
+        let Some(&pos) = comp_pos.get(&display(r)) else {
+            continue;
+        };
+        if gw
+            && proposal.components[pos].services.is_empty()
+            && ["tls", "certificate", "ssl"]
+                .iter()
+                .any(|w| body.contains(w))
+        {
+            let exposure = if public {
+                Exposure::Internet
+            } else {
+                Exposure::Internal
+            };
+            add_service(
+                &mut proposal.components[pos],
+                443,
+                Some("https"),
+                exposure,
+                &mut guessed,
+            );
+            services += 1;
+            guessed += 1;
+        }
+    }
+    if services + flows > 0 {
+        warnings.push(format!(
+            "Read {services} services and {flows} flow protocols from rules, listeners and gateways. Protocols marked by default port are guesses (a rule opens a port, not a protocol): check them before accepting."
+        ));
+    }
+    let _ = guessed;
 }
 
 /// Which IaC dialect to read.
@@ -485,6 +830,7 @@ pub fn parse(d: Dialect, text: &str) -> Result<Parsed, ParseError> {
                 technology: Some(r.rtype.clone()),
                 internet_facing: *public,
                 zone: zone_of(i).map(|z| display(&res[z])),
+                services: vec![],
             }),
         }
     }
@@ -494,19 +840,26 @@ pub fn parse(d: Dialect, text: &str) -> Result<Parsed, ParseError> {
         }
         for j in refs(i) {
             if matches!(classes[j], Class::Comp(..)) {
-                proposal.flows.push(FlowIn {
-                    source: display(r),
-                    target: display(&res[j]),
-                    relationship: FlowRelationship::DependsOn,
-                    label: None,
-                    protocol: None,
-                });
+                proposal.flows.push(FlowIn::new(
+                    display(r),
+                    display(&res[j]),
+                    FlowRelationship::DependsOn,
+                ));
             }
         }
     }
-    let mut warnings = vec![
+    let mut warnings = Vec::new();
+    read_rules(
+        &res,
+        &classes,
+        &refs,
+        &display,
+        &mut proposal,
+        &mut warnings,
+    );
+    warnings.insert(0,
         "Read from infrastructure code: the references are dependencies, not data flows. Review the flows, zones and trust levels.".to_owned(),
-    ];
+    );
     if !skipped.is_empty() {
         let shown: Vec<_> = skipped.iter().take(5).cloned().collect();
         warnings.push(format!(
@@ -616,5 +969,123 @@ resource "aws_lb" "front" {
     fn a_source_without_resources_is_refused() {
         assert!(parse(Dialect::Terraform, "variable \"x\" {}\n").is_err());
         assert!(parse(Dialect::Bicep, "param a string\n").is_err());
+    }
+
+    #[test]
+    fn terraform_rules_and_listeners_give_services_and_flow_protocols() {
+        let tf = r#"
+resource "aws_security_group" "app_sg" {
+  ingress {
+    from_port = 8443
+    to_port = 8443
+    protocol = "tcp"
+    security_groups = [aws_security_group.lb_sg.id]
+  }
+  egress {
+    from_port = 5432
+    to_port = 5432
+  }
+}
+resource "aws_security_group" "lb_sg" {
+  ingress {
+    from_port = 443
+    to_port = 443
+    cidr_blocks = ["0.0.0.0/0"]
+  }
+}
+resource "aws_instance" "app" {
+  vpc_security_group_ids = [aws_security_group.app_sg.id]
+}
+resource "aws_lb" "front" {
+  security_groups = [aws_security_group.lb_sg.id]
+}
+resource "aws_lb_listener" "https" {
+  load_balancer_arn = aws_lb.front.arn
+  port = 443
+  protocol = "HTTPS"
+}
+"#;
+        let p = parse(Dialect::Terraform, tf).unwrap();
+        let comp = |n: &str| p.proposal.components.iter().find(|c| c.name == n).unwrap();
+        let app = comp("app");
+        assert_eq!(app.services.len(), 1, "the outbound rule is not a service");
+        assert_eq!(app.services[0].port, Some(8443));
+        assert_eq!(app.services[0].exposure, Exposure::Internal);
+        let front = comp("front");
+        assert!(front.services.iter().any(|s| s.port == Some(443)
+            && s.protocol.as_deref() == Some("https")
+            && s.exposure == Exposure::Internet));
+        assert_eq!(
+            front
+                .services
+                .iter()
+                .filter(|s| s.port == Some(443))
+                .count(),
+            1,
+            "one service per name"
+        );
+        let flow = p
+            .proposal
+            .flows
+            .iter()
+            .find(|f| f.source == "front" && f.target == "app")
+            .expect("the group rule gives a flow");
+        assert_eq!(flow.port, Some(8443));
+        assert!(p.warnings.iter().any(|w| w.contains("guesses")));
+    }
+
+    #[test]
+    fn cloudformation_and_bicep_rules_give_services() {
+        let cf = r#"{"Resources":{
+  "WebSG":{"Type":"AWS::EC2::SecurityGroup","Properties":{"SecurityGroupIngress":[
+    {"IpProtocol":"tcp","FromPort":22,"ToPort":22,"CidrIp":"0.0.0.0/0"}]}},
+  "Web":{"Type":"AWS::EC2::Instance","Properties":{"SecurityGroupIds":[{"Ref":"WebSG"}]}}}}"#;
+        let p = parse(Dialect::CloudFormation, cf).unwrap();
+        let web = &p.proposal.components[0];
+        assert_eq!(web.services[0].protocol.as_deref(), Some("ssh"));
+        assert_eq!(web.services[0].exposure, Exposure::Internet);
+
+        let bicep = r#"
+resource nsg 'Microsoft.Network/networkSecurityGroups@2023-04-01' = {
+  name: 'nsg'
+  properties: {
+    securityRules: [
+      {
+        name: 'web'
+        properties: {
+          access: 'Allow'
+          direction: 'Inbound'
+          destinationPortRange: '443'
+          sourceAddressPrefix: '*'
+        }
+      }
+      {
+        name: 'blocked'
+        properties: {
+          access: 'Deny'
+          direction: 'Inbound'
+          destinationPortRange: '23'
+          sourceAddressPrefix: '*'
+        }
+      }
+    ]
+  }
+}
+resource vm 'Microsoft.Compute/virtualMachines@2023-03-01' = {
+  name: 'vm'
+  properties: {
+    nsg: nsg.id
+  }
+}
+"#;
+        let p = parse(Dialect::Bicep, bicep).unwrap();
+        let vm = p
+            .proposal
+            .components
+            .iter()
+            .find(|c| c.name == "vm")
+            .unwrap();
+        assert_eq!(vm.services.len(), 1, "a deny rule is not a service");
+        assert_eq!(vm.services[0].port, Some(443));
     }
 }

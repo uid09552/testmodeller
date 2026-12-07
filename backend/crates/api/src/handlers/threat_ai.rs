@@ -272,6 +272,7 @@ fn architecture(p: ArchitecturePayload) -> NewArchitecture {
             .components
             .into_iter()
             .map(|c| NewComponent {
+                services: vec![],
                 zone: blank(c.zone),
                 assets: c.assets,
                 fields: ArchComponentFields {

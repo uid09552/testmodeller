@@ -82,6 +82,19 @@ fn level_counts<I: IntoIterator<Item = Option<RiskLevel>>>(levels: I) -> BTreeMa
 pub struct GateQuery {
     #[serde(default)]
     pub level: Option<RiskLevel>,
+    /// Also fail while a data flow crosses a trust boundary in cleartext (off by default).
+    #[serde(default, rename = "blockCleartextCrossings")]
+    pub block_cleartext_crossings: bool,
+}
+
+/// `FlowRef`: a data flow in a gate result.
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct FlowRefDto {
+    pub id: Uuid,
+    pub name: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub protocol: Option<String>,
 }
 
 /// `GateResult`.
@@ -91,6 +104,8 @@ pub struct GateDto {
     pub pass: bool,
     pub threshold: RiskLevel,
     pub blocking: Vec<RefDto>,
+    /// Flows that cross a trust boundary in cleartext; judged only with `blockCleartextCrossings`, else empty.
+    pub cleartext_crossings: Vec<FlowRefDto>,
     /// Open threats without a current rating: not judged by the gate, but listed so they are not forgotten.
     pub unassessed: usize,
 }
@@ -122,12 +137,50 @@ pub async fn gate(
             .then_with(|| a.1.display_id.cmp(&b.1.display_id))
     });
     let blocking: Vec<RefDto> = blocking.into_iter().map(|(_, r)| r).collect();
+    let cleartext_crossings = if q.block_cleartext_crossings {
+        cleartext_flows(&agg)
+    } else {
+        Vec::new()
+    };
     Ok(Json(GateDto {
-        pass: blocking.is_empty(),
+        pass: blocking.is_empty() && cleartext_crossings.is_empty(),
         threshold,
         blocking,
+        cleartext_crossings,
         unassessed,
     }))
+}
+
+/// Flows that cross a trust boundary without encryption (ADR 0071), by name.
+fn cleartext_flows(agg: &ThreatModelAggregate) -> Vec<FlowRefDto> {
+    let name = |id| {
+        agg.arch
+            .component(id)
+            .map_or_else(String::new, |c| c.fields.name.clone())
+    };
+    let mut out: Vec<FlowRefDto> = agg
+        .arch
+        .flows
+        .iter()
+        .filter(|f| {
+            tm_domain::threat::arch::crossing(&agg.arch, f).crosses
+                && tm_domain::threat::protocols::is_cleartext(
+                    f.fields.protocol.as_deref(),
+                    f.fields.encrypted,
+                )
+        })
+        .map(|f| FlowRefDto {
+            id: f.audit.id,
+            name: format!(
+                "{} → {}",
+                name(f.fields.source_id),
+                name(f.fields.target_id)
+            ),
+            protocol: f.fields.protocol.clone(),
+        })
+        .collect();
+    out.sort_by(|a, b| a.name.cmp(&b.name));
+    out
 }
 
 // ---- security debt ----

@@ -7,7 +7,8 @@
 use quick_xml::events::Event;
 use quick_xml::Reader;
 use serde::{Deserialize, Serialize};
-use tm_domain::threat::{ArchComponentType, FlowRelationship, ZoneKind};
+use tm_domain::threat::services::Exposure;
+use tm_domain::threat::{ArchComponentType, FlowRelationship, TriState, ZoneKind};
 
 /// Largest accepted source.
 pub const MAX_BYTES: usize = 2 * 1024 * 1024;
@@ -84,7 +85,32 @@ pub struct ComponentIn {
     /// Zone name.
     #[serde(default)]
     pub zone: Option<String>,
+    /// Services the component exposes (read from listeners and rules of infrastructure code).
+    #[serde(default)]
+    pub services: Vec<ServiceIn>,
 }
+
+/// `ImportService`: a service a component exposes.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
+pub struct ServiceIn {
+    pub name: String,
+    #[serde(default)]
+    pub protocol: Option<String>,
+    #[serde(default)]
+    pub port: Option<u16>,
+    #[serde(default = "default_exposure")]
+    pub exposure: Exposure,
+    #[serde(default)]
+    pub authentication: Option<String>,
+}
+
+fn default_exposure() -> Exposure {
+    Exposure::Internal
+}
+
+/// Most services one imported component may carry.
+pub const MAX_SERVICES: usize = 20;
 
 /// `ImportFlow`.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -100,6 +126,32 @@ pub struct FlowIn {
     pub label: Option<String>,
     #[serde(default)]
     pub protocol: Option<String>,
+    #[serde(default)]
+    pub port: Option<u16>,
+    #[serde(default)]
+    pub protocol_version: Option<String>,
+    #[serde(default)]
+    pub encrypted: Option<TriState>,
+    /// `none`, `unknown` or a method.
+    #[serde(default)]
+    pub authentication: Option<String>,
+}
+
+impl FlowIn {
+    /// A flow with only its ends; the caller sets what the source tells.
+    pub fn new(source: String, target: String, relationship: FlowRelationship) -> Self {
+        Self {
+            source,
+            target,
+            relationship,
+            label: None,
+            protocol: None,
+            port: None,
+            protocol_version: None,
+            encrypted: None,
+            authentication: None,
+        }
+    }
 }
 
 /// `ArchitectureImport`: what an import would create, by name.
@@ -193,6 +245,17 @@ fn tidy(p: &mut Parsed) -> Result<(), ParseError> {
         if c.name.is_empty() || c.name.chars().count() > 120 {
             return invalid("a component name must have 1 to 120 characters");
         }
+        let mut names = std::collections::HashSet::new();
+        c.services.retain_mut(|sv| {
+            sv.name = sv.name.trim().to_owned();
+            blank(&mut sv.protocol);
+            blank(&mut sv.authentication);
+            if sv.port == Some(0) {
+                sv.port = None;
+            }
+            !sv.name.is_empty() && sv.name.chars().count() <= 120 && names.insert(key(&sv.name))
+        });
+        c.services.truncate(MAX_SERVICES);
         if let Some(z) = &c.zone {
             if !zones.iter().any(|x| key(&x.name) == key(z)) {
                 p.warnings.push(format!(
@@ -217,6 +280,11 @@ fn tidy(p: &mut Parsed) -> Result<(), ParseError> {
         f.target = f.target.trim().to_owned();
         blank(&mut f.label);
         blank(&mut f.protocol);
+        blank(&mut f.protocol_version);
+        blank(&mut f.authentication);
+        if f.port == Some(0) {
+            f.port = None;
+        }
         let known = |n: &str| comps.iter().any(|c| key(&c.name) == key(n));
         if known(&f.source) && known(&f.target) {
             flows.push(f);
@@ -274,7 +342,7 @@ fn records(text: &str) -> Vec<Vec<String>> {
 }
 
 /// Columns: `kind` (zone, component or flow), `name`, `type`, `zone`, `source`, `target`, `label`, `protocol`,
-/// `internetFacing`, `trust`. For a zone `type` is the zone kind; for a flow it is the relationship.
+/// `port`, `protocolVersion`, `encrypted` (yes, no, unknown), `authentication`, `internetFacing`, `trust`. For a zone `type` is the zone kind; for a flow it is the relationship.
 fn parse_csv(text: &str) -> Result<Parsed, ParseError> {
     let rows = records(text);
     let Some((head, rest)) = rows.split_first() else {
@@ -324,6 +392,7 @@ fn parse_csv(text: &str) -> Result<Parsed, ParseError> {
                     internet_facing: get(r, "internetFacing")
                         .is_some_and(|v| matches!(v.to_lowercase().as_str(), "true" | "yes" | "1")),
                     zone: get(r, "zone"),
+                    services: vec![],
                 });
             }
             Some("flow") => p.flows.push(FlowIn {
@@ -339,6 +408,21 @@ fn parse_csv(text: &str) -> Result<Parsed, ParseError> {
                 },
                 label: get(r, "label"),
                 protocol: get(r, "protocol"),
+                port: match get(r, "port") {
+                    Some(v) => Some(v.parse().map_err(|_| bad("port", &v))?),
+                    None => None,
+                },
+                protocol_version: get(r, "protocolVersion"),
+                encrypted: match get(r, "encrypted") {
+                    Some(v) => Some(match v.to_lowercase().as_str() {
+                        "yes" | "true" | "1" => TriState::Yes,
+                        "no" | "false" | "0" => TriState::No,
+                        "unknown" => TriState::Unknown,
+                        _ => return Err(bad("encrypted value", &v)),
+                    }),
+                    None => None,
+                },
+                authentication: get(r, "authentication"),
             }),
             other => {
                 return invalid(format!(
@@ -463,6 +547,49 @@ fn tm7_name(value: &Node) -> Option<String> {
         .map(str::to_owned)
 }
 
+/// The values of a flow's properties, by the TMT display name (case-insensitive, any language-neutral part kept).
+fn tm7_properties(value: &Node) -> Vec<(String, String)> {
+    let mut attrs = Vec::new();
+    if let Some(p) = value.child("Properties") {
+        p.all("anyType", &mut attrs);
+    }
+    attrs
+        .iter()
+        .filter_map(|a| {
+            let n = a.text_of("DisplayName")?.trim().to_lowercase();
+            let v = a.text_of("Value")?.trim().to_owned();
+            (!v.is_empty()).then_some((n, v))
+        })
+        .collect()
+}
+
+/// Reads protocol, port, authentication and encryption from the properties of a TMT data flow. The template's
+/// own properties are free text or a choice, so a value is matched to the catalogue and anything else is kept as text.
+fn tm7_flow_properties(value: &Node, f: &mut FlowIn) {
+    for (name, v) in tm7_properties(value) {
+        let lower = v.to_lowercase();
+        match name.as_str() {
+            n if n.contains("protocol") && !n.contains("version") => f.protocol = Some(v),
+            "port" | "destination port" => f.port = v.parse().ok(),
+            n if n.contains("authenticat") => {
+                f.authentication = Some(match lower.as_str() {
+                    "no" | "none" | "false" | "not applicable" => "none".to_owned(),
+                    "yes" | "true" => "authenticated".to_owned(),
+                    _ => v,
+                });
+            }
+            n if n.contains("encrypt") || n == "transport protocol encrypted" => {
+                f.encrypted = match lower.as_str() {
+                    "yes" | "true" => Some(TriState::Yes),
+                    "no" | "false" => Some(TriState::No),
+                    _ => None,
+                };
+            }
+            _ => {}
+        }
+    }
+}
+
 /// A component read from the file: its guid, the component and the centre of its shape.
 type Placed = (String, ComponentIn, Option<(f64, f64)>);
 
@@ -572,6 +699,7 @@ fn parse_tm7(xml: &str) -> Result<Parsed, ParseError> {
                     technology: None,
                     internet_facing: b.kind == "GE.EI",
                     zone: None,
+                    services: vec![],
                 },
                 centre,
             ));
@@ -605,13 +733,12 @@ fn parse_tm7(xml: &str) -> Result<Parsed, ParseError> {
                     .map(|(_, c, _)| c.name.clone())
             };
             match (find(v.text_of("SourceGuid")), find(v.text_of("TargetGuid"))) {
-                (Some(source), Some(target)) => flows.push(FlowIn {
-                    source,
-                    target,
-                    relationship: default_relationship(),
-                    label: tm7_name(v),
-                    protocol: None,
-                }),
+                (Some(source), Some(target)) => {
+                    let mut f = FlowIn::new(source, target, default_relationship());
+                    f.label = tm7_name(v);
+                    tm7_flow_properties(v, &mut f);
+                    flows.push(f);
+                }
                 _ => warnings.push("A data flow with an unknown end was skipped.".to_owned()),
             }
         }
@@ -670,6 +797,62 @@ mod tests {
         );
         assert_eq!(p.proposal.flows[0].label.as_deref(), Some("Query"));
         assert!(p.warnings.iter().any(|w| w.contains("trust level")));
+    }
+
+    #[test]
+    fn tm7_flow_properties_give_protocol_port_authentication_and_encryption() {
+        let props = r#"<anyType i:type="StringDisplayAttribute"><DisplayName>Name</DisplayName><Value>Query</Value></anyType>
+  <anyType i:type="StringDisplayAttribute"><DisplayName>Protocol</DisplayName><Value>HTTPS</Value></anyType>
+  <anyType i:type="StringDisplayAttribute"><DisplayName>Destination Port</DisplayName><Value>8443</Value></anyType>
+  <anyType i:type="StringDisplayAttribute"><DisplayName>Destination Authenticated</DisplayName><Value>No</Value></anyType>
+  <anyType i:type="StringDisplayAttribute"><DisplayName>Provides Encryption</DisplayName><Value>Yes</Value></anyType>"#;
+        let xml = TM7.replacen(
+            r#"<anyType i:type="StringDisplayAttribute"><DisplayName>Name</DisplayName><Value>Query</Value></anyType>"#,
+            props,
+            1,
+        );
+        let f = &parse(Format::Tm7, &xml).unwrap().proposal.flows[0];
+        assert_eq!(f.protocol.as_deref(), Some("HTTPS"));
+        assert_eq!(f.port, Some(8443));
+        assert_eq!(f.authentication.as_deref(), Some("none"));
+        assert_eq!(f.encrypted, Some(TriState::Yes));
+        // A file without these properties leaves them unset.
+        let f = &parse(Format::Tm7, TM7).unwrap().proposal.flows[0];
+        assert_eq!(
+            (f.protocol.as_deref(), f.port, f.encrypted),
+            (None, None, None)
+        );
+    }
+
+    #[test]
+    fn csv_flows_carry_port_version_encryption_and_authentication() {
+        let csv =
+            "kind,name,type,source,target,protocol,port,protocolVersion,encrypted,authentication\n\
+                   component,Web,web-frontend,,,,,,,\n\
+                   component,API,api,,,,,,,\n\
+                   flow,,calls,Web,API,https,8443,TLS 1.3,yes,oauth2\n\
+                   flow,,calls,API,Web,ftp,21,,no,none\n";
+        let p = parse(Format::Csv, csv).unwrap();
+        let f = &p.proposal.flows[0];
+        assert_eq!(
+            (
+                f.port,
+                f.protocol_version.as_deref(),
+                f.encrypted,
+                f.authentication.as_deref()
+            ),
+            (
+                Some(8443),
+                Some("TLS 1.3"),
+                Some(TriState::Yes),
+                Some("oauth2")
+            )
+        );
+        assert_eq!(p.proposal.flows[1].encrypted, Some(TriState::No));
+        let bad = "kind,name,type,source,target,port\nflow,,calls,A,B,https\n";
+        assert!(parse(Format::Csv, bad).is_err());
+        let bad = "kind,source,target,encrypted\nflow,A,B,maybe\n";
+        assert!(parse(Format::Csv, bad).is_err());
     }
 
     #[test]

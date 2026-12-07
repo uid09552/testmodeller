@@ -56,10 +56,10 @@
       </tbody>
     </table>
     <table aria-label="Protocols in use">
-      <thead><tr><th>Protocol</th><th>Flows</th><th>Boundary crossings</th><th>Cleartext crossings</th><th>Administrative</th></tr></thead>
+      <thead><tr><th>Protocol</th><th>Flows</th><th>Boundary crossings</th><th>Cleartext crossings</th><th>Administrative</th><th>Admin services exposed</th></tr></thead>
       <tbody>
         @for (r of protocols(s); track r.protocol) {
-          <tr><td>{{ r.protocol }}</td><td>{{ r.flows }}</td><td>{{ r.crossings }}</td><td>{{ r.cleartextCrossings > 0 ? '⚠ ' : '' }}{{ r.cleartextCrossings }}</td><td>{{ r.admin ? 'yes' : 'no' }}</td></tr>
+          <tr><td>{{ r.protocol }}</td><td>{{ r.flows }}</td><td>{{ r.crossings }}</td><td>{{ r.cleartextCrossings > 0 ? '⚠ ' : '' }}{{ r.cleartextCrossings }}</td><td>{{ r.admin ? 'yes' : 'no' }}</td><td>{{ r.adminExposed === null ? '–' : (r.adminExposed > 0 ? '⚠ ' : '') + r.adminExposed }}</td></tr>
         }
       </tbody>
     </table>

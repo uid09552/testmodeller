@@ -1558,6 +1558,15 @@ impl Store {
             "componentId",
         )
         .await?;
+        Self::insert_service(&mut conn, tm, f.component_id, f).await
+    }
+
+    async fn insert_service(
+        conn: &mut PgConnection,
+        tm: Uuid,
+        component: Uuid,
+        f: &ServiceFields,
+    ) -> Result<Uuid> {
         let id = Uuid::new_v4();
         sqlx::query(
             "INSERT INTO tm_services (id, threat_model_id, component_id, name, protocol, protocol_text, port,
@@ -1566,7 +1575,7 @@ impl Store {
         )
         .bind(id)
         .bind(tm)
-        .bind(f.component_id)
+        .bind(component)
         .bind(&f.name)
         .bind(&f.protocol)
         .bind(&f.protocol_text)
@@ -2728,6 +2737,8 @@ pub struct NewComponent {
     pub zone: Option<String>,
     /// Asset names.
     pub assets: Vec<String>,
+    /// Services the component exposes (an import reads them from listeners and rules).
+    pub services: Vec<ServiceFields>,
 }
 
 /// A flow of an accepted architecture proposal; ends and assets by name.
@@ -3012,6 +3023,7 @@ impl Store {
         for c in a.components {
             fresh(&comps, &c.fields.name, "component")?;
             let mut f = c.fields;
+            let services = c.services;
             f.zone_id = c
                 .zone
                 .as_deref()
@@ -3026,6 +3038,9 @@ impl Store {
             mark_ai_opt(tx, "tm_components", cid, model).await?;
             comps.insert(name_key(&f.name), cid);
             results.push(cid);
+            for sv in &services {
+                Self::insert_service(tx, tm, cid, sv).await?;
+            }
         }
         for fl in a.flows {
             let mut f = fl.fields;

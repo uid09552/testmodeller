@@ -1320,7 +1320,7 @@ paths:
       description: |
         Components and zones whose names already exist are left out of the proposal (warnings say so); flows to existing
         components stay. XML with a DOCTYPE is refused and the source is limited to 2 MiB (`413`); anything else that cannot be read is `422`.
-        CSV columns: `kind` (zone, component, flow), `name`, `type`, `zone`, `source`, `target`, `label`, `protocol`, `internetFacing`, `trust`.
+        CSV columns: `kind` (zone, component, flow), `name`, `type`, `zone`, `source`, `target`, `label`, `protocol`, `port`, `protocolVersion`, `encrypted` (`yes`, `no`, `unknown`), `authentication`, `internetFacing`, `trust`.
       requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/ImportSource' } } } }
       responses:
         '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/ImportPreview' } } } }
@@ -1426,6 +1426,7 @@ paths:
       description: Fails while a threat is open at or above `level` (default `high`) by its current rating. A threat whose acceptance is still valid is not open; one whose acceptance lapsed is. Always `200`; the pipeline reads `pass`. Nothing is changed.
       parameters:
         - { name: level, in: query, schema: { $ref: '#/components/schemas/RiskLevel' } }
+        - { name: blockCleartextCrossings, in: query, schema: { type: boolean, default: false }, description: Also fail while a data flow crosses a trust boundary in cleartext (an encrypted answer of `no`, or a catalogue protocol that does not encrypt itself and no answer of `yes`). Off by default. }
       responses:
         '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/GateResult' } } } }
         '400': { $ref: '#/components/responses/Problem' }
@@ -2682,7 +2683,7 @@ components:
         change: { type: string, enum: [added, removed, changed] }
         kind: { type: string, enum: [zone, component, flow] }
         name: { type: string }
-        detail: { type: string }
+        detail: { type: string, description: 'For `changed`: what differs, for example `protocol HTTPS → HTTP; port 443 → 80; encrypted yes → no`, or `service SSH 22: exposure internal → internet` on a component' }
     DriftReport:
       type: object
       required: [comparedAt, sourceFormat, added, removed, changed, findings]
@@ -2833,11 +2834,21 @@ components:
         level: { $ref: '#/components/schemas/RiskLevel' }
     GateResult:
       type: object
-      required: [pass, threshold, blocking, unassessed]
+      required: [pass, threshold, blocking, cleartextCrossings, unassessed]
       properties:
         pass: { type: boolean }
         threshold: { $ref: '#/components/schemas/RiskLevel' }
         blocking: { type: array, items: { $ref: '#/components/schemas/ThreatRef' } }
+        cleartextCrossings:
+          type: array
+          description: Flows that cross a trust boundary in cleartext; judged, and failing the gate, only with `blockCleartextCrossings`, otherwise empty
+          items:
+            type: object
+            required: [id, name]
+            properties:
+              id: { $ref: '#/components/schemas/Id' }
+              name: { type: string, description: 'Source → target' }
+              protocol: { type: string }
         unassessed: { type: integer, description: Open threats without a current rating; not judged by the gate }
     SecurityDebtItem:
       allOf:
@@ -2933,6 +2944,20 @@ components:
         technology: { type: string }
         internetFacing: { type: boolean, default: false }
         zone: { type: string, description: Name of a zone of the proposal or of the threat model }
+        services:
+          type: array
+          maxItems: 20
+          description: Services the component exposes, read from listeners and rules of infrastructure code; created with the component when the proposal is accepted
+          items: { $ref: '#/components/schemas/ImportService' }
+    ImportService:
+      type: object
+      required: [name]
+      properties:
+        name: { type: string }
+        protocol: { type: string, description: A catalogue key or free text, matched to the catalogue }
+        port: { type: integer, minimum: 1, maximum: 65535 }
+        exposure: { $ref: '#/components/schemas/ServiceExposure' }
+        authentication: { type: string }
     ImportFlow:
       type: object
       required: [source, target]
@@ -2942,6 +2967,10 @@ components:
         relationship: { type: string, default: sends-data }
         label: { type: string }
         protocol: { type: string }
+        port: { type: integer, minimum: 1, maximum: 65535 }
+        protocolVersion: { type: string, description: 'For example TLS 1.2' }
+        encrypted: { $ref: '#/components/schemas/TriState' }
+        authentication: { type: string, description: '`none`, `unknown` or a method' }
     ArchitectureImport:
       type: object
       properties:

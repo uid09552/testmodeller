@@ -1,4 +1,4 @@
-import { Flow } from '../../../core/api/threat-model-api';
+import { Flow, Service } from '../../../core/api/threat-model-api';
 import { adminCrossings, cleartextCrossings, protocolName, protocolPort, protocolRows, transportOf } from './protocols';
 
 const flow = (protocol: string | null, encrypted: Flow['encrypted'], crosses: boolean): Flow =>
@@ -36,5 +36,16 @@ describe('protocols', () => {
     expect(rows.some(r => r.protocol === 'Not documented')).toBe(true);
     expect(cleartextCrossings(fs)).toHaveLength(1);
     expect(adminCrossings(fs)).toHaveLength(1);
+  });
+
+  it('counts admin services that partners or the internet reach, per protocol', () => {
+    const sv = (protocol: string, purpose: Service['purpose'], exposure: Service['exposure']) =>
+      ({ protocol, purpose, exposure }) as Service;
+    const rows = protocolRows([flow('ssh', 'unknown', false)], [
+      sv('ssh', 'admin', 'internet'), sv('ssh', 'admin', 'internal'), sv('ssh', 'business', 'internet'), sv('mysql', 'debug', 'partner'),
+    ]);
+    expect(rows.find(r => r.protocol === 'SSH')?.adminExposed).toBe(1);
+    expect(rows.find(r => r.protocol === 'MYSQL')).toMatchObject({ flows: 0, adminExposed: 1 });
+    expect(protocolRows([flow('ssh', 'unknown', false)])[0].adminExposed).toBeNull();
   });
 });

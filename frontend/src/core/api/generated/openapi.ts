@@ -5212,7 +5212,7 @@ export interface paths {
          * Read a Microsoft TMT `.tm7` file, a JSON list or a CSV list into a proposal; nothing is saved
          * @description Components and zones whose names already exist are left out of the proposal (warnings say so); flows to existing
          *     components stay. XML with a DOCTYPE is refused and the source is limited to 2 MiB (`413`); anything else that cannot be read is `422`.
-         *     CSV columns: `kind` (zone, component, flow), `name`, `type`, `zone`, `source`, `target`, `label`, `protocol`, `internetFacing`, `trust`.
+         *     CSV columns: `kind` (zone, component, flow), `name`, `type`, `zone`, `source`, `target`, `label`, `protocol`, `port`, `protocolVersion`, `encrypted` (`yes`, `no`, `unknown`), `authentication`, `internetFacing`, `trust`.
          */
         post: {
             parameters: {
@@ -5644,6 +5644,8 @@ export interface paths {
             parameters: {
                 query?: {
                     level?: components["schemas"]["RiskLevel"];
+                    /** @description Also fail while a data flow crosses a trust boundary in cleartext (an encrypted answer of `no` */
+                    blockCleartextCrossings?: boolean;
                 };
                 header?: never;
                 path: {
@@ -8964,6 +8966,7 @@ export interface components {
             /** @enum {string} */
             kind: "zone" | "component" | "flow";
             name: string;
+            /** @description For `changed`: what differs, for example `protocol HTTPS → HTTP; port 443 → 80; encrypted yes → no`, or `service SSH 22: exposure internal → internet` on a component */
             detail?: string;
         };
         DriftReport: {
@@ -9108,6 +9111,13 @@ export interface components {
             pass: boolean;
             threshold: components["schemas"]["RiskLevel"];
             blocking: components["schemas"]["ThreatRef"][];
+            /** @description Flows that cross a trust boundary in cleartext; judged, and failing the gate, only with `blockCleartextCrossings`, otherwise empty */
+            cleartextCrossings: {
+                id: components["schemas"]["Id"];
+                /** @description Source → target */
+                name: string;
+                protocol?: string;
+            }[];
             /** @description Open threats without a current rating; not judged by the gate */
             unassessed: number;
         };
@@ -9196,6 +9206,16 @@ export interface components {
             internetFacing?: boolean;
             /** @description Name of a zone of the proposal or of the threat model */
             zone?: string;
+            /** @description Services the component exposes, read from listeners and rules of infrastructure code; created with the component when the proposal is accepted */
+            services?: components["schemas"]["ImportService"][];
+        };
+        ImportService: {
+            name: string;
+            /** @description A catalogue key or free text */
+            protocol?: string;
+            port?: number;
+            exposure?: components["schemas"]["ServiceExposure"];
+            authentication?: string;
         };
         ImportFlow: {
             /** @description Component name */
@@ -9206,6 +9226,12 @@ export interface components {
             relationship?: string;
             label?: string;
             protocol?: string;
+            port?: number;
+            /** @description For example TLS 1.2 */
+            protocolVersion?: string;
+            encrypted?: components["schemas"]["TriState"];
+            /** @description `none`, `unknown` or a method */
+            authentication?: string;
         };
         ArchitectureImport: {
             zones?: components["schemas"]["ImportZone"][];

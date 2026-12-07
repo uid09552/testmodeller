@@ -187,3 +187,70 @@ async fn terraform_is_previewed_as_a_proposal_and_saves_nothing() {
         .await;
     assert_eq!(st, StatusCode::UNPROCESSABLE_ENTITY);
 }
+
+#[tokio::test]
+async fn accepting_stores_flow_protocol_details_and_component_services() {
+    let app = common::app().await;
+    let base = threat_model(&app).await;
+    let (st, r) = app
+        .send(
+            "POST",
+            &format!("{base}/imports/accept"),
+            Some(json!({
+                "components": [
+                    {"name": "Web", "type": "web-frontend"},
+                    {"name": "API", "type": "api", "services": [
+                        {"name": "HTTPS 8443", "protocol": "https", "port": 8443, "exposure": "internet"},
+                        {"name": "SSH 22", "protocol": "ssh", "port": 22}
+                    ]}
+                ],
+                "flows": [{
+                    "source": "Web", "target": "API", "protocol": "https", "port": 8443,
+                    "protocolVersion": "TLS 1.3", "encrypted": "yes", "authentication": "oauth2"
+                }]
+            })),
+        )
+        .await;
+    assert_eq!(st, StatusCode::OK, "{r}");
+    let (_, flows) = app.send("GET", &format!("{base}/flows"), None).await;
+    let f = &flows[0];
+    assert_eq!(f["protocol"], "https");
+    assert_eq!(f["port"], 8443);
+    assert_eq!(f["protocolVersion"], "TLS 1.3");
+    assert_eq!(f["encrypted"], "yes");
+    assert_eq!(f["authentication"], "oauth2");
+    let (_, services) = app.send("GET", &format!("{base}/services"), None).await;
+    let services = services.as_array().unwrap();
+    assert_eq!(services.len(), 2);
+    let ssh = services.iter().find(|s| s["port"] == 22).unwrap();
+    assert_eq!(
+        ssh["purpose"], "admin",
+        "an administrative protocol marks an admin service"
+    );
+    let https = services.iter().find(|s| s["port"] == 8443).unwrap();
+    assert_eq!(https["exposure"], "internet");
+}
+
+#[tokio::test]
+async fn terraform_rules_are_previewed_as_services_with_a_guess_warning() {
+    let app = common::app().await;
+    let base = threat_model(&app).await;
+    let tf = "resource \"aws_security_group\" \"web_sg\" {\n  ingress {\n    from_port = 443\n    to_port = 443\n    cidr_blocks = [\"0.0.0.0/0\"]\n  }\n}\nresource \"aws_instance\" \"web\" {\n  vpc_security_group_ids = [aws_security_group.web_sg.id]\n}\n";
+    let (st, p) = app
+        .send(
+            "POST",
+            &format!("{base}/imports/preview"),
+            Some(json!({"format": "terraform", "content": tf})),
+        )
+        .await;
+    assert_eq!(st, StatusCode::OK, "{p}");
+    let web = &p["proposal"]["components"][0];
+    assert_eq!(web["services"][0]["protocol"], "https");
+    assert_eq!(web["services"][0]["exposure"], "internet");
+    assert!(p["warnings"].to_string().contains("guess"));
+    let (_, services) = app.send("GET", &format!("{base}/services"), None).await;
+    assert!(
+        services.as_array().unwrap().is_empty(),
+        "a preview saves nothing"
+    );
+}

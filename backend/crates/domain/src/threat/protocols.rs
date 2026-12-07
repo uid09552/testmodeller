@@ -336,6 +336,11 @@ pub fn find(key: &str) -> Option<&'static Protocol> {
     CATALOGUE.iter().find(|p| p.key == key)
 }
 
+/// The first catalogue protocol whose default port is `port`: a guess for sources that carry only a port (firewall rules).
+pub fn by_default_port(port: u16) -> Option<&'static Protocol> {
+    CATALOGUE.iter().find(|p| p.default_port == Some(port))
+}
+
 /// Matches free text to a catalogue key: case-insensitive, ignoring spaces, a trailing `:port`, and the key, name or any alias.
 pub fn match_text(text: &str) -> Option<&'static Protocol> {
     let t: String = text
@@ -376,6 +381,16 @@ pub fn normalize(protocol: Option<&str>, text: Option<&str>) -> (Option<String>,
 /// The catalogue entry of a stored `protocol` value (a key; `custom` and unknown values have none).
 pub fn info(protocol: Option<&str>) -> Option<&'static Protocol> {
     find(protocol?)
+}
+
+/// Whether a flow's traffic is in cleartext: the answer "not encrypted", or a catalogue protocol that does not encrypt
+/// itself without the answer "encrypted". An unknown or custom protocol with no answer is not judged.
+pub fn is_cleartext(protocol: Option<&str>, encrypted: super::TriState) -> bool {
+    match encrypted {
+        super::TriState::No => true,
+        super::TriState::Yes => false,
+        super::TriState::Unknown => find(protocol.unwrap_or("")).is_some_and(|p| !p.encrypts),
+    }
 }
 
 /// How a protocol and the encrypted flag of a flow disagree.

@@ -304,6 +304,7 @@ pub async fn instantiate(
             .components
             .into_iter()
             .map(|c| NewComponent {
+                services: vec![],
                 zone: c.zone,
                 assets: vec![],
                 fields: ArchComponentFields {
