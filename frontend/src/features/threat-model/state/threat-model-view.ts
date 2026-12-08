@@ -45,28 +45,28 @@ export const TM_PHASES: PhaseDef[] = [
     { key: 'components', label: 'Components', icon: 'widgets' },
     { key: 'tasks', label: 'Architecture tasks', icon: 'checklist' },
     { key: 'data-flows', label: 'Data flows', icon: 'swap_horiz' },
-    { key: 'attack-surface', label: 'Attack surface', icon: 'shield' },
+    { key: 'attack-surface', label: 'Attack surface', icon: 'radar' },
     { key: 'zones', label: 'Zones', icon: 'security' },
     { key: 'assets', label: 'Assets', icon: 'inventory_2' },
   ] },
   { key: 'assess', label: 'Assess', items: [
     { key: 'use-cases', label: 'Use cases', icon: 'route' },
     { key: 'threats', label: 'Threats', icon: 'bolt' },
-    { key: 'stride-walkthrough', label: 'STRIDE walkthrough', icon: 'route' },
+    { key: 'stride-walkthrough', label: 'STRIDE walkthrough', icon: 'directions_walk' },
     { key: 'attack-trees', label: 'Attack trees', icon: 'account_tree' },
     { key: 'stride', label: 'STRIDE matrix', icon: 'grid_on' },
     { key: 'risks', label: 'Risks', icon: 'warning' },
   ] },
   { key: 'mitigate', label: 'Mitigate', items: [
     { key: 'controls', label: 'Controls', icon: 'verified_user' },
-    { key: 'patterns', label: 'Control patterns', icon: 'shield' },
+    { key: 'patterns', label: 'Control patterns', icon: 'extension' },
     { key: 'requirements', label: 'Requirements', icon: 'rule' },
     { key: 'security-tests', label: 'Security tests', icon: 'fact_check' },
   ] },
   { key: 'report', label: 'Report', items: [
     { key: 'baselines', label: 'Baselines', icon: 'bookmark' },
     { key: 'management', label: 'Management', icon: 'monitoring' },
-    { key: 'report', label: 'Report', icon: 'description' },
+    { key: 'report', label: 'Report', icon: 'summarize' },
   ] },
 ];
 

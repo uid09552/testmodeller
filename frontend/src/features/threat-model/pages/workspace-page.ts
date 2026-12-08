@@ -5,6 +5,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
+import { MatMenuModule } from '@angular/material/menu';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
@@ -61,7 +62,7 @@ import { WorkspaceNav } from '../state/workspace-nav';
   selector: 'tm-workspace-page',
   imports: [
     StrideTabComponent, StrideWalkTabComponent, RequirementsTabComponent, UseCasesTabComponent, PatternsTabComponent, TasksTabComponent, ManagementTabComponent, AttackTreesTabComponent, AttackSurfaceTabComponent,
-    MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule, MatProgressSpinnerModule, MatSelectModule,
+    MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule, MatMenuModule, MatProgressSpinnerModule, MatSelectModule,
     EmptyStateComponent, MessageBarComponent, PageHeaderComponent, PhaseNavComponent, StatusPillComponent,
     OverviewTabComponent, DescriptionTabComponent, ThreatDiagramComponent, ComponentsTabComponent, FlowsTabComponent,
     ZonesTabComponent, AssetsTabComponent, ThreatsTabComponent, RisksTabComponent,
@@ -163,11 +164,6 @@ export class WorkspacePageComponent {
       this.nav.projectId = id;
       if (id) untracked(() => { void this.store.load(id); void this.tracker.load(id); });
     });
-  }
-
-  setProject(id: string): void {
-    if (!id || id === this.projectId()) return;
-    void this.router.navigate(['/threat-modeling', id, this.tab()]);
   }
 
   async create(): Promise<void> {

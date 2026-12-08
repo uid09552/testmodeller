@@ -1,7 +1,6 @@
 // The page scrolls inside the shell, like every other page.
 :host { display: block; flex: 1; min-height: 0; overflow-y: auto; }
 
-.tmw__project { min-width: var(--tm-size-160); }
 
 // The diagram uses the full width of the window.
 .tmw--wide { max-width: none; }
