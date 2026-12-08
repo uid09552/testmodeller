@@ -216,6 +216,7 @@ boxes, e.g. the guide's stage steps:
 | Status labels | `tm-pill` (status), `mat-chip-set` + `mat-chip` (removable tag, filter), `matBadge` (count) |
 | Progress | `mat-spinner` (`diameter`), `mat-progress-bar`, `mat-progress-spinner` |
 | Steps (guide, wizard) | `mat-stepper`; when the stages are routed pages, a **guided tour**: a Bootstrap `row` of `col` cells, each an `a.tm-tour__step` with a dot (check, dots or the number) and a short label, joined by a line, all in one line (`.tm-tour`, `_ui.scss`) |
+| Editing a row (all areas) | One rule: a click or Enter on a row opens the item; the right-click menu (and the Menu key) holds the quick edits; double-click is a shortcut for *Edit*. One container per kind of area: a **drawer** for dense tables with many fields (threat model), a **dialog** for short forms (test cases, disaster recovery, new items). Closing with unsaved changes asks "Discard changes?". Every list can be filtered and sorted (`tm-entity-table`, AG Grid, or `mat-table` with `matSort` and a filter field in disaster recovery) |
 | Tables | small: `mat-table` or a semantic `<table class="tm-table">`; sort `matSort`; paging `mat-paginator`; large grids: AG Grid with its built-in `themeQuartz` themed through `--mat-sys-*` |
 | File upload | a `matButton` that triggers a hidden `<input type="file">`, announced by its label |
 | AI assistant chat | `tm-chat-window` (shared) around a message list and a `matInput` with a send `matIconButton` |

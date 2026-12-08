@@ -34,8 +34,8 @@
         } @else {
           <ul class="tc-list" role="list">
             @for (test of n.tests; track test.id) {
-              <li class="tc-row"
-                  (dblclick)="openEditor(n.id, test.id)"
+              <li class="tc-row" tabindex="0" [attr.aria-label]="'Test case ' + store.testRef(test) + ' ' + test.name"
+                  (dblclick)="openEditor(n.id, test.id)" (keydown.enter)="openEditor(n.id, test.id)"
                   (contextmenu)="openTestCtx($event, n.id, test.id)">
                 <div class="tc-row__top">
                   <code class="tm-code-sm tc-row__ref">{{ store.testRef(test) }}</code>
@@ -117,13 +117,7 @@
     }
   </div>
 
-  <!-- Test-case context menu (right-click on a test case) -->
-  <span class="tests__ctx-anchor" [style.left.px]="ctxPos().x" [style.top.px]="ctxPos().y"
-        [matMenuTriggerFor]="ctxMenu" (menuClosed)="closeTestCtx()"></span>
-  <mat-menu #ctxMenu="matMenu">
-    <button mat-menu-item (click)="editFromCtx()"><mat-icon>edit</mat-icon>Edit</button>
-    <button mat-menu-item (click)="removeFromCtx()"><mat-icon>delete</mat-icon>Remove</button>
-  </mat-menu>
+  <tm-context-menu label="Test case actions" />
 
   @if (editing(); as ed) {
     <tm-test-case-dialog

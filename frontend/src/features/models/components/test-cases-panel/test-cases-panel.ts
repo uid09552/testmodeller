@@ -1,12 +1,12 @@
 import {
-  ChangeDetectionStrategy, Component, DestroyRef, ElementRef, Injector,
-  afterNextRender, computed, effect, inject, signal, viewChild,
+  ChangeDetectionStrategy, Component, DestroyRef, ElementRef,
+  computed, effect, inject, signal, viewChild,
 } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatListModule } from '@angular/material/list';
-import { MatMenuModule, MatMenuTrigger } from '@angular/material/menu';
+import { ContextMenuComponent } from '../../../../shared/components/context-menu/context-menu';
 import { StatusPillComponent } from '../../../../shared/components/status-pill/status-pill';
 import type { ResultStatus } from '../../../../core/api/api.types';
 import {
@@ -24,7 +24,7 @@ import { TestCaseDialogComponent, TestDraft } from '../test-case-dialog/test-cas
  */
 @Component({
   selector: 'tm-test-cases-panel',
-  imports: [DatePipe, MatButtonModule, MatIconModule, MatListModule, MatMenuModule, StatusPillComponent, TestCaseDialogComponent],
+  imports: [DatePipe, MatButtonModule, MatIconModule, ContextMenuComponent, MatListModule, StatusPillComponent, TestCaseDialogComponent],
   templateUrl: './test-cases-panel.html',
   styleUrl: './test-cases-panel.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -82,42 +82,15 @@ export class TestCasesPanelComponent {
   }
 
   // ── Context menu ──────────────────────────────────────────────────────────
-  readonly testCtx = signal<{ x: number; y: number; nodeId: string; testId: string } | null>(null);
+  private readonly menu = viewChild.required(ContextMenuComponent);
 
-  private readonly injector = inject(Injector);
-  private readonly ctxTrigger = viewChild.required(MatMenuTrigger);
-
-  /** Where the context menu opens (the anchor is a zero-size fixed element). */
-  readonly ctxPos = computed(() => {
-    const c = this.testCtx();
-    return { x: c?.x ?? 0, y: c?.y ?? 0 };
-  });
-
+  /** Right-click, Menu key or Shift+F10 on a test case: edit, duplicate, remove. */
   openTestCtx(e: MouseEvent, nodeId: string, testId: string): void {
-    e.preventDefault();
-    e.stopPropagation();
-    this.testCtx.set({
-      x: Math.max(8, Math.min(e.clientX, window.innerWidth - 200)),
-      y: Math.max(8, Math.min(e.clientY, window.innerHeight - 130)),
-      nodeId, testId,
-    });
-    // The anchor moves on the next render; the menu opens at its new place.
-    afterNextRender(() => this.ctxTrigger().openMenu(), { injector: this.injector });
-  }
-
-  /** The menu closes itself on an outside click, Escape and after a choice. */
-  closeTestCtx(): void { this.testCtx.set(null); }
-
-  editFromCtx(): void {
-    const c = this.testCtx();
-    this.closeTestCtx();
-    if (c) this.openEditor(c.nodeId, c.testId);
-  }
-
-  removeFromCtx(): void {
-    const c = this.testCtx();
-    this.closeTestCtx();
-    if (c) this.store.removeTest(c.nodeId, c.testId);
+    this.menu().open(e, [
+      { label: 'Edit', icon: 'edit', hint: 'Enter', run: () => this.openEditor(nodeId, testId) },
+      { label: 'Duplicate', icon: 'content_copy', run: () => { this.store.duplicateTest(nodeId, testId); } },
+      { label: 'Remove', icon: 'delete', danger: true, divider: true, run: () => this.store.removeTest(nodeId, testId) },
+    ]);
   }
 
   // ── Overlay editor ────────────────────────────────────────────────────────

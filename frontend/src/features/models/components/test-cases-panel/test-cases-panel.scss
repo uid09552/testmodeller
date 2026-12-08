@@ -118,6 +118,7 @@
   border-radius: var(--mat-sys-corner-extra-small);
 
   &:hover { border-color: var(--mat-sys-primary); }
+  &:focus-visible { outline: var(--tm-border-emphasis) solid var(--mat-sys-primary); }
 }
 
 .tc-row__top {
@@ -161,9 +162,3 @@
   &:focus-visible { outline: var(--tm-border-emphasis) solid var(--mat-sys-primary); }
 }
 
-// The point the context menu opens at.
-.tests__ctx-anchor {
-  position: fixed;
-  width: 0;
-  height: 0;
-}

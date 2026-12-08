@@ -9,7 +9,8 @@ import { MatDividerModule } from '@angular/material/divider';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
-import { MatMenuModule, MatMenuTrigger } from '@angular/material/menu';
+import { MatMenuModule } from '@angular/material/menu';
+import { ContextMenuComponent, MenuAction } from '../../../../shared/components/context-menu/context-menu';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { filter, firstValueFrom, map } from 'rxjs';
 import type { NewItemDialogData } from '../new-item-dialog/new-item-dialog';
@@ -32,7 +33,6 @@ type CtxTarget =
   | { kind: 'feature';   project: ExplorerProject; component: ExplorerComponent; feature: ExplorerFeature }
   | { kind: 'model';     project: ExplorerProject; component: ExplorerComponent; feature: ExplorerFeature; model: ExplorerModel };
 
-interface ContextMenu { x: number; y: number; target: CtxTarget }
 
 /**
  * The Project > Component > Feature > Model tree.
@@ -42,7 +42,7 @@ interface ContextMenu { x: number; y: number; target: CtxTarget }
  */
 @Component({
   selector: 'tm-explorer-tree',
-  imports: [AutofocusDirective, MatButtonModule, MatDividerModule, MatFormFieldModule, MatIconModule, MatInputModule, MatMenuModule,
+  imports: [AutofocusDirective, ContextMenuComponent, MatButtonModule, MatDividerModule, MatFormFieldModule, MatIconModule, MatInputModule, MatMenuModule,
     MatTooltipModule, RouterLink],
   templateUrl: './explorer-tree.html',
   styleUrl: './explorer-tree.scss',
@@ -162,12 +162,10 @@ export class ExplorerTreeComponent {
     if (e.target !== e.currentTarget) return;
     if (e.key === 'F2' && target.kind !== 'threat-model' && target.kind !== 'dr') {
       e.preventDefault();
-      this.ctxMenu.set({ x: 0, y: 0, target });
-      this.runCtxAction('rename');
+      this.actionsFor(target).find(a => a.label === 'Rename')?.run?.();
     } else if (e.key === 'Delete') {
       e.preventDefault();
-      this.ctxMenu.set({ x: 0, y: 0, target });
-      this.runCtxAction('delete');
+      void this.confirmDelete(target);
     }
   }
 
@@ -189,7 +187,6 @@ export class ExplorerTreeComponent {
   readonly editId    = signal<string | null>(null);
   readonly editValue = signal('');
 
-  readonly ctxMenu = signal<ContextMenu | null>(null);
 
   // ── New item dialog ────────────────────────────────────────────────────────
   // The request comes from the store, so the Explorer page's buttons open the
@@ -352,77 +349,68 @@ export class ExplorerTreeComponent {
     });
   }
 
-  // ── Context menu ──────────────────────────────────────────────────────────
-  private readonly ctxTrigger = viewChild.required('ctxAnchor', { read: MatMenuTrigger });
-  private readonly ctxAnchor = viewChild.required<ElementRef<HTMLElement>>('ctxAnchor');
+  // ── Context menu (shared tm-context-menu, ADR 0072) ───────────────────────
+  private readonly menu = viewChild.required(ContextMenuComponent);
 
-  /** Opens the Material menu at the pointer: it is anchored to an invisible element placed there. */
+  /** Right-click, Menu key, Shift+F10 or the "more actions" button of a row. */
   openCtx(e: MouseEvent, target: CtxTarget): void {
-    e.preventDefault();
-    e.stopPropagation();
-    const trigger = this.ctxTrigger();
-    trigger.closeMenu();
-    // From the keyboard (Enter on "More actions", the Menu key) there is no pointer: open under the element.
-    let x = e.clientX, y = e.clientY;
-    if (x === 0 && y === 0 && e.currentTarget instanceof HTMLElement) {
-      const r = e.currentTarget.getBoundingClientRect();
-      x = r.left;
-      y = r.bottom;
-    }
-    this.ctxMenu.set({ x, y, target });
-    const anchor = this.ctxAnchor().nativeElement;
-    anchor.style.left = `${x}px`;
-    anchor.style.top = `${y}px`;
-    trigger.openMenu();
+    this.menu().open(e, this.actionsFor(target));
   }
 
-  runCtxAction(action: string): void {
-    // The menu closes itself; its content stays until the next one opens, so it does not flicker.
-    const m = this.ctxMenu();
-    if (!m) return;
-    const t = m.target;
-
-    switch (action) {
-      case 'rename':
-        if (t.kind === 'threat-model' || t.kind === 'dr') return;
-        if (t.kind === 'project')   this.startEdit(t.project.id,   t.project.name);
-        if (t.kind === 'component') this.startEdit(t.component.id, t.component.name);
-        if (t.kind === 'feature')   this.startEdit(t.feature.id,   t.feature.name);
-        if (t.kind === 'model')     this.startEdit(t.model.id,     t.model.name);
-        break;
-      case 'add-component':
-        if (t.kind === 'project') this.openNewPrompt('component', t.project.id);
-        break;
-      case 'new-threat-model':
-        if (t.kind === 'project') void this.createThreatModel(t.project);
-        break;
-      case 'open-threat-model':
-        if (t.kind === 'project' || t.kind === 'threat-model') this.openThreatModel(t.project);
-        break;
-      case 'delete-threat-model':
-        if (t.kind === 'threat-model') void this.deleteThreatModel(t.project);
-        return;
-      case 'new-dr':
-        if (t.kind === 'project') void this.createDr(t.project);
-        break;
-      case 'open-dr':
-        if (t.kind === 'project' || t.kind === 'dr') this.openDr(t.project);
-        break;
-      case 'delete-dr':
-        if (t.kind === 'dr') void this.deleteDr(t.project);
-        return;
-      case 'add-feature':
-        if (t.kind === 'component') this.openNewPrompt('feature', t.project.id, t.component.id);
-        break;
-      case 'add-model':
-        if (t.kind === 'feature') this.createModel(t.project, t.component, t.feature);
-        break;
-      case 'open-model':
-        if (t.kind === 'model') this.openModel(t.model, t.feature);
-        break;
-      case 'delete':
-        void this.confirmDelete(t);
-        break;
+  /** What the menu of a row offers: open, rename, add, status, duplicate, and delete last. */
+  actionsFor(t: CtxTarget): MenuAction[] {
+    const del = (label: string, run: () => void): MenuAction => ({ label, icon: 'delete', danger: true, divider: true, run });
+    switch (t.kind) {
+      case 'threat-model':
+        return [
+          { label: 'Open threat model', icon: 'shield', run: () => this.openThreatModel(t.project) },
+          del('Delete threat model', () => void this.deleteThreatModel(t.project)),
+        ];
+      case 'dr':
+        return [
+          { label: 'Open disaster recovery', icon: 'health_and_safety', run: () => this.openDr(t.project) },
+          del('Delete disaster recovery plan', () => void this.deleteDr(t.project)),
+        ];
+      case 'project':
+        return [
+          { label: 'Rename', icon: 'edit', hint: 'F2', run: () => this.startEdit(t.project.id, t.project.name) },
+          { label: 'Add component', icon: 'add', run: () => this.openNewPrompt('component', t.project.id) },
+          this.threatModels.of(t.project.id)
+            ? { label: 'Open threat model', icon: 'shield', run: () => this.openThreatModel(t.project) }
+            : { label: 'New threat model', icon: 'shield', run: () => void this.createThreatModel(t.project) },
+          this.dr.has(t.project.id)
+            ? { label: 'Open disaster recovery', icon: 'health_and_safety', run: () => this.openDr(t.project) }
+            : { label: 'New disaster recovery plan', icon: 'health_and_safety', run: () => void this.createDr(t.project) },
+          del('Delete project', () => void this.confirmDelete(t)),
+        ];
+      case 'component':
+        return [
+          { label: 'Rename', icon: 'edit', hint: 'F2', run: () => this.startEdit(t.component.id, t.component.name) },
+          { label: 'Add feature', icon: 'add', run: () => this.openNewPrompt('feature', t.project.id, t.component.id) },
+          del('Delete component', () => void this.confirmDelete(t)),
+        ];
+      case 'feature':
+        return [
+          { label: 'Rename', icon: 'edit', hint: 'F2', run: () => this.startEdit(t.feature.id, t.feature.name) },
+          { label: 'Add model', icon: 'add', run: () => this.createModel(t.project, t.component, t.feature) },
+          del('Delete feature', () => void this.confirmDelete(t)),
+        ];
+      case 'model': {
+        const { project: p, component: c, feature: f, model: m } = t;
+        return [
+          { label: 'Open in editor', icon: 'schema', run: () => this.openModel(m, f) },
+          { label: 'Rename', icon: 'edit', hint: 'F2', run: () => this.startEdit(m.id, m.name) },
+          {
+            label: 'Status', icon: 'flag',
+            children: [
+              { label: 'Draft', checked: m.status !== 'approved', run: () => this.store.setModelStatus(p.id, c.id, f.id, m.id, 'draft') },
+              { label: 'Ready', checked: m.status === 'approved', run: () => this.store.setModelStatus(p.id, c.id, f.id, m.id, 'ready') },
+            ],
+          },
+          { label: 'Duplicate', icon: 'content_copy', run: () => this.store.duplicateModel(p.id, c.id, f.id, m.id, m.name) },
+          del('Delete model', () => void this.confirmDelete(t)),
+        ];
+      }
     }
   }
 

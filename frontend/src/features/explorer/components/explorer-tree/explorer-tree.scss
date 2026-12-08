@@ -191,18 +191,3 @@
 
   p { color: var(--mat-sys-on-surface-variant); margin-bottom: var(--tm-space-40); }
 }
-
-// Context menu (mat-menu): the anchor is an invisible point placed at the pointer.
-.ctx-anchor { position: fixed; width: 0; height: 0; pointer-events: none; }
-
-.ctx-header {
-  display: flex;
-  align-items: baseline;
-  gap: var(--tm-space-30);
-  padding: var(--tm-space-30) var(--tm-space-50);
-  color: var(--mat-sys-on-surface);
-}
-
-.ctx-kind { color: var(--mat-sys-on-surface-variant); }
-
-.ctx-danger { color: var(--mat-sys-error); }

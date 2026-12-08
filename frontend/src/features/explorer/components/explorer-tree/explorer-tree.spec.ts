@@ -82,7 +82,7 @@ describe('ExplorerTreeComponent: threat models', () => {
   const threat = (name: string) => root.querySelector<HTMLElement>(`.tree-item--threat[aria-label="Threat model ${name}"]`);
   // The context menu is a mat-menu: its panel lives in the overlay, in document.body.
   const menuButtons = () => [...document.querySelectorAll<HTMLButtonElement>('.mat-mdc-menu-panel [role="menuitem"]')];
-  const menuItems = () => menuButtons().map(b => b.querySelector('.ctx-label')?.textContent?.trim());
+  const menuItems = () => menuButtons().map(b => b.querySelector('.cm-label')?.textContent?.trim());
   const contextMenu = async (el: HTMLElement) => {
     el.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, clientX: 50, clientY: 50 }));
     await settle();
@@ -313,6 +313,26 @@ describe('ExplorerTreeComponent: threat models', () => {
       input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Delete', bubbles: true }));
       await settle();
       expect(confirmSpy.danger).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('model menu (#127)', () => {
+    it('offers Status and Duplicate on a model, and they change the store', async () => {
+      const store = TestBed.inject(ExplorerStore) as unknown as {
+        projects: { set: (v: unknown) => void }; setModelStatus: ReturnType<typeof vi.fn>; duplicateModel: ReturnType<typeof vi.fn>;
+      };
+      store.setModelStatus = vi.fn(async () => undefined);
+      store.duplicateModel = vi.fn(async () => null);
+      store.projects.set([{ id: 'p1', name: 'Shop', expanded: true, components: [{ id: 'c1', name: 'Payments', expanded: true, features: [
+        { id: 'f1', name: 'Pay', expanded: true, models: [{ id: 'm1', name: 'Flow', status: 'draft', states: 2, transitions: 1 }] }] }] }]);
+      fixture.detectChanges();
+      await settle();
+      await contextMenu(root.querySelector<HTMLElement>('[aria-label="Open model Flow"]')!);
+      const text = menuButtons().map(b => b.textContent ?? '').join('|');
+      for (const word of ['Open in editor', 'Rename', 'Status', 'Duplicate', 'Delete model']) expect(text).toContain(word);
+      menuButtons().find(b => b.textContent?.includes('Duplicate'))!.click();
+      await settle();
+      expect(store.duplicateModel).toHaveBeenCalledWith('p1', 'c1', 'f1', 'm1', 'Flow');
     });
   });
 });
