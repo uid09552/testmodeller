@@ -62,6 +62,7 @@ export class SecurityTestsTabComponent {
     this.quick.choice('Status', 'flag', ['draft', 'ready', 'obsolete'] as const, t.status,
       v => this.store.bulkTestStatus([t.id], v)),
     { label: 'Record result', icon: 'fact_check', run: () => this.startRecording(t) },
+    this.quick.duplicateAs('security-tests', { ...testInput(t), title: `${t.title} (copy)`, status: 'draft' }, `a copy of ${t.displayId}`),
     this.quick.copyId(t.displayId),
     this.quick.remove('security-tests', t.id, t.displayId, `Delete security test ${t.displayId} and its results?`),
   ];

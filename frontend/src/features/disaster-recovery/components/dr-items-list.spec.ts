@@ -1,3 +1,4 @@
+import { axeViolations } from '../../../testing/axe';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { DrApi, DrItem } from '../../../core/api/dr-api';
@@ -56,5 +57,9 @@ describe('DrItemsListComponent: shared table (#136)', () => {
     const text = [...document.querySelectorAll('.mat-mdc-menu-panel [role="menuitem"]')].map(b => b.textContent).join('|');
     expect(text).toContain('Edit');
     expect(text).toContain('Delete');
+  });
+
+  it('has no axe violations', async () => {
+    expect(await axeViolations(fixture.nativeElement)).toEqual([]);
   });
 });

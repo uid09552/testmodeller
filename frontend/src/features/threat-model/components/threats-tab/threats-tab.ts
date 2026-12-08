@@ -118,6 +118,9 @@ export class ThreatsTabComponent {
 
   /** The context menu of a threat row: open, confirm or dismiss, priority, copy the id, delete. */
   rowMenu(t: Threat, event: MouseEvent): void {
+    // A right click on a ticked row, with more than one row ticked, acts on all of them (#145).
+    if (this.checked().length > 1 && this.checked().includes(t.id)) { this.selectionMenu(event); return; }
+    this.menuHeading.set('');
     const actions: MenuAction[] = [{ label: 'Edit', icon: 'edit', hint: 'Enter', run: () => this.edit(t) }];
     if (t.status === 'candidate') {
       actions.push({ label: 'Confirm as open', icon: 'check_circle', divider: true,
@@ -134,7 +137,8 @@ export class ThreatsTabComponent {
     const priority = this.quick.choice('Priority', 'low_priority', ['high', 'medium', 'low', null] as const, t.priority ?? null,
       v => this.store.save('threats', { ...threatInput(t), priority: v }, t));
     priority.divider = true;
-    actions.push(priority, this.quick.copyId(t.displayId),
+    actions.push(priority, this.quick.duplicateAs('threats', { ...threatInput(t), title: `${t.title} (copy)` }, `a copy of ${t.displayId}`),
+      this.quick.copyId(t.displayId),
       this.quick.remove('threats', t.id, t.displayId, `Delete threat ${t.displayId}?`));
     this.menu()?.open(event, actions);
   }
@@ -267,6 +271,36 @@ export class ThreatsTabComponent {
     } catch (e) {
       this.message.set(errorMessage(e));
     }
+  }
+
+  /** The heading of the open context menu: the count when it acts on a selection. */
+  readonly menuHeading = signal('');
+
+  /** The menu of the ticked rows: the same quick edits, applied to all of them. */
+  private selectionMenu(event: MouseEvent): void {
+    const n = this.checked().length;
+    this.menuHeading.set(`${n} threats selected`);
+    const priority = this.quick.choice('Priority', 'low_priority', ['high', 'medium', 'low', null] as const, undefined as never,
+      v => this.bulkPriority(v));
+    this.menu()?.open(event, [
+      { label: 'Confirm as open', icon: 'check_circle', run: () => this.bulk('open') },
+      { label: 'Dismiss…', icon: 'block', run: () => this.bulk('dismissed') },
+      priority,
+    ]);
+  }
+
+  /** Sets the priority of every ticked threat; says how many changed and which failed. */
+  async bulkPriority(priority: 'high' | 'medium' | 'low' | null): Promise<void> {
+    const threats = this.store.threats().filter(t => this.checked().includes(t.id));
+    const failed: string[] = [];
+    for (const t of threats) {
+      try { await this.store.save('threats', { ...threatInput(t), priority }, t); } catch { failed.push(t.displayId); }
+    }
+    const done = threats.length - failed.length;
+    this.message.set(failed.length
+      ? `${done} of ${threats.length} threats changed. Not changed: ${failed.join(', ')}. Reload and try again.`
+      : `Priority of ${done} ${done === 1 ? 'threat' : 'threats'} set.`);
+    if (!failed.length) { this.grid()?.clearChecked(); this.checked.set([]); }
   }
 
   async bulk(status: 'open' | 'dismissed'): Promise<void> {

@@ -1,3 +1,4 @@
+import { axeViolations } from '../../../testing/axe';
 import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { MessageBarComponent } from './message-bar';
@@ -16,5 +17,11 @@ describe('MessageBarComponent', () => {
     button.click();
     expect(f.componentInstance.tries).toBe(1);
     expect(f.nativeElement.querySelector('[role="alert"]')).not.toBeNull();
+  });
+
+  it('has no axe violations', async () => {
+    const f = TestBed.createComponent(HostComponent);
+    f.detectChanges();
+    expect(await axeViolations(f.nativeElement)).toEqual([]);
   });
 });

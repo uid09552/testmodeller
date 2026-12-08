@@ -76,6 +76,7 @@ export class TestCaseListPageComponent {
   rowMenu(row: TestRow, event: MouseEvent): void {
     this.menu()?.open(event, [
       { label: 'Edit Gherkin', icon: 'edit', run: () => this.editRow(row) },
+      { label: 'Duplicate', icon: 'content_copy', run: () => this.duplicateRow(row) },
       { label: 'Show path on the model', icon: 'route', disabled: !row.modelId, run: () => this.showPath(row) },
       { label: `Copy ID ${row.ref}`, icon: 'tag', run: () => this.copyRef(row.ref) },
       { label: 'Delete', icon: 'delete', danger: true, divider: true, run: () => this.removeRow(row) },
@@ -309,6 +310,22 @@ export class TestCaseListPageComponent {
       this.toasts.show({ type: 'success', message: 'The test case was saved.' });
     } catch {
       this.toasts.show({ type: 'error', message: 'The test case could not be saved. Try again.' });
+    }
+  }
+
+  /** Saves a copy of the test case in the same feature and on the same states. */
+  async duplicateRow(row: TestRow): Promise<void> {
+    try {
+      const current = await this.api.getTestCase(row.test.id);
+      const input = {
+        ...testToInput({ ...row.test, name: `${row.test.name} (copy)` }, row.modelId, row.nodeId),
+        assignments: current.assignments.map(({ testCaseId: _id, ...a }) => a),
+      };
+      await this.api.createTestCase(row.featureId, input);
+      this.grid()?.reload();
+      this.toasts.show({ type: 'success', message: `A copy of test case ${row.ref} was created.` });
+    } catch {
+      this.toasts.show({ type: 'error', message: `Test case ${row.ref} could not be duplicated. Try again.` });
     }
   }
 
