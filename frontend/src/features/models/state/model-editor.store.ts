@@ -400,6 +400,24 @@ export class ModelEditorStore {
     this.dirty.set(true);
   }
 
+  /** A copy of a test case right after it, with a new id and the next display number. */
+  duplicateTest(nodeId: string, testId: string): StateTest | null {
+    const node = this.nodeById(nodeId);
+    const src = node?.tests.find(t => t.id === testId);
+    if (!node || !src) return null;
+    this.pushUndo();
+    const seq = this.testSeq();
+    this.testSeq.set(seq + 1);
+    const copy: StateTest = { ...src, id: crypto.randomUUID(), seq, name: `${src.name} (copy)` };
+    this.nodes.update(ns => ns.map(n => {
+      if (n.id !== nodeId) return n;
+      const i = n.tests.findIndex(t => t.id === testId);
+      return { ...n, tests: [...n.tests.slice(0, i + 1), copy, ...n.tests.slice(i + 1)] };
+    }));
+    this.dirty.set(true);
+    return copy;
+  }
+
   removeTest(nodeId: string, testId: string): void {
     this.pushUndo();
     this.nodes.update(ns => ns.map(n =>

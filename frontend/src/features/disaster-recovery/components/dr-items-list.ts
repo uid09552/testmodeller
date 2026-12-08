@@ -6,6 +6,9 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
+import { MatSortModule, Sort } from '@angular/material/sort';
 import { MatTableModule } from '@angular/material/table';
 import { firstValueFrom } from 'rxjs';
 import { DrApi, DrItem, ItemKind } from '../../../core/api/dr-api';
@@ -41,7 +44,7 @@ const sentence = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 @Component({
   selector: 'tm-dr-items-list',
-  imports: [ContextMenuComponent, EmptyStateComponent, MatButtonModule, MatIconModule, MatProgressSpinnerModule, MatTableModule, MessageBarComponent],
+  imports: [ContextMenuComponent, EmptyStateComponent, MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule, MatProgressSpinnerModule, MatSortModule, MatTableModule, MessageBarComponent],
   template: `
     <div class="dr">
       <header class="dr__head">
@@ -68,15 +71,26 @@ const sentence = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
           <tm-empty-state [header]="'No ' + cfg().title.toLowerCase() + ' yet'"
                           [description]="'Add the first ' + cfg().singular + ' of this IT service.'" />
         } @else {
+          <mat-form-field class="dr__filter" subscriptSizing="dynamic">
+            <mat-label>Filter {{ cfg().title.toLowerCase() }}</mat-label>
+            <mat-icon matPrefix aria-hidden="true">search</mat-icon>
+            <input matInput type="search" autocomplete="off" [value]="query()" (input)="query.set($any($event.target).value)">
+            @if (query()) {
+              <button matIconButton matSuffix type="button" aria-label="Clear filter" (click)="query.set('')"><mat-icon>close</mat-icon></button>
+            }
+          </mat-form-field>
+          @if (rows().length === 0) {
+            <p class="tm-body-sm" role="status">No {{ cfg().title.toLowerCase() }} match “{{ query() }}”.</p>
+          }
           <div class="dr__scroll" role="region" tabindex="0" [attr.aria-label]="cfg().title + ' table'">
-            <table mat-table [dataSource]="items()" [attr.aria-label]="cfg().title">
+            <table mat-table matSort [dataSource]="rows()" [attr.aria-label]="cfg().title" (matSortChange)="sort.set($event)">
               <ng-container matColumnDef="name">
-                <th mat-header-cell *matHeaderCellDef scope="col">Name</th>
+                <th mat-header-cell *matHeaderCellDef mat-sort-header scope="col">Name</th>
                 <td mat-cell *matCellDef="let i">{{ name(i) }}</td>
               </ng-container>
               @for (c of cfg().columns; track c) {
                 <ng-container [matColumnDef]="c">
-                  <th mat-header-cell *matHeaderCellDef scope="col">{{ label(c) }}</th>
+                  <th mat-header-cell *matHeaderCellDef mat-sort-header scope="col">{{ label(c) }}</th>
                   <td mat-cell *matCellDef="let i">{{ cell(i, c) }}</td>
                 </ng-container>
               }
@@ -121,6 +135,7 @@ const sentence = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
     .dr__actions { white-space: nowrap; text-align: end; padding-inline-start: var(--tm-space-20); }
     .dr__loading { display: flex; align-items: center; gap: var(--tm-space-20); }
     .dr__scroll { overflow-x: auto; }
+    .dr__filter { max-width: var(--tm-size-170); }
     .dr__hint { color: var(--mat-sys-on-surface-variant); }
     .dr__sr { position: absolute; width: var(--tm-space-10); height: var(--tm-space-10); overflow: hidden; clip-path: inset(50%); }
   `,
@@ -150,6 +165,28 @@ export class DrItemsListComponent {
   /** Names of disruptions and elements, for `ref` cells and selects. */
   readonly refs = signal<Record<string, Option[]>>({});
   readonly loaded = signal(false);
+  readonly query = signal('');
+  readonly sort = signal<Sort>({ active: '', direction: '' });
+  /** The items that match the filter, in the chosen order (a column of numbers sorts as numbers). */
+  readonly rows = computed(() => {
+    const q = this.query().trim().toLowerCase();
+    const cols = ['name', ...this.cfg().columns];
+    const text = (i: DrItem, c: string) => c === 'name' ? this.name(i) : this.cell(i, c);
+    let out = q ? this.items().filter(i => cols.some(c => text(i, c).toLowerCase().includes(q))) : this.items();
+    const { active, direction } = this.sort();
+    if (active && direction) {
+      const dir = direction === 'asc' ? 1 : -1;
+      const key = (i: DrItem): string | number => {
+        const raw = active === 'name' ? undefined : (active === 'risk' ? riskScore(i.data) : i.data[active]);
+        return typeof raw === 'number' ? raw : text(i, active).toLowerCase();
+      };
+      out = [...out].sort((a, b) => {
+        const x = key(a), y = key(b);
+        return (typeof x === 'number' && typeof y === 'number' ? x - y : String(x).localeCompare(String(y))) * dir;
+      });
+    }
+    return out;
+  });
   readonly error = signal<string | null>(null);
 
   constructor() {
@@ -194,6 +231,7 @@ export class DrItemsListComponent {
 
   private async reload(service: string | null): Promise<void> {
     this.items.set([]);
+    this.query.set('');
     this.loaded.set(false);
     this.error.set(null);
     if (!service) return;

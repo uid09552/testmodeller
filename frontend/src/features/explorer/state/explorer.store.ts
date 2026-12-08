@@ -366,6 +366,26 @@ export class ExplorerStore {
       f => ({ ...f, models: f.models.map(m => m.id === modelId ? { ...m, name } : m) }));
   }
 
+  async setModelStatus(
+    projectId: string, componentId: string, featureId: string, modelId: string, status: 'draft' | 'ready',
+  ): Promise<void> {
+    if (!await this.run(() => this.api.setModelStatus(modelId, status))) return;
+    this.mapFeature(projectId, componentId, featureId, f => ({
+      ...f, models: f.models.map(m => m.id === modelId ? { ...m, status: status === 'ready' ? 'approved' : 'draft' } : m),
+    }));
+  }
+
+  /** A copy of a model in the same feature, named "<name> (copy)". */
+  async duplicateModel(
+    projectId: string, componentId: string, featureId: string, modelId: string, name: string,
+  ): Promise<ExplorerModel | null> {
+    const created = await this.run(() => this.api.duplicateModel(modelId, `${name} (copy)`));
+    if (!created) return null;
+    const m = toExplorerModel(created);
+    this.mapFeature(projectId, componentId, featureId, f => ({ ...f, models: [...f.models, m], expanded: true }));
+    return m;
+  }
+
   async deleteModel(
     projectId: string, componentId: string, featureId: string, modelId: string,
   ): Promise<void> {

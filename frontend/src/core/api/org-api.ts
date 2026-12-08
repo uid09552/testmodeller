@@ -149,6 +149,15 @@ export class OrgApi {
     return this.api.patch<ModelSummary>(`/models/${id}`, { name }, { version: cur.version });
   }
 
+  async setModelStatus(id: string, status: 'draft' | 'ready'): Promise<ModelSummary> {
+    const cur = await this.api.get<Model>(`/models/${id}`);
+    return this.api.patch<ModelSummary>(`/models/${id}`, { status }, { version: cur.version });
+  }
+
+  async duplicateModel(id: string, name: string): Promise<Model> {
+    return this.api.post<Model>(`/models/${id}/duplicate`, { name });
+  }
+
   async deleteProject(id: string): Promise<void> {
     await this.api.delete(`/projects/${id}`);
   }
