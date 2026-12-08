@@ -1,6 +1,7 @@
 import { flow, test as secTest, threat } from '../testing/fixtures';
 import { component } from '../testing/fixtures';
 import {
+  navTab,
   csv, freeSpot, highestLevel, isTab, label, layerOf, levelText, regionAt, riskRegisterCsv,
   securityTestsCsv, securityTestsGherkin, phasesFor, tabState, targetName,
 } from './threat-model-view';
@@ -132,9 +133,13 @@ describe('tabState (status circle of a threat model tab)', () => {
     const keys = (m: 'tra' | 'stride') => phasesFor(m).flatMap(p => p.items.map(i => i.key));
     expect(keys('tra')).toContain('risks');
     expect(keys('tra')).not.toContain('stride');
-    expect(keys('tra')).not.toContain('stride-walkthrough');
     expect(keys('stride')).not.toContain('risks');
-    expect(keys('stride')).toEqual(expect.arrayContaining(['stride', 'stride-walkthrough']));
+    expect(keys('stride')).toContain('stride');
+    // The walkthrough and the description are views inside other pages (issue #130).
+    expect(keys('stride')).not.toContain('stride-walkthrough');
+    expect(keys('stride')).not.toContain('description');
+    expect(navTab('stride-walkthrough')).toBe('stride');
+    expect(navTab('description')).toBe('overview');
   });
 
   it('judges the STRIDE tabs by what is reviewed', () => {

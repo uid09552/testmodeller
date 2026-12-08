@@ -1,7 +1,5 @@
 import { afterNextRender, ChangeDetectionStrategy, Component, input, output, viewChild } from '@angular/core';
-import { MatDividerModule } from '@angular/material/divider';
-import { MatIconModule } from '@angular/material/icon';
-import { MatMenuModule, MatMenuTrigger } from '@angular/material/menu';
+import { ContextMenuComponent, MenuAction } from '../../../../shared/components/context-menu/context-menu';
 import type { ArchComponent, Zone } from '../../../../core/api/threat-model-api';
 import { ALL_SHAPES } from '../../../models/state/node-shapes';
 import type { NodeShape } from '../../../models/state/model-editor.store';
@@ -25,14 +23,10 @@ export interface MenuPick { action: string; arg?: string }
  */
 @Component({
   selector: 'tm-diagram-menu',
-  imports: [MatDividerModule, MatIconModule, MatMenuModule],
-  templateUrl: './threat-diagram-menu.html',
+  imports: [ContextMenuComponent],
+  template: `<tm-context-menu [label]="title()" [heading]="title()" menuClass="ctx-menu" (dismissed)="showChange.emit(false)" />`,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  styles: `
-    :host { display: contents; }
-    .ctx-anchor { position: fixed; width: 0; height: 0; }
-    .ctx-title { padding: var(--tm-space-20) var(--tm-space-40); }
-  `,
+  styles: `:host { display: contents; }`,
 })
 export class DiagramMenuComponent {
   readonly menu = input.required<DiagramMenu>();
@@ -52,12 +46,78 @@ export class DiagramMenuComponent {
   /** The menu closed itself (Escape, outside click). */
   readonly showChange = output<boolean>();
 
-  private readonly trigger = viewChild.required(MatMenuTrigger);
-  readonly shapes = ALL_SHAPES;
+  private readonly cm = viewChild.required(ContextMenuComponent);
 
   constructor() {
-    afterNextRender(() => this.trigger().openMenu());
+    // Open once the anchor is in the page, so the menu can position itself on it.
+    afterNextRender(() => {
+      const { x, y } = this.menu().pos;
+      this.cm().open(new MouseEvent('contextmenu', { clientX: x, clientY: y }), this.actions());
+    });
   }
 
-  pick(action: string, arg?: string): void { this.picked.emit({ action, arg }); }
+  private pick(action: string, arg?: string): () => void { return () => this.picked.emit({ action, arg }); }
+
+  /** What can be done to the element the menu was opened on. */
+  actions(): MenuAction[] {
+    const del = (label: string): MenuAction => ({ label, icon: 'delete', danger: true, divider: true, run: this.pick('delete') });
+    switch (this.menu().kind) {
+      case 'node': {
+        const shape = this.nodeShape();
+        const node = this.node();
+        const zones = this.zones().filter(z => node?.zoneId !== z.id);
+        return [
+          { label: 'Edit details…', icon: 'edit', hint: 'Enter', run: this.pick('edit') },
+          { label: 'Properties…', icon: 'tune', run: this.pick('properties') },
+          { label: 'Add data flow', icon: 'add', run: this.pick('add-flow') },
+          {
+            label: 'Shape', icon: 'category', divider: true,
+            children: [
+              { label: 'Shape by type', checked: !shape, run: this.pick('shape') },
+              ...this.shapes.map(sh => ({ label: `Make ${sh.label.toLowerCase()}`, checked: shape === sh.value, run: this.pick('shape', sh.value) })),
+            ],
+          },
+          ...(zones.length || node?.zoneId ? [{
+            label: 'Zone', icon: 'security',
+            children: [
+              ...zones.map(z => ({ label: `Move to ${z.name}`, run: this.pick('zone', z.id) })),
+              ...(node?.zoneId ? [{ label: 'Remove from zone', run: this.pick('zone') }] : []),
+            ],
+          }] : []),
+          { label: 'Show threats', icon: 'bolt', divider: true, run: this.pick('threats') },
+          del('Delete component'),
+        ];
+      }
+      case 'edge': {
+        const e = this.edge();
+        return [
+          { label: 'Edit details…', icon: 'edit', run: this.pick('edit') },
+          { label: 'Properties…', icon: 'tune', run: this.pick('properties') },
+          { label: 'Reverse direction', icon: 'swap_horiz', run: this.pick('reverse') },
+          e?.routing === 'orthogonal'
+            ? { label: 'Curved routing', icon: 'gesture', divider: true, run: this.pick('routing', 'curved') }
+            : { label: 'Right-angle routing', icon: 'turn_right', divider: true, run: this.pick('routing', 'orthogonal') },
+          ...(e?.curve ? [{ label: 'Straighten', icon: 'horizontal_rule', run: this.pick('straighten') }] : []),
+          { label: 'Show threats', icon: 'bolt', divider: true, run: this.pick('threats') },
+          del('Delete data flow'),
+        ];
+      }
+      case 'zone':
+        return [
+          { label: 'Edit details…', icon: 'edit', run: this.pick('edit') },
+          { label: 'Properties…', icon: 'tune', run: this.pick('properties') },
+          { label: 'Fit to contents', icon: 'fit_screen', run: this.pick('fit-zone') },
+          del('Delete zone'),
+        ];
+      default:
+        return [
+          { label: `Add ${this.addLabel()} here`, icon: 'add', run: this.pick('add-here') },
+          { label: 'Add zone here', icon: 'security', run: this.pick('zone-here') },
+          { label: 'Zoom to fit', icon: 'fit_screen', divider: true, hint: 'Shift+1', run: this.pick('fit') },
+          { label: this.overlay() ? 'Hide threat badges' : 'Show threat badges', icon: 'bolt', run: this.pick('overlay') },
+        ];
+    }
+  }
+
+  readonly shapes = ALL_SHAPES;
 }

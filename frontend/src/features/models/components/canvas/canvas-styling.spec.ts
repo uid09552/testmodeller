@@ -247,7 +247,11 @@ describe('CanvasComponent state shapes', () => {
     fixture.componentInstance.openContextMenu(new MouseEvent('contextmenu'), 'node', n.id);
     fixture.detectChanges();
     fixture.detectChanges();
-    const items = [...document.body.querySelectorAll<HTMLElement>('.canvas-menu button[mat-menu-item]')]
+    // The shapes are a submenu of the state's menu.
+    [...document.body.querySelectorAll<HTMLElement>('.canvas-menu button[mat-menu-item]')]
+      .find(i => i.textContent?.includes('Shape'))!.click();
+    fixture.detectChanges();
+    const items = [...document.body.querySelectorAll<HTMLElement>('[role="menuitemradio"]')]
       .map(i => i.querySelector('span')?.textContent?.trim());
     expect(items).toEqual(expect.arrayContaining([
       'Make circle', 'Make rectangle', 'Make diamond (decision)', 'Make hexagon',

@@ -1,9 +1,11 @@
 import {
-  ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked, ViewContainerRef,
+  ChangeDetectionStrategy, Component, computed, effect, inject, linkedSignal, signal, untracked, ViewContainerRef,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
+import { NgTemplateOutlet } from '@angular/common';
 import { MatButtonModule } from '@angular/material/button';
+import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatIconModule } from '@angular/material/icon';
 import { MatMenuModule } from '@angular/material/menu';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -50,7 +52,7 @@ import { ThreatModelStore } from '../state/threat-model.store';
 import { ThreatModelMethod } from '../../../core/api/threat-model-api';
 import { StatusPillComponent } from '../../../shared/components/status-pill/status-pill';
 import { PhaseNavComponent, toPhases, type DotState } from '../../../shared/components';
-import { isTab, phasesFor, TabSlug, TABS, tabState } from '../state/threat-model-view';
+import { isTab, navTab, phasesFor, TabSlug, TABS, tabState } from '../state/threat-model-view';
 import { AiTranscript } from '../state/ai-transcript';
 import { WorkspaceNav } from '../state/workspace-nav';
 
@@ -62,7 +64,7 @@ import { WorkspaceNav } from '../state/workspace-nav';
   selector: 'tm-workspace-page',
   imports: [
     StrideTabComponent, StrideWalkTabComponent, RequirementsTabComponent, UseCasesTabComponent, PatternsTabComponent, TasksTabComponent, ManagementTabComponent, AttackTreesTabComponent, AttackSurfaceTabComponent,
-    MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule, MatMenuModule, MatProgressSpinnerModule, MatSelectModule,
+    MatButtonModule, MatButtonToggleModule, NgTemplateOutlet, MatFormFieldModule, MatIconModule, MatInputModule, MatMenuModule, MatProgressSpinnerModule, MatSelectModule,
     EmptyStateComponent, MessageBarComponent, PageHeaderComponent, PhaseNavComponent, StatusPillComponent,
     OverviewTabComponent, DescriptionTabComponent, ThreatDiagramComponent, ComponentsTabComponent, FlowsTabComponent,
     ZonesTabComponent, AssetsTabComponent, ThreatsTabComponent, RisksTabComponent,
@@ -149,7 +151,11 @@ export class WorkspacePageComponent {
   });
   /** The method a new threat model is created with. */
   readonly newMethod = signal<ThreatModelMethod>('tra');
-  readonly tabLabel = computed(() => TABS.find(t => t.slug === this.tab())?.label ?? '');
+  /** The navigation entry of the open page. */
+  readonly navCurrent = computed(() => navTab(this.tab()));
+  /** The STRIDE page has two views of the same work; the old walkthrough address opens the second. */
+  readonly strideView = linkedSignal<'matrix' | 'walkthrough'>(() => this.tab() === 'stride-walkthrough' ? 'walkthrough' : 'matrix');
+  readonly tabLabel = computed(() => TABS.find(t => t.slug === navTab(this.tab()))?.label ?? '');
 
   constructor() {
     // No project in the URL: open the first one once the projects are known.

@@ -1072,7 +1072,7 @@ describe('CanvasComponent context menu from the keyboard', () => {
 
   /** The items of the open context menu (a `mat-menu` in the overlay), by their label. */
   const items = (): HTMLElement[] => [...document.body.querySelectorAll<HTMLElement>('.canvas-menu button[mat-menu-item]')];
-  const labelOf = (i: HTMLElement): string => i.querySelector('span')?.textContent?.trim() ?? '';
+  const labelOf = (i: HTMLElement): string => (i.querySelector('.cm-label') ?? i.querySelector('span'))?.textContent?.trim() ?? '';
 
   it('opens the menu of the selected state from the keyboard, anchored in the canvas', () => {
     const node = store.addNode('regular', 0, 0);
@@ -1082,7 +1082,7 @@ describe('CanvasComponent context menu from the keyboard', () => {
     expect(fixture.componentInstance.contextMenu()).toMatchObject({ type: 'node', targetId: node.id });
     // mat-menu owns focus, arrow keys, Home/End and Escape; the app gives it the anchor.
     const pos = fixture.componentInstance.contextMenu()!.pos;
-    const anchor = root.querySelector<HTMLElement>('tm-canvas-menu .menu-anchor')!;
+    const anchor = root.querySelector<HTMLElement>('tm-canvas-menu .cm-anchor')!;
     expect(anchor).not.toBeNull();
     expect(anchor.style.left).toBe(`${pos.x}px`);
     expect(anchor.style.top).toBe(`${pos.y}px`);
@@ -1094,7 +1094,7 @@ describe('CanvasComponent context menu from the keyboard', () => {
     store.select(node.id, 'node');
     fixture.detectChanges();
     openWithShiftF10();
-    expect(items().map(labelOf)).toEqual(expect.arrayContaining(['Rename (F2)', 'Duplicate (Ctrl+D)', 'Delete state (Del)']));
+    expect(items().map(labelOf)).toEqual(expect.arrayContaining(['Rename', 'Duplicate', 'Delete state']));
 
     items().find(i => labelOf(i).startsWith('Delete'))!.click();
     fixture.detectChanges();
@@ -1108,7 +1108,11 @@ describe('CanvasComponent context menu from the keyboard', () => {
     store.select(node.id, 'node');
     fixture.detectChanges();
     openWithShiftF10();
-    const checked = items().filter(i => i.getAttribute('aria-checked') === 'true').map(labelOf);
+    // The kinds are a submenu; its entries are menuitemradio with the current one checked.
+    items().find(i => labelOf(i) === 'Kind')!.click();
+    fixture.detectChanges();
+    const radios = [...document.body.querySelectorAll<HTMLElement>('[role="menuitemradio"]')];
+    const checked = radios.filter(i => i.getAttribute('aria-checked') === 'true').map(labelOf);
     expect(checked).toContain('Set as final');
     expect(checked).not.toContain('Set as initial');
   });
