@@ -1,6 +1,7 @@
 import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { typeInto } from '../../../../core/ui/testing';
+import { settle, typeInto } from '../../../../core/ui/testing';
+import { MenuAction } from '../../../../shared/components/context-menu/context-menu';
 import { Column, EntityTableComponent } from './entity-table';
 
 interface Row { id: string; name: string; n: number }
@@ -8,7 +9,7 @@ interface Row { id: string; name: string; n: number }
 @Component({
   imports: [EntityTableComponent],
   template: `<tm-entity-table caption="Things" [rows]="rows()" [columns]="cols" [selectable]="true"
-                              (open)="opened.push($event.id)" (checkedChange)="checked = $event" />`,
+                              (open)="opened.push($event.id)" (checkedChange)="checked = $event" [actions]="actions" />`,
 })
 class HostComponent {
   rows = signal<Row[]>([
@@ -20,6 +21,8 @@ class HostComponent {
   ];
   opened: string[] = [];
   checked: string[] = [];
+  removed: string[] = [];
+  actions = (r: Row): MenuAction[] => [{ label: 'Delete', danger: true, run: () => { this.removed.push(r.id); } }];
 }
 
 describe('EntityTableComponent', () => {
@@ -67,5 +70,23 @@ describe('EntityTableComponent', () => {
   it('reports checked rows for bulk actions', () => {
     root.querySelector<HTMLInputElement>('thead mat-checkbox input')!.click();
     expect(host.checked).toEqual(['a', 'b', 'c']);
+  });
+
+  it('opens a context menu on right click with Edit and the view\'s quick edits', async () => {
+    const f = TestBed.createComponent(HostComponent);
+    f.detectChanges();
+    const row = f.nativeElement.querySelector('tbody tr') as HTMLElement;
+    row.dispatchEvent(new MouseEvent('contextmenu', { clientX: 5, clientY: 5, bubbles: true, cancelable: true }));
+    await settle(f);
+    const items = [...document.querySelectorAll<HTMLElement>('.mat-mdc-menu-panel [mat-menu-item]')];
+    expect(items.map(b => b.querySelector('.cm-label')?.textContent?.trim())).toEqual(['Edit', 'Delete']);
+    items[1].click();
+    await settle(f);
+    expect(f.componentInstance.removed).toEqual(['a']);
+    row.dispatchEvent(new MouseEvent('contextmenu', { clientX: 5, clientY: 5, bubbles: true, cancelable: true }));
+    await settle(f);
+    document.querySelector<HTMLElement>('.mat-mdc-menu-panel [mat-menu-item]')!.click();
+    await settle(f);
+    expect(f.componentInstance.opened).toEqual(['a']);
   });
 });

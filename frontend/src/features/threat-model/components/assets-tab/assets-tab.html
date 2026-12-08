@@ -1,4 +1,4 @@
-<tm-entity-table caption="Assets" [rows]="store.assets()" [columns]="columns()"
+<tm-entity-table caption="Assets" [actions]="actions" [rows]="store.assets()" [columns]="columns()"
                  [selectedId]="editor.editing()?.item?.id ?? null"
                  emptyText="No assets yet. Assets are what is worth protecting: data, secrets, code, capabilities."
                  (open)="edit($event)">

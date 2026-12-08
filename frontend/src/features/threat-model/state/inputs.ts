@@ -18,7 +18,9 @@ export function componentInput(c: ArchComponent): ArchComponentInput {
 export function flowInput(f: Flow): FlowInput {
   return {
     sourceId: f.sourceId, targetId: f.targetId, relationship: f.relationship,
-    label: f.label ?? null, protocol: f.protocol ?? null, bidirectional: f.bidirectional,
+    label: f.label ?? null, protocol: f.protocol ?? null, protocolText: f.protocolText ?? null,
+    port: f.port ?? null, protocolVersion: f.protocolVersion ?? null, targetServiceId: f.targetServiceId ?? null,
+    bidirectional: f.bidirectional,
     authentication: f.authentication, encrypted: f.encrypted, assetIds: [...f.assetIds],
     dataClassification: f.dataClassification ?? null, authorizationModel: f.authorizationModel ?? null,
     entryPoint: f.entryPoint ?? false,

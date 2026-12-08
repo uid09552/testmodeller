@@ -17,6 +17,9 @@ import { AiBadgeComponent } from '../ai-badge/ai-badge';
 import { EditorDrawerComponent } from '../editor-drawer/editor-drawer';
 import { Column, EntityTableComponent } from '../entity-table/entity-table';
 import { MultiPickComponent } from '../multi-pick/multi-pick';
+import { assetInput } from '../../state/inputs';
+import { QuickEdits } from '../../state/quick-edits';
+import { MenuAction } from '../../../../shared/components/context-menu/context-menu';
 
 type AssetDraft = AssetInput & { componentIds: string[]; flowIds: string[] };
 
@@ -39,6 +42,13 @@ export const ASSET_CATEGORIES: AssetCategory[] = [
 export class AssetsTabComponent {
   readonly v = fv;
   readonly store = inject(ThreatModelStore);
+  private readonly quick = new QuickEdits();
+  /** Quick edits of a row (right click). */
+  readonly actions = (a: Asset): MenuAction[] => [
+    this.quick.duplicate('assets', assetInput(a)),
+    this.quick.remove('assets', a.id, a.name, `Delete asset "${a.name}" and its links?`),
+  ];
+
   readonly selectId = input<string | null>(null);
   readonly categories = ASSET_CATEGORIES;
   readonly cia: CiaLevel[] = ['low', 'medium', 'high'];

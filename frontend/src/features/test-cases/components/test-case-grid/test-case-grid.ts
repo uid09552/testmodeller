@@ -103,6 +103,8 @@ export class TestCaseGridComponent implements OnDestroy {
   readonly edit = output<TestRow>();
   readonly remove = output<TestRow>();
   readonly showPath = output<TestRow>();
+  /** Right click (or the Menu key) on a test case row. */
+  readonly rowMenu = output<{ row: TestRow; event: MouseEvent }>();
   /** Number of matches, after each load. */
   readonly totalChange = output<number>();
   /** Rows that were just loaded. */
@@ -185,6 +187,10 @@ export class TestCaseGridComponent implements OnDestroy {
         if (!key) return;
         const s = this.sort();
         if (s.key !== key || s.dir !== col?.sort) this.sortChange.emit(key);
+      },
+      preventDefaultOnContextMenu: true,
+      onCellContextMenu: e => {
+        if (e.data?.kind === 'row' && e.event instanceof MouseEvent) this.rowMenu.emit({ row: e.data.row, event: e.event });
       },
       onRowDoubleClicked: e => {
         if (e.data?.kind === 'row') this.edit.emit(e.data.row);
@@ -354,7 +360,7 @@ export class TestCaseGridComponent implements OnDestroy {
     };
     if (row.modelId) button('route', 'Show path on the model', () => this.showPath.emit(row));
     button('edit', 'Edit Gherkin', () => this.edit.emit(row));
-    button('delete', 'Remove', () => this.remove.emit(row), true);
+    button('delete', `Delete test case ${row.ref}`, () => this.remove.emit(row), true);
     return box;
   }
 

@@ -45,7 +45,7 @@
   </div>
 
   <div class="rt__register">
-    <tm-entity-table caption="Risk register" [rows]="rows()" [columns]="columns()"
+    <tm-entity-table caption="Risk register" [actions]="actions" [rows]="rows()" [columns]="columns()"
                      [selectedId]="editor.editing()?.item?.id ?? null"
                      emptyText="No open threats to assess yet." (open)="edit($event)">
       <button type="button" toolbar matButton="outlined" [disabled]="!rows().length" (click)="exportCsv()">Export CSV</button>

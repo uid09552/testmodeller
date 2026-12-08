@@ -38,7 +38,8 @@
           @for (r of visible(); track r.id; let i = $index) {
             <tr tabindex="0" [class.et__row--selected]="selectedId() === r.id"
                 [attr.aria-selected]="selectedId() === r.id"
-                (keydown)="onRowKey($event, r, i)" (dblclick)="open.emit(r)">
+                (keydown)="onRowKey($event, r, i)" (dblclick)="open.emit(r)"
+                (contextmenu)="onContext($event, r)">
               @if (selectable()) {
                 <td class="et__check">
                   <mat-checkbox [attr.aria-label]="'Select ' + columns()[0].text(r)"
@@ -62,4 +63,5 @@
       </table>
     </div>
   }
+  <tm-context-menu [label]="caption() + ' row'" />
 </div>

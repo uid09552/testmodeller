@@ -1,5 +1,5 @@
 @if (!embedded()) {
-<tm-entity-table caption="Exposure zones" [rows]="store.zones()" [columns]="columns()"
+<tm-entity-table caption="Exposure zones" [actions]="actions" [rows]="store.zones()" [columns]="columns()"
                  [selectedId]="editor.editing()?.item?.id ?? null"
                  emptyText="No zones yet. Zones say where components run and how much they are trusted."
                  (open)="edit($event)">

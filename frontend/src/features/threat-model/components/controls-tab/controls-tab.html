@@ -16,7 +16,7 @@
   </mat-form-field>
 </div>
 
-<tm-entity-table caption="Security controls" [rows]="rows()" [columns]="columns()"
+<tm-entity-table caption="Security controls" [actions]="actions" [rows]="rows()" [columns]="columns()"
                  [selectedId]="editor.editing()?.item?.id ?? null"
                  emptyText="No controls yet. Controls prevent, detect or correct threats."
                  (open)="edit($event)">

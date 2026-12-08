@@ -26,6 +26,8 @@ import { EditorDrawerComponent } from '../editor-drawer/editor-drawer';
 import { Column, EntityTableComponent } from '../entity-table/entity-table';
 import { MultiPickComponent } from '../multi-pick/multi-pick';
 import { ConvertTestComponent } from '../convert-test/convert-test';
+import { QuickEdits } from '../../state/quick-edits';
+import { MenuAction } from '../../../../shared/components/context-menu/context-menu';
 
 /** Latest result as a symbol and a word. */
 export function resultText(t: SecurityTest): string {
@@ -54,6 +56,16 @@ type TestDraft = SecurityTestInput & { preconditionsText: string };
 export class SecurityTestsTabComponent {
   readonly v = fv;
   readonly store = inject(ThreatModelStore);
+  private readonly quick = new QuickEdits();
+  /** Quick edits of a row (right click). */
+  readonly actions = (t: SecurityTest): MenuAction[] => [
+    this.quick.choice('Status', 'flag', ['draft', 'ready', 'obsolete'] as const, t.status,
+      v => this.store.bulkTestStatus([t.id], v)),
+    { label: 'Record result', icon: 'fact_check', run: () => this.startRecording(t) },
+    this.quick.copyId(t.displayId),
+    this.quick.remove('security-tests', t.id, t.displayId, `Delete security test ${t.displayId} and its results?`),
+  ];
+
   private readonly dialog = inject(MatDialog);
   readonly selectId = input<string | null>(null);
   readonly types: SecurityTestType[] = [

@@ -18,8 +18,9 @@ export interface ConfirmDialogData {
     <h2 mat-dialog-title>{{ data.title }}</h2>
     <mat-dialog-content>{{ data.message }}</mat-dialog-content>
     <mat-dialog-actions align="end">
-      <button matButton [mat-dialog-close]="false" type="button">Cancel</button>
-      <button matButton="filled" [class.tm-danger]="data.danger" [mat-dialog-close]="true" cdkFocusInitial type="button">
+      <!-- A destructive action does not get the first focus, so Enter does not delete by accident. -->
+      <button matButton [mat-dialog-close]="false" type="button" [attr.cdkFocusInitial]="data.danger ? '' : null">Cancel</button>
+      <button matButton="filled" [class.tm-danger]="data.danger" [mat-dialog-close]="true" [attr.cdkFocusInitial]="data.danger ? null : ''" type="button">
         {{ data.action }}
       </button>
     </mat-dialog-actions>

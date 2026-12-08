@@ -45,7 +45,7 @@
 
 @if (message(); as m) { <p class="tm-hint tm-body" role="status">{{ m }}</p> }
 
-<tm-entity-table caption="Security tests" [rows]="rows()" [columns]="columns()" [selectable]="true"
+<tm-entity-table caption="Security tests" [actions]="actions" [rows]="rows()" [columns]="columns()" [selectable]="true"
                  [selectedId]="editor.editing()?.item?.id ?? null"
                  emptyText="No security tests yet. Generate them from threats, or add one."
                  (open)="edit($event)" (checkedChange)="checked.set($event)">

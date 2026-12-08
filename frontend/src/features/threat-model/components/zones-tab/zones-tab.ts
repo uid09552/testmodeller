@@ -14,6 +14,8 @@ import { InvalidFieldDirective } from '../../../../shared/components/invalid-fie
 import { AiBadgeComponent } from '../ai-badge/ai-badge';
 import { EditorDrawerComponent } from '../editor-drawer/editor-drawer';
 import { Column, EntityTableComponent } from '../entity-table/entity-table';
+import { QuickEdits } from '../../state/quick-edits';
+import { MenuAction } from '../../../../shared/components/context-menu/context-menu';
 
 export const ZONE_KINDS: ZoneKind[] = [
   'internet', 'partner', 'dmz', 'internal', 'restricted-data', 'management', 'identity',
@@ -34,6 +36,13 @@ export const ZONE_KINDS: ZoneKind[] = [
 export class ZonesTabComponent {
   readonly v = fv;
   readonly store = inject(ThreatModelStore);
+  private readonly quick = new QuickEdits();
+  /** Quick edits of a row (right click). */
+  readonly actions = (z: Zone): MenuAction[] => [
+    this.quick.duplicate('zones', { name: z.name, description: z.description ?? null, kind: z.kind, trustLevel: z.trustLevel }),
+    this.quick.remove('zones', z.id, z.name, this.deleteText(z)),
+  ];
+
   readonly selectId = input<string | null>(null);
   /** Only the editor, for the diagram. */
   readonly embedded = input(false);

@@ -88,7 +88,7 @@
 @if (store.model(); as m) {
   <tm-threat-grid [threatModelId]="m.id" [filters]="filters()" [groupBy]="groupBy()"
                   [revision]="store.threats()" [selectedId]="editor.editing()?.item?.id ?? null"
-                  [targetText]="targetText()" (open)="edit($event)"
+                  [targetText]="targetText()" (open)="edit($event)" (rowMenu)="rowMenu($event.threat, $event.event)"
                   (checkedChange)="checked.set($event)" (totalChange)="total.set($event); loadFailed.set(false)" (loadError)="loadFailed.set(true)" />
 }
 
@@ -236,3 +236,5 @@
     @if (e.item) { <tm-comments kind="threat" [targetId]="e.item.id" /> }
   </tm-editor-drawer>
 }
+
+<tm-context-menu label="Threat actions" />

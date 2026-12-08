@@ -262,10 +262,17 @@ export class ExplorerTreeComponent {
     e.stopPropagation();
     const trigger = this.ctxTrigger();
     trigger.closeMenu();
-    this.ctxMenu.set({ x: e.clientX, y: e.clientY, target });
+    // From the keyboard (Enter on "More actions", the Menu key) there is no pointer: open under the element.
+    let x = e.clientX, y = e.clientY;
+    if (x === 0 && y === 0 && e.currentTarget instanceof HTMLElement) {
+      const r = e.currentTarget.getBoundingClientRect();
+      x = r.left;
+      y = r.bottom;
+    }
+    this.ctxMenu.set({ x, y, target });
     const anchor = this.ctxAnchor().nativeElement;
-    anchor.style.left = `${e.clientX}px`;
-    anchor.style.top = `${e.clientY}px`;
+    anchor.style.left = `${x}px`;
+    anchor.style.top = `${y}px`;
     trigger.openMenu();
   }
 

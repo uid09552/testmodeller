@@ -75,7 +75,9 @@
         [staleText]="staleTextFn" [summaryOf]="summaryFn"
         (sortChange)="sortBy($event)" (totalChange)="onTotal($event)" (loaded)="onLoaded($event)"
         (failed)="onLoadFailed()"
-        (edit)="editRow($event)" (remove)="removeRow($event)" (showPath)="showPath($event)" />
+        (edit)="editRow($event)" (remove)="removeRow($event)" (showPath)="showPath($event)"
+        (rowMenu)="rowMenu($event.row, $event.event)" />
+      <tm-context-menu label="Test case actions" />
     </div>
   }
 </section>

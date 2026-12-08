@@ -200,6 +200,7 @@ boxes, e.g. the guide's stage steps:
 | Transient feedback | `ToastService.show({ message, type })` (snack bar) |
 | Persistent page notice | `tm-message-bar` |
 | Context / overflow menu | `mat-menu` + `mat-menu-item` (`matMenuTriggerFor`), sections with `mat-divider` |
+| Right-click menu of a row (quick edits) | `tm-context-menu` with `MenuAction[]` ([ADR 0072](docs/adr/0072-context-menus-for-quick-edits.md)): *Edit* first, then choices as submenus with the current value checked (`menuitemradio`), *Copy ID*, *Duplicate*, and *Delete* last, after a divider, in the error colour and always confirmed. It opens at the pointer, or under the row from the Menu key or Shift+F10, and focus returns to the row. In `tm-entity-table` pass `[actions]`; on an AG Grid use `onCellContextMenu` with `preventDefaultOnContextMenu` |
 | Hint | `matTooltip` (never the only carrier of information) |
 | Lists & groups | `mat-list` / `mat-nav-list` / `mat-selection-list`, `mat-expansion-panel`, `mat-tree` |
 | Cards / tiles | `mat-card` (`appearance="outlined"`) with `mat-card-header` / `mat-card-content` / `mat-card-actions` |
@@ -219,7 +220,8 @@ boxes, e.g. the guide's stage steps:
 | Divider | `mat-divider` |
 
 Shared components (`src/shared/components`, import from `shared/components/index`): `tm-pill`, `tm-kpi`,
-`tm-empty-state`, `tm-message-bar`, `tm-page-header`, `tm-chat-window`, `tm-proposal-pill`, `tm-state-dot`, `tm-phase-nav`.
+`tm-empty-state`, `tm-message-bar`, `tm-page-header`, `tm-chat-window`, `tm-proposal-pill`, `tm-state-dot`, `tm-phase-nav`,
+`tm-context-menu`.
 
 ### Buttons
 
@@ -228,7 +230,7 @@ Shared components (`src/shared/components`, import from `shared/components/index
 - One `filled` per view or dialog (e.g. *Generate*, *Save*, *Accept*).
 - Alternatives (`Cancel`, `Reject`) are `outlined` or text; low-emphasis and toolbar actions are text or `matIconButton`.
 - Destructive actions are confirmed with `ConfirmService.danger(...)`; their trigger is a text or `outlined` button, and
-  the confirming button in the dialog is drawn in the error colour.
+  the confirming button in the dialog is drawn in the error colour. The first focus is on *Cancel*, so Enter never deletes.
 - Dialog footer (`mat-dialog-actions align="end"`): secondary left, primary right.
 - Long-running actions show a `mat-spinner` (`diameter="16"`) inside the button and set `disabled` plus `aria-busy`.
 
