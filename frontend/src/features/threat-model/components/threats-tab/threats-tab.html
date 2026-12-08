@@ -95,7 +95,7 @@
 @if (editor.editing(); as e) {
   <tm-editor-drawer [heading]="e.item ? e.item.displayId + ' ' + e.item.title : 'New threat'"
                     [busy]="editor.busy()" [canDelete]="!!e.item" [error]="editor.error()"
-                    (save)="editor.save()" (closed)="editor.close()"
+                    (save)="editor.save()" (closed)="editor.requestClose()"
                     (remove)="editor.remove('Delete threat ' + e.item?.displayId + '?')">
     @if (e.item?.origin === 'ai') { <p class="tm-body"><tm-ai-badge origin="ai" [source]="e.item!.source" /> Created from an AI proposal.</p> }
     @if (e.item?.status === 'candidate') {

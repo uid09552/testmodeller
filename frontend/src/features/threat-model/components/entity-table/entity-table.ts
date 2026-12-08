@@ -41,6 +41,8 @@ export class EntityTableComponent<T extends { id: string }> {
   readonly selectedId = input<string | null>(null);
   /** Text shown when there are no rows at all. */
   readonly emptyText = input('Nothing here yet.');
+  /** Title of the empty state; say what is missing ("No assets yet"). */
+  readonly emptyHeader = input('Nothing here yet');
   /** Quick edits of a row for its context menu, after *Edit* (status, duplicate, delete…). */
   readonly actions = input<((row: T) => MenuAction[]) | null>(null);
   readonly open = output<T>();

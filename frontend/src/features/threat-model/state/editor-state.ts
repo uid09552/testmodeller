@@ -14,6 +14,8 @@ export class EditorState<T extends { id: string; version: number }, D> {
   readonly busy = signal(false);
   readonly error = signal<string | null>(null);
   private readonly confirmer = inject(ConfirmService);
+  /** The draft as it was opened, to tell whether anything was typed. */
+  private opened = '';
 
   constructor(
     private readonly persist: (draft: D, item: T | null) => Promise<unknown>,
@@ -23,7 +25,23 @@ export class EditorState<T extends { id: string; version: number }, D> {
   open(item: T | null, draft: D): void {
     this.attempted.set(false);
     this.error.set(null);
+    this.opened = JSON.stringify(draft);
     this.editing.set({ item, draft });
+  }
+
+  /** Whether the draft differs from what was opened. */
+  get dirty(): boolean {
+    const e = this.editing();
+    return !!e && JSON.stringify(e.draft) !== this.opened;
+  }
+
+  /**
+   * Closes on Cancel, Escape or the close button: an untouched draft closes at once, a changed one asks first
+   * (Escape and the backdrop must not throw typed input away).
+   */
+  async requestClose(): Promise<void> {
+    if (this.dirty && !(await this.confirmer.ask('Discard changes?', 'What you typed has not been saved.', 'Discard'))) return;
+    this.close();
   }
 
   close(): void {

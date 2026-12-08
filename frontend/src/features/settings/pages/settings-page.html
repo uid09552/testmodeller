@@ -17,9 +17,7 @@
         <span class="tm-body-sm">Loading the current configuration…</span>
       </div>
     } @else if (error(); as err) {
-      <tm-message-bar type="danger">
-        {{ err }} Reload the page to try again.
-      </tm-message-bar>
+      <tm-message-bar type="danger" [retryable]="true" (retry)="load()">{{ err }}</tm-message-bar>
     } @else if (settings(); as s) {
       <dl class="ai-config tm-body">
         <dt class="tm-body-sm-sbold">Provider</dt>

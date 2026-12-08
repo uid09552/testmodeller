@@ -57,8 +57,8 @@ describe('ManagementTabComponent', () => {
     const { root } = await mount(true);
     const text = (root.textContent ?? '').replace(/\s+/g, ' ');
     expect(text).toContain('Protocols across trust boundaries');
-    expect(text).toMatch(/Cleartext crossings\s*1/);
-    expect(text).toMatch(/Administrative crossings\s*1/);
+    expect(text).toMatch(/Cleartext crossings\s*(?:warning|error)?\s*1/);
+    expect(text).toMatch(/Administrative crossings\s*(?:warning|error)?\s*1/);
   });
 
   it('says whether the gate passes or what blocks it', async () => {

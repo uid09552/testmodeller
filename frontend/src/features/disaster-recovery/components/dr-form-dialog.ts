@@ -1,4 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, ElementRef, inject, signal, viewChildren } from '@angular/core';
+import { merge } from 'rxjs';
+import { filter } from 'rxjs/operators';
 import { MatButtonModule } from '@angular/material/button';
 import { ErrorStateMatcher } from '@angular/material/core';
 import { MatDialogModule, MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
@@ -7,6 +9,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatInput, MatInputModule } from '@angular/material/input';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatSelect, MatSelectModule } from '@angular/material/select';
+import { ConfirmService } from '../../../core/ui/confirm';
 import { fv } from '../../../core/ui/form-events';
 import { MessageBarComponent } from '../../../shared/components/message-bar/message-bar';
 import { errorMessage } from '../../threat-model/state/threat-model.store';
@@ -206,8 +209,18 @@ export class DrFormDialogComponent {
   readonly phases = PHASES;
   readonly fv = fv;
 
+  constructor() {
+    // The dialog does not close by itself, so a runbook with 200 typed steps survives a slip of the mouse.
+    this.ref.disableClose = true;
+    merge(this.ref.backdropClick?.() ?? [], this.ref.keydownEvents?.().pipe(filter(e => e.key === 'Escape')) ?? [])
+      .subscribe(() => void this.cancel());
+  }
+
   private readonly values = signal<Record<string, unknown>>({ ...this.data.values });
   readonly steps = signal<StepDraft[]>(this.initialSteps());
+  private readonly confirmer = inject(ConfirmService);
+  /** The form as it was opened, to tell whether anything was typed. */
+  private readonly opened = JSON.stringify({ v: this.values(), s: this.steps() });
   readonly error = signal<string | null>(null);
   readonly busy = signal(false);
   /** Fields the user has left; they show their error. After a failed submit all of them do. */
@@ -372,7 +385,10 @@ export class DrFormDialogComponent {
     }
   }
 
-  cancel(): void {
+  /** Cancel, Escape and a click outside: a changed form asks before it is thrown away. */
+  async cancel(): Promise<void> {
+    const dirty = JSON.stringify({ v: this.values(), s: this.steps() }) !== this.opened;
+    if (dirty && !(await this.confirmer.ask('Discard changes?', 'What you typed has not been saved.', 'Discard'))) return;
     this.ref.close();
   }
 }

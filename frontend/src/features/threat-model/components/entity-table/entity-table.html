@@ -10,7 +10,7 @@
   </div>
 
   @if (rows().length === 0) {
-    <tm-empty-state header="Nothing here yet" [description]="emptyText()" icon="inbox" />
+    <tm-empty-state [header]="emptyHeader()" [description]="emptyText()" icon="inbox" />
   } @else {
     <div class="et__wrap">
       <table class="et__table tm-body">

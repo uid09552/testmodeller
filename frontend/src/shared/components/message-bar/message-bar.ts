@@ -19,6 +19,9 @@ const ICON: Record<MessageType, string> = { information: 'info', success: 'check
       <div class="bar tm-body" [class]="'bar bar--' + type()" [attr.role]="type() === 'danger' ? 'alert' : 'status'">
         <mat-icon aria-hidden="true">{{ icon() }}</mat-icon>
         <div class="bar__text"><ng-content /></div>
+        @if (retryable()) {
+          <button matButton type="button" (click)="retry.emit()">Try again</button>
+        }
         @if (dismissible()) {
           <button matIconButton type="button" aria-label="Dismiss message" (click)="dismiss()"><mat-icon>close</mat-icon></button>
         }
@@ -39,6 +42,9 @@ const ICON: Record<MessageType, string> = { information: 'info', success: 'check
 export class MessageBarComponent {
   readonly type = input<MessageType>('information');
   readonly dismissible = input<boolean>(false);
+  /** Adds a *Try again* button for an error that a second attempt can fix. */
+  readonly retryable = input<boolean>(false);
+  readonly retry = output<void>();
   readonly dismissed = output<void>();
   protected readonly hidden = signal(false);
   protected readonly icon = computed(() => ICON[this.type()]);

@@ -1,5 +1,5 @@
 @if (!embedded()) {
-<tm-entity-table caption="Architecture components" [actions]="actions" [rows]="store.components()" [columns]="columns()"
+<tm-entity-table emptyHeader="No components yet" caption="Architecture components" [actions]="actions" [rows]="store.components()" [columns]="columns()"
                  [selectedId]="editor.editing()?.item?.id ?? null"
                  emptyText="No components yet. Register the services, data stores, identity providers and external users of the system."
                  (open)="edit($event)">
@@ -13,7 +13,7 @@
 @if (editor.editing(); as e) {
   <tm-editor-drawer [properties]="propertiesTpl()" [(tab)]="drawerTab" [heading]="e.item ? 'Component ' + e.item.name : 'New component'" [busy]="editor.busy()"
                     [canDelete]="!!e.item" [error]="editor.error()"
-                    (save)="editor.save()" (closed)="editor.close()" (remove)="editor.remove(deleteText(e.item))">
+                    (save)="editor.save()" (closed)="editor.requestClose()" (remove)="editor.remove(deleteText(e.item))">
     @if (e.item?.origin === 'ai') { <p class="tm-body"><tm-ai-badge origin="ai" [source]="e.item!.source" /> Created from an AI proposal.</p> }
     <mat-form-field>
       <mat-label>Name</mat-label>

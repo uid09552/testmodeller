@@ -77,7 +77,7 @@ export class ReportTabComponent {
     };
   }
 
-  private async build(baselineId: string | null): Promise<void> {
+  async build(baselineId: string | null): Promise<void> {
     const gen = ++this.generation;
     this.error.set(null);
     const today = new Date().toISOString().slice(0, 10);

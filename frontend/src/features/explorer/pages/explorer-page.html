@@ -31,7 +31,7 @@
           @for (model of feat.models; track model.id) {
             <div class="col-12 col-md-6 col-xl-4">
               <mat-card appearance="outlined" class="detail-card" role="button" tabindex="0"
-                      (click)="openModel(model, feat)" (keydown.enter)="openModel(model, feat)">
+                      (click)="openModel(model, feat)" (keydown.enter)="openModel(model, feat)" (keydown.space)="$event.preventDefault(); openModel(model, feat)">
               <mat-card-content>
                 <mat-icon aria-hidden="true">schema</mat-icon>
                 <span class="tm-body-sbold">{{ model.name }}</span>
@@ -67,7 +67,7 @@
           @for (feat of comp.features; track feat.id) {
             <div class="col-12 col-md-6 col-xl-4">
               <mat-card appearance="outlined" class="detail-card" role="button" tabindex="0"
-                      (click)="selectFeature(comp, feat)" (keydown.enter)="selectFeature(comp, feat)">
+                      (click)="selectFeature(comp, feat)" (keydown.enter)="selectFeature(comp, feat)" (keydown.space)="$event.preventDefault(); selectFeature(comp, feat)">
               <mat-card-content>
                 <mat-icon aria-hidden="true">description</mat-icon>
                 <span class="tm-body-sbold">{{ feat.name }}</span>
@@ -108,7 +108,7 @@
           @for (comp of proj.components; track comp.id) {
             <div class="col-12 col-md-6 col-xl-4">
               <mat-card appearance="outlined" class="detail-card" role="button" tabindex="0"
-                      (click)="selectComponent(comp)" (keydown.enter)="selectComponent(comp)">
+                      (click)="selectComponent(comp)" (keydown.enter)="selectComponent(comp)" (keydown.space)="$event.preventDefault(); selectComponent(comp)">
               <mat-card-content>
                 <mat-icon aria-hidden="true">apps</mat-icon>
                 <span class="tm-body-sbold">{{ comp.name }}</span>
@@ -135,7 +135,7 @@
           @for (proj of store.projects(); track proj.id) {
             <div class="col-12 col-md-6 col-xl-4">
               <mat-card appearance="outlined" class="detail-card" role="button" tabindex="0"
-                        (click)="selectProject(proj)" (keydown.enter)="selectProject(proj)">
+                        (click)="selectProject(proj)" (keydown.enter)="selectProject(proj)" (keydown.space)="$event.preventDefault(); selectProject(proj)">
                 <mat-card-content>
                   <mat-icon aria-hidden="true">folder</mat-icon>
                   <span class="tm-body-sbold">{{ proj.name }}</span>
