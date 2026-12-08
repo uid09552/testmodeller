@@ -2,16 +2,17 @@
   <tm-page-header title="Threat modeling"
                   subtitle="What we build, what can go wrong, how serious it is, what we do about it, and whether it worked">
     @if (store.model()) {
-      <button matButton="outlined" type="button" [attr.aria-label]="tracker.tracker() ? 'Issue tracker, on' : 'Issue tracker'" (click)="openTracker()">
-        <mat-icon>confirmation_number</mat-icon>Issue tracker
-        @if (tracker.tracker()) { <tm-pill variant="success" icon="check_circle">On</tm-pill> }
+      <button matButton="outlined" type="button" [matMenuTriggerFor]="more" aria-label="More threat model actions">
+        <mat-icon aria-hidden="true">more_horiz</mat-icon>More
       </button>
-      <button matButton="outlined" type="button" aria-label="Import architecture" (click)="openImport()">
-        <mat-icon>upload_file</mat-icon>Import
-      </button>
-      <button matButton="outlined" type="button" aria-label="Templates and linked models" (click)="openTemplates()">
-        <mat-icon>content_copy</mat-icon>Templates
-      </button>
+      <mat-menu #more="matMenu">
+        <button mat-menu-item type="button" (click)="openTracker()">
+          <mat-icon>confirmation_number</mat-icon>
+          <span>Issue tracker@if (tracker.tracker()) { (on) }</span>
+        </button>
+        <button mat-menu-item type="button" (click)="openImport()"><mat-icon>upload_file</mat-icon>Import architecture</button>
+        <button mat-menu-item type="button" (click)="openTemplates()"><mat-icon>content_copy</mat-icon>Templates and linked models</button>
+      </mat-menu>
       <button matButton="tonal" type="button" class="tmw__ai" [attr.aria-expanded]="aiOpen()"
               [attr.aria-label]="store.proposals().length ? 'AI assistant, ' + store.proposals().length + ' proposals to decide' : 'AI assistant'"
               (click)="aiOpen.set(!aiOpen())">
@@ -20,16 +21,6 @@
           <tm-pill variant="information" aria-hidden="true">{{ n }}</tm-pill>
         }
       </button>
-    }
-    @if (projects().length) {
-      <mat-form-field class="tmw__project">
-        <mat-label>Project</mat-label>
-        <mat-select [value]="projectId() ?? ''" (selectionChange)="setProject(v.str($event))">
-          @for (p of projects(); track p.id) {
-            <mat-option [value]="p.id">{{ p.name }}</mat-option>
-          }
-        </mat-select>
-      </mat-form-field>
     }
   </tm-page-header>
 
