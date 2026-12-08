@@ -6,6 +6,9 @@ import { SearchItem } from './search-engine';
 import { SearchIndex } from './search-index';
 
 describe('SearchDialogComponent', () => {
+  // jsdom does not implement scrollIntoView; the dialog calls it in a microtask after a key press.
+  beforeAll(() => { Element.prototype.scrollIntoView ??= () => undefined; });
+
   const opened: string[] = [];
   const item = (id: string, kind: SearchItem['kind'], title: string, path?: string): SearchItem =>
     ({ id, kind, title, path, go: () => opened.push(id) });

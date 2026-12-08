@@ -52,7 +52,7 @@ import { ThreatModelStore } from '../state/threat-model.store';
 import { ThreatModelMethod } from '../../../core/api/threat-model-api';
 import { StatusPillComponent } from '../../../shared/components/status-pill/status-pill';
 import { PhaseNavComponent, toPhases, type DotState } from '../../../shared/components';
-import { isTab, navTab, phasesFor, TabSlug, TABS, tabState } from '../state/threat-model-view';
+import { isTab, LEGACY_TABS, phasesFor, TabSlug, TABS, tabState } from '../state/threat-model-view';
 import { AiTranscript } from '../state/ai-transcript';
 import { WorkspaceNav } from '../state/workspace-nav';
 
@@ -94,6 +94,7 @@ export class WorkspacePageComponent {
   readonly projectId = computed(() => this.params().get('projectId'));
   readonly tab = computed<TabSlug>(() => {
     const t = this.params().get('tab');
+    if (t && LEGACY_TABS[t]) return LEGACY_TABS[t].tab;
     return isTab(t) ? t : 'overview';
   });
   readonly newName = signal('');
@@ -152,10 +153,9 @@ export class WorkspacePageComponent {
   /** The method a new threat model is created with. */
   readonly newMethod = signal<ThreatModelMethod>('tra');
   /** The navigation entry of the open page. */
-  readonly navCurrent = computed(() => navTab(this.tab()));
   /** The STRIDE page has two views of the same work; the old walkthrough address opens the second. */
-  readonly strideView = linkedSignal<'matrix' | 'walkthrough'>(() => this.tab() === 'stride-walkthrough' ? 'walkthrough' : 'matrix');
-  readonly tabLabel = computed(() => TABS.find(t => t.slug === navTab(this.tab()))?.label ?? '');
+  readonly strideView = linkedSignal<'matrix' | 'walkthrough'>(() => this.query().get('view') === 'walkthrough' ? 'walkthrough' : 'matrix');
+  readonly tabLabel = computed(() => TABS.find(t => t.slug === this.tab())?.label ?? '');
 
   constructor() {
     // No project in the URL: open the first one once the projects are known.
@@ -164,6 +164,15 @@ export class WorkspacePageComponent {
       if (!this.projectId() && first) {
         untracked(() => void this.router.navigate(['/threat-modeling', first.id, 'overview'], { replaceUrl: true }));
       }
+    });
+    // An old address (…/description, …/stride-walkthrough) opens the page that now holds it.
+    effect(() => {
+      const legacy = LEGACY_TABS[this.params().get('tab') ?? ''];
+      const id = this.projectId();
+      if (!legacy || !id) return;
+      untracked(() => void this.router.navigate(['/threat-modeling', id, legacy.tab], {
+        replaceUrl: true, queryParams: legacy.view ? { view: legacy.view } : {},
+      }));
     });
     effect(() => {
       const id = this.projectId();

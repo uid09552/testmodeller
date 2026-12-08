@@ -1,7 +1,7 @@
 import { flow, test as secTest, threat } from '../testing/fixtures';
 import { component } from '../testing/fixtures';
 import {
-  navTab,
+  LEGACY_TABS,
   csv, freeSpot, highestLevel, isTab, label, layerOf, levelText, regionAt, riskRegisterCsv,
   securityTestsCsv, securityTestsGherkin, phasesFor, tabState, targetName,
 } from './threat-model-view';
@@ -101,7 +101,7 @@ describe('tabState (status circle of a threat model tab)', () => {
   };
 
   it('is open when a tab has nothing, and none for the report', () => {
-    for (const t of ['overview', 'description', 'diagram', 'components', 'data-flows', 'zones', 'assets', 'threats', 'risks', 'controls',
+    for (const t of ['overview', 'diagram', 'components', 'data-flows', 'zones', 'assets', 'threats', 'risks', 'controls',
       'security-tests', 'baselines'] as const) {
       expect(tabState(t, empty)).toBe('open');
     }
@@ -112,12 +112,12 @@ describe('tabState (status circle of a threat model tab)', () => {
     const base = { ...empty, components: [{}], flows: [{}] };
     expect(tabState('diagram', base)).toBe('done');
     expect(tabState('diagram', { ...empty, components: [{}] })).toBe('started');
-    expect(tabState('overview', { ...base, warnings: 0 })).toBe('done');
     expect(tabState('overview', { ...base, warnings: 3 })).toBe('started');
-    // the description is done with a scope and objectives, started with any text
-    expect(tabState('description', { ...empty, description: ['What', 'Why', '', ''] })).toBe('done');
-    expect(tabState('description', { ...empty, description: ['What', '', '', ''] })).toBe('started');
-    expect(tabState('description', { ...empty, description: ['', '', '  ', 'x'] })).toBe('started');
+    // the overview also holds the description: done needs a scope and objectives, any text starts it
+    expect(tabState('overview', { ...base, warnings: 0, description: ['What', 'Why', '', ''] })).toBe('done');
+    expect(tabState('overview', { ...base, warnings: 0, description: ['What', '', '', ''] })).toBe('started');
+    expect(tabState('overview', { ...empty, description: ['', '', '  ', 'x'] })).toBe('started');
+    expect(tabState('overview', empty)).toBe('open');
     expect(tabState('threats', { ...empty, threats: [{ status: 'open', currentLevel: null }] })).toBe('done');
     expect(tabState('threats', { ...empty, threats: [{ status: 'candidate', currentLevel: null }] })).toBe('started');
     expect(tabState('risks', { ...empty, threats: [{ status: 'open', currentLevel: 'high' }, { status: 'open', currentLevel: null }] }))
@@ -138,15 +138,18 @@ describe('tabState (status circle of a threat model tab)', () => {
     // The walkthrough and the description are views inside other pages (issue #130).
     expect(keys('stride')).not.toContain('stride-walkthrough');
     expect(keys('stride')).not.toContain('description');
-    expect(navTab('stride-walkthrough')).toBe('stride');
-    expect(navTab('description')).toBe('overview');
+    expect(LEGACY_TABS['stride-walkthrough']).toEqual({ tab: 'stride', view: 'walkthrough' });
+    expect(LEGACY_TABS['description']).toEqual({ tab: 'overview' });
+    expect(isTab('description')).toBe(false);
   });
 
   it('judges the STRIDE tabs by what is reviewed', () => {
     const base = { components: [], flows: [], zones: [], assets: [], threats: [], controls: [], tests: [], baselines: [], warnings: 0, description: [] };
     expect(tabState('stride', { ...base, stride: { applicable: 4, considered: 2 } })).toBe('started');
     expect(tabState('stride', { ...base, stride: { applicable: 4, considered: 4 } })).toBe('done');
-    expect(tabState('stride-walkthrough', { ...base, walk: { reviewed: 0, flows: 2 } })).toBe('open');
-    expect(tabState('stride-walkthrough', { ...base, walk: { reviewed: 2, flows: 2 } })).toBe('done');
+    // a half reviewed walkthrough keeps the page started, an unused one does not hold it back
+    expect(tabState('stride', { ...base, walk: { reviewed: 0, flows: 2 } })).toBe('open');
+    expect(tabState('stride', { ...base, stride: { applicable: 4, considered: 4 }, walk: { reviewed: 1, flows: 2 } })).toBe('started');
+    expect(tabState('stride', { ...base, stride: { applicable: 4, considered: 4 }, walk: { reviewed: 2, flows: 2 } })).toBe('done');
   });
 });

@@ -12,7 +12,6 @@ import type { DotState, PhaseDef } from '../../../shared/components';
 /** Workspace tabs, in order; the slug is the URL segment. */
 export const TABS = [
   { slug: 'overview', label: 'Overview' },
-  { slug: 'description', label: 'Description' },
   { slug: 'diagram', label: 'Diagram' },
   { slug: 'components', label: 'Components' },
   { slug: 'tasks', label: 'Architecture tasks' },
@@ -23,7 +22,6 @@ export const TABS = [
   { slug: 'use-cases', label: 'Use cases' },
   { slug: 'threats', label: 'Threats' },
   { slug: 'stride', label: 'STRIDE matrix' },
-  { slug: 'stride-walkthrough', label: 'STRIDE walkthrough' },
   { slug: 'attack-trees', label: 'Attack trees' },
   { slug: 'risks', label: 'Risks' },
   { slug: 'controls', label: 'Controls' },
@@ -117,11 +115,13 @@ const count = (n: number): DotState => (n > 0 ? 'done' : 'open');
  */
 export function tabState(slug: TabSlug, f: TabFacts): DotState | null {
   switch (slug) {
-    case 'overview':
-      return f.components.length === 0 ? 'open' : f.warnings === 0 ? 'done' : 'started';
-    case 'description': {
+    case 'overview': {
+      // The overview page also holds the description: done with a scope and objectives, started with any text.
       const [scope, objectives] = f.description.map(t => !!t?.trim());
-      return scope && objectives ? 'done' : f.description.some(t => !!t?.trim()) ? 'started' : 'open';
+      const described = scope && objectives;
+      const anyText = f.description.some(t => !!t?.trim());
+      if (f.components.length === 0) return anyText ? 'started' : 'open';
+      return f.warnings === 0 && described ? 'done' : 'started';
     }
     case 'diagram':
       return f.components.length > 0 && f.flows.length > 0 ? 'done' : f.components.length > 0 ? 'started' : 'open';
@@ -134,12 +134,13 @@ export function tabState(slug: TabSlug, f: TabFacts): DotState | null {
       return live.length === 0 ? 'open' : live.some(t => t.status === 'candidate') ? 'started' : 'done';
     }
     case 'stride': {
+      // The page has the matrix and the walkthrough: done when the matrix is and no flow review is half done.
       const m = f.stride;
-      return !m || m.considered === 0 ? 'open' : m.considered >= m.applicable ? 'done' : 'started';
-    }
-    case 'stride-walkthrough': {
+      const matrix: DotState = !m || m.considered === 0 ? 'open' : m.considered >= m.applicable ? 'done' : 'started';
       const w = f.walk;
-      return !w || w.flows === 0 || w.reviewed === 0 ? 'open' : w.reviewed >= w.flows ? 'done' : 'started';
+      const walk: DotState = !w || w.flows === 0 || w.reviewed === 0 ? 'open' : w.reviewed >= w.flows ? 'done' : 'started';
+      if (matrix === 'open' && walk === 'open') return 'open';
+      return matrix === 'done' && walk !== 'started' ? 'done' : 'started';
     }
     case 'risks': {
       const rated = f.threats.filter(t => t.status === 'open' || t.status === 'mitigated' || t.status === 'accepted');
@@ -376,7 +377,11 @@ export function freeSpot(taken: Rect[], w: number, h: number, within?: Rect): { 
   return { x: x0, y: y0 + taken.length * (h + 24) };
 }
 
-/** The page of the navigation a tab belongs to: the description is part of the overview, the walkthrough of STRIDE. */
-export function navTab(slug: TabSlug): TabSlug {
-  return slug === 'description' ? 'overview' : slug === 'stride-walkthrough' ? 'stride' : slug;
-}
+/**
+ * Addresses of pages that now live inside another one (issue #130): the page to open and, for STRIDE, the view.
+ * They keep working as redirects.
+ */
+export const LEGACY_TABS: Record<string, { tab: TabSlug; view?: string }> = {
+  description: { tab: 'overview' },
+  'stride-walkthrough': { tab: 'stride', view: 'walkthrough' },
+};
