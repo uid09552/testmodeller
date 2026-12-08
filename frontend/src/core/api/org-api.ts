@@ -154,6 +154,14 @@ export class OrgApi {
     return this.api.patch<ModelSummary>(`/models/${id}`, { status }, { version: cur.version });
   }
 
+  async duplicateComponent(id: string): Promise<Component> {
+    return this.api.post<Component>(`/components/${id}/duplicate`, {});
+  }
+
+  async duplicateFeature(id: string): Promise<Feature> {
+    return this.api.post<Feature>(`/features/${id}/duplicate`, {});
+  }
+
   async duplicateModel(id: string, name: string): Promise<Model> {
     return this.api.post<Model>(`/models/${id}/duplicate`, { name });
   }

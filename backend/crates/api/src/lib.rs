@@ -334,6 +334,8 @@ fn api(state: AppState, auth: AuthMode, mcp: Option<mcp_http::McpState>) -> Rout
                 .delete(org::delete_feature),
         )
         .route("/features/{id}/move", post(org::move_feature))
+        .route("/features/{id}/duplicate", post(org::duplicate_feature))
+        .route("/components/{id}/duplicate", post(org::duplicate_component))
         .route(
             "/features/{id}/models",
             get(models::list_models).post(models::create_model),

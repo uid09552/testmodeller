@@ -693,6 +693,13 @@ impl From<&d::Model> for ModelDto {
     }
 }
 
+/// Body of `POST /components/{id}/duplicate` and `POST /features/{id}/duplicate`.
+#[derive(Debug, Clone, Default, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DuplicateItem {
+    pub name: Option<String>,
+}
+
 /// Body of `POST /models/{id}/duplicate`.
 #[derive(Debug, Clone, Default, Deserialize)]
 #[serde(rename_all = "camelCase")]

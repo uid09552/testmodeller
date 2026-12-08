@@ -335,4 +335,15 @@ describe('ExplorerTreeComponent: threat models', () => {
       expect(store.duplicateModel).toHaveBeenCalledWith('p1', 'c1', 'f1', 'm1', 'Flow');
     });
   });
+
+  describe('duplicate component and feature (#127)', () => {
+    it('offers Duplicate on a component', async () => {
+      const store = TestBed.inject(ExplorerStore) as unknown as { duplicateComponent: ReturnType<typeof vi.fn> };
+      store.duplicateComponent = vi.fn(async () => null);
+      await contextMenu(root.querySelector<HTMLElement>('[aria-label="Component Payments"]')!);
+      menuButtons().find(b => b.textContent?.includes('Duplicate'))!.click();
+      await settle();
+      expect(store.duplicateComponent).toHaveBeenCalledWith('p1', 'c1');
+    });
+  });
 });

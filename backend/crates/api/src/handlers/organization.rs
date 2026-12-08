@@ -1,5 +1,6 @@
 //! System, projects, components, features, tree and search.
 
+use axum::body::Bytes;
 use axum::extract::{RawQuery, State};
 use axum::http::StatusCode;
 use axum::Json;
@@ -10,7 +11,7 @@ use uuid::Uuid;
 use crate::auth::Identity;
 use crate::dto::*;
 use crate::error::{ApiError, ApiResult};
-use crate::extract::{ApiJson, ApiPath, ApiQuery, IfMatch, Paging};
+use crate::extract::{optional_json, ApiJson, ApiPath, ApiQuery, IfMatch, Paging};
 use crate::tenant_guard::require_tenant;
 use crate::AppState;
 
@@ -271,4 +272,38 @@ pub async fn move_feature(
     require_tenant(&state, &identity, TenantScope::Component, body.component_id).await?;
     let f = state.store.move_feature(id, body.component_id).await?;
     Ok(Json((&f).into()))
+}
+
+/// `POST /components/{componentId}/duplicate` — the component with its features and models.
+pub async fn duplicate_component(
+    State(state): State<AppState>,
+    ApiPath(id): ApiPath<Uuid>,
+    body: Bytes,
+) -> ApiResult<(StatusCode, Json<ComponentDto>)> {
+    let body: DuplicateItem = optional_json(&body)?.unwrap_or_default();
+    if let Some(n) = &body.name {
+        check_len("name", n, 1, 200)?;
+    }
+    let c = state
+        .store
+        .duplicate_component(id, body.name.as_deref())
+        .await?;
+    Ok((StatusCode::CREATED, Json((&c).into())))
+}
+
+/// `POST /features/{featureId}/duplicate` — the feature with its models (not its test cases).
+pub async fn duplicate_feature(
+    State(state): State<AppState>,
+    ApiPath(id): ApiPath<Uuid>,
+    body: Bytes,
+) -> ApiResult<(StatusCode, Json<FeatureDto>)> {
+    let body: DuplicateItem = optional_json(&body)?.unwrap_or_default();
+    if let Some(n) = &body.name {
+        check_len("name", n, 1, 200)?;
+    }
+    let f = state
+        .store
+        .duplicate_feature(id, body.name.as_deref())
+        .await?;
+    Ok((StatusCode::CREATED, Json((&f).into())))
 }
