@@ -3,6 +3,7 @@ import { Router, RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatIconModule } from '@angular/material/icon';
+import { MatMenuModule } from '@angular/material/menu';
 import { DrIndex } from '../../disaster-recovery/state/dr-index';
 import { errorMessage } from '../../threat-model/state/threat-model.store';
 import { scoreVariant } from '../../disaster-recovery/state/dr-config';
@@ -23,7 +24,7 @@ import {
 @Component({
   selector: 'tm-explorer-page',
   imports: [
-    MatButtonModule, MatCardModule, MatIconModule, RouterLink,
+    MatButtonModule, MatCardModule, MatIconModule, MatMenuModule, RouterLink,
     EmptyStateComponent, MessageBarComponent, PageHeaderComponent, StatusPillComponent,
   ],
   templateUrl: './explorer-page.html',

@@ -11,7 +11,9 @@ import { BottomPanelComponent } from '../components/bottom-panel/bottom-panel';
 import { MatButtonModule } from '@angular/material/button';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatDialog } from '@angular/material/dialog';
+import { MatDividerModule } from '@angular/material/divider';
 import { MatIconModule } from '@angular/material/icon';
+import { MatMenuModule } from '@angular/material/menu';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatTabsModule } from '@angular/material/tabs';
 import { firstValueFrom } from 'rxjs';
@@ -45,7 +47,7 @@ export type EditorMode = 'edit' | 'present' | 'table';
 @Component({
   selector: 'tm-model-editor-page',
   imports: [CanvasComponent, TestCasesPanelComponent, PropertiesPanelComponent, BottomPanelComponent, ChatWindowComponent, AiChatComponent, ModelTableComponent,
-    MatButtonModule, MatButtonToggleModule, MatIconModule, MatProgressSpinnerModule, MatTabsModule, RouterLink, StatusPillComponent],
+    MatButtonModule, MatButtonToggleModule, MatDividerModule, MatIconModule, MatMenuModule, MatProgressSpinnerModule, MatTabsModule, RouterLink, StatusPillComponent],
   // Each editor instance gets its own stores. The chat store is here, not in
   // the chat window, so the transcript survives closing the window.
   providers: [
