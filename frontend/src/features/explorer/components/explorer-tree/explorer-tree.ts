@@ -387,12 +387,14 @@ export class ExplorerTreeComponent {
         return [
           { label: 'Rename', icon: 'edit', hint: 'F2', run: () => this.startEdit(t.component.id, t.component.name) },
           { label: 'Add feature', icon: 'add', run: () => this.openNewPrompt('feature', t.project.id, t.component.id) },
+          { label: 'Duplicate', icon: 'content_copy', run: () => this.store.duplicateComponent(t.project.id, t.component.id) },
           del('Delete component', () => void this.confirmDelete(t)),
         ];
       case 'feature':
         return [
           { label: 'Rename', icon: 'edit', hint: 'F2', run: () => this.startEdit(t.feature.id, t.feature.name) },
           { label: 'Add model', icon: 'add', run: () => this.createModel(t.project, t.component, t.feature) },
+          { label: 'Duplicate', icon: 'content_copy', run: () => this.store.duplicateFeature(t.project.id, t.component.id, t.feature.id) },
           del('Delete feature', () => void this.confirmDelete(t)),
         ];
       case 'model': {

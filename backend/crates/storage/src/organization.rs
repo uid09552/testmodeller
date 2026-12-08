@@ -399,6 +399,83 @@ impl Store {
         Ok(feature(&row)?)
     }
 
+    /// Copies a feature with its models into the same component (test cases are not copied).
+    /// The copy is named `name`, else "<name> (copy)"; on a failure half-way the copy is removed again.
+    pub async fn duplicate_feature(&self, id: Uuid, name: Option<&str>) -> Result<Feature> {
+        let src = self.get_feature(id).await?;
+        self.copy_feature_into(&src, src.component_id, name).await
+    }
+
+    async fn copy_feature_into(
+        &self,
+        src: &Feature,
+        component_id: Uuid,
+        name: Option<&str>,
+    ) -> Result<Feature> {
+        let name = name.map_or_else(|| format!("{} (copy)", src.name), str::to_owned);
+        let copy = self
+            .create_feature(
+                component_id,
+                FeatureFields {
+                    name,
+                    description: src.description.clone(),
+                    scenario_description: src.scenario_description.clone(),
+                    tags: Some(src.tags.clone()),
+                },
+            )
+            .await?;
+        let copied: Result<()> = async {
+            for m in self.list_models(src.audit.id).await? {
+                self.duplicate_model(m.audit.id, Some(&m.name), Some(copy.audit.id))
+                    .await?;
+            }
+            Ok(())
+        }
+        .await;
+        if let Err(e) = copied {
+            // Best effort: do not leave a half copy behind.
+            let _ = self.delete_feature(copy.audit.id, true).await;
+            return Err(e);
+        }
+        Ok(copy)
+    }
+
+    /// Copies a component with its features and their models into the same project.
+    pub async fn duplicate_component(&self, id: Uuid, name: Option<&str>) -> Result<Component> {
+        let src = self.get_component(id).await?;
+        let name = name.map_or_else(|| format!("{} (copy)", src.name), str::to_owned);
+        let copy = self
+            .create_component(
+                src.project_id,
+                NamedFields {
+                    name,
+                    description: src.description.clone(),
+                    tags: Some(src.tags.clone()),
+                },
+            )
+            .await?;
+        let copied: Result<()> = async {
+            let ids: Vec<Uuid> = sqlx::query_scalar(
+                "SELECT id FROM features WHERE component_id = $1 ORDER BY created_at, id",
+            )
+            .bind(id)
+            .fetch_all(&self.pool)
+            .await?;
+            for fid in ids {
+                let f = self.get_feature(fid).await?;
+                self.copy_feature_into(&f, copy.audit.id, Some(&f.name))
+                    .await?;
+            }
+            Ok(())
+        }
+        .await;
+        if let Err(e) = copied {
+            let _ = self.delete_component(copy.audit.id, true).await;
+            return Err(e);
+        }
+        Ok(copy)
+    }
+
     /// Project a feature belongs to.
     pub async fn feature_project_id(&self, feature_id: Uuid) -> Result<Uuid> {
         sqlx::query_scalar(

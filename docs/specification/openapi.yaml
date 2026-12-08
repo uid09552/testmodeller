@@ -143,6 +143,17 @@ paths:
         '204': { description: Deleted }
         '409': { $ref: '#/components/responses/Problem' }
 
+  /components/{componentId}/duplicate:
+    parameters: [ { $ref: '#/components/parameters/ComponentId' } ]
+    post:
+      tags: [Components]
+      summary: Duplicate a component with its features and models (not their test cases)
+      description: The copy is in the same project and named "<name> (copy)" unless `name` is given. Editor role.
+      requestBody:
+        content: { application/json: { schema: { type: object, properties: { name: { type: string, minLength: 1, maxLength: 200 } } } } }
+      responses:
+        '201': { description: Created, content: { application/json: { schema: { $ref: '#/components/schemas/Component' } } } }
+
   /components/{componentId}/features:
     parameters: [ { $ref: '#/components/parameters/ComponentId' } ]
     get:
@@ -193,6 +204,17 @@ paths:
         content: { application/json: { schema: { type: object, required: [componentId], properties: { componentId: { $ref: '#/components/schemas/Id' } } } } }
       responses:
         '200': { description: Moved, content: { application/json: { schema: { $ref: '#/components/schemas/Feature' } } } }
+
+  /features/{featureId}/duplicate:
+    parameters: [ { $ref: '#/components/parameters/FeatureId' } ]
+    post:
+      tags: [Features]
+      summary: Duplicate a feature with its models (not its test cases)
+      description: The copy is in the same component and named "<name> (copy)" unless `name` is given. Editor role.
+      requestBody:
+        content: { application/json: { schema: { type: object, properties: { name: { type: string, minLength: 1, maxLength: 200 } } } } }
+      responses:
+        '201': { description: Created, content: { application/json: { schema: { $ref: '#/components/schemas/Feature' } } } }
 
   /features/{featureId}/models:
     parameters: [ { $ref: '#/components/parameters/FeatureId' } ]

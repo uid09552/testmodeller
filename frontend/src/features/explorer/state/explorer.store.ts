@@ -264,6 +264,40 @@ export class ExplorerStore {
     ));
   }
 
+  private async loadFeature(f: { id: string; name: string; description?: string | null }): Promise<ExplorerFeature> {
+    return {
+      id: f.id, name: f.name, description: f.description ?? '',
+      models: (await this.api.listModels(f.id)).map(toExplorerModel), expanded: true,
+    };
+  }
+
+  /** A copy of a component with its features and models, in the same project. */
+  async duplicateComponent(projectId: string, componentId: string): Promise<ExplorerComponent | null> {
+    const copy = await this.run(async () => {
+      const created = await this.api.duplicateComponent(componentId);
+      const features = await Promise.all((await this.api.listFeatures(created.id)).map(f => this.loadFeature(f)));
+      return { id: created.id, name: created.name, features, expanded: true } satisfies ExplorerComponent;
+    });
+    if (!copy) return null;
+    this.projects.update(ps => ps.map(p =>
+      p.id === projectId ? { ...p, components: [...p.components, copy] } : p,
+    ));
+    return copy;
+  }
+
+  /** A copy of a feature with its models, in the same component. */
+  async duplicateFeature(projectId: string, componentId: string, featureId: string): Promise<ExplorerFeature | null> {
+    const copy = await this.run(async () => this.loadFeature(await this.api.duplicateFeature(featureId)));
+    if (!copy) return null;
+    this.projects.update(ps => ps.map(p =>
+      p.id === projectId ? {
+        ...p,
+        components: p.components.map(c => c.id === componentId ? { ...c, features: [...c.features, copy] } : c),
+      } : p,
+    ));
+    return copy;
+  }
+
   async deleteComponent(projectId: string, componentId: string): Promise<void> {
     if (!await this.run(() => this.api.deleteComponent(componentId).then(() => true))) return;
     this.projects.update(ps => ps.map(p =>

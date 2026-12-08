@@ -16,8 +16,8 @@ REST/JSON under `/api/v1`. Errors use RFC 7807 problem details. Updates of versi
 | Tag | Scope |
 | --- | --- |
 | Projects | CRUD, explorer tree, search (names, descriptions and tags) |
-| Components | CRUD under a project, delete with `cascade` |
-| Features | CRUD under a component, move, `scenarioDescription`, tags |
+| Components | CRUD under a project, delete with `cascade`, duplicate (with its features and models) |
+| Features | CRUD under a component, move, duplicate (with its models), `scenarioDescription`, tags |
 | Tags | `tags[]` on projects, components, features, models, test cases and threat models; one rule and the update semantics in the `Tags` schema (ADR 0046) |
 | Models | CRUD under a feature, atomic graph save (`PUT`, with the editor's opaque `layout`), duplicate, validate, versions, compare two versions, restore |
 | States / Transitions | Fine-grained CRUD within a model (transition = model step) |
