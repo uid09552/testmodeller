@@ -158,15 +158,21 @@ describe('ThreatDiagramComponent', () => {
     node(h.root, 'Customer API').dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, clientX: 400, clientY: 90 }));
     await h.settle();
     const items = () => menuTexts(MENU);
-    expect(items()).toEqual(expect.arrayContaining(['Make hexagon', 'Move to Internet', 'Show threats']));
-    menuItem('Make hexagon', MENU).click();
+    expect(items().join('|')).toContain('Show threats');
+    // Shape and zone are submenus: open them to see their entries.
+    menuItem('Zone', MENU).click();
+    await h.settle();
+    expect(menuTexts().join('|')).toContain('Move to Internet');
+    menuItem('Shape', MENU).click();
+    await h.settle();
+    menuItem('Make hexagon').click();
     await h.settle();
     expect(h.fixture.componentInstance.layout().nodes['api'].shape).toBe('hexagon');
     expect(document.querySelector('.ctx-menu')).toBeNull();
 
     h.root.querySelector('.dg__edge')!.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, clientX: 260, clientY: 92 }));
     await h.settle();
-    expect(items()).toContain('Right-angle routing');
+    expect(items().join('|')).toContain('Right-angle routing');
     menuItem('Right-angle', MENU).click();
     await h.settle();
     expect(h.fixture.componentInstance.layout().edges['f1'].routing).toBe('orthogonal');

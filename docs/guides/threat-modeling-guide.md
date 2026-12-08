@@ -154,7 +154,7 @@ shows them again.
 
 #### Walk through the data flows
 
-The **STRIDE walkthrough** tab lists your data flows, the ones that cross a trust boundary first. For each flow it shows
+The **Walkthrough** view of the STRIDE page (switch *Matrix* / *Walkthrough* at its top) lists your data flows, the ones that cross a trust boundary first. For each flow it shows
 what you know (protocol, authentication, encryption, assets) and asks one question per category: for example "Can the data
 be changed on the way?" For each, add a threat, choose **Considered, no threat**, or mark it **Not applicable** with a
 reason. Your answers show in the STRIDE matrix. Instead of a rating, give a threat a **Priority** (high, medium or low) in its

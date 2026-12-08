@@ -36,11 +36,13 @@ export const TABS = [
 ] as const;
 export type TabSlug = (typeof TABS)[number]['slug'];
 
-/** The tabs grouped by phase of the work; every tab is in exactly one, so each keeps a direct link. */
+/**
+ * The tabs grouped by phase of the work. Two pages are shown inside another (issue #130): the description under
+ * the overview and the STRIDE walkthrough as the second view of the STRIDE page; their addresses keep working.
+ */
 export const TM_PHASES: PhaseDef[] = [
   { key: 'describe', label: 'Describe', items: [
     { key: 'overview', label: 'Overview', icon: 'dashboard' },
-    { key: 'description', label: 'Description', icon: 'description' },
     { key: 'diagram', label: 'Diagram', icon: 'schema' },
     { key: 'components', label: 'Components', icon: 'widgets' },
     { key: 'tasks', label: 'Architecture tasks', icon: 'checklist' },
@@ -52,7 +54,6 @@ export const TM_PHASES: PhaseDef[] = [
   { key: 'assess', label: 'Assess', items: [
     { key: 'use-cases', label: 'Use cases', icon: 'route' },
     { key: 'threats', label: 'Threats', icon: 'bolt' },
-    { key: 'stride-walkthrough', label: 'STRIDE walkthrough', icon: 'directions_walk' },
     { key: 'attack-trees', label: 'Attack trees', icon: 'account_tree' },
     { key: 'stride', label: 'STRIDE matrix', icon: 'grid_on' },
     { key: 'risks', label: 'Risks', icon: 'warning' },
@@ -75,7 +76,7 @@ export const TM_PHASES: PhaseDef[] = [
  * matrix and no Risks tab. The hidden tab stays reachable by its address.
  */
 export function phasesFor(method: ThreatModelMethod | undefined): PhaseDef[] {
-  const hide = method === 'stride' ? ['risks'] : ['stride', 'stride-walkthrough'];
+  const hide = method === 'stride' ? ['risks'] : ['stride'];
   return TM_PHASES.map(p => ({ ...p, items: p.items.filter(i => !hide.includes(i.key)) }));
 }
 
@@ -373,4 +374,9 @@ export function freeSpot(taken: Rect[], w: number, h: number, within?: Rect): { 
     }
   }
   return { x: x0, y: y0 + taken.length * (h + 24) };
+}
+
+/** The page of the navigation a tab belongs to: the description is part of the overview, the walkthrough of STRIDE. */
+export function navTab(slug: TabSlug): TabSlug {
+  return slug === 'description' ? 'overview' : slug === 'stride-walkthrough' ? 'stride' : slug;
 }

@@ -1,5 +1,5 @@
 import {
-  ChangeDetectionStrategy, Component, ElementRef, input, signal, viewChild,
+  ChangeDetectionStrategy, Component, ElementRef, input, output, signal, viewChild,
 } from '@angular/core';
 import { MatDividerModule } from '@angular/material/divider';
 import { MatIconModule } from '@angular/material/icon';
@@ -34,8 +34,12 @@ export interface MenuAction {
   template: `
     <div #anchor class="cm-anchor" aria-hidden="true" [matMenuTriggerFor]="menu"
          [style.left.px]="pos().x" [style.top.px]="pos().y" (menuClosed)="closed()"></div>
-    <mat-menu #menu="matMenu" [attr.aria-label]="label()">
+    <mat-menu #menu="matMenu" [attr.aria-label]="label()" [class]="menuClass()">
       <ng-template matMenuContent>
+        @if (heading()) {
+          <div class="cm-heading tm-body-sm-sbold menu-heading">{{ heading() }}</div>
+          <mat-divider />
+        }
         @for (a of actions(); track $index) {
           @if (a.divider) { <mat-divider /> }
           @if (a.children?.length) {
@@ -67,6 +71,7 @@ export interface MenuAction {
   `,
   styles: `
     .cm-anchor { position: fixed; width: 0; height: 0; pointer-events: none; }
+    .cm-heading { padding: var(--tm-space-30) var(--tm-space-50); color: var(--mat-sys-on-surface-variant); }
     .cm-danger, .cm-danger mat-icon { color: var(--mat-sys-error); }
     .cm-hint { margin-inline-start: var(--tm-space-60); color: var(--mat-sys-on-surface-variant); }
   `,
@@ -75,6 +80,12 @@ export interface MenuAction {
 export class ContextMenuComponent {
   /** What the menu is about, for screen readers ("Threat THR-4"). */
   readonly label = input('Actions');
+  /** A line above the entries that says what the menu is about ("Login (state)"). */
+  readonly heading = input('');
+  /** An extra class on the menu panel, for specs and print rules. */
+  readonly menuClass = input('');
+  /** The menu is gone and the chosen action, if any, has run. */
+  readonly dismissed = output<void>();
   readonly actions = signal<MenuAction[]>([]);
   readonly pos = signal({ x: 0, y: 0 });
   private readonly trigger = viewChild.required(MatMenuTrigger);
@@ -121,5 +132,6 @@ export class ContextMenuComponent {
     this.pending = null;
     if (this.returnTo?.isConnected) this.returnTo.focus();
     if (a?.run && !a.disabled) void a.run();
+    this.dismissed.emit();
   }
 }

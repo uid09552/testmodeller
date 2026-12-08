@@ -1,15 +1,11 @@
 import {
-  ChangeDetectionStrategy, Component, computed, effect, inject, input, output, signal, untracked, viewChild,
+  ChangeDetectionStrategy, Component, computed, effect, inject, input, output, signal, untracked,
 } from '@angular/core';
 import { Router } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatInputModule } from '@angular/material/input';
-import { MatSortModule, Sort } from '@angular/material/sort';
-import { MatTableModule } from '@angular/material/table';
 import { firstValueFrom } from 'rxjs';
 import { DrApi, DrItem, ItemKind } from '../../../core/api/dr-api';
 import { ConfirmService } from '../../../core/ui/confirm';
@@ -18,7 +14,8 @@ import { EmptyStateComponent, MessageBarComponent } from '../../../shared/compon
 import { errorMessage } from '../../threat-model/state/threat-model.store';
 import { DrFormData, DrFormDialogComponent } from './dr-form-dialog';
 import { humanize, itemName, KindConfig, KINDS, Option, riskScore, toFormValues } from '../state/dr-config';
-import { ContextMenuComponent, MenuAction } from '../../../shared/components/context-menu/context-menu';
+import { MenuAction } from '../../../shared/components/context-menu/context-menu';
+import { Column, EntityTableComponent } from '../../threat-model/components/entity-table/entity-table';
 
 const COLUMN_LABEL: Record<string, string> = {
   rtoMinutes: 'RTO', rpoMinutes: 'RPO', category: 'Category', likelihood: 'Likelihood',
@@ -44,7 +41,7 @@ const sentence = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 @Component({
   selector: 'tm-dr-items-list',
-  imports: [ContextMenuComponent, EmptyStateComponent, MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule, MatProgressSpinnerModule, MatSortModule, MatTableModule, MessageBarComponent],
+  imports: [EmptyStateComponent, EntityTableComponent, MatButtonModule, MatIconModule, MatProgressSpinnerModule, MessageBarComponent],
   template: `
     <div class="dr">
       <header class="dr__head">
@@ -71,57 +68,8 @@ const sentence = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
           <tm-empty-state [header]="'No ' + cfg().title.toLowerCase() + ' yet'"
                           [description]="'Add the first ' + cfg().singular + ' of this IT service.'" />
         } @else {
-          <mat-form-field class="dr__filter" subscriptSizing="dynamic">
-            <mat-label>Filter {{ cfg().title.toLowerCase() }}</mat-label>
-            <mat-icon matPrefix aria-hidden="true">search</mat-icon>
-            <input matInput type="search" autocomplete="off" [value]="query()" (input)="query.set($any($event.target).value)">
-            @if (query()) {
-              <button matIconButton matSuffix type="button" aria-label="Clear filter" (click)="query.set('')"><mat-icon>close</mat-icon></button>
-            }
-          </mat-form-field>
-          @if (rows().length === 0) {
-            <p class="tm-body-sm" role="status">No {{ cfg().title.toLowerCase() }} match “{{ query() }}”.</p>
-          }
-          <div class="dr__scroll" role="region" tabindex="0" [attr.aria-label]="cfg().title + ' table'">
-            <table mat-table matSort [dataSource]="rows()" [attr.aria-label]="cfg().title" (matSortChange)="sort.set($event)">
-              <ng-container matColumnDef="name">
-                <th mat-header-cell *matHeaderCellDef mat-sort-header scope="col">Name</th>
-                <td mat-cell *matCellDef="let i">{{ name(i) }}</td>
-              </ng-container>
-              @for (c of cfg().columns; track c) {
-                <ng-container [matColumnDef]="c">
-                  <th mat-header-cell *matHeaderCellDef mat-sort-header scope="col">{{ label(c) }}</th>
-                  <td mat-cell *matCellDef="let i">{{ cell(i, c) }}</td>
-                </ng-container>
-              }
-              <ng-container matColumnDef="actions">
-                <th mat-header-cell *matHeaderCellDef scope="col"><span class="dr__sr">Actions</span></th>
-                <td mat-cell *matCellDef="let i" class="dr__actions">
-                  @if (cfg().kind === 'runbooks') {
-                    @if (hasSteps(i)) {
-                      <button matIconButton type="button" [attr.aria-label]="'Declare a recovery with ' + name(i)"
-                              (click)="declare(i)">
-                        <mat-icon>play_arrow</mat-icon>
-                      </button>
-                    } @else {
-                      <span class="tm-body-sm dr__hint">Add steps to declare a recovery</span>
-                    }
-                  }
-                  <button matIconButton type="button" [attr.aria-label]="'Edit ' + name(i)" (click)="edit(i)">
-                    <mat-icon>edit</mat-icon>
-                  </button>
-                  <button matIconButton type="button" [attr.aria-label]="'Delete ' + name(i)" (click)="remove(i)">
-                    <mat-icon>delete</mat-icon>
-                  </button>
-                </td>
-              </ng-container>
-              <tr mat-header-row *matHeaderRowDef="columns()"></tr>
-              <tr mat-row *matRowDef="let row; columns: columns()" tabindex="0" class="dr__row"
-                  [attr.aria-label]="name(row)" (dblclick)="edit(row)" (keydown.enter)="onRowEnter($event, row)"
-                  (contextmenu)="rowMenu($event, row)"></tr>
-            </table>
-            <tm-context-menu [label]="cfg().title + ' row'" />
-          </div>
+          <tm-entity-table [rows]="items()" [columns]="tableColumns()" [caption]="cfg().title"
+                           [actions]="rowActions" (open)="edit($event)" />
         }
       }
     </div>
@@ -130,14 +78,7 @@ const sentence = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
     .dr { display: flex; flex-direction: column; gap: var(--tm-space-40); }
     .dr__head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap;
       gap: var(--tm-space-40); }
-    .dr__row { cursor: default; }
-    .dr__row:focus-visible { outline: var(--tm-border-selected) solid var(--mat-sys-primary); outline-offset: calc(-1 * var(--tm-border-selected)); }
-    .dr__actions { white-space: nowrap; text-align: end; padding-inline-start: var(--tm-space-20); }
     .dr__loading { display: flex; align-items: center; gap: var(--tm-space-20); }
-    .dr__scroll { overflow-x: auto; }
-    .dr__filter { max-width: var(--tm-size-170); }
-    .dr__hint { color: var(--mat-sys-on-surface-variant); }
-    .dr__sr { position: absolute; width: var(--tm-space-10); height: var(--tm-space-10); overflow: hidden; clip-path: inset(50%); }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -165,29 +106,19 @@ export class DrItemsListComponent {
   /** Names of disruptions and elements, for `ref` cells and selects. */
   readonly refs = signal<Record<string, Option[]>>({});
   readonly loaded = signal(false);
-  readonly query = signal('');
-  readonly sort = signal<Sort>({ active: '', direction: '' });
-  /** The items that match the filter, in the chosen order (a column of numbers sorts as numbers). */
-  readonly rows = computed(() => {
-    const q = this.query().trim().toLowerCase();
-    const cols = ['name', ...this.cfg().columns];
-    const text = (i: DrItem, c: string) => c === 'name' ? this.name(i) : this.cell(i, c);
-    let out = q ? this.items().filter(i => cols.some(c => text(i, c).toLowerCase().includes(q))) : this.items();
-    const { active, direction } = this.sort();
-    if (active && direction) {
-      const dir = direction === 'asc' ? 1 : -1;
-      const key = (i: DrItem): string | number => {
-        const raw = active === 'name' ? undefined : (active === 'risk' ? riskScore(i.data) : i.data[active]);
-        return typeof raw === 'number' ? raw : text(i, active).toLowerCase();
-      };
-      out = [...out].sort((a, b) => {
-        const x = key(a), y = key(b);
-        return (typeof x === 'number' && typeof y === 'number' ? x - y : String(x).localeCompare(String(y))) * dir;
-      });
-    }
-    return out;
-  });
   readonly error = signal<string | null>(null);
+
+  /** The columns of the table: name first, then what the kind shows; numbers sort as numbers. */
+  readonly tableColumns = computed<Column<DrItem>[]>(() => [
+    { key: 'name', label: 'Name', text: i => this.name(i) },
+    ...this.cfg().columns.map(c => ({
+      key: c, label: this.label(c), text: (i: DrItem) => this.cell(i, c),
+      sort: (i: DrItem): string | number => {
+        const raw = c === 'risk' ? riskScore(i.data) : i.data[c];
+        return typeof raw === 'number' ? raw : this.cell(i, c).toLowerCase();
+      },
+    })),
+  ]);
 
   constructor() {
     effect(() => {
@@ -231,7 +162,6 @@ export class DrItemsListComponent {
 
   private async reload(service: string | null): Promise<void> {
     this.items.set([]);
-    this.query.set('');
     this.loaded.set(false);
     this.error.set(null);
     if (!service) return;
@@ -281,24 +211,14 @@ export class DrItemsListComponent {
     this.toasts.show({ message: `${sentence(cfg.singular)} saved.`, type: 'success' });
   }
 
-  private readonly menu = viewChild(ContextMenuComponent);
 
-  /** Enter on the row itself (not on one of its buttons) opens the editor. */
-  onRowEnter(e: Event, item: DrItem): void {
-    if (e.target !== e.currentTarget) return;
-    e.preventDefault();
-    void this.edit(item);
-  }
-
-  /** Right click (or the Menu key) on a row: edit, declare a recovery from a runbook, delete. */
-  rowMenu(e: MouseEvent, item: DrItem): void {
-    const actions: MenuAction[] = [{ label: 'Edit', icon: 'edit', hint: 'Enter', run: () => this.edit(item) }];
-    if (this.cfg().kind === 'runbooks') {
-      actions.push({ label: 'Declare a recovery', icon: 'play_arrow', disabled: !this.hasSteps(item), run: () => this.declare(item) });
-    }
-    actions.push({ label: 'Delete', icon: 'delete', danger: true, divider: true, run: () => this.remove(item) });
-    this.menu()?.open(e, actions);
-  }
+  /** The quick edits after *Edit* in a row's menu: declare a recovery from a runbook, delete. */
+  readonly rowActions = (item: DrItem): MenuAction[] => [
+    ...(this.cfg().kind === 'runbooks'
+      ? [{ label: 'Declare a recovery', icon: 'play_arrow', disabled: !this.hasSteps(item), run: () => this.declare(item) }]
+      : []),
+    { label: 'Delete', icon: 'delete', danger: true, divider: true, run: () => this.remove(item) },
+  ];
 
   async remove(item: DrItem): Promise<void> {
     const service = this.serviceId();

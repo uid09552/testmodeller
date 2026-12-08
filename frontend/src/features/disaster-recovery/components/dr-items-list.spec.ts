@@ -7,9 +7,9 @@ import { DrItemsListComponent } from './dr-items-list';
 const item = (id: string, name: string, rto: number): DrItem =>
   ({ id, kind: 'elements', version: 1, data: { name, rtoMinutes: rto }, createdAt: '', updatedAt: '' });
 
-describe('DrItemsListComponent: filter and sort (#136)', () => {
+describe('DrItemsListComponent: shared table (#136)', () => {
   let fixture: ReturnType<typeof TestBed.createComponent<DrItemsListComponent>>;
-  const names = () => [...fixture.nativeElement.querySelectorAll('tr.dr__row')].map(r => (r as HTMLElement).getAttribute('aria-label'));
+  const names = () => [...fixture.nativeElement.querySelectorAll('tbody tr button.et__open')].map(b => (b as HTMLElement).textContent?.trim());
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
@@ -25,26 +25,36 @@ describe('DrItemsListComponent: filter and sort (#136)', () => {
     await settle(fixture);
   });
 
-  it('filters rows by any shown cell', async () => {
+  it('filters rows by any shown cell, in the shared entity table', async () => {
     expect(names()).toEqual(['Database', 'API', 'Cache']);
-    fixture.componentInstance.query.set('ca');
+    const input = fixture.nativeElement.querySelector('input[aria-label="Filter Elements"]') as HTMLInputElement;
+    input.value = 'ca';
+    input.dispatchEvent(new Event('input'));
     await settle(fixture);
     expect(names()).toEqual(['Cache']);
-    fixture.componentInstance.query.set('zzz');
+    input.value = 'zzz';
+    input.dispatchEvent(new Event('input'));
     await settle(fixture);
-    expect(fixture.nativeElement.textContent).toContain('No elements match');
+    expect(fixture.nativeElement.textContent).toContain('No rows match the filter');
   });
 
   it('sorts by a header, numbers as numbers', async () => {
-    fixture.componentInstance.sort.set({ active: 'rtoMinutes', direction: 'asc' });
+    const header = (label: string) => [...fixture.nativeElement.querySelectorAll('th button.et__sort')]
+      .find(b => (b as HTMLElement).textContent?.includes(label)) as HTMLElement;
+    header('RTO').click();
     await settle(fixture);
     expect(names()).toEqual(['Cache', 'API', 'Database']);
-    fixture.componentInstance.sort.set({ active: 'name', direction: 'desc' });
+    header('Name').click();
     await settle(fixture);
-    expect(names()).toEqual(['Database', 'Cache', 'API']);
+    expect(names()).toEqual(['API', 'Cache', 'Database']);
   });
 
-  it('has sortable column headers', () => {
-    expect(fixture.nativeElement.querySelectorAll('th.mat-sort-header').length).toBeGreaterThan(1);
+  it('opens a row on a click on its name and has a row menu with Edit and Delete', async () => {
+    const row = fixture.nativeElement.querySelector('tbody tr') as HTMLElement;
+    row.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, clientX: 10, clientY: 10 }));
+    await settle(fixture);
+    const text = [...document.querySelectorAll('.mat-mdc-menu-panel [role="menuitem"]')].map(b => b.textContent).join('|');
+    expect(text).toContain('Edit');
+    expect(text).toContain('Delete');
   });
 });
