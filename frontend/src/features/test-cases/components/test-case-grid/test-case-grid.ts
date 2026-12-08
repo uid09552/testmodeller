@@ -262,8 +262,8 @@ export class TestCaseGridComponent implements OnDestroy {
         cellRenderer: (p: ICellRendererParams<TestLine>) => {
           if (!this.rowOf(p)) return el('span');
           return p.value === 'positive'
-            ? pill('Positive', 'success', undefined, 'add_circle')
-            : pill('Negative', 'danger', undefined, 'do_not_disturb_on');
+            ? pill('Positive', 'information', undefined, 'add_circle')
+            : pill('Negative', 'neutral', undefined, 'do_not_disturb_on');
         },
       },
       {
@@ -288,7 +288,7 @@ export class TestCaseGridComponent implements OnDestroy {
         cellRenderer: (p: ICellRendererParams<TestLine>) => (this.rowOf(p) ? pill(p.value === 'ai' ? 'AI' : cap(String(p.value)), p.value === 'ai' ? 'information' : 'neutral') : el('span')),
       },
       {
-        ...plain, colId: 'path', headerName: 'Scenario', width: 220,
+        ...plain, colId: 'path', headerName: 'Location', width: 220,
         valueGetter: get(r => `${r.componentName} › ${r.featureName}`),
         cellRenderer: (p: ICellRendererParams<TestLine>) => {
           const row = this.rowOf(p);

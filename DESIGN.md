@@ -41,6 +41,13 @@ same change.
    a card or panel is `--tm-space-40`; page padding is `--tm-space-50` (12 px). Nothing above `--tm-space-60` (16 px)
    between siblings. Do not stack a gap on a margin on a padding. Never fix a size in px in a component: use the tokens.
 
+Exception for AG Grid cells: cells render outside Angular, so action buttons in a cell are plain DOM buttons with a
+`title`. The same actions must also be in the row's context menu (`tm-context-menu`), which is the accessible path.
+
+Wording: create actions are *Add …* everywhere (Add model, Add element, Add process). A test case's polarity uses the
+`information` (positive) and `neutral` (negative) pills, because *error* means a failed test; kind pills (Feature) are `neutral`.
+Only a feature's `scenarioDescription` is called a scenario; the Test Cases grid column is *Location*.
+
 Exempt from rule 2: colours the *user* picks for a node or group (stored in the model's `layout`, so they are data,
 not styling), and the `light-dark()` literals that define the status roles in `_tokens.scss`.
 

@@ -17,15 +17,15 @@
                    componentId: selComponent()!.id,
                    featureId: feat.id,
                    featureName: feat.name })">
-        <mat-icon>add</mat-icon>New model
+        <mat-icon>add</mat-icon>Add model
       </button>
     </tm-page-header>
     <section class="detail-body" [attr.aria-label]="'Feature ' + feat.name">
-      <tm-pill variant="success" icon="description">Feature</tm-pill>
+      <tm-pill variant="neutral" icon="description">Feature</tm-pill>
       <p class="detail-meta tm-body-sm">{{ feat.models.length }} model{{ feat.models.length !== 1 ? 's' : '' }}</p>
 
       @if (feat.models.length === 0) {
-        <tm-empty-state header="No models yet" description="Create the first model for this feature with New model." />
+        <tm-empty-state header="No models yet" description="Create the first model for this feature with Add model." />
       } @else {
         <div class="row g-2 detail-grid">
           @for (model of feat.models; track model.id) {
@@ -54,14 +54,14 @@
                    kind: 'feature',
                    projectId: selProject()!.id,
                    componentId: comp.id })">
-        <mat-icon>add</mat-icon>New feature
+        <mat-icon>add</mat-icon>Add feature
       </button>
     </tm-page-header>
     <section class="detail-body" [attr.aria-label]="'Component ' + comp.name">
       <tm-pill variant="neutral" icon="apps">Component</tm-pill>
       <p class="detail-meta tm-body-sm">{{ comp.features.length }} feature{{ comp.features.length !== 1 ? 's' : '' }}</p>
       @if (comp.features.length === 0) {
-        <tm-empty-state header="No features yet" description="Add a feature to this component with New feature." />
+        <tm-empty-state header="No features yet" description="Add a feature to this component with Add feature." />
       } @else {
         <div class="row g-2 detail-grid">
           @for (feat of comp.features; track feat.id) {
@@ -95,14 +95,14 @@
       <a matButton="outlined" routerLink="/traceability"><mat-icon>link</mat-icon>Traceability</a>
       <button matButton="outlined"
                  (click)="store.promptNew({ kind: 'component', projectId: proj.id })">
-        <mat-icon>add</mat-icon>New component
+        <mat-icon>add</mat-icon>Add component
       </button>
     </tm-page-header>
     <section class="detail-body" [attr.aria-label]="'Project ' + proj.name">
       <tm-pill variant="information" icon="folder">Project</tm-pill>
       <p class="detail-meta tm-body-sm">{{ proj.components.length }} component{{ proj.components.length !== 1 ? 's' : '' }}</p>
       @if (proj.components.length === 0) {
-        <tm-empty-state header="No components yet" description="Add a component to this project with New component." />
+        <tm-empty-state header="No components yet" description="Add a component to this project with Add component." />
       } @else {
         <div class="row g-2 detail-grid">
           @for (comp of proj.components; track comp.id) {

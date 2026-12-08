@@ -52,7 +52,7 @@
   <button type="button" matButton="outlined" toolbar [disabled]="!checked().length" (click)="markReady()">Mark ready</button>
   <button type="button" matButton="outlined" toolbar [disabled]="!rows().length" (click)="exportCsv()">Export CSV</button>
   <button type="button" matButton="outlined" toolbar [disabled]="!rows().length" (click)="exportGherkin()">Export Gherkin</button>
-  <button type="button" matButton="filled" toolbar (click)="add()">Add test</button>
+  <button type="button" matButton="tonal" toolbar (click)="add()">Add test</button>
 </tm-entity-table>
 
 @if (editor.editing(); as e) {

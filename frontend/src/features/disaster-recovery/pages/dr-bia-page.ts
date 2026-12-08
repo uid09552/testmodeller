@@ -29,7 +29,7 @@ import { DrContext } from '../state/dr-context';
   template: `
     <section class="dr" aria-labelledby="dr-title">
       <tm-page-header title="Business impact analysis" subtitle="What an outage costs each business process, by how long it lasts. Rating 1 minor to 4 severe." titleId="dr-title">
-        <button matButton="filled" type="button" [disabled]="!ctx.selectedId()" (click)="add(null, null)">New process</button>
+        <button matButton="filled" type="button" [disabled]="!ctx.selectedId()" (click)="add(null, null)">Add process</button>
       </tm-page-header>
 
       @if (error(); as err) {

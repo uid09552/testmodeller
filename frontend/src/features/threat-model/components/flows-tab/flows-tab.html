@@ -12,7 +12,7 @@
       @for (p of protocolOptions(); track p) { <mat-option [value]="p">{{ p.toUpperCase() }}</mat-option> }
     </mat-select>
   </mat-form-field>
-  <button toolbar matButton="filled" type="button" [disabled]="store.components().length === 0" (click)="add()">
+  <button toolbar matButton="tonal" type="button" [disabled]="store.components().length === 0" (click)="add()">
     Add data flow
   </button>
 </tm-entity-table>

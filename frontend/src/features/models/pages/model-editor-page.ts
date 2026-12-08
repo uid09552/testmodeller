@@ -365,7 +365,7 @@ export class ModelEditorPageComponent implements OnInit {
     const { GenerateDialogComponent } = await import('../components/generate-dialog/generate-dialog');
     const ref = this.dialog.open<unknown, GenerateDialogData, GenerateDialogResult | null | undefined>(GenerateDialogComponent, {
       data: { modelId: id, modelName: this.store.name() },
-      width: '480px',
+      width: 'var(--tm-size-180)',
     });
     const result = await firstValueFrom(ref.afterClosed());
     if (!result?.saved.length) return;
@@ -384,7 +384,7 @@ export class ModelEditorPageComponent implements OnInit {
     const { VariablesDialogComponent } = await import('../components/variables-dialog/variables-dialog');
     const ref = this.dialog.open<unknown, VariablesDialogData, Variable[] | null | undefined>(VariablesDialogComponent, {
       data: { variables: this.store.variables() },
-      width: '560px',
+      width: 'var(--tm-size-190)',
     });
     const variables = await firstValueFrom(ref.afterClosed());
     if (variables) this.store.setVariables(variables);
@@ -399,7 +399,7 @@ export class ModelEditorPageComponent implements OnInit {
     const { HistoryDialogComponent } = await import('../components/history-dialog/history-dialog');
     const ref = this.dialog.open<unknown, HistoryDialogData, HistoryDialogResult | null | undefined>(HistoryDialogComponent, {
       data: { modelId: id, modelName: this.store.name() },
-      width: '560px',
+      width: 'var(--tm-size-190)',
     });
     const result = await firstValueFrom(ref.afterClosed());
     if (!result?.restored) return;

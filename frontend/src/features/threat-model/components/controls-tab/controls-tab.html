@@ -20,7 +20,7 @@
                  [selectedId]="editor.editing()?.item?.id ?? null"
                  emptyText="No controls yet. Controls prevent, detect or correct threats."
                  (open)="edit($event)">
-  <button toolbar matButton="filled" type="button" (click)="add()">Add control</button>
+  <button toolbar matButton="tonal" type="button" (click)="add()">Add control</button>
 </tm-entity-table>
 
 @if (editor.editing(); as e) {

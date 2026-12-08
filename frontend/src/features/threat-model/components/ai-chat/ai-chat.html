@@ -121,7 +121,7 @@
                     } @else {
                       <button type="button" matButton="outlined" (click)="cancelEdit(p)">Cancel edit</button>
                     }
-                    <button type="button" matButton="filled" (click)="accept(p)">Accept</button>
+                    <button type="button" matButton="tonal" (click)="accept(p)">Accept</button>
                   </div>
                 } @else if (p.status === 'accepted') {
                   <p class="tm-body">Accepted. <button type="button" matButton (click)="openResult(p)">Open</button></p>

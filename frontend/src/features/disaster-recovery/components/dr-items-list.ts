@@ -49,7 +49,7 @@ const sentence = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
           <h3 class="tm-h5">{{ cfg().title }}</h3>
         }
         <button type="button" [matButton]="primary() ? 'filled' : 'outlined'" [disabled]="!serviceId()" (click)="edit(null)">
-          <mat-icon>add</mat-icon>Create {{ cfg().singular }}
+          <mat-icon>add</mat-icon>Add {{ cfg().singular }}
         </button>
       </header>
 
@@ -225,7 +225,7 @@ export class DrItemsListComponent {
     const values = item ? toFormValues(cfg.fields, item.data) : {};
     const data: DrFormData = {
       heading: item ? `Edit ${this.name(item)}` : `New ${cfg.singular}`,
-      action: item ? 'Save changes' : `Create ${cfg.singular}`,
+      action: item ? 'Save changes' : `Add ${cfg.singular}`,
       fields: cfg.fields,
       values,
       refs: this.refs(),
