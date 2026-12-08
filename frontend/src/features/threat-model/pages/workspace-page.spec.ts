@@ -44,6 +44,17 @@ describe('WorkspacePageComponent', () => {
     expect(navigate).toHaveBeenCalledWith(['/threat-modeling', 'p1', 'overview'], { replaceUrl: true });
   });
 
+  it('redirects the old description and walkthrough addresses to the page that holds them', async () => {
+    await render({ projectId: 'p1', tab: 'stride-walkthrough' });
+    await create();
+    expect(navigate).toHaveBeenCalledWith(['/threat-modeling', 'p1', 'stride'], { replaceUrl: true, queryParams: { view: 'walkthrough' } });
+    navigate.mockClear();
+    TestBed.resetTestingModule();
+    await render({ projectId: 'p1', tab: 'description' });
+    await create();
+    expect(navigate).toHaveBeenCalledWith(['/threat-modeling', 'p1', 'overview'], { replaceUrl: true, queryParams: {} });
+  });
+
   it('shows the project and tab named in the URL', async () => {
     localStorage.setItem('tm-tra-quick-links', '0');
     await render({ projectId: 'p1', tab: 'zones' });

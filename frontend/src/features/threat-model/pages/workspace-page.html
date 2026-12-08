@@ -50,7 +50,7 @@
       <button type="button" matButton="filled" (click)="create()">Create threat model</button>
     </div>
   } @else if (store.model()) {
-    <tm-phase-nav label="Threat model" storageKey="tm-tra-quick-links" [phases]="phases()" [current]="navCurrent()" />
+    <tm-phase-nav label="Threat model" storageKey="tm-tra-quick-links" [phases]="phases()" [current]="tab()" />
 
     <tm-chat-window icon="auto_awesome" [pending]="store.proposals().length" anchor="bottom-left"
                     launcher="hidden" [(open)]="aiOpen" storageKey="tm-ai-chat-window" [widthRange]="[280, 720]" [heightRange]="[280, 900]"
@@ -61,7 +61,6 @@
     <div class="tmw__panel" role="region" [attr.aria-label]="tabLabel()">
       @switch (tab()) {
         @case ('overview') { <tm-overview-tab /><tm-description-tab /> }
-        @case ('description') { <tm-overview-tab /><tm-description-tab /> }
         @case ('diagram') { <tm-threat-diagram /> }
         @case ('components') { <tm-components-tab [selectId]="query().get('select')" /> }
         @case ('attack-surface') { <tm-attack-surface-tab /> }
@@ -70,7 +69,6 @@
         @case ('assets') { <tm-assets-tab [selectId]="query().get('select')" /> }
         @case ('threats') { <tm-threats-tab [selectId]="query().get('select')" [targetId]="query().get('target')" [addCategory]="query().get('add')" /> }
         @case ('stride') { <ng-container *ngTemplateOutlet="strideTpl" /> }
-        @case ('stride-walkthrough') { <ng-container *ngTemplateOutlet="strideTpl" /> }
         @case ('attack-trees') { <tm-attack-trees-tab /> }
         @case ('risks') { <tm-risks-tab /> }
         @case ('controls') { <tm-controls-tab [selectId]="query().get('select')" /> }
