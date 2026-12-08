@@ -1,5 +1,5 @@
 import {
-  ChangeDetectionStrategy, Component, computed, effect, ElementRef, inject, signal, untracked, viewChild,
+  afterEveryRender, ChangeDetectionStrategy, Component, computed, effect, ElementRef, inject, signal, untracked, viewChild,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink } from '@angular/router';
@@ -47,6 +47,7 @@ interface ContextMenu { x: number; y: number; target: CtxTarget }
   templateUrl: './explorer-tree.html',
   styleUrl: './explorer-tree.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { '(keydown)': 'onTreeKey($event)', '(focusin)': 'onFocusIn($event)' },
 })
 export class ExplorerTreeComponent {
   readonly store = inject(ExplorerStore);
@@ -88,6 +89,102 @@ export class ExplorerTreeComponent {
     p => [this.dr.has(p.id) ? 'Disaster recovery' : '', this.threatModels.of(p.id)?.name ?? ''],
   ));
 
+
+  // ── Keyboard: WAI-ARIA tree pattern ───────────────────────────────────────
+  private rows(): HTMLElement[] {
+    return [...this.host.nativeElement.querySelectorAll<HTMLElement>('.tree-scroll [role="treeitem"]')];
+  }
+
+  private level(row: HTMLElement): number {
+    return Number(row.getAttribute('aria-level')) || 1;
+  }
+
+  /** One tab stop (roving tabindex) and the level, size and position of every row, as the rows are a flat list. */
+  private syncTree(): void {
+    const rows = this.rows();
+    if (rows.length === 0) return;
+    const stops = rows.filter(r => r.getAttribute('tabindex') === '0');
+    if (stops.length !== 1) {
+      const keep = stops[0] ?? rows.find(r => r.getAttribute('aria-selected') === 'true') ?? rows[0];
+      rows.forEach(r => r.setAttribute('tabindex', r === keep ? '0' : '-1'));
+    }
+    const parents: number[] = [];
+    const groups = new Map<number, HTMLElement[]>();
+    rows.forEach((r, i) => {
+      const lvl = this.level(r);
+      while (parents.length && this.level(rows[parents[parents.length - 1]]) >= lvl) parents.pop();
+      const key = parents.length ? parents[parents.length - 1] : -1;
+      groups.set(key, [...(groups.get(key) ?? []), r]);
+      parents.push(i);
+    });
+    for (const siblings of groups.values()) {
+      siblings.forEach((r, i) => {
+        r.setAttribute('aria-setsize', String(siblings.length));
+        r.setAttribute('aria-posinset', String(i + 1));
+      });
+    }
+  }
+
+  onFocusIn(e: FocusEvent): void {
+    const row = e.target as HTMLElement;
+    if (row.getAttribute?.('role') !== 'treeitem') return;
+    this.rows().forEach(r => r.setAttribute('tabindex', r === row ? '0' : '-1'));
+  }
+
+  /** Up, Down, Home, End move; Right opens or enters; Left closes or goes to the parent. */
+  onTreeKey(e: KeyboardEvent): void {
+    const row = e.target as HTMLElement;
+    if (row.getAttribute('role') !== 'treeitem' || e.altKey || e.ctrlKey || e.metaKey) return;
+    const rows = this.rows();
+    const i = rows.indexOf(row);
+    const focus = (j: number) => { e.preventDefault(); rows[Math.max(0, Math.min(rows.length - 1, j))].focus(); };
+    const expanded = row.getAttribute('aria-expanded');
+    switch (e.key) {
+      case 'ArrowDown': focus(i + 1); break;
+      case 'ArrowUp': focus(i - 1); break;
+      case 'Home': focus(0); break;
+      case 'End': focus(rows.length - 1); break;
+      case 'ArrowRight':
+        if (expanded === 'false') { e.preventDefault(); row.click(); }
+        else if (expanded === 'true' && rows[i + 1] && this.level(rows[i + 1]) > this.level(row)) focus(i + 1);
+        break;
+      case 'ArrowLeft':
+        if (expanded === 'true') { e.preventDefault(); row.click(); break; }
+        for (let j = i - 1; j >= 0; j--) {
+          if (this.level(rows[j]) < this.level(row)) { focus(j); break; }
+        }
+        break;
+    }
+  }
+
+  /** F2 renames and Delete deletes (after a confirmation) the focused row; the Menu key opens its menu. */
+  rowKey(e: KeyboardEvent, target: CtxTarget): void {
+    if (e.target !== e.currentTarget) return;
+    if (e.key === 'F2' && target.kind !== 'threat-model' && target.kind !== 'dr') {
+      e.preventDefault();
+      this.ctxMenu.set({ x: 0, y: 0, target });
+      this.runCtxAction('rename');
+    } else if (e.key === 'Delete') {
+      e.preventDefault();
+      this.ctxMenu.set({ x: 0, y: 0, target });
+      this.runCtxAction('delete');
+    }
+  }
+
+  private async confirmDelete(t: CtxTarget): Promise<void> {
+    if (t.kind === 'threat-model' || t.kind === 'dr') return;
+    const name = this.ctxTitle(t);
+    const what = t.kind === 'project' ? 'with all its components, features and models'
+      : t.kind === 'component' ? 'with all its features and models'
+      : t.kind === 'feature' ? 'with all its models' : 'with its states and test cases';
+    if (!(await this.confirmer.danger(`Delete ${t.kind}?`, `"${name}" is deleted ${what}. This cannot be undone.`))) return;
+    if (t.kind === 'project')   await this.store.deleteProject(t.project.id);
+    if (t.kind === 'component') await this.store.deleteComponent(t.project.id, t.component.id);
+    if (t.kind === 'feature')   await this.store.deleteFeature(t.project.id, t.component.id, t.feature.id);
+    if (t.kind === 'model')     await this.store.deleteModel(t.project.id, t.component.id, t.feature.id, t.model.id);
+    this.store.select(null);
+  }
+
   // ── Inline rename ──────────────────────────────────────────────────────────
   readonly editId    = signal<string | null>(null);
   readonly editValue = signal('');
@@ -100,7 +197,10 @@ export class ExplorerTreeComponent {
   readonly newPrompt = this.store.newItemPrompt;
   private dialogOpen = false;
 
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+
   constructor() {
+    afterEveryRender(() => this.syncTree());
     effect(() => {
       const prompt = this.newPrompt();
       if (prompt && !this.dialogOpen) untracked(() => void this.openNewDialog(prompt.kind));
@@ -321,12 +421,7 @@ export class ExplorerTreeComponent {
         if (t.kind === 'model') this.openModel(t.model, t.feature);
         break;
       case 'delete':
-        if (t.kind === 'threat-model' || t.kind === 'dr') return;
-        if (t.kind === 'project')   this.store.deleteProject(t.project.id);
-        if (t.kind === 'component') this.store.deleteComponent(t.project.id, t.component.id);
-        if (t.kind === 'feature')   this.store.deleteFeature(t.project.id, t.component.id, t.feature.id);
-        if (t.kind === 'model')     this.store.deleteModel(t.project.id, t.component.id, t.feature.id, t.model.id);
-        this.store.select(null);
+        void this.confirmDelete(t);
         break;
     }
   }

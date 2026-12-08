@@ -29,12 +29,13 @@
   @for (project of shown(); track project.id) {
     <!-- ── Project ── -->
     <div class="tree-item tree-item--project"
+             (keydown)="rowKey($event, { kind: 'project', project })"
          [class.tree-item--selected]="store.isSelected(project.id)"
          [attr.aria-selected]="store.isSelected(project.id)"
          (click)="selectProject(project)"
          (keydown.enter)="selectProject(project)"
          (contextmenu)="openCtx($event, { kind: 'project', project })"
-         role="treeitem" tabindex="0"
+         role="treeitem" tabindex="-1" aria-level="1"
          [attr.aria-expanded]="project.expanded"
          [attr.aria-label]="'Project ' + project.name">
       <span class="tree-item__chevron" [class.tree-item__chevron--open]="project.expanded">
@@ -66,7 +67,7 @@
              (click)="openThreatModel(project)"
              (keydown.enter)="openThreatModel(project)"
              (contextmenu)="openCtx($event, { kind: 'threat-model', project })"
-             role="treeitem" tabindex="0"
+             role="treeitem" tabindex="-1" aria-level="2"
              [attr.aria-label]="'Threat model ' + tm.name">
           <span class="tree-item__chevron"></span>
           <mat-icon class="tree-item__icon tree-item__icon--threat" aria-hidden="true">shield</mat-icon>
@@ -81,7 +82,7 @@
            [class.tree-item--selected]="isDrOpen(project.id)"
            (click)="openDr(project)" (keydown.enter)="openDr(project)"
            (contextmenu)="openCtx($event, { kind: 'dr', project })"
-           role="treeitem" tabindex="0"
+           role="treeitem" tabindex="-1" aria-level="2"
            [attr.aria-selected]="isDrOpen(project.id)"
            [attr.aria-label]="'Disaster recovery of ' + project.name">
         <span class="tree-item__chevron"></span>
@@ -99,12 +100,13 @@
       @for (comp of project.components; track comp.id) {
         <!-- ── Component ── -->
         <div class="tree-item tree-item--component"
+             (keydown)="rowKey($event, { kind: 'component', project, component: comp })"
              [class.tree-item--selected]="store.isSelected(comp.id)"
          [attr.aria-selected]="store.isSelected(comp.id)"
              (click)="selectComponent(project, comp)"
              (keydown.enter)="selectComponent(project, comp)"
              (contextmenu)="openCtx($event, { kind: 'component', project, component: comp })"
-             role="treeitem" tabindex="0"
+             role="treeitem" tabindex="-1" aria-level="2"
              [attr.aria-expanded]="comp.expanded"
              [attr.aria-label]="'Component ' + comp.name">
           <span class="tree-item__chevron" [class.tree-item__chevron--open]="comp.expanded">
@@ -130,12 +132,13 @@
           @for (feat of comp.features; track feat.id) {
             <!-- ── Feature ── -->
             <div class="tree-item tree-item--feature"
+             (keydown)="rowKey($event, { kind: 'feature', project, component: comp, feature: feat })"
                  [class.tree-item--selected]="store.isSelected(feat.id)"
          [attr.aria-selected]="store.isSelected(feat.id)"
                  (click)="selectFeature(project, comp, feat)"
                  (keydown.enter)="selectFeature(project, comp, feat)"
                  (contextmenu)="openCtx($event, { kind: 'feature', project, component: comp, feature: feat })"
-                 role="treeitem" tabindex="0"
+                 role="treeitem" tabindex="-1" aria-level="3"
                  [attr.aria-expanded]="feat.expanded"
                  [attr.aria-label]="'Feature ' + feat.name">
               <span class="tree-item__chevron" [class.tree-item__chevron--open]="feat.expanded">
@@ -164,12 +167,13 @@
               @for (model of feat.models; track model.id) {
                 <!-- ── Model: one click opens the editor ── -->
                 <div class="tree-item tree-item--model"
+             (keydown)="rowKey($event, { kind: 'model', project, component: comp, feature: feat, model })"
                      [class.tree-item--selected]="store.isSelected(model.id)"
          [attr.aria-selected]="store.isSelected(model.id)"
                      (click)="selectModel(project, comp, feat, model)"
                      (keydown.enter)="selectModel(project, comp, feat, model)"
                      (contextmenu)="openCtx($event, { kind: 'model', project, component: comp, feature: feat, model })"
-                     role="treeitem" tabindex="0"
+                     role="treeitem" tabindex="-1" aria-level="4"
                      [attr.aria-label]="'Open model ' + model.name">
                   <span class="tree-item__chevron"></span>
                   <mat-icon class="tree-item__icon tree-item__icon--model" aria-hidden="true">fork_right</mat-icon>

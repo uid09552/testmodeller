@@ -100,6 +100,10 @@ export class ThreatsTabComponent {
   readonly target = signal<string[]>([]);
   readonly flag = signal<string[]>(this.view.filters?.flag ?? []);
   readonly priority = signal<string[]>(this.view.filters?.priority ?? []);
+  /** Category, origin, risk level, target, flag and priority sit behind the Filters button; open while one is active. */
+  readonly extraCount = computed(() => [this.category(), this.origin(), this.level(), this.target(), this.flag(), this.priority()]
+    .filter(a => a.length > 0).length);
+  readonly moreOpen = signal(this.extraCount() > 0);
   readonly priorities: ThreatPriority[] = ['high', 'medium', 'low'];
   /** A STRIDE review sets a priority by hand and shows no ratings (ADR 0050). */
   readonly stride = computed(() => this.store.model()?.method === 'stride');

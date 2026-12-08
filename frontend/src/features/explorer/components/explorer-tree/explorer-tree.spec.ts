@@ -243,4 +243,76 @@ describe('ExplorerTreeComponent: threat models', () => {
     expect(drIndex.remove).toHaveBeenCalledWith('p1');
     expect(root.querySelector('.tree-item--dr')).toBeNull();
   });
+
+  describe('keyboard (WAI-ARIA tree)', () => {
+    const key = (el: HTMLElement, k: string) => {
+      el.focus();
+      el.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true }));
+    };
+    const row = (label: string) => root.querySelector<HTMLElement>(`[aria-label="${label}"]`)!;
+
+    it('has one tab stop and gives every row its level, size and position', () => {
+      expect(items().filter(r => r.getAttribute('tabindex') === '0')).toHaveLength(1);
+      expect(row('Project Shop').getAttribute('aria-level')).toBe('1');
+      expect(row('Component Payments').getAttribute('aria-level')).toBe('2');
+      expect(row('Project Blog').getAttribute('aria-posinset')).toBe('2');
+      expect(row('Project Blog').getAttribute('aria-setsize')).toBe('2');
+      // Shop's children: threat model, disaster recovery, component
+      expect(row('Component Payments').getAttribute('aria-posinset')).toBe('3');
+      expect(row('Component Payments').getAttribute('aria-setsize')).toBe('3');
+    });
+
+    it('moves with the arrow keys, Home and End, and the tab stop follows the focus', () => {
+      key(row('Project Shop'), 'ArrowDown');
+      expect(document.activeElement).toBe(row('Threat model Shop threat model'));
+      expect(row('Threat model Shop threat model').getAttribute('tabindex')).toBe('0');
+      expect(row('Project Shop').getAttribute('tabindex')).toBe('-1');
+      key(document.activeElement as HTMLElement, 'ArrowUp');
+      expect(document.activeElement).toBe(row('Project Shop'));
+      key(row('Project Shop'), 'End');
+      expect(document.activeElement).toBe(row('Project Blog'));
+      key(row('Project Blog'), 'Home');
+      expect(document.activeElement).toBe(row('Project Shop'));
+    });
+
+    it('Right enters an open row, Left goes to the parent, and Left on an open row closes it', () => {
+      key(row('Project Shop'), 'ArrowRight');
+      expect(document.activeElement).toBe(row('Threat model Shop threat model'));
+      key(document.activeElement as HTMLElement, 'ArrowLeft');
+      expect(document.activeElement).toBe(row('Project Shop'));
+      key(row('Project Shop'), 'ArrowLeft');
+      expect((fixture.componentInstance as unknown as { store: { toggleProject: ReturnType<typeof vi.fn> } }).store.toggleProject)
+        .toHaveBeenCalledWith('p1');
+    });
+
+    it('F2 renames the focused row', async () => {
+      key(row('Component Payments'), 'F2');
+      await settle();
+      expect(root.querySelector('input[aria-label="Rename component"]')).not.toBeNull();
+    });
+
+    it('Delete asks first and deletes only after a yes', async () => {
+      const store = TestBed.inject(ExplorerStore) as unknown as { deleteComponent: ReturnType<typeof vi.fn> };
+      store.deleteComponent = vi.fn(async () => undefined);
+      confirmSpy.answer = false;
+      key(row('Component Payments'), 'Delete');
+      await settle();
+      expect(confirmSpy.danger).toHaveBeenCalled();
+      expect(store.deleteComponent).not.toHaveBeenCalled();
+      confirmSpy.answer = true;
+      key(row('Component Payments'), 'Delete');
+      await settle();
+      expect(store.deleteComponent).toHaveBeenCalledWith('p1', 'c1');
+    });
+
+    it('does not delete while a name is typed in the rename field', async () => {
+      key(row('Component Payments'), 'F2');
+      await settle();
+      confirmSpy.danger.mockClear();
+      const input = root.querySelector<HTMLInputElement>('input[aria-label="Rename component"]')!;
+      input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Delete', bubbles: true }));
+      await settle();
+      expect(confirmSpy.danger).not.toHaveBeenCalled();
+    });
+  });
 });

@@ -14,6 +14,23 @@
     </mat-select>
   </mat-form-field>
   <mat-form-field>
+    <mat-label>Group by</mat-label>
+    <mat-select [value]="groupBy() ?? v.none" (selectionChange)="groupBy.set(v.nul($event))">
+      <mat-option [value]="v.none">No grouping</mat-option>
+      @for (g of groupings; track g.by) { <mat-option [value]="g.by">{{ g.label }}</mat-option> }
+    </mat-select>
+  </mat-form-field>
+  <button matButton type="button" aria-controls="tt-more-filters" [attr.aria-expanded]="moreOpen()"
+          (click)="moreOpen.set(!moreOpen())">
+    <mat-icon aria-hidden="true">{{ moreOpen() ? 'expand_less' : 'tune' }}</mat-icon>Filters@if (extraCount()) { ({{ extraCount() }}) }
+  </button>
+  @if (filtered()) {
+    <button matButton type="button" (click)="clearFilters()"><mat-icon aria-hidden="true">filter_alt_off</mat-icon>Clear filters</button>
+  }
+</div>
+@if (moreOpen()) {
+<div id="tt-more-filters" class="tm-filters" role="search" aria-label="More threat filters">
+  <mat-form-field>
     <mat-label>Category</mat-label>
     <mat-select multiple [value]="category()" (selectionChange)="category.set($event.value)" placeholder="All">
       @for (c of categories; track c) { <mat-option [value]="c">{{ label(c) }}</mat-option> }
@@ -54,17 +71,8 @@
       </mat-select>
     </mat-form-field>
   }
-  <mat-form-field>
-    <mat-label>Group by</mat-label>
-    <mat-select [value]="groupBy() ?? v.none" (selectionChange)="groupBy.set(v.nul($event))">
-      <mat-option [value]="v.none">No grouping</mat-option>
-      @for (g of groupings; track g.by) { <mat-option [value]="g.by">{{ g.label }}</mat-option> }
-    </mat-select>
-  </mat-form-field>
-  @if (filtered()) {
-    <button matButton type="button" (click)="clearFilters()"><mat-icon aria-hidden="true">filter_alt_off</mat-icon>Clear filters</button>
-  }
 </div>
+}
 
 @if (message(); as m) { <p class="tt__message tm-body" role="status">{{ m }}</p> }
 @if (loadFailed()) {
