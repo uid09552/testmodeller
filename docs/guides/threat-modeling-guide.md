@@ -35,6 +35,10 @@ damaging that scenario is. A **control** is a measure that prevents, detects or
 corrects it. They are separate records on purpose: linking a control never
 changes a rating by itself, because only you can judge whether it works.
 
+**Quick edits.** Right-click a row in any table (or press the Menu key on it) for the changes that need no editor:
+confirm or dismiss a threat, set its priority or treatment, change a control's or test's status, mark a flow encrypted,
+duplicate a component, copy an ID, or delete (always confirmed).
+
 ## 1. Create the threat model
 
 Right-click a project in the tree and choose **New Threat Model**. It appears

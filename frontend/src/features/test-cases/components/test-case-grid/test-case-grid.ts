@@ -103,6 +103,8 @@ export class TestCaseGridComponent implements OnDestroy {
   readonly edit = output<TestRow>();
   readonly remove = output<TestRow>();
   readonly showPath = output<TestRow>();
+  /** Right click (or the Menu key) on a test case row. */
+  readonly rowMenu = output<{ row: TestRow; event: MouseEvent }>();
   /** Number of matches, after each load. */
   readonly totalChange = output<number>();
   /** Rows that were just loaded. */
@@ -186,6 +188,10 @@ export class TestCaseGridComponent implements OnDestroy {
         const s = this.sort();
         if (s.key !== key || s.dir !== col?.sort) this.sortChange.emit(key);
       },
+      preventDefaultOnContextMenu: true,
+      onCellContextMenu: e => {
+        if (e.data?.kind === 'row' && e.event instanceof MouseEvent) this.rowMenu.emit({ row: e.data.row, event: e.event });
+      },
       onRowDoubleClicked: e => {
         if (e.data?.kind === 'row') this.edit.emit(e.data.row);
       },
@@ -256,8 +262,8 @@ export class TestCaseGridComponent implements OnDestroy {
         cellRenderer: (p: ICellRendererParams<TestLine>) => {
           if (!this.rowOf(p)) return el('span');
           return p.value === 'positive'
-            ? pill('Positive', 'success', undefined, 'add_circle')
-            : pill('Negative', 'danger', undefined, 'do_not_disturb_on');
+            ? pill('Positive', 'information', undefined, 'add_circle')
+            : pill('Negative', 'neutral', undefined, 'do_not_disturb_on');
         },
       },
       {
@@ -282,7 +288,7 @@ export class TestCaseGridComponent implements OnDestroy {
         cellRenderer: (p: ICellRendererParams<TestLine>) => (this.rowOf(p) ? pill(p.value === 'ai' ? 'AI' : cap(String(p.value)), p.value === 'ai' ? 'information' : 'neutral') : el('span')),
       },
       {
-        ...plain, colId: 'path', headerName: 'Scenario', width: 220,
+        ...plain, colId: 'path', headerName: 'Location', width: 220,
         valueGetter: get(r => `${r.componentName} › ${r.featureName}`),
         cellRenderer: (p: ICellRendererParams<TestLine>) => {
           const row = this.rowOf(p);
@@ -354,7 +360,7 @@ export class TestCaseGridComponent implements OnDestroy {
     };
     if (row.modelId) button('route', 'Show path on the model', () => this.showPath.emit(row));
     button('edit', 'Edit Gherkin', () => this.edit.emit(row));
-    button('delete', 'Remove', () => this.remove.emit(row), true);
+    button('delete', `Delete test case ${row.ref}`, () => this.remove.emit(row), true);
     return box;
   }
 

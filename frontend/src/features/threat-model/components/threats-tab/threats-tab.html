@@ -88,14 +88,14 @@
 @if (store.model(); as m) {
   <tm-threat-grid [threatModelId]="m.id" [filters]="filters()" [groupBy]="groupBy()"
                   [revision]="store.threats()" [selectedId]="editor.editing()?.item?.id ?? null"
-                  [targetText]="targetText()" (open)="edit($event)"
+                  [targetText]="targetText()" (open)="edit($event)" (rowMenu)="rowMenu($event.threat, $event.event)"
                   (checkedChange)="checked.set($event)" (totalChange)="total.set($event); loadFailed.set(false)" (loadError)="loadFailed.set(true)" />
 }
 
 @if (editor.editing(); as e) {
   <tm-editor-drawer [heading]="e.item ? e.item.displayId + ' ' + e.item.title : 'New threat'"
                     [busy]="editor.busy()" [canDelete]="!!e.item" [error]="editor.error()"
-                    (save)="editor.save()" (closed)="editor.close()"
+                    (save)="editor.save()" (closed)="editor.requestClose()"
                     (remove)="editor.remove('Delete threat ' + e.item?.displayId + '?')">
     @if (e.item?.origin === 'ai') { <p class="tm-body"><tm-ai-badge origin="ai" [source]="e.item!.source" /> Created from an AI proposal.</p> }
     @if (e.item?.status === 'candidate') {
@@ -236,3 +236,5 @@
     @if (e.item) { <tm-comments kind="threat" [targetId]="e.item.id" /> }
   </tm-editor-drawer>
 }
+
+<tm-context-menu label="Threat actions" />

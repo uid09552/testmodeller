@@ -7,3 +7,4 @@ export { StateDotComponent, type DotState } from './state-dot/state-dot';
 export {
   PhaseNavComponent, nextStep, phaseState, toPhases, type Phase, type PhaseDef, type PhaseItem,
 } from './phase-nav/phase-nav';
+export { ContextMenuComponent, type MenuAction } from './context-menu/context-menu';

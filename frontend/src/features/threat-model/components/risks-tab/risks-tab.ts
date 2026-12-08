@@ -17,6 +17,8 @@ import { EditorDrawerComponent } from '../editor-drawer/editor-drawer';
 import { Column, EntityTableComponent } from '../entity-table/entity-table';
 import { InvalidFieldDirective } from '../../../../shared/components/invalid-field';
 import { Cell, RiskMatrixComponent } from '../risk-matrix/risk-matrix';
+import { QuickEdits } from '../../state/quick-edits';
+import { MenuAction } from '../../../../shared/components/context-menu/context-menu';
 
 type Basis = 'inherent' | 'current' | 'residual';
 interface RiskDraft {
@@ -47,6 +49,23 @@ const BASIS_TEXT: Record<Basis, string> = {
 export class RisksTabComponent {
   readonly v = fv;
   readonly store = inject(ThreatModelStore);
+  private readonly quick = new QuickEdits();
+  /** Quick edits of a row (right click). Accepting needs a rationale and an expiry, so it opens the editor. */
+  readonly actions = (t: Threat): MenuAction[] => {
+    const treatment = this.quick.choice('Treatment', 'alt_route',
+      ['undecided', 'mitigate', 'avoid', 'transfer', 'accept'] as const, t.treatment,
+      v => this.store.save('threats', { ...threatInput(t), treatment: v }, t));
+    treatment.children = treatment.children!.map(x => x.label === 'Accept' && t.treatment !== 'accept'
+      ? { ...x, label: 'Accept…', run: () => { this.edit(t); this.editor.editing()!.draft.treatment = 'accept'; } }
+      : x);
+    return [
+      treatment,
+      this.quick.choice('Priority', 'low_priority', ['high', 'medium', 'low', null] as const, t.priority ?? null,
+        v => this.store.save('threats', { ...threatInput(t), priority: v }, t)),
+      this.quick.copyId(t.displayId),
+    ];
+  };
+
   readonly basis = signal<Basis>('current');
   readonly cell = signal<{ likelihood: number; impact: number } | null>(null);
   readonly scale = [1, 2, 3, 4, 5];

@@ -7,6 +7,7 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { EmptyStateComponent } from '../../../../shared/components/empty-state/empty-state';
+import { ContextMenuComponent, MenuAction } from '../../../../shared/components/context-menu/context-menu';
 import { fv } from '../../../../core/ui/form-events';
 
 /** A column: what it shows, and how it sorts (defaults to the text). */
@@ -22,11 +23,12 @@ export interface Column<T> {
 /**
  * Sortable, filterable table of a threat model's entities. Rows are reached
  * by keyboard: arrows move between rows and Enter opens the row's editor.
- * With `selectable`, a checkbox per row feeds bulk actions.
+ * With `selectable`, a checkbox per row feeds bulk actions. A right click (or the Menu key) on a row opens its
+ * context menu: *Edit* and the quick edits the view passes in `actions`.
  */
 @Component({
   selector: 'tm-entity-table',
-  imports: [MatButtonModule, MatCheckboxModule, MatFormFieldModule, MatIconModule, MatInputModule, EmptyStateComponent],
+  imports: [MatButtonModule, MatCheckboxModule, MatFormFieldModule, MatIconModule, MatInputModule, EmptyStateComponent, ContextMenuComponent],
   templateUrl: './entity-table.html',
   styleUrl: './entity-table.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -39,6 +41,10 @@ export class EntityTableComponent<T extends { id: string }> {
   readonly selectedId = input<string | null>(null);
   /** Text shown when there are no rows at all. */
   readonly emptyText = input('Nothing here yet.');
+  /** Title of the empty state; say what is missing ("No assets yet"). */
+  readonly emptyHeader = input('Nothing here yet');
+  /** Quick edits of a row for its context menu, after *Edit* (status, duplicate, delete…). */
+  readonly actions = input<((row: T) => MenuAction[]) | null>(null);
   readonly open = output<T>();
   readonly checkedChange = output<string[]>();
 
@@ -48,6 +54,15 @@ export class EntityTableComponent<T extends { id: string }> {
   readonly sortDir = signal<1 | -1>(1);
   readonly checked = signal<ReadonlySet<string>>(new Set());
   private readonly body = viewChild<ElementRef<HTMLElement>>('body');
+  private readonly menu = viewChild(ContextMenuComponent);
+
+  onContext(e: MouseEvent, row: T): void {
+    const more = this.actions()?.(row) ?? [];
+    this.menu()?.open(e, [
+      { label: 'Edit', icon: 'edit', hint: 'Enter', run: () => this.open.emit(row) },
+      ...more.map((a, i) => (i === 0 ? { ...a, divider: true } : a)),
+    ]);
+  }
 
   readonly visible = computed(() => {
     const q = this.filter().trim().toLowerCase();

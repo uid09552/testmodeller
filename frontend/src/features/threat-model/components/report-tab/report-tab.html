@@ -8,7 +8,7 @@
   </div>
 
   @if (error(); as err) {
-    <tm-message-bar type="danger">{{ err }}</tm-message-bar>
+    <tm-message-bar type="danger" [retryable]="true" (retry)="build(baselineId())">{{ err }}</tm-message-bar>
   } @else if (!report()) {
     <p class="tm-body" role="status"><mat-spinner diameter="16" aria-hidden="true" /> Loading the report…</p>
   }

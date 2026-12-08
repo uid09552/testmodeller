@@ -16,17 +16,17 @@
   </mat-form-field>
 </div>
 
-<tm-entity-table caption="Security controls" [rows]="rows()" [columns]="columns()"
+<tm-entity-table emptyHeader="No controls yet" caption="Security controls" [actions]="actions" [rows]="rows()" [columns]="columns()"
                  [selectedId]="editor.editing()?.item?.id ?? null"
                  emptyText="No controls yet. Controls prevent, detect or correct threats."
                  (open)="edit($event)">
-  <button toolbar matButton="filled" type="button" (click)="add()">Add control</button>
+  <button toolbar matButton="tonal" type="button" (click)="add()">Add control</button>
 </tm-entity-table>
 
 @if (editor.editing(); as e) {
   <tm-editor-drawer [heading]="e.item ? e.item.displayId + ' ' + e.item.name : 'New control'" [busy]="editor.busy()"
                     [canDelete]="!!e.item" [error]="editor.error()"
-                    (save)="editor.save()" (closed)="editor.close()"
+                    (save)="editor.save()" (closed)="editor.requestClose()"
                     (remove)="editor.remove('Delete control ' + e.item?.displayId + '? Its threats stay, with their ratings.')">
     @if (e.item?.origin === 'ai') { <p class="tm-body"><tm-ai-badge origin="ai" [source]="e.item!.source" /> Created from an AI proposal.</p> }
     <mat-form-field>

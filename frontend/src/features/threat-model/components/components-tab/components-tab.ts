@@ -22,6 +22,9 @@ import { AiBadgeComponent } from '../ai-badge/ai-badge';
 import { EditorDrawerComponent } from '../editor-drawer/editor-drawer';
 import { Column, EntityTableComponent } from '../entity-table/entity-table';
 import { MultiPickComponent } from '../multi-pick/multi-pick';
+import { componentInput } from '../../state/inputs';
+import { QuickEdits } from '../../state/quick-edits';
+import { MenuAction } from '../../../../shared/components/context-menu/context-menu';
 
 /** Architecture components (FR-061). Not the project's Components; it may link to one. */
 @Component({
@@ -37,6 +40,13 @@ import { MultiPickComponent } from '../multi-pick/multi-pick';
 export class ComponentsTabComponent {
   readonly v = fv;
   readonly store = inject(ThreatModelStore);
+  private readonly quick = new QuickEdits();
+  /** Quick edits of a row (right click). */
+  readonly actions = (c: ArchComponent): MenuAction[] => [
+    this.quick.duplicate('components', componentInput(c)),
+    this.quick.remove('components', c.id, c.name, this.deleteText(c)),
+  ];
+
   private readonly explorer = inject(ExplorerStore);
   private readonly tmApi = inject(ThreatModelApi);
   private readonly dialog = inject(MatDialog);

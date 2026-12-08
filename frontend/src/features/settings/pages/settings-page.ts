@@ -81,6 +81,12 @@ export class SettingsPageComponent implements OnInit {
   });
 
   async ngOnInit(): Promise<void> {
+    await this.load();
+  }
+
+  async load(): Promise<void> {
+    this.loading.set(true);
+    this.error.set(null);
     try {
       this.settings.set(await this.api.getSettings());
     } catch (e) {

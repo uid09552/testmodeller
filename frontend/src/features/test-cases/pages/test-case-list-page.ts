@@ -38,6 +38,8 @@ import {
 import type { TestField, TestValue } from '../../../core/api/org-api';
 import { TestCaseGridComponent } from '../components/test-case-grid/test-case-grid';
 import { ColumnFilterComponent } from '../components/column-filter/column-filter';
+import { ContextMenuComponent } from '../../../shared/components/context-menu/context-menu';
+import { ConfirmService } from '../../../core/ui/confirm';
 
 /** Table layout the user chose; remembered across visits (per browser). */
 interface ViewPrefs {
@@ -54,7 +56,7 @@ const SEARCH_DELAY_MS = 250;
 
 @Component({
   selector: 'tm-test-case-list-page',
-  imports: [
+  imports: [ContextMenuComponent, 
     MatButtonModule, MatButtonToggleModule, MatFormFieldModule, MatIconModule, MatInputModule,
     MatProgressSpinnerModule, MatRadioModule, MatSelectModule,
     EmptyStateComponent, KpiComponent, MessageBarComponent, PageHeaderComponent,
@@ -67,6 +69,27 @@ const SEARCH_DELAY_MS = 250;
 export class TestCaseListPageComponent {
   private readonly dialog   = inject(MatDialog);
   private readonly toasts   = inject(ToastService);
+  private readonly confirm  = inject(ConfirmService);
+  private readonly menu     = viewChild(ContextMenuComponent);
+
+  /** Right click (or the Menu key) on a test case: edit, show the path, copy the ID, delete. */
+  rowMenu(row: TestRow, event: MouseEvent): void {
+    this.menu()?.open(event, [
+      { label: 'Edit Gherkin', icon: 'edit', run: () => this.editRow(row) },
+      { label: 'Show path on the model', icon: 'route', disabled: !row.modelId, run: () => this.showPath(row) },
+      { label: `Copy ID ${row.ref}`, icon: 'tag', run: () => this.copyRef(row.ref) },
+      { label: 'Delete', icon: 'delete', danger: true, divider: true, run: () => this.removeRow(row) },
+    ]);
+  }
+
+  private async copyRef(ref: string): Promise<void> {
+    try {
+      await navigator.clipboard.writeText(ref);
+      this.toasts.show({ type: 'success', message: `Copied ${ref}.` });
+    } catch {
+      this.toasts.show({ type: 'warning', message: `Could not copy. The ID is ${ref}.` });
+    }
+  }
   protected readonly fv = fv;
   private readonly explorer = inject(ExplorerStore);
   private readonly scope    = inject(ProjectScope);
@@ -290,6 +313,8 @@ export class TestCaseListPageComponent {
   }
 
   async removeRow(row: TestRow): Promise<void> {
+    if (!(await this.confirm.danger(`Delete test case ${row.ref}?`,
+      `${row.ref} is deleted from the model ${row.modelName}, with its results.`))) return;
     try {
       await this.api.deleteTestCase(row.test.id);
       this.grid()?.reload();

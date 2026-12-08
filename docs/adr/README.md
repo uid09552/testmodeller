@@ -81,4 +81,5 @@ Use [0000-template.md](0000-template.md). Number sequentially.
 | [0069](0069-test-case-paging.md) | Test case paging, lazy loading and the 100,000 limit | Accepted |
 | [0070](0070-test-centric-view.md) | Test-centric view: column filters, grouping and Azure DevOps links | Accepted |
 | [0071](0071-protocols-in-imports-drift-and-gate.md) | Protocols in imports, drift and the gate | Accepted |
+| [0072](0072-context-menus-for-quick-edits.md) | Context menus for quick edits | Accepted |
 | [0044](0044-disaster-recovery-plan-is-created.md) | A disaster recovery plan is created, not implied | Accepted |

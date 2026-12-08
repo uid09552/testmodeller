@@ -20,6 +20,9 @@ disaster recovery plan. A new project has none: you **create** it, like the thre
 to your tenant like everything else in the project. *Delete disaster recovery plan* in the menu of the plan's row removes
 the plan with everything in it (after a confirmation); the project stays.
 
+Right-click a row of any list (or press the Menu key on it) to edit or delete it, or to declare a recovery from a
+runbook; double-click or Enter opens it.
+
 ## Plan an IT service
 
 1. **Create or pick a project** in the tree. Its name and description are the IT service's.

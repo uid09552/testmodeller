@@ -41,9 +41,9 @@
                   <code class="tm-code-sm tc-row__ref">{{ store.testRef(test) }}</code>
                   <tm-pill variant="neutral" [outline]="true">{{ test.category }}</tm-pill>
                   @if (test.polarity === 'positive') {
-                    <tm-pill variant="success" icon="check_circle">Positive</tm-pill>
+                    <tm-pill variant="information" icon="add_circle">Positive</tm-pill>
                   } @else {
-                    <tm-pill variant="danger" icon="error">Negative</tm-pill>
+                    <tm-pill variant="neutral" icon="do_not_disturb_on">Negative</tm-pill>
                   }
                   @if (store.staleReasons(test.id).length) {
                     <tm-pill variant="warning" icon="warning">Stale</tm-pill>

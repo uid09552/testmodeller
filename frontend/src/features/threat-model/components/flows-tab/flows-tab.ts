@@ -20,6 +20,9 @@ import { AiBadgeComponent } from '../ai-badge/ai-badge';
 import { EditorDrawerComponent } from '../editor-drawer/editor-drawer';
 import { Column, EntityTableComponent } from '../entity-table/entity-table';
 import { MultiPickComponent } from '../multi-pick/multi-pick';
+import { flowInput } from '../../state/inputs';
+import { QuickEdits } from '../../state/quick-edits';
+import { MenuAction } from '../../../../shared/components/context-menu/context-menu';
 
 export const RELATIONSHIPS: FlowRelationship[] = [
   'calls', 'sends-data', 'reads-writes', 'authenticates-through', 'trusts', 'depends-on',
@@ -50,6 +53,19 @@ type FlowDraft = FlowInput & { authMode: AuthMode; method: string };
 export class FlowsTabComponent {
   readonly v = fv;
   readonly store = inject(ThreatModelStore);
+  private readonly quick = new QuickEdits();
+  /** Quick edits of a row (right click): the transport answer, direction, delete. */
+  readonly actions = (f: Flow): MenuAction[] => [
+    this.quick.choice('Encrypted in transit', 'lock', ['yes', 'no', 'unknown'] as const, f.encrypted,
+      v => this.store.save('flows', { ...flowInput(f), encrypted: v }, f)),
+    {
+      label: 'Reverse direction', icon: 'swap_horiz',
+      run: () => this.quick.run('Flow reversed.', () =>
+        this.store.save('flows', { ...flowInput(f), sourceId: f.targetId, targetId: f.sourceId, targetServiceId: null }, f)),
+    },
+    this.quick.remove('flows', f.id, 'the data flow', 'Delete this data flow?'),
+  ];
+
   readonly selectId = input<string | null>(null);
   /** Only the editor, for the diagram: the table is not shown. */
   readonly embedded = input(false);

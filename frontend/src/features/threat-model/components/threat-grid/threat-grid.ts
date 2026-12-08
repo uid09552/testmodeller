@@ -113,6 +113,8 @@ export class ThreatGridComponent implements OnDestroy {
 
   readonly open = output<Threat>();
   readonly checkedChange = output<string[]>();
+  /** A right click (or the Menu key) on a threat row: the view opens its context menu. */
+  readonly rowMenu = output<{ threat: Threat; event: MouseEvent }>();
   /** How many threats match the filters, after each load. */
   readonly totalChange = output<number>();
   /** A page could not be loaded; `retry()` tries again. */
@@ -214,6 +216,10 @@ export class ThreatGridComponent implements OnDestroy {
       getLocaleText: p => (p.key === 'noRowsToShow' ? this.emptyText() : p.defaultValue),
       onSelectionChanged: e => this.checkedChange.emit(
         e.api.getSelectedRows().filter(l => l.kind === 'row').map(l => l.id)),
+      preventDefaultOnContextMenu: true,
+      onCellContextMenu: e => {
+        if (e.data?.kind === 'row' && e.event instanceof MouseEvent) this.rowMenu.emit({ threat: e.data.threat, event: e.event });
+      },
       onRowDoubleClicked: e => {
         if (e.data?.kind === 'row') this.open.emit(e.data.threat);
       },

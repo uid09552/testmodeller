@@ -7,6 +7,8 @@ export interface ToastConfig {
   message: string;
   /** Errors and warnings stay longer; the type is also spoken, so status is never colour-only. */
   type?: ToastType;
+  /** An action next to the message, for example *Undo*; it replaces Dismiss and the toast stays until a choice. */
+  action?: { label: string; run: () => void };
 }
 
 const PREFIX: Record<ToastType, string> = { success: '', error: 'Error: ', warning: 'Warning: ', info: '' };
@@ -21,10 +23,12 @@ export class ToastService {
 
   show(config: ToastConfig): void {
     const type = config.type ?? 'info';
-    this.snack.open(PREFIX[type] + config.message, 'Dismiss', {
-      duration: type === 'error' || type === 'warning' ? 10000 : 5000,
+    const ref = this.snack.open(PREFIX[type] + config.message, config.action?.label ?? 'Dismiss', {
+      // An error stays until it is dismissed (it must be read), the others go by themselves.
+      duration: type === 'error' || config.action ? 0 : type === 'warning' ? 10000 : 5000,
       panelClass: ['tm-toast', `tm-toast--${type}`],
       politeness: type === 'error' ? 'assertive' : 'polite',
     });
+    if (config.action) ref.onAction().subscribe(() => config.action!.run());
   }
 }

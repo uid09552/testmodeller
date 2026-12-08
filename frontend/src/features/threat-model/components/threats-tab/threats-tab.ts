@@ -27,6 +27,8 @@ import { InvalidFieldDirective } from '../../../../shared/components/invalid-fie
 import { MultiPickComponent } from '../multi-pick/multi-pick';
 import { TicketComponent } from '../ticket/ticket';
 import { CoveringTestsComponent } from '../covering-tests/covering-tests';
+import { ContextMenuComponent, MenuAction } from '../../../../shared/components/context-menu/context-menu';
+import { QuickEdits } from '../../state/quick-edits';
 
 export const CATEGORIES: StrideCategory[] = [
   'spoofing', 'tampering', 'repudiation', 'information-disclosure', 'denial-of-service',
@@ -54,7 +56,7 @@ type ThreatDraft = ThreatInput & { targetIds: string[] };
 /** Threats, manual or suggested by STRIDE rules (FR-068, FR-069). */
 @Component({
   selector: 'tm-threats-tab',
-  imports: [CommentsComponent, 
+  imports: [ContextMenuComponent, CommentsComponent, 
     AiBadgeComponent, MatButtonModule, MatIconModule, MatFormFieldModule, MatInputModule, MatSelectModule, MessageBarComponent, StatusPillComponent, InvalidFieldDirective,
     ThreatGridComponent, EditorDrawerComponent, MultiPickComponent,
     CoveringTestsComponent, TicketComponent,
@@ -107,6 +109,31 @@ export class ThreatsTabComponent {
   readonly loadFailed = signal(false);
   readonly message = signal<string | null>(null);
   private readonly grid = viewChild(ThreatGridComponent);
+  private readonly menu = viewChild(ContextMenuComponent);
+  private readonly quick = new QuickEdits();
+
+  /** The context menu of a threat row: open, confirm or dismiss, priority, copy the id, delete. */
+  rowMenu(t: Threat, event: MouseEvent): void {
+    const actions: MenuAction[] = [{ label: 'Edit', icon: 'edit', hint: 'Enter', run: () => this.edit(t) }];
+    if (t.status === 'candidate') {
+      actions.push({ label: 'Confirm as open', icon: 'check_circle', divider: true,
+        run: () => this.quick.run(`${t.displayId} confirmed.`, () => this.store.bulkThreatStatus([t.id], 'open')) });
+    }
+    if (t.status === 'candidate' || t.status === 'open') {
+      actions.push({ label: 'Dismiss…', icon: 'block', divider: t.status !== 'candidate',
+        run: async () => {
+          const reason = await this.confirm.reason(`Dismiss ${t.displayId}`,
+            'Say why this threat does not apply. The reason is kept with it.', 'Dismiss', 'Reason for dismissing');
+          if (reason) await this.quick.run(`${t.displayId} dismissed.`, () => this.store.bulkThreatStatus([t.id], 'dismissed', reason));
+        } });
+    }
+    const priority = this.quick.choice('Priority', 'low_priority', ['high', 'medium', 'low', null] as const, t.priority ?? null,
+      v => this.store.save('threats', { ...threatInput(t), priority: v }, t));
+    priority.divider = true;
+    actions.push(priority, this.quick.copyId(t.displayId),
+      this.quick.remove('threats', t.id, t.displayId, `Delete threat ${t.displayId}?`));
+    this.menu()?.open(event, actions);
+  }
   private searchTimer: ReturnType<typeof setTimeout> | undefined;
 
   readonly filters = computed<ThreatFilters>(() => ({

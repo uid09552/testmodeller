@@ -45,20 +45,20 @@
 
 @if (message(); as m) { <p class="tm-hint tm-body" role="status">{{ m }}</p> }
 
-<tm-entity-table caption="Security tests" [rows]="rows()" [columns]="columns()" [selectable]="true"
+<tm-entity-table emptyHeader="No security tests yet" caption="Security tests" [actions]="actions" [rows]="rows()" [columns]="columns()" [selectable]="true"
                  [selectedId]="editor.editing()?.item?.id ?? null"
                  emptyText="No security tests yet. Generate them from threats, or add one."
                  (open)="edit($event)" (checkedChange)="checked.set($event)">
   <button type="button" matButton="outlined" toolbar [disabled]="!checked().length" (click)="markReady()">Mark ready</button>
   <button type="button" matButton="outlined" toolbar [disabled]="!rows().length" (click)="exportCsv()">Export CSV</button>
   <button type="button" matButton="outlined" toolbar [disabled]="!rows().length" (click)="exportGherkin()">Export Gherkin</button>
-  <button type="button" matButton="filled" toolbar (click)="add()">Add test</button>
+  <button type="button" matButton="tonal" toolbar (click)="add()">Add test</button>
 </tm-entity-table>
 
 @if (editor.editing(); as e) {
   <tm-editor-drawer [heading]="e.item ? e.item.displayId + ' ' + e.item.title : 'New security test'"
                     [busy]="editor.busy()" [canDelete]="!!e.item" [error]="editor.error()"
-                    (save)="editor.save()" (closed)="editor.close()"
+                    (save)="editor.save()" (closed)="editor.requestClose()"
                     (remove)="editor.remove('Delete security test ' + e.item?.displayId + ' and its results?')">
     @if (e.item?.stale) {
       <p class="tm-body"><tm-pill variant="warning" icon="warning">Stale</tm-pill> {{ e.item!.stale }}</p>

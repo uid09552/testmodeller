@@ -1,5 +1,5 @@
 @if (!embedded()) {
-<tm-entity-table caption="Data flows" [rows]="rows()" [columns]="columns()"
+<tm-entity-table emptyHeader="No data flows yet" caption="Data flows" [actions]="actions" [rows]="rows()" [columns]="columns()"
                  [selectedId]="editor.editing()?.item?.id ?? null"
                  emptyText="No data flows yet. A flow says how two components talk: protocol, authentication, encryption and the data exchanged."
                  (open)="edit($event)">
@@ -12,7 +12,7 @@
       @for (p of protocolOptions(); track p) { <mat-option [value]="p">{{ p.toUpperCase() }}</mat-option> }
     </mat-select>
   </mat-form-field>
-  <button toolbar matButton="filled" type="button" [disabled]="store.components().length === 0" (click)="add()">
+  <button toolbar matButton="tonal" type="button" [disabled]="store.components().length === 0" (click)="add()">
     Add data flow
   </button>
 </tm-entity-table>
@@ -20,7 +20,7 @@
 
 @if (editor.editing(); as e) {
   <tm-editor-drawer [properties]="propertiesTpl()" [(tab)]="drawerTab" [heading]="heading(e.item)" [busy]="editor.busy()" [canDelete]="!!e.item" [error]="editor.error()"
-                    (save)="editor.save()" (closed)="editor.close()" (remove)="editor.remove('Delete this data flow?')">
+                    (save)="editor.save()" (closed)="editor.requestClose()" (remove)="editor.remove('Delete this data flow?')">
     @if (e.item?.origin === 'ai') { <p class="tm-body"><tm-ai-badge origin="ai" [source]="e.item!.source" /> Created from an AI proposal.</p> }
     <mat-form-field>
       <mat-label>From</mat-label>

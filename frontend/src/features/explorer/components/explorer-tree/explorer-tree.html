@@ -154,7 +154,7 @@
                 <span class="tree-item__label" [matTooltip]="feat.name" matTooltipShowDelay="600">{{ feat.name }}</span>
               }
               <!-- + on the feature row creates a new model -->
-              <button matIconButton class="tree-item__add" matTooltip="New model" aria-label="New model"
+              <button matIconButton class="tree-item__add" matTooltip="Add model" aria-label="Add model"
               (click)="$event.stopPropagation(); createModel(project, comp, feat)"><mat-icon>add</mat-icon></button>
               <button matIconButton class="tree-item__more" matTooltip="More actions" aria-label="More actions for feature"
               (click)="openCtx($event, { kind: 'feature', project, component: comp, feature: feat })"><mat-icon>more_horiz</mat-icon></button>
@@ -286,7 +286,7 @@
     }
     @if (menu.target.kind === 'feature') {
       <button mat-menu-item (click)="runCtxAction('add-model')">
-        <mat-icon>add</mat-icon><span class="ctx-label">New model</span>
+        <mat-icon>add</mat-icon><span class="ctx-label">Add model</span>
       </button>
     }
 

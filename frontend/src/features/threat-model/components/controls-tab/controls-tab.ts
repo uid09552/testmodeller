@@ -23,6 +23,8 @@ import { EditorDrawerComponent } from '../editor-drawer/editor-drawer';
 import { Column, EntityTableComponent } from '../entity-table/entity-table';
 import { TicketComponent } from '../ticket/ticket';
 import { MultiPickComponent } from '../multi-pick/multi-pick';
+import { QuickEdits } from '../../state/quick-edits';
+import { MenuAction } from '../../../../shared/components/context-menu/context-menu';
 
 type Gap = '' | 'no-threats' | 'no-tests';
 
@@ -40,6 +42,21 @@ type Gap = '' | 'no-threats' | 'no-tests';
 export class ControlsTabComponent {
   readonly v = fv;
   readonly store = inject(ThreatModelStore);
+  private readonly quick = new QuickEdits();
+  /** Quick edits of a row (right click). Verified needs evidence, as in the editor. */
+  readonly actions = (c: Control): MenuAction[] => {
+    const status = this.quick.choice('Status', 'flag', ['planned', 'implemented', 'verified'] as const, c.status,
+      v => this.store.save('controls', { ...controlInput(c), status: v }, c));
+    status.children = status.children!.map(x =>
+      x.label === 'Verified' && !this.canVerify(c) ? { ...x, label: 'Verified (needs evidence)', disabled: true } : x);
+    return [
+      status,
+      this.quick.copyId(c.displayId),
+      this.quick.duplicate('controls', controlInput(c)),
+      this.quick.remove('controls', c.id, c.displayId, `Delete control ${c.displayId}? Its threats stay, with their ratings.`),
+    ];
+  };
+
   readonly nav = inject(WorkspaceNav);
   readonly selectId = input<string | null>(null);
   readonly types: ControlType[] = ['preventive', 'detective', 'corrective', 'compensating'];

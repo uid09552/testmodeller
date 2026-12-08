@@ -1,5 +1,5 @@
 import {
-  ChangeDetectionStrategy, Component, computed, effect, inject, input, output, signal, untracked,
+  ChangeDetectionStrategy, Component, computed, effect, inject, input, output, signal, untracked, viewChild,
 } from '@angular/core';
 import { Router } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
@@ -15,6 +15,7 @@ import { EmptyStateComponent, MessageBarComponent } from '../../../shared/compon
 import { errorMessage } from '../../threat-model/state/threat-model.store';
 import { DrFormData, DrFormDialogComponent } from './dr-form-dialog';
 import { humanize, itemName, KindConfig, KINDS, Option, riskScore, toFormValues } from '../state/dr-config';
+import { ContextMenuComponent, MenuAction } from '../../../shared/components/context-menu/context-menu';
 
 const COLUMN_LABEL: Record<string, string> = {
   rtoMinutes: 'RTO', rpoMinutes: 'RPO', category: 'Category', likelihood: 'Likelihood',
@@ -35,9 +36,12 @@ const COLUMN_LABEL: Record<string, string> = {
  * dialog (`state/dr-config.ts` says what the kind shows and asks). Used by the kind pages and by
  * the stages of the guide.
  */
+/** Sentence case for a toast that starts with a lower-case noun ("element" → "Element"). */
+const sentence = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
 @Component({
   selector: 'tm-dr-items-list',
-  imports: [EmptyStateComponent, MatButtonModule, MatIconModule, MatProgressSpinnerModule, MatTableModule, MessageBarComponent],
+  imports: [ContextMenuComponent, EmptyStateComponent, MatButtonModule, MatIconModule, MatProgressSpinnerModule, MatTableModule, MessageBarComponent],
   template: `
     <div class="dr">
       <header class="dr__head">
@@ -45,7 +49,7 @@ const COLUMN_LABEL: Record<string, string> = {
           <h3 class="tm-h5">{{ cfg().title }}</h3>
         }
         <button type="button" [matButton]="primary() ? 'filled' : 'outlined'" [disabled]="!serviceId()" (click)="edit(null)">
-          <mat-icon>add</mat-icon>Create {{ cfg().singular }}
+          <mat-icon>add</mat-icon>Add {{ cfg().singular }}
         </button>
       </header>
 
@@ -98,8 +102,11 @@ const COLUMN_LABEL: Record<string, string> = {
                 </td>
               </ng-container>
               <tr mat-header-row *matHeaderRowDef="columns()"></tr>
-              <tr mat-row *matRowDef="let row; columns: columns()"></tr>
+              <tr mat-row *matRowDef="let row; columns: columns()" tabindex="0" class="dr__row"
+                  [attr.aria-label]="name(row)" (dblclick)="edit(row)" (keydown.enter)="onRowEnter($event, row)"
+                  (contextmenu)="rowMenu($event, row)"></tr>
             </table>
+            <tm-context-menu [label]="cfg().title + ' row'" />
           </div>
         }
       }
@@ -109,6 +116,8 @@ const COLUMN_LABEL: Record<string, string> = {
     .dr { display: flex; flex-direction: column; gap: var(--tm-space-40); }
     .dr__head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap;
       gap: var(--tm-space-40); }
+    .dr__row { cursor: default; }
+    .dr__row:focus-visible { outline: var(--tm-border-selected) solid var(--mat-sys-primary); outline-offset: calc(-1 * var(--tm-border-selected)); }
     .dr__actions { white-space: nowrap; text-align: end; padding-inline-start: var(--tm-space-20); }
     .dr__loading { display: flex; align-items: center; gap: var(--tm-space-20); }
     .dr__scroll { overflow-x: auto; }
@@ -216,7 +225,7 @@ export class DrItemsListComponent {
     const values = item ? toFormValues(cfg.fields, item.data) : {};
     const data: DrFormData = {
       heading: item ? `Edit ${this.name(item)}` : `New ${cfg.singular}`,
-      action: item ? 'Save changes' : `Create ${cfg.singular}`,
+      action: item ? 'Save changes' : `Add ${cfg.singular}`,
       fields: cfg.fields,
       values,
       refs: this.refs(),
@@ -231,7 +240,26 @@ export class DrItemsListComponent {
     if (!saved) return;
     await this.reload(service);
     this.changed.emit();
-    this.toasts.show({ message: `${cfg.singular} saved`, type: 'success' });
+    this.toasts.show({ message: `${sentence(cfg.singular)} saved.`, type: 'success' });
+  }
+
+  private readonly menu = viewChild(ContextMenuComponent);
+
+  /** Enter on the row itself (not on one of its buttons) opens the editor. */
+  onRowEnter(e: Event, item: DrItem): void {
+    if (e.target !== e.currentTarget) return;
+    e.preventDefault();
+    void this.edit(item);
+  }
+
+  /** Right click (or the Menu key) on a row: edit, declare a recovery from a runbook, delete. */
+  rowMenu(e: MouseEvent, item: DrItem): void {
+    const actions: MenuAction[] = [{ label: 'Edit', icon: 'edit', hint: 'Enter', run: () => this.edit(item) }];
+    if (this.cfg().kind === 'runbooks') {
+      actions.push({ label: 'Declare a recovery', icon: 'play_arrow', disabled: !this.hasSteps(item), run: () => this.declare(item) });
+    }
+    actions.push({ label: 'Delete', icon: 'delete', danger: true, divider: true, run: () => this.remove(item) });
+    this.menu()?.open(e, actions);
   }
 
   async remove(item: DrItem): Promise<void> {
@@ -243,7 +271,7 @@ export class DrItemsListComponent {
       await this.api.deleteItem(service, this.cfg().kind, item.id);
       await this.reload(service);
       this.changed.emit();
-      this.toasts.show({ message: `${this.cfg().singular} deleted`, type: 'success' });
+      this.toasts.show({ message: `${sentence(this.cfg().singular)} deleted.`, type: 'success' });
     } catch (e) {
       this.error.set(errorMessage(e));
     }
