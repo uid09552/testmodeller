@@ -63,6 +63,7 @@ export class FlowsTabComponent {
       run: () => this.quick.run('Flow reversed.', () =>
         this.store.save('flows', { ...flowInput(f), sourceId: f.targetId, targetId: f.sourceId, targetServiceId: null }, f)),
     },
+    this.quick.duplicateAs('flows', flowInput(f), 'a copy of the data flow'),
     this.quick.remove('flows', f.id, 'the data flow', 'Delete this data flow?'),
   ];
 

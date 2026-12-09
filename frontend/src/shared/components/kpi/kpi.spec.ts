@@ -1,3 +1,4 @@
+import { axeViolations } from '../../../testing/axe';
 import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { KpiComponent } from './kpi';
@@ -17,5 +18,11 @@ describe('KpiComponent', () => {
     expect(kpis[1].querySelector('mat-icon')?.textContent?.trim()).toBe('error');
     expect(kpis[2].querySelector('mat-icon')).toBeNull();
     expect(kpis[0].querySelector('.sr-only')?.textContent).toContain('needs attention');
+  });
+
+  it('has no axe violations', async () => {
+    const f = TestBed.createComponent(HostComponent);
+    f.detectChanges();
+    expect(await axeViolations(f.nativeElement)).toEqual([]);
   });
 });

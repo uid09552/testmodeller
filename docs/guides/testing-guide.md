@@ -20,3 +20,11 @@ In `api/tests`, `common::app()` gives each test a fresh database on one PostgreS
 - Every requirement (`FR-*`) maps to at least one test; reference the ID in the test name or comment.
 - AI tests use a fake `LlmProvider`; never call real providers in CI.
 - Bug fixes start with a failing test.
+
+## Accessibility checks (axe)
+
+Component specs can run [axe-core](https://github.com/dequelabs/axe-core) on what they render:
+`expect(await axeViolations(fixture.nativeElement)).toEqual([])` (`frontend/src/testing/axe.ts`). jsdom has no layout, so
+the colour contrast and landmark rules are off there; they belong to the manual pass with a screen reader and the contrast
+check of the `DESIGN.md` review checklist. Add the check to the spec of every new page or shared component. Covered now:
+`tm-kpi`, `tm-message-bar`, the Explorer tree and the disaster recovery item tables.

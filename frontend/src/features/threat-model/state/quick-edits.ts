@@ -50,6 +50,14 @@ export class QuickEdits {
     };
   }
 
+  /** Saves a copy of an item that has no name of its own (a title or nothing): `input` is the copy as it is to be saved. */
+  duplicateAs<C extends CollectionName>(c: C, input: Collections[C]['input'], what: string): MenuAction {
+    return {
+      label: 'Duplicate', icon: 'content_copy',
+      run: () => this.run(`Created ${what}.`, () => this.store.save(c, input)),
+    };
+  }
+
   /** Copies a display id (for a ticket or a chat). */
   copyId(id: string): MenuAction {
     return {

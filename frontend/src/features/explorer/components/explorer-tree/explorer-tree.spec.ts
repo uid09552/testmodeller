@@ -1,3 +1,4 @@
+import { axeViolations } from '../../../../testing/axe';
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
@@ -345,5 +346,9 @@ describe('ExplorerTreeComponent: threat models', () => {
       await settle();
       expect(store.duplicateComponent).toHaveBeenCalledWith('p1', 'c1');
     });
+  });
+
+  it('has no axe violations', async () => {
+    expect(await axeViolations(fixture.nativeElement)).toEqual([]);
   });
 });
