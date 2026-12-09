@@ -45,6 +45,8 @@ export class EntityTableComponent<T extends { id: string }> {
   readonly emptyHeader = input('Nothing here yet');
   /** Quick edits of a row for its context menu, after *Edit* (status, duplicate, delete…). */
   readonly actions = input<((row: T) => MenuAction[]) | null>(null);
+  /** Quick edits for the ticked rows (`selectable`): a right click on a ticked row, with several ticked, opens these. */
+  readonly selectionActions = input<((ids: string[]) => MenuAction[]) | null>(null);
   readonly open = output<T>();
   readonly checkedChange = output<string[]>();
 
@@ -56,7 +58,18 @@ export class EntityTableComponent<T extends { id: string }> {
   private readonly body = viewChild<ElementRef<HTMLElement>>('body');
   private readonly menu = viewChild(ContextMenuComponent);
 
+  /** The heading of the open menu: the count when it acts on a selection. */
+  readonly menuHeading = signal('');
+
   onContext(e: MouseEvent, row: T): void {
+    const ids = [...this.checked()];
+    const forSelection = this.selectionActions();
+    if (forSelection && ids.length > 1 && this.checked().has(row.id)) {
+      this.menuHeading.set(`${ids.length} rows selected`);
+      this.menu()?.open(e, forSelection(ids));
+      return;
+    }
+    this.menuHeading.set('');
     const more = this.actions()?.(row) ?? [];
     this.menu()?.open(e, [
       { label: 'Edit', icon: 'edit', hint: 'Enter', run: () => this.open.emit(row) },

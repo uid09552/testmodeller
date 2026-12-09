@@ -225,7 +225,7 @@ export class ThreatGridComponent implements OnDestroy {
       },
       onCellKeyDown: e => {
         const key = (e.event as KeyboardEvent | null | undefined)?.key;
-        if (key !== 'Enter' || !e.data) return;
+        if ((key !== 'Enter' && key !== 'F2') || !e.data) return;
         if (e.data.kind === 'row') this.open.emit(e.data.threat);
         else this.toggle(e.data.group.key);
       },

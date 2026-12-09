@@ -1,3 +1,4 @@
+import { axeViolations } from '../../../testing/axe';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { nextStep, PhaseNavComponent, phaseState, toPhases, type PhaseDef } from './phase-nav';
@@ -87,5 +88,9 @@ describe('PhaseNavComponent', () => {
     expect(cards(render('a1', false))).not.toBeNull();
     TestBed.resetTestingModule();
     expect(cards(render('b1', false))).toBeNull();
+  });
+
+  it('has no axe violations', async () => {
+    expect(await axeViolations(render('b1').nativeElement)).toEqual([]);
   });
 });

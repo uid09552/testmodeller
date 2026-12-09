@@ -67,6 +67,17 @@ export class SecurityTestsTabComponent {
     this.quick.remove('security-tests', t.id, t.displayId, `Delete security test ${t.displayId} and its results?`),
   ];
 
+  /** Quick edits of the ticked rows: one status for all of them, one message with the count. */
+  readonly selectionActions = (ids: string[]): MenuAction[] => [
+    {
+      label: 'Status', icon: 'flag',
+      children: (['draft', 'ready', 'obsolete'] as const).map(v => ({
+        label: label(v),
+        run: () => this.quick.run(`${ids.length} tests set to ${label(v)}.`, () => this.store.bulkTestStatus(ids, v)),
+      })),
+    },
+  ];
+
   private readonly dialog = inject(MatDialog);
   readonly selectId = input<string | null>(null);
   readonly types: SecurityTestType[] = [
