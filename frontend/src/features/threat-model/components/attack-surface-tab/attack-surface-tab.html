@@ -42,3 +42,35 @@
 } @else if (!error()) {
   <p class="tm-body tm-hint" role="status">Loading…</p>
 }
+
+<section aria-labelledby="paths-title">
+  <h3 id="paths-title" class="tm-h5">Attack paths</h3>
+  @if (paths().length === 0) {
+    <p class="tm-body tm-hint">No path from an internet-facing component to a component that holds an asset. Mark a component as internet-facing, give a component its assets and draw the data flows between them.</p>
+  } @else {
+    <table class="tm-table tm-body" aria-label="Attack paths">
+      <thead>
+        <tr><th>Route</th><th>Hops</th><th>Weakest hop</th><th>Open threats</th><th>Highest level</th></tr>
+      </thead>
+      <tbody>
+        @for (p of paths().slice(0, shown); track $index) {
+          <tr>
+            <td>{{ route(p) }}</td>
+            <td>{{ p.hops.length }}</td>
+            <td>
+              {{ hopText(p) }}:
+              @if (p.weakest.weakness.length) { <mat-icon aria-hidden="true">warning</mat-icon>{{ p.weakest.weakness.join(', ') }} } @else { Nothing missing }
+            </td>
+            <td>{{ p.threats.length }}@if (p.uncontrolled) { , {{ p.uncontrolled }} without a control }</td>
+            <td>{{ levelText(p.level) }}</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+    <p class="tm-hint tm-body-sm">
+      {{ paths().length }} {{ paths().length === 1 ? 'path' : 'paths' }}, up to {{ maxHops }} hops each, listed worst first.
+      @if (paths().length > shown) { The first {{ shown }} are shown. }
+      Computed from the data flows; never stored, and it never changes a rating.
+    </p>
+  }
+</section>

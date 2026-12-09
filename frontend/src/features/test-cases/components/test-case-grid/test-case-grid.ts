@@ -105,6 +105,8 @@ export class TestCaseGridComponent implements OnDestroy {
   readonly showPath = output<TestRow>();
   /** Right click (or the Menu key) on a test case row. */
   readonly rowMenu = output<{ row: TestRow; event: MouseEvent }>();
+  /** The ticked rows (checkbox column), for the menu of a selection. */
+  readonly selectionChange = output<TestRow[]>();
   /** Number of matches, after each load. */
   readonly totalChange = output<number>();
   /** Rows that were just loaded. */
@@ -161,6 +163,11 @@ export class TestCaseGridComponent implements OnDestroy {
     }
   }
 
+  /** Unticks every row (after a bulk action). */
+  clearSelection(): void {
+    this.grid?.deselectAll();
+  }
+
   private async start(): Promise<void> {
     const ag = await import('ag-grid-community');
     ag.ModuleRegistry.registerModules([ag.AllCommunityModule]);
@@ -178,6 +185,15 @@ export class TestCaseGridComponent implements OnDestroy {
       rowHeight: 64,
       suppressCellFocus: false,
       suppressMovableColumns: true,
+      rowSelection: {
+        mode: 'multiRow',
+        headerCheckbox: false,
+        checkboxes: p => p.data?.kind === 'row',
+        isRowSelectable: n => n.data?.kind === 'row',
+        enableClickSelection: false,
+      },
+      onSelectionChanged: e => this.selectionChange.emit(
+        e.api.getSelectedRows().filter(l => l.kind === 'row').map(l => l.row)),
       isFullWidthRow: p => p.rowNode.data?.kind === 'group',
       fullWidthCellRenderer: (p: ICellRendererParams<TestLine>) => this.groupRow(p),
       // The server sorts; the grid only reports header clicks.
