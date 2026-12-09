@@ -1,3 +1,4 @@
+import { axeViolations } from '../../../../testing/axe';
 import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { settle, typeInto } from '../../../../core/ui/testing';
@@ -9,7 +10,7 @@ interface Row { id: string; name: string; n: number }
 @Component({
   imports: [EntityTableComponent],
   template: `<tm-entity-table caption="Things" [rows]="rows()" [columns]="cols" [selectable]="true"
-                              (open)="opened.push($event.id)" (checkedChange)="checked = $event" [actions]="actions" />`,
+                              (open)="opened.push($event.id)" (checkedChange)="checked = $event" [actions]="actions" [selectionActions]="selection" />`,
 })
 class HostComponent {
   rows = signal<Row[]>([
@@ -22,6 +23,8 @@ class HostComponent {
   opened: string[] = [];
   checked: string[] = [];
   removed: string[] = [];
+  selected: string[][] = [];
+  selection = (ids: string[]): MenuAction[] => [{ label: 'Mark all', run: () => { this.selected.push(ids); } }];
   actions = (r: Row): MenuAction[] => [{ label: 'Delete', danger: true, run: () => { this.removed.push(r.id); } }];
 }
 
@@ -88,5 +91,23 @@ describe('EntityTableComponent', () => {
     document.querySelector<HTMLElement>('.mat-mdc-menu-panel [mat-menu-item]')!.click();
     await settle(f);
     expect(f.componentInstance.opened).toEqual(['a']);
+  });
+
+  it('opens a menu for the selection on a ticked row when several are ticked, with the count', async () => {
+    const f = TestBed.createComponent(HostComponent);
+    f.detectChanges();
+    f.nativeElement.querySelector('thead mat-checkbox input').click();
+    f.detectChanges();
+    const row = f.nativeElement.querySelector('tbody tr') as HTMLElement;
+    row.dispatchEvent(new MouseEvent('contextmenu', { clientX: 5, clientY: 5, bubbles: true, cancelable: true }));
+    await settle(f);
+    expect(document.querySelector('.mat-mdc-menu-panel .cm-heading')?.textContent).toContain('3 rows selected');
+    document.querySelector<HTMLElement>('.mat-mdc-menu-panel [mat-menu-item]')!.click();
+    await settle(f);
+    expect(f.componentInstance.selected).toEqual([['a', 'b', 'c']]);
+  });
+
+  it('has no axe violations', async () => {
+    expect(await axeViolations(root)).toEqual([]);
   });
 });

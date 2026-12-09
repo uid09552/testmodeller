@@ -195,6 +195,11 @@ export class TestCaseGridComponent implements OnDestroy {
       onRowDoubleClicked: e => {
         if (e.data?.kind === 'row') this.edit.emit(e.data.row);
       },
+      // Enter or F2 on a focused row opens it, like double-click (#147).
+      onCellKeyDown: e => {
+        const key = (e.event as KeyboardEvent | null | undefined)?.key;
+        if ((key === 'Enter' || key === 'F2') && e.data?.kind === 'row') this.edit.emit(e.data.row);
+      },
       initialState: { sort: { sortModel: [{ colId: this.sort().key, sort: this.sort().dir }] } },
     });
   }

@@ -42,7 +42,7 @@
                 (contextmenu)="onContext($event, r)">
               @if (selectable()) {
                 <td class="et__check">
-                  <mat-checkbox [attr.aria-label]="'Select ' + columns()[0].text(r)"
+                  <mat-checkbox [aria-label]="'Select ' + columns()[0].text(r)"
                                 [checked]="checked().has(r.id)" (change)="toggle(r.id)" />
                 </td>
               }
@@ -63,5 +63,5 @@
       </table>
     </div>
   }
-  <tm-context-menu [label]="caption() + ' row'" />
+  <tm-context-menu [label]="caption() + ' row'" [heading]="menuHeading()" />
 </div>
