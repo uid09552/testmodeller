@@ -1,11 +1,12 @@
-import { ChangeDetectionStrategy, Component, effect, inject, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { MatIconModule } from '@angular/material/icon';
 import { AttackSurface, ThreatModelApi } from '../../../../core/api/threat-model-api';
 import { EmptyStateComponent } from '../../../../shared/components/empty-state/empty-state';
 import { KpiComponent } from '../../../../shared/components/kpi/kpi';
 import { MessageBarComponent } from '../../../../shared/components/message-bar/message-bar';
 import { errorMessage, ThreatModelStore } from '../../state/threat-model.store';
-import { label } from '../../state/threat-model-view';
+import { attackPaths, AttackPath, MAX_HOPS } from '../../state/attack-paths';
+import { label, levelText } from '../../state/threat-model-view';
 
 const EXPOSURES = ['internet', 'partner', 'management', 'internal'];
 
@@ -25,6 +26,23 @@ export class AttackSurfaceTabComponent {
   private readonly api = inject(ThreatModelApi);
   readonly label = label;
   readonly exposures = EXPOSURES;
+  readonly levelText = levelText;
+  readonly maxHops = MAX_HOPS;
+  readonly shown = 50;
+
+  /** Routes from the internet to an asset across the data flows, worst first (#157). Computed here, never stored. */
+  readonly paths = computed<AttackPath[]>(() =>
+    attackPaths(this.store.components(), this.store.flows(), this.store.threats(), this.store.services()));
+
+  /** "From → to" of the weakest hop. */
+  hopText(p: AttackPath): string {
+    const i = p.hops.indexOf(p.weakest);
+    return `${(i === 0 ? p.entry : p.hops[i - 1].to).name} → ${p.weakest.to.name}`;
+  }
+
+  route(p: AttackPath): string {
+    return [p.entry.name, ...p.hops.map(h => h.to.name)].join(' → ');
+  }
 
   readonly data = signal<AttackSurface | null>(null);
   readonly error = signal<string | null>(null);

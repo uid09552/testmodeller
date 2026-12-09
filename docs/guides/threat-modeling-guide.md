@@ -214,7 +214,9 @@ On a data flow pick the **Protocol** (HTTPS, gRPC, MQTT, SSH, …) from the list
 the protocol and **Encrypted in transit** disagree, the flow shows a warning; if the answer is not documented, the editor suggests one and
 you decide. On a component, add the **Services** it exposes: protocol, port, who can reach it, how it authenticates and what it is for. A
 flow can name the **service** it uses. The **Attack surface** tab lists every service, the most exposed first, and flags an admin or debug
-service that the internet or a partner can reach. Nothing here changes a rating.
+service that the internet or a partner can reach. Below it, **Attack paths** lists the routes from an internet-facing component across your
+data flows to a component that holds an asset, worst first, with the weakest hop in words (not encrypted, no authentication) and the open threats
+on the way. It needs internet-facing components, assets on components and the flows between them. Nothing here changes a rating.
 
 ### Attack trees
 

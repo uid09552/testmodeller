@@ -311,6 +311,8 @@ A flow names its **protocol** from a versioned catalogue (about 45 entries such 
 
 A component can expose **services**: name, protocol, port, who can reach it (`internal`, `partner`, `internet`, `management`), authentication and purpose (`business`, `admin`, `health`, `debug`) (FR-145, ADR 0066). For a component with services, "reachable from the internet" is derived (a service exposed to the internet); a component without services keeps its flag. A flow may name the service of its target component (`targetServiceId`); it takes the service's protocol and port when it has none. The **attack surface** lists every service, the most exposed first, and flags an admin or debug service that the internet or a partner can reach. Threats still target components; the service is shown on the flow. Nothing here changes a rating.
 
+**Attack paths.** Below the attack surface the tab lists the routes an attacker can take: simple paths of at most 6 hops, at most 200, along the data flows (a bidirectional flow both ways) from an internet-facing component (the flag, or a service exposed to the internet) to a component that holds an asset. Per path: the route, the weakest hop in words (not encrypted, no authentication, either not documented, crossing into a more trusted zone), the open threats on its components and flows (how many have no control) and the highest level among them. The worst come first: most open threats without a control, then the weakest hop, then the shortest route. Computed in the client from the model on every read, never stored; it never changes a rating (issue #157).
+
 ## Attack trees
 
 A threat can be a step towards another threat, its goal (FR-140, ADR 0061). The goal says whether its steps combine with `and` or `or`.

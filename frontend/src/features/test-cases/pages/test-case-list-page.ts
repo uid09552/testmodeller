@@ -72,8 +72,39 @@ export class TestCaseListPageComponent {
   private readonly confirm  = inject(ConfirmService);
   private readonly menu     = viewChild(ContextMenuComponent);
 
+  /** The ticked rows and the heading of the open menu. */
+  readonly selected = signal<TestRow[]>([]);
+  readonly menuHeading = signal('');
+
+  /** Deletes the ticked test cases after one confirmation; says how many went and how many did not. */
+  async removeMany(rows: TestRow[]): Promise<void> {
+    if (!(await this.confirm.danger(`Delete ${rows.length} test cases?`,
+      `${rows.length} test cases are deleted for good, with their results.`))) return;
+    let failed = 0;
+    for (const r of rows) {
+      try { await this.api.deleteTestCase(r.test.id); } catch { failed++; }
+    }
+    this.grid()?.clearSelection();
+    this.selected.set([]);
+    this.grid()?.reload();
+    const done = rows.length - failed;
+    this.toasts.show(failed
+      ? { type: 'warning', message: `${done} of ${rows.length} test cases deleted, ${failed} could not be. Try again.` }
+      : { type: 'success', message: `${done} test cases were removed.` });
+  }
+
   /** Right click (or the Menu key) on a test case: edit, show the path, copy the ID, delete. */
   rowMenu(row: TestRow, event: MouseEvent): void {
+    // A right click on a ticked row, with several ticked, acts on all of them (#175).
+    const ticked = this.selected();
+    if (ticked.length > 1 && ticked.some(r => r.test.id === row.test.id)) {
+      this.menuHeading.set(`${ticked.length} test cases selected`);
+      this.menu()?.open(event, [
+        { label: `Delete ${ticked.length}`, icon: 'delete', danger: true, run: () => this.removeMany(ticked) },
+      ]);
+      return;
+    }
+    this.menuHeading.set('');
     this.menu()?.open(event, [
       { label: 'Edit Gherkin', icon: 'edit', run: () => this.editRow(row) },
       { label: 'Duplicate', icon: 'content_copy', run: () => this.duplicateRow(row) },
