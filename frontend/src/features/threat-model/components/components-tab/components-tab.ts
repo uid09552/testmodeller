@@ -41,6 +41,11 @@ export class ComponentsTabComponent {
   readonly v = fv;
   readonly store = inject(ThreatModelStore);
   private readonly quick = new QuickEdits();
+  /** Quick edits of the ticked rows (#172). */
+  readonly selectionActions = (ids: string[]): MenuAction[] => [
+    this.quick.removeMany('components', ids, 'components'),
+  ];
+
   /** Quick edits of a row (right click). */
   readonly actions = (c: ArchComponent): MenuAction[] => [
     this.quick.duplicate('components', componentInput(c)),

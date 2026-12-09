@@ -2,6 +2,7 @@ import { axeViolations } from '../../../testing/axe';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { DrApi, DrItem } from '../../../core/api/dr-api';
+import { ConfirmService } from '../../../core/ui/confirm';
 import { settle } from '../../../core/ui/testing';
 import { DrItemsListComponent } from './dr-items-list';
 
@@ -61,5 +62,22 @@ describe('DrItemsListComponent: shared table (#136)', () => {
 
   it('has no axe violations', async () => {
     expect(await axeViolations(fixture.nativeElement)).toEqual([]);
+  });
+
+  it('deletes the ticked rows with one confirmation from the selection menu', async () => {
+    const api = TestBed.inject(DrApi) as unknown as { deleteItem: ReturnType<typeof vi.fn> };
+    api.deleteItem = vi.fn(async () => undefined);
+    const confirm = TestBed.inject(ConfirmService);
+    const ask = vi.spyOn(confirm, 'danger').mockResolvedValue(true);
+    fixture.nativeElement.querySelector('thead mat-checkbox input').click();
+    fixture.detectChanges();
+    const row = fixture.nativeElement.querySelector('tbody tr') as HTMLElement;
+    row.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, clientX: 10, clientY: 10 }));
+    await settle(fixture);
+    expect(document.querySelector('.mat-mdc-menu-panel .cm-heading')?.textContent).toContain('3 rows selected');
+    document.querySelector<HTMLElement>('.mat-mdc-menu-panel [mat-menu-item]')!.click();
+    await settle(fixture);
+    expect(ask).toHaveBeenCalledTimes(1);
+    expect(api.deleteItem).toHaveBeenCalledTimes(3);
   });
 });

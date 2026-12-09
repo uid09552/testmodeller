@@ -69,7 +69,7 @@ const sentence = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
                           [description]="'Add the first ' + cfg().singular + ' of this IT service.'" />
         } @else {
           <tm-entity-table [rows]="items()" [columns]="tableColumns()" [caption]="cfg().title"
-                           [actions]="rowActions" (open)="edit($event)" />
+                           [actions]="rowActions" [selectable]="true" [selectionActions]="selectionActions" (open)="edit($event)" />
         }
       }
     </div>
@@ -219,6 +219,28 @@ export class DrItemsListComponent {
       : []),
     { label: 'Delete', icon: 'delete', danger: true, divider: true, run: () => this.remove(item) },
   ];
+
+  /** The menu of the ticked rows: delete them all after one confirmation (#172). */
+  readonly selectionActions = (ids: string[]): MenuAction[] => [
+    { label: `Delete ${ids.length}`, icon: 'delete', danger: true, run: () => this.removeMany(ids) },
+  ];
+
+  async removeMany(ids: string[]): Promise<void> {
+    const service = this.serviceId();
+    if (!service) return;
+    const plural = this.cfg().title.toLowerCase();
+    if (!(await this.confirm.danger(`Delete ${ids.length} ${plural}?`, `${ids.length} ${plural} are deleted for good.`))) return;
+    let failed = 0;
+    for (const id of ids) {
+      try { await this.api.deleteItem(service, this.cfg().kind, id); } catch { failed++; }
+    }
+    await this.reload(service);
+    this.changed.emit();
+    const done = ids.length - failed;
+    this.toasts.show(failed
+      ? { message: `${done} of ${ids.length} ${plural} deleted, ${failed} could not be. Try again.`, type: 'warning' }
+      : { message: `${done} ${plural} deleted.`, type: 'success' });
+  }
 
   async remove(item: DrItem): Promise<void> {
     const service = this.serviceId();

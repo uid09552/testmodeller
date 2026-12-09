@@ -1,3 +1,4 @@
+import { axeViolations } from '../../../../testing/axe';
 import { TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { CanvasComponent } from './canvas';
@@ -26,6 +27,14 @@ describe('CanvasComponent keyboard', () => {
     fixture = TestBed.createComponent(CanvasComponent);
     store = TestBed.inject(ModelEditorStore);
     fixture.detectChanges();
+  });
+
+  it('has no axe violations with states and a transition drawn', async () => {
+    const a = store.addNode('regular', 0, 0);
+    const b = store.addNode('regular', 300, 0);
+    store.addEdge(a.id, b.id);
+    fixture.detectChanges();
+    expect(await axeViolations(fixture.nativeElement)).toEqual([]);
   });
 
   it('deletes the selected state on Delete', () => {

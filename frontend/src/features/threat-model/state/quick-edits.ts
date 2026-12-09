@@ -73,6 +73,24 @@ export class QuickEdits {
     };
   }
 
+  /** Deletes the ticked rows after one confirmation; says how many went and names the ones that could not. */
+  removeMany(c: CollectionName, ids: string[], plural: string): MenuAction {
+    return {
+      label: `Delete ${ids.length}`, icon: 'delete', danger: true, divider: true,
+      run: async () => {
+        if (!(await this.confirm.danger(`Delete ${ids.length} ${plural}?`, `${ids.length} ${plural} are deleted for good.`))) return;
+        let failed = 0;
+        for (const id of ids) {
+          try { await this.store.remove(c, id); } catch { failed++; }
+        }
+        const done = ids.length - failed;
+        this.toast.show(failed
+          ? { message: `${done} of ${ids.length} ${plural} deleted, ${failed} could not be. Reload and try again.`, type: 'warning' }
+          : { message: `${done} ${plural} deleted.`, type: 'success' });
+      },
+    };
+  }
+
   /** Deletes after the same confirmation the editor asks for. */
   remove(c: CollectionName, id: string, what: string, confirmText: string): MenuAction {
     return {

@@ -1,5 +1,5 @@
 @if (!embedded()) {
-<tm-entity-table emptyHeader="No data flows yet" caption="Data flows" [actions]="actions" [rows]="rows()" [columns]="columns()"
+<tm-entity-table emptyHeader="No data flows yet" caption="Data flows" [actions]="actions" [selectionActions]="selectionActions" [selectable]="true" [rows]="rows()" [columns]="columns()"
                  [selectedId]="editor.editing()?.item?.id ?? null"
                  emptyText="No data flows yet. A flow says how two components talk: protocol, authentication, encryption and the data exchanged."
                  (open)="edit($event)">
