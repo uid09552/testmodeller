@@ -6,8 +6,8 @@ Two layers: automated checks in the specs, and a manual pass with a screen reade
 
 `axeViolations(fixture.nativeElement)` from `frontend/src/testing/axe.ts` runs [axe-core](https://github.com/dequelabs/axe-core)
 in `ng test`. Colour contrast and landmark rules are off in jsdom. Add the check to the spec of every new page or shared
-component. Covered: `tm-kpi`, `tm-message-bar`, `tm-phase-nav`, the Explorer tree, the threat model entity table and the
-disaster recovery item tables. Not yet: the model canvas, the threat diagram, the AG Grid tables.
+component. Covered: `tm-kpi`, `tm-message-bar`, `tm-phase-nav`, the Explorer tree, the threat model entity table, the
+disaster recovery item tables, the model canvas and the threat diagram. Not yet: the AG Grid tables.
 
 ## Manual pass
 

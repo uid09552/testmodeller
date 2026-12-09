@@ -54,6 +54,11 @@ export class FlowsTabComponent {
   readonly v = fv;
   readonly store = inject(ThreatModelStore);
   private readonly quick = new QuickEdits();
+  /** Quick edits of the ticked rows (#172). */
+  readonly selectionActions = (ids: string[]): MenuAction[] => [
+    this.quick.removeMany('flows', ids, 'data flows'),
+  ];
+
   /** Quick edits of a row (right click): the transport answer, direction, delete. */
   readonly actions = (f: Flow): MenuAction[] => [
     this.quick.choice('Encrypted in transit', 'lock', ['yes', 'no', 'unknown'] as const, f.encrypted,

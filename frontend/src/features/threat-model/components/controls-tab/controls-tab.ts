@@ -43,6 +43,22 @@ export class ControlsTabComponent {
   readonly v = fv;
   readonly store = inject(ThreatModelStore);
   private readonly quick = new QuickEdits();
+  /** Quick edits of the ticked rows (#172). */
+  readonly selectionActions = (ids: string[]): MenuAction[] => [
+    {
+      label: 'Status', icon: 'flag',
+      children: (['planned', 'implemented'] as const).map(v => ({
+        label: label(v),
+        run: () => this.quick.run(`${ids.length} controls set to ${label(v)}.`, async () => {
+          for (const c of this.store.controls().filter(x => ids.includes(x.id))) {
+            await this.store.save('controls', { ...controlInput(c), status: v }, c);
+          }
+        }),
+      })),
+    },
+    this.quick.removeMany('controls', ids, 'controls'),
+  ];
+
   /** Quick edits of a row (right click). Verified needs evidence, as in the editor. */
   readonly actions = (c: Control): MenuAction[] => {
     const status = this.quick.choice('Status', 'flag', ['planned', 'implemented', 'verified'] as const, c.status,

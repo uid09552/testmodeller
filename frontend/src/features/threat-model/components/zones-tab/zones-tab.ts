@@ -37,6 +37,11 @@ export class ZonesTabComponent {
   readonly v = fv;
   readonly store = inject(ThreatModelStore);
   private readonly quick = new QuickEdits();
+  /** Quick edits of the ticked rows (#172). */
+  readonly selectionActions = (ids: string[]): MenuAction[] => [
+    this.quick.removeMany('zones', ids, 'zones'),
+  ];
+
   /** Quick edits of a row (right click). */
   readonly actions = (z: Zone): MenuAction[] => [
     this.quick.duplicate('zones', { name: z.name, description: z.description ?? null, kind: z.kind, trustLevel: z.trustLevel }),

@@ -1,5 +1,5 @@
 @if (!embedded()) {
-<tm-entity-table emptyHeader="No components yet" caption="Architecture components" [actions]="actions" [rows]="store.components()" [columns]="columns()"
+<tm-entity-table emptyHeader="No components yet" caption="Architecture components" [actions]="actions" [selectionActions]="selectionActions" [selectable]="true" [rows]="store.components()" [columns]="columns()"
                  [selectedId]="editor.editing()?.item?.id ?? null"
                  emptyText="No components yet. Register the services, data stores, identity providers and external users of the system."
                  (open)="edit($event)">

@@ -1,3 +1,4 @@
+import { axeViolations } from '../../../../testing/axe';
 import { ThreatDiagramComponent } from './threat-diagram';
 import { component, flow, model, threat, zone } from '../../testing/fixtures';
 import { byText, fieldByLabel, mount } from '../../testing/setup';
@@ -293,5 +294,10 @@ describe('ThreatDiagramComponent', () => {
     node(h.root, 'Web app').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
     await h.settle();
     expect(h.root.querySelector('tm-editor-drawer')?.textContent).toContain('Component Web app');
+  });
+
+  it('has no axe violations', async () => {
+    const h = await mount(ThreatDiagramComponent, architecture);
+    expect(await axeViolations(h.root)).toEqual([]);
   });
 });
