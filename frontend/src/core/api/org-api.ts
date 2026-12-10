@@ -305,6 +305,11 @@ export class OrgApi {
     return this.api.put<TestCase>(`/test-cases/${id}`, input, { version });
   }
 
+  /** Moves a test case to another feature of its project; its assignments are cleared. */
+  async moveTestCase(id: string, featureId: string): Promise<TestCase> {
+    return this.api.post<TestCase>(`/test-cases/${id}/move`, { featureId });
+  }
+
   async deleteTestCase(id: string): Promise<void> {
     await this.api.delete(`/test-cases/${id}`);
   }

@@ -35,6 +35,16 @@ export class ConfirmService {
     return typeof r === 'string' && r.trim() ? r.trim() : null;
   }
 
+  /** Asks for one line of text (a tag, a name). Resolves the trimmed text, or `null` when the user cancels. */
+  async text(title: string, message: string, action: string, label: string, maxLength = 100): Promise<string | null> {
+    const ref = this.dialog.open(ReasonDialogComponent, {
+      data: { title, message, label, action, single: true, maxLength },
+      width: '24rem',
+    });
+    const r = await firstValueFrom(ref.afterClosed(), { defaultValue: null });
+    return typeof r === 'string' && r.trim() ? r.trim() : null;
+  }
+
   private async open(danger: boolean, title: string, message: string, action: string): Promise<boolean> {
     const ref = this.dialog.open(ConfirmDialogComponent, {
       data: { title, message, action, danger },

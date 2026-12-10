@@ -192,6 +192,8 @@ export class TestCaseGridComponent implements OnDestroy {
         isRowSelectable: n => n.data?.kind === 'row',
         enableClickSelection: false,
       },
+      // The tick column has no header checkbox, so its header needs a name for screen readers (axe: empty-table-header).
+      selectionColumnDef: { headerName: 'Select', headerTooltip: 'Tick rows to act on several at once', width: 72 },
       onSelectionChanged: e => this.selectionChange.emit(
         e.api.getSelectedRows().filter(l => l.kind === 'row').map(l => l.row)),
       isFullWidthRow: p => p.rowNode.data?.kind === 'group',
@@ -327,8 +329,7 @@ export class TestCaseGridComponent implements OnDestroy {
         cellRenderer: (p: ICellRendererParams<TestLine>) => this.linksCell(p),
       },
       {
-        colId: 'actions', headerName: '', width: 130, sortable: false, pinned: 'right',
-        headerComponentParams: { ariaLabel: 'Actions' },
+        colId: 'actions', headerName: 'Actions', width: 130, sortable: false, pinned: 'right',
         cellRenderer: (p: ICellRendererParams<TestLine>) => this.actionsCell(p),
       },
     ];

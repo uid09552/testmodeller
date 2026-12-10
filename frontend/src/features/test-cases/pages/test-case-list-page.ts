@@ -40,6 +40,9 @@ import { TestCaseGridComponent } from '../components/test-case-grid/test-case-gr
 import { ColumnFilterComponent } from '../components/column-filter/column-filter';
 import { ContextMenuComponent } from '../../../shared/components/context-menu/context-menu';
 import { ConfirmService } from '../../../core/ui/confirm';
+import type { TestCase, TestCaseInput } from '../../../core/api/api.types';
+import { BULK_STATUSES, MAX_TAG_LENGTH, withStatus, withTag, withoutTag } from '../state/test-case-bulk';
+import type { MenuAction } from '../../../shared/components/context-menu/context-menu';
 
 /** Table layout the user chose; remembered across visits (per browser). */
 interface ViewPrefs {
@@ -99,9 +102,7 @@ export class TestCaseListPageComponent {
     const ticked = this.selected();
     if (ticked.length > 1 && ticked.some(r => r.test.id === row.test.id)) {
       this.menuHeading.set(`${ticked.length} test cases selected`);
-      this.menu()?.open(event, [
-        { label: `Delete ${ticked.length}`, icon: 'delete', danger: true, run: () => this.removeMany(ticked) },
-      ]);
+      this.menu()?.open(event, this.selectionActions(ticked));
       return;
     }
     this.menuHeading.set('');
@@ -112,6 +113,79 @@ export class TestCaseListPageComponent {
       { label: `Copy ID ${row.ref}`, icon: 'tag', run: () => this.copyRef(row.ref) },
       { label: 'Delete', icon: 'delete', danger: true, divider: true, run: () => this.removeRow(row) },
     ]);
+  }
+
+  /** The menu of several ticked test cases: status, tags, move, delete (#175). */
+  selectionActions(rows: TestRow[]): MenuAction[] {
+    const n = rows.length;
+    const projects = new Set(rows.map(r => r.projectId));
+    const project = projects.size === 1
+      ? this.explorer.projects().find(p => p.id === rows[0].projectId) : undefined;
+    const move: MenuAction[] = project
+      ? project.components.map(c => ({
+        label: c.name, icon: 'apps',
+        children: c.features.map(f => ({ label: f.name, icon: 'description', run: () => this.moveMany(rows, f.id, f.name) })),
+      }))
+      : [];
+    return [
+      {
+        label: 'Status', icon: 'flag',
+        children: BULK_STATUSES.map(st => ({
+          label: st.charAt(0).toUpperCase() + st.slice(1),
+          run: () => this.bulkEdit(rows, tc => withStatus(tc, st), `Status ${st}`),
+        })),
+      },
+      { label: 'Add tag…', icon: 'sell', run: () => this.bulkTag(rows, true) },
+      { label: 'Remove tag…', icon: 'label_off', run: () => this.bulkTag(rows, false) },
+      {
+        label: 'Move to feature', icon: 'drive_file_move', disabled: move.length === 0,
+        hint: projects.size > 1 ? 'One project' : undefined, children: move,
+      },
+      { label: `Delete ${n}`, icon: 'delete', danger: true, divider: true, run: () => this.removeMany(rows) },
+    ];
+  }
+
+  private async bulkTag(rows: TestRow[], add: boolean): Promise<void> {
+    const tag = await this.confirm.text(add ? 'Add a tag' : 'Remove a tag',
+      `${add ? 'Added to' : 'Removed from'} ${rows.length} test cases.`, add ? 'Add tag' : 'Remove tag', 'Tag', MAX_TAG_LENGTH);
+    if (!tag) return;
+    await this.bulkEdit(rows, tc => (add ? withTag(tc, tag) : withoutTag(tc, tag)), add ? `Tag ${tag} added` : `Tag ${tag} removed`);
+  }
+
+  /** Saves each test case with the change; a case where `change` gives null is skipped. One toast says how it went. */
+  private async bulkEdit(rows: TestRow[], change: (tc: TestCase) => TestCaseInput | null, what: string): Promise<void> {
+    let done = 0, skipped = 0, failed = 0;
+    for (const r of rows) {
+      try {
+        const tc = await this.api.getTestCase(r.test.id);
+        const input = change(tc);
+        if (!input) { skipped++; continue; }
+        await this.api.replaceTestCase(tc.id, tc.version, input);
+        done++;
+      } catch { failed++; }
+    }
+    this.finishBulk(rows.length, done, skipped, failed, what);
+  }
+
+  private async moveMany(rows: TestRow[], featureId: string, featureName: string): Promise<void> {
+    if (!(await this.confirm.ask(`Move ${rows.length} test cases?`,
+      `They move to ${featureName}. Their model assignments are removed, because the models stay in the old feature.`, 'Move'))) return;
+    let done = 0, skipped = 0, failed = 0;
+    for (const r of rows) {
+      if (r.featureId === featureId) { skipped++; continue; }
+      try { await this.api.moveTestCase(r.test.id, featureId); done++; } catch { failed++; }
+    }
+    this.finishBulk(rows.length, done, skipped, failed, `Moved to ${featureName}`);
+  }
+
+  private finishBulk(total: number, done: number, skipped: number, failed: number, what: string): void {
+    this.grid()?.clearSelection();
+    this.selected.set([]);
+    this.grid()?.reload();
+    const extra = (skipped ? `, ${skipped} already so` : '') + (failed ? `, ${failed} failed` : '');
+    this.toasts.show(failed
+      ? { type: 'warning', message: `${what}: ${done} of ${total} test cases changed${extra}. Try again for the rest.` }
+      : { type: 'success', message: `${what}: ${done} of ${total} test cases changed${extra}.` });
   }
 
   private async copyRef(ref: string): Promise<void> {

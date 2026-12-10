@@ -3,6 +3,7 @@ import { ThreatModelApi } from '../../../../core/api/threat-model-api';
 import { FakeThreatModelApi, threat } from '../../testing/fixtures';
 import { ThreatGridComponent } from './threat-grid';
 import { NO_FILTERS } from './threat-grid-source';
+import { axeViolations } from '../../../../testing/axe';
 
 async function until(check: () => boolean): Promise<void> {
   for (let i = 0; i < 100 && !check(); i++) await new Promise(r => setTimeout(r, 10));
@@ -45,5 +46,15 @@ describe('ThreatGridComponent', () => {
     await until(() => api.calls.some(c => c.op === 'threatPage'));
     const pages = api.calls.filter(c => c.op === 'threatPage').map(c => (c.args[0] as Record<string, string>)['status']);
     expect(pages.sort()).toEqual(['candidate', 'open']);
+  });
+
+  it('has no axe violations with rows shown', async () => {
+    const { f, totals } = await mount(a => {
+      a.data.threats = [threat('t1', 1), threat('t2', 2)];
+    });
+    expect(totals.at(-1)).toBe(2);
+    await until(() => f.nativeElement.querySelectorAll('[role="row"]').length > 1);
+    expect(f.nativeElement.querySelectorAll('[role="row"]').length).toBeGreaterThan(1);
+    expect(await axeViolations(f.nativeElement)).toEqual([]);
   });
 });
