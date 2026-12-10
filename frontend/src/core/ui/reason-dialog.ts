@@ -10,6 +10,10 @@ export interface ReasonDialogData {
   message: string;
   label: string;
   action: string;
+  /** One line instead of a text area (a name, a tag). */
+  single?: boolean;
+  /** Longest text; 2000 by default. */
+  maxLength?: number;
 }
 
 /** The body of `ConfirmService.reason`: a required reason, closed with the trimmed text or `null`. */
@@ -23,9 +27,14 @@ export interface ReasonDialogData {
         <p class="intro tm-body">{{ data.message }}</p>
         <mat-form-field class="field">
           <mat-label>{{ data.label }}</mat-label>
-          <textarea matInput rows="3" maxlength="2000" required cdkFocusInitial
-            [value]="text()" (input)="text.set(fv.str($event))"></textarea>
-          <mat-hint align="end">{{ text().length }} / 2000</mat-hint>
+          @if (data.single) {
+            <input matInput [attr.maxlength]="max" required cdkFocusInitial
+              [value]="text()" (input)="text.set(fv.str($event))">
+          } @else {
+            <textarea matInput rows="3" [attr.maxlength]="max" required cdkFocusInitial
+              [value]="text()" (input)="text.set(fv.str($event))"></textarea>
+          }
+          <mat-hint align="end">{{ text().length }} / {{ max }}</mat-hint>
         </mat-form-field>
       </mat-dialog-content>
       <mat-dialog-actions align="end">
@@ -44,6 +53,7 @@ export class ReasonDialogComponent {
   readonly data = inject<ReasonDialogData>(MAT_DIALOG_DATA);
   private readonly ref = inject<MatDialogRef<ReasonDialogComponent, string | null>>(MatDialogRef);
   readonly fv = fv;
+  readonly max = this.data.maxLength ?? 2000;
   readonly text = signal('');
 
   submit(): void {

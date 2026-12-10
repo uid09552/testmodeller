@@ -13,14 +13,14 @@ import { TestCaseListPageComponent } from './test-case-list-page';
 const row = (id: string) => ({ test: { id }, ref: id.slice(0, 2) }) as unknown as TestRow;
 
 describe('TestCaseListPageComponent selection menu', () => {
-  function setup(deleteTestCase: ReturnType<typeof vi.fn>) {
+  function setup(deleteTestCase: ReturnType<typeof vi.fn>, extra: Record<string, unknown> = {}, ask = true, text: string | null = null) {
     const show = vi.fn();
     TestBed.configureTestingModule({
       providers: [
-        { provide: OrgApi, useValue: { deleteTestCase } },
+        { provide: OrgApi, useValue: { deleteTestCase, ...extra } },
         { provide: ToastService, useValue: { show } },
-        { provide: ConfirmService, useValue: { danger: vi.fn().mockResolvedValue(true) } },
-        { provide: ExplorerStore, useValue: { loaded: signal(false), projects: signal([]), modelPaths: signal([]) } },
+        { provide: ConfirmService, useValue: { danger: vi.fn().mockResolvedValue(true), ask: vi.fn().mockResolvedValue(ask), text: vi.fn().mockResolvedValue(text) } },
+        { provide: ExplorerStore, useValue: { loaded: signal(false), projects: signal([{ id: 'p1', name: 'P', expanded: true, components: [{ id: 'c1', name: 'Comp', features: [{ id: 'f2', name: 'Other' }] }] }]), modelPaths: signal([]) } },
         { provide: ProjectScope, useValue: { projectId: signal<string | null>(null) } },
         { provide: ActivatedRoute, useValue: { queryParamMap: of(convertToParamMap({})) } },
         { provide: Router, useValue: { navigate: vi.fn() } },
@@ -44,5 +44,67 @@ describe('TestCaseListPageComponent selection menu', () => {
     await page.removeMany([row('aa1'), row('bb2'), row('cc3')]);
     expect(show.mock.calls[0][0].type).toBe('warning');
     expect(show.mock.calls[0][0].message).toContain('2 of 3 test cases deleted, 1 could not be');
+  });
+
+  const tcOf = (id: string, over = {}) => ({
+    id, version: 2, featureId: 'f1', name: id, status: 'draft', tags: [], steps: [], assignments: [], ...over,
+  });
+  const prow = (id: string, featureId = 'f1') =>
+    ({ test: { id }, ref: id, projectId: 'p1', featureId }) as unknown as TestRow;
+
+  it('offers status, tags, move and delete for several ticked rows', () => {
+    const { page } = setup(vi.fn());
+    const labels = page.selectionActions([prow('a'), prow('b')]).map(a => a.label);
+    expect(labels).toEqual(['Status', 'Add tag…', 'Remove tag…', 'Move to feature', 'Delete 2']);
+  });
+
+  it('sets a status on every ticked case and skips the ones that have it', async () => {
+    const getTestCase = vi.fn(async (id: string) => tcOf(id, { status: id === 'a' ? 'approved' : 'draft' }));
+    const replaceTestCase = vi.fn().mockResolvedValue({});
+    const { show, page } = setup(vi.fn(), { getTestCase, replaceTestCase });
+    const status = page.selectionActions([prow('a'), prow('b')])[0].children!;
+    await status.find(c => c.label === 'Approved')!.run!();
+    expect(replaceTestCase).toHaveBeenCalledTimes(1);
+    expect(replaceTestCase.mock.calls[0][0]).toBe('b');
+    expect(replaceTestCase.mock.calls[0][2].status).toBe('approved');
+    expect(show.mock.calls[0][0].message).toContain('1 of 2 test cases changed, 1 already so');
+  });
+
+  it('adds a tag asked for in a dialog', async () => {
+    const getTestCase = vi.fn(async (id: string) => tcOf(id));
+    const replaceTestCase = vi.fn().mockResolvedValue({});
+    const { page } = setup(vi.fn(), { getTestCase, replaceTestCase }, true, 'smoke');
+    await page.selectionActions([prow('a'), prow('b')])[1].run!();
+    expect(replaceTestCase).toHaveBeenCalledTimes(2);
+    expect(replaceTestCase.mock.calls[0][2].tags).toEqual(['smoke']);
+  });
+
+  it('does nothing when the tag dialog is cancelled', async () => {
+    const replaceTestCase = vi.fn();
+    const { page } = setup(vi.fn(), { getTestCase: vi.fn(), replaceTestCase }, true, null);
+    await page.selectionActions([prow('a'), prow('b')])[2].run!();
+    expect(replaceTestCase).not.toHaveBeenCalled();
+  });
+
+  it('moves the cases to the chosen feature after a confirmation and reports failures', async () => {
+    const moveTestCase = vi.fn().mockRejectedValueOnce(new Error('x')).mockResolvedValue({});
+    const { show, page } = setup(vi.fn(), { moveTestCase });
+    const move = page.selectionActions([prow('a'), prow('b'), prow('c', 'f2')])[3];
+    await move.children![0].children![0].run!();
+    expect(moveTestCase).toHaveBeenCalledTimes(2);
+    expect(show.mock.calls[0][0].type).toBe('warning');
+  });
+
+  it('does not move when the confirmation is declined', async () => {
+    const moveTestCase = vi.fn();
+    const { page } = setup(vi.fn(), { moveTestCase }, false);
+    await page.selectionActions([prow('a'), prow('b')])[3].children![0].children![0].run!();
+    expect(moveTestCase).not.toHaveBeenCalled();
+  });
+
+  it('cannot move rows of several projects', () => {
+    const { page } = setup(vi.fn());
+    const other = { test: { id: 'z' }, ref: 'z', projectId: 'p2', featureId: 'f9' } as unknown as TestRow;
+    expect(page.selectionActions([prow('a'), other])[3].disabled).toBe(true);
   });
 });
