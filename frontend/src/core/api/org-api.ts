@@ -44,6 +44,7 @@ export interface TestCaseRow {
   stateId?: string;
   stateName?: string;
 }
+export type TestResultTrends = Schemas['TestResultTrends'];
 export interface TestCaseRowPage { items: TestCaseRow[]; total: number }
 /** Why a generated test case no longer fits its model (`StaleReason` in openapi.yaml). */
 export type StaleReason = Schemas['StaleReason'];
@@ -295,6 +296,11 @@ export class OrgApi {
   /** `GET /test-cases` — one page of the tenant's test cases (ADR 0069). */
   async testCaseRows(query: TestCaseRowQuery): Promise<TestCaseRowPage> {
     return this.api.get<TestCaseRowPage>(`/test-cases?${this.params(query)}`);
+  }
+
+  /** `GET /projects/{id}/test-results/trends` — pass rate per run, flaky tests, results per model (ADR 0073). */
+  async resultTrends(projectId: string, runs: number): Promise<TestResultTrends> {
+    return this.api.get<TestResultTrends>(`/projects/${projectId}/test-results/trends?runs=${runs}`);
   }
 
   async createTestCase(featureId: string, input: TestCaseInput): Promise<TestCase> {
