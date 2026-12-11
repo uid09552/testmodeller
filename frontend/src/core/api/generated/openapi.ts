@@ -2722,6 +2722,106 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/audit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The audit log of the tenant, newest first (who changed what and when, never content). Editor only */
+        get: {
+            parameters: {
+                query?: {
+                    actor?: string;
+                    area?: "projects" | "models" | "test-cases" | "threat-model" | "disaster-recovery" | "settings" | "ai" | "other";
+                    from?: string;
+                    /** @description Exclusive */
+                    to?: string;
+                    limit?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AuditLogEntry"][];
+                    };
+                };
+                400: components["responses"]["Problem"];
+                /** @description Needs the Editor role */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/audit/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The same entries as CSV (at, actor, area, action, entity, entityId). Editor only */
+        get: {
+            parameters: {
+                query?: {
+                    actor?: string;
+                    area?: string;
+                    from?: string;
+                    to?: string;
+                    limit?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/csv": string;
+                    };
+                };
+                /** @description Needs the Editor role */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/projects/{projectId}/views": {
         parameters: {
             query?: never;
@@ -9809,6 +9909,24 @@ export interface components {
             state?: {
                 [key: string]: unknown;
             };
+        };
+        AuditLogEntry: {
+            /** Format: int64 */
+            id: number;
+            /** @description The caller's `sub` */
+            actor?: string | null;
+            area: string;
+            /** @description create */
+            action: string;
+            /** @description Kind of thing changed */
+            entity: string;
+            /**
+             * Format: uuid
+             * @description Absent for a create
+             */
+            entityId?: string | null;
+            /** Format: date-time */
+            at: string;
         };
         SavedView: components["schemas"]["SavedViewInput"] & {
             id: components["schemas"]["Id"];

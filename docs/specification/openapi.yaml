@@ -11,6 +11,7 @@ servers:
 tags:
   - name: System
   - name: Projects
+  - name: Audit
   - name: Components
   - name: Features
   - name: Models
@@ -705,6 +706,33 @@ paths:
         '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Traceability' } } } }
         '404': { $ref: '#/components/responses/Problem' }
 
+  /audit:
+    get:
+      tags: [Audit]
+      summary: The audit log of the tenant, newest first (who changed what and when, never content). Editor only
+      parameters:
+        - { name: actor, in: query, schema: { type: string } }
+        - { name: area, in: query, schema: { type: string, enum: [projects, models, test-cases, threat-model, disaster-recovery, settings, ai, other] } }
+        - { name: from, in: query, schema: { type: string, format: date-time } }
+        - { name: to, in: query, description: Exclusive, schema: { type: string, format: date-time } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 5000, default: 200 } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/AuditLogEntry' } } } } }
+        '400': { $ref: '#/components/responses/Problem' }
+        '403': { description: Needs the Editor role }
+  /audit/export:
+    get:
+      tags: [Audit]
+      summary: The same entries as CSV (at, actor, area, action, entity, entityId). Editor only
+      parameters:
+        - { name: actor, in: query, schema: { type: string } }
+        - { name: area, in: query, schema: { type: string } }
+        - { name: from, in: query, schema: { type: string, format: date-time } }
+        - { name: to, in: query, schema: { type: string, format: date-time } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 5000, default: 200 } }
+      responses:
+        '200': { description: OK, content: { text/csv: { schema: { type: string } } } }
+        '403': { description: Needs the Editor role }
   /projects/{projectId}/views:
     parameters: [ { $ref: '#/components/parameters/ProjectId' } ]
     get:
@@ -3298,6 +3326,17 @@ components:
       properties:
         name: { type: string, minLength: 1, maxLength: 60 }
         state: { type: object, additionalProperties: true }
+    AuditLogEntry:
+      type: object
+      required: [id, area, action, entity, at]
+      properties:
+        id: { type: integer, format: int64 }
+        actor: { type: string, nullable: true, description: The caller's `sub` }
+        area: { type: string }
+        action: { type: string, description: create, update, delete or the verb of the call (generate, accept, …) }
+        entity: { type: string, description: Kind of thing changed, from the path }
+        entityId: { type: string, format: uuid, nullable: true, description: Absent for a create, whose id is not in the path }
+        at: { type: string, format: date-time }
     SavedView:
       allOf:
         - { $ref: '#/components/schemas/SavedViewInput' }

@@ -1,0 +1,62 @@
+<section class="aud" aria-labelledby="aud-title">
+  <tm-page-header title="Audit log" titleId="aud-title"
+                  subtitle="Who changed what and when, in every area. It holds no content">
+    <button matButton="outlined" type="button" (click)="download()">
+      <mat-icon>download</mat-icon>Download CSV
+    </button>
+  </tm-page-header>
+
+  <form class="aud__filters" (submit)="$event.preventDefault(); load()">
+    <mat-form-field subscriptSizing="dynamic">
+      <mat-label>User</mat-label>
+      <input matInput [value]="actor()" (input)="setActor($event)" (blur)="load()" autocomplete="off">
+    </mat-form-field>
+    <mat-form-field subscriptSizing="dynamic">
+      <mat-label>Area</mat-label>
+      <mat-select [value]="area()" (selectionChange)="setArea($event)">
+        <mat-option value="">All areas</mat-option>
+        @for (a of areas; track a) { <mat-option [value]="a">{{ a }}</mat-option> }
+      </mat-select>
+    </mat-form-field>
+    <mat-form-field subscriptSizing="dynamic">
+      <mat-label>From</mat-label>
+      <input matInput type="date" [value]="from()" (change)="setFrom($event)">
+    </mat-form-field>
+    <mat-form-field subscriptSizing="dynamic">
+      <mat-label>To</mat-label>
+      <input matInput type="date" [value]="to()" (change)="setTo($event)">
+    </mat-form-field>
+  </form>
+
+  @if (error(); as e) {
+    <tm-message-bar type="danger">{{ e }}</tm-message-bar>
+  }
+
+  @if (loading()) {
+    <p class="aud__loading tm-body-sm" role="status"><mat-spinner diameter="16" aria-label="Loading" /> Loading the audit log…</p>
+  }
+
+  @if (!loading() && !error() && entries().length === 0) {
+    <tm-empty-state header="No entries" icon="history"
+                    description="Nothing matches these filters. Changes appear here as soon as someone makes them." />
+  } @else if (entries().length > 0) {
+    <table class="tm-table tm-body" aria-label="Audit log, newest first">
+      <thead>
+        <tr><th scope="col">Time</th><th scope="col">User</th><th scope="col">Area</th>
+          <th scope="col">Action</th><th scope="col">Entity</th><th scope="col">Id</th></tr>
+      </thead>
+      <tbody>
+        @for (r of entries(); track r.id) {
+          <tr>
+            <td>{{ r.at | date: 'medium' }}</td>
+            <td class="tm-code-sm">{{ r.actor || 'unknown' }}</td>
+            <td>{{ r.area }}</td>
+            <td>{{ r.action }}</td>
+            <td>{{ r.entity }}</td>
+            <td class="tm-code-sm">{{ r.entityId || '' }}</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  }
+</section>
