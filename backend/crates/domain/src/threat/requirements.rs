@@ -189,6 +189,63 @@ pub const STARTERS: &[Starter] = &[
             ("12", "Support information security with organisational policies and programs."),
         ],
     },
+    Starter {
+        key: "iso-27001",
+        name: "ISO/IEC 27001 Annex A (control groups, summary)",
+        standard: "ISO/IEC 27001",
+        version: "2022 summary",
+        items: &[
+            ("A.5.1", "Policies for information security are defined, approved and communicated."),
+            ("A.5.15", "Access control rules are set on business and security requirements."),
+            ("A.5.23", "Use of cloud services is managed from acquisition to exit."),
+            ("A.5.30", "ICT readiness supports business continuity."),
+            ("A.6.3", "Personnel are made aware of and trained in information security."),
+            ("A.7.1", "Physical security perimeters protect areas with information and systems."),
+            ("A.8.2", "Privileged access rights are restricted and managed."),
+            ("A.8.5", "Secure authentication fits the access restriction."),
+            ("A.8.8", "Technical vulnerabilities are identified, evaluated and treated."),
+            ("A.8.13", "Backups of information, software and systems are kept and tested."),
+            ("A.8.15", "Logs of activities and events are produced, protected and reviewed."),
+            ("A.8.20", "Networks and network services are secured and managed."),
+            ("A.8.24", "Rules for the use of cryptography, including key management, are in place."),
+            ("A.8.25", "Rules for secure development are established and applied through the life cycle."),
+            ("A.8.28", "Secure coding principles are applied to software development."),
+            ("A.8.29", "Security testing is carried out in development and acceptance."),
+        ],
+    },
+    Starter {
+        key: "iec-62443",
+        name: "IEC 62443 foundational requirements (summary)",
+        standard: "IEC 62443",
+        version: "3-3 summary",
+        items: &[
+            ("FR 1", "Identification and authentication control: identify and authenticate all users, devices and software."),
+            ("FR 2", "Use control: enforce the assigned privileges of authenticated users."),
+            ("FR 3", "System integrity: protect the integrity of the system and its data against unauthorised change."),
+            ("FR 4", "Data confidentiality: protect information at rest and in transit from disclosure."),
+            ("FR 5", "Restricted data flow: segment the system into zones and conduits and restrict flows between them."),
+            ("FR 6", "Timely response to events: report violations and take action in time."),
+            ("FR 7", "Resource availability: keep the system available under attack and degraded conditions."),
+        ],
+    },
+    Starter {
+        key: "owasp-top10",
+        name: "OWASP Top 10 (categories, summary)",
+        standard: "OWASP Top 10",
+        version: "2021 summary",
+        items: &[
+            ("A01", "Broken access control: enforce permissions on the server for every request."),
+            ("A02", "Cryptographic failures: protect sensitive data in transit and at rest with sound cryptography."),
+            ("A03", "Injection: keep untrusted data out of interpreters by validation and parameterised calls."),
+            ("A04", "Insecure design: use threat modelling and secure design patterns."),
+            ("A05", "Security misconfiguration: harden defaults, remove what is unused."),
+            ("A06", "Vulnerable and outdated components: track and update dependencies."),
+            ("A07", "Identification and authentication failures: strong credentials, session handling and multi-factor."),
+            ("A08", "Software and data integrity failures: verify updates, pipelines and serialised data."),
+            ("A09", "Security logging and monitoring failures: log, alert and respond to events."),
+            ("A10", "Server-side request forgery: validate and restrict outgoing requests built from user input."),
+        ],
+    },
 ];
 
 /// A starter by key.
@@ -250,5 +307,13 @@ mod tests {
             assert_eq!(refs.len(), s.items.len(), "{}", s.key);
         }
         assert!(starter("owasp-asvs").is_some() && starter("nope").is_none());
+        for key in ["iso-27001", "iec-62443", "owasp-top10"] {
+            let s = starter(key).expect(key);
+            assert!(!s.items.is_empty() && s.items.len() <= MAX_ITEMS);
+            let mut refs: Vec<_> = s.items.iter().map(|i| i.0).collect();
+            refs.sort_unstable();
+            refs.dedup();
+            assert_eq!(refs.len(), s.items.len(), "{key} has a duplicate reference");
+        }
     }
 }

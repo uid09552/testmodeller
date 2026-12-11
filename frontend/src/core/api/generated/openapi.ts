@@ -4732,7 +4732,7 @@ export interface paths {
         put?: never;
         /**
          * Create a catalogue from a starter set or from CSV
-         * @description Give `starter` (`owasp-asvs`, `pci-dss`; texts are summaries, check the official publication) or `csv` (`ref,text,level,componentTypes`; `level` is 1 or 2, `componentTypes` are separated by `;`). At most 5000 items. `422` for bad CSV.
+         * @description Give `starter` (`owasp-asvs`, `pci-dss`, `iso-27001`, `iec-62443`, `owasp-top10`; texts are summaries, check the official publication) or `csv` (`ref,text,level,componentTypes`; `level` is 1 or 2, `componentTypes` are separated by `;`). At most 5000 items. `422` for bad CSV.
          */
         post: {
             parameters: {
@@ -9280,7 +9280,7 @@ export interface components {
             kind?: "requirements" | "benchmark";
             version?: string;
             /** @enum {string} */
-            starter?: "owasp-asvs" | "pci-dss";
+            starter?: "owasp-asvs" | "pci-dss" | "iso-27001" | "iec-62443" | "owasp-top10";
             csv?: string;
         };
         RequirementItem: {

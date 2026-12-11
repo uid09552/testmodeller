@@ -92,7 +92,7 @@ pub struct CatalogInput {
     pub kind: Option<String>,
     #[serde(default)]
     pub version: Option<String>,
-    /// A built-in starter set (`owasp-asvs`, `pci-dss`); the items are then not read from `csv`.
+    /// A built-in starter set (`owasp-asvs`, `pci-dss`, `iso-27001`, `iec-62443`, `owasp-top10`); the items are then not read from `csv`.
     #[serde(default)]
     pub starter: Option<String>,
     /// CSV text: `ref,text,level,componentTypes`.
