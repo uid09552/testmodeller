@@ -45,6 +45,8 @@ export interface TestCaseRow {
   stateName?: string;
 }
 export type SavedView = Schemas['SavedView'];
+export type AuditLogEntry = Schemas['AuditLogEntry'];
+export interface AuditFilter { actor?: string; area?: string; from?: string; to?: string; limit?: number }
 export type TestResultTrends = Schemas['TestResultTrends'];
 export interface TestCaseRowPage { items: TestCaseRow[]; total: number }
 /** Why a generated test case no longer fits its model (`StaleReason` in openapi.yaml). */
@@ -320,6 +322,23 @@ export class OrgApi {
   /** `GET /projects/{id}/test-results/trends` — pass rate per run, flaky tests, results per model (ADR 0073). */
   async resultTrends(projectId: string, runs: number): Promise<TestResultTrends> {
     return this.api.get<TestResultTrends>(`/projects/${projectId}/test-results/trends?runs=${runs}`);
+  }
+
+  private auditQuery(f: AuditFilter): string {
+    const q = new URLSearchParams();
+    for (const [k, v] of Object.entries(f)) if (v !== undefined && v !== '') q.set(k, String(v));
+    const s = q.toString();
+    return s ? `?${s}` : '';
+  }
+
+  /** `GET /audit`: who changed what and when, newest first (Editor only, ADR 0077). */
+  async auditLog(f: AuditFilter): Promise<AuditLogEntry[]> {
+    return this.api.get<AuditLogEntry[]>(`/audit${this.auditQuery(f)}`);
+  }
+
+  /** `GET /audit/export`: the same entries as CSV text. */
+  async auditCsv(f: AuditFilter): Promise<string> {
+    return this.api.getText(`/audit/export${this.auditQuery(f)}`);
   }
 
   async createTestCase(featureId: string, input: TestCaseInput): Promise<TestCase> {

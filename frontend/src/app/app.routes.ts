@@ -36,6 +36,12 @@ export const routes: Routes = [
           import('../features/coverage/coverage-dashboard').then((m) => m.CoverageDashboardComponent),
       },
       {
+        path: 'audit',
+        data: { breadcrumb: 'Audit log' },
+        loadComponent: () =>
+          import('../features/audit/audit-page').then((m) => m.AuditPageComponent),
+      },
+      {
         path: 'trends',
         data: { breadcrumb: 'Trends' },
         loadComponent: () =>

@@ -5,6 +5,7 @@ pub mod api_keys;
 pub mod arch_drift;
 pub mod arch_iac;
 pub mod arch_import;
+pub mod audit;
 pub mod auth;
 pub mod config;
 pub mod dto;
@@ -32,11 +33,11 @@ use tm_storage::Store;
 use crate::ai_service::AiService;
 use crate::auth::{AuthMode, Authenticator};
 use crate::handlers::{
-    ai, api_keys as keys, arch_tasks as at, attack_trees as atree, comments as cmt, dr, drift,
-    export, imports as imp, management as mgmt, models, organization as org, patterns as pat,
-    releases as rel, requirements as req, surface, templates as tpl, test_cases as tc,
-    test_results as results, threat_ai, threat_model as tmh, tracker as trk, use_cases as uc,
-    views, webhooks as wh,
+    ai, api_keys as keys, arch_tasks as at, attack_trees as atree, audit_log, comments as cmt, dr,
+    drift, export, imports as imp, management as mgmt, models, organization as org,
+    patterns as pat, releases as rel, requirements as req, surface, templates as tpl,
+    test_cases as tc, test_results as results, threat_ai, threat_model as tmh, tracker as trk,
+    use_cases as uc, views, webhooks as wh,
 };
 
 /// Maximum request body size for most routes: a model, layout or threat model.
@@ -153,6 +154,8 @@ fn api(state: AppState, auth: AuthMode, mcp: Option<mcp_http::McpState>) -> Rout
                 .patch(org::update_project)
                 .delete(org::delete_project),
         )
+        .route("/audit", get(audit_log::list))
+        .route("/audit/export", get(audit_log::export))
         .route("/projects/{id}/views", get(views::list).post(views::create))
         .route(
             "/projects/{id}/views/{item}",
@@ -627,6 +630,10 @@ fn api(state: AppState, auth: AuthMode, mcp: Option<mcp_http::McpState>) -> Rout
         )
         // Order matters: the guard runs after authentication, so it can read
         // the identity, and both run before any handler.
+        .layer(axum::middleware::from_fn_with_state(
+            state.clone(),
+            audit::record,
+        ))
         .layer(axum::middleware::from_fn_with_state(
             state.clone(),
             tenant_guard::guard,

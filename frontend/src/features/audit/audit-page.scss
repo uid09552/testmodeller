@@ -1,0 +1,25 @@
+@use 'styles/page' as *;
+
+:host { @include page-host; }
+
+.aud {
+  display: flex;
+  flex-direction: column;
+  gap: var(--tm-space-40);
+  padding: var(--tm-space-50);
+
+  &__filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--tm-space-40);
+
+    mat-form-field { min-width: var(--tm-size-160); }
+  }
+
+  &__loading {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--tm-space-20);
+    color: var(--mat-sys-on-surface-variant);
+  }
+}
