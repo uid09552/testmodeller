@@ -160,6 +160,7 @@ See [08-usermanagement.md](08-usermanagement.md).
 - FR-090 Let a user create, list and revoke personal API keys in Settings; show a key once and store only its hash.
 - FR-091 Offer an MCP endpoint, authenticated by API key, whose tools run as the key's tenant and role through the API's own checks.
 - FR-096 Offer MCP tools to read, create and change the threat model and the disaster recovery plan of a project, within the key's tenant and role; approving plan versions, recovery runs and deleting a plan or threat model are not available through MCP.
+- FR-098 Deleting a test case needs no confirmation: it is deleted at once and the user can undo it (a toast with *Undo*); restoring brings it back with its id, number, assignments, threat links and results within 15 minutes and only for the tenant that deleted it ([ADR 0074](../adr/0074-undo-for-test-case-deletes.md)). Deletes that cannot be undone keep their confirmation.
 - FR-092 Show a copyable VS Code MCP configuration in Settings.
 - FR-095 Let a user create a key that can only upload the test results of one project, so a CI pipeline can post results without a user session.
 

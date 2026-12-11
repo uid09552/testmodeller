@@ -475,8 +475,25 @@ paths:
     delete:
       tags: [TestCases]
       summary: Delete test case
+      description: >-
+        A copy (the test case, its assignments, threat links and results) is kept for 15 minutes, so the delete can be
+        undone with `POST /trash/{id}/restore` (ADR 0074).
       responses:
         '204': { description: Deleted }
+  /trash/{id}/restore:
+    parameters: [ { name: id, in: path, required: true, schema: { $ref: '#/components/schemas/Id' }, description: Id of the deleted test case } ]
+    post:
+      tags: [TestCases]
+      summary: Undo the delete of a test case, within 15 minutes
+      description: >-
+        Puts the test case back with its id, number, assignments, threat links and results; links to models, states,
+        transitions or threats deleted meanwhile are left out. The copy is used up. `404` when there is no copy (never
+        deleted, older than 15 minutes, already restored, or deleted by another tenant), `409` when its feature was
+        deleted meanwhile. Needs the Editor role.
+      responses:
+        '200': { description: Restored, content: { application/json: { schema: { $ref: '#/components/schemas/TestCase' } } } }
+        '404': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
   /test-cases/{testCaseId}/results:
     parameters: [ { $ref: '#/components/parameters/TestCaseId' } ]
     get:

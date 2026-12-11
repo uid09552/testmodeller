@@ -129,6 +129,17 @@ pub async fn delete_test_case(
     Ok(StatusCode::NO_CONTENT)
 }
 
+/// `POST /trash/{id}/restore`: undoes `DELETE /test-cases/{id}` within 15 minutes (ADR 0074). The tenant is checked by
+/// storage against the tenant that deleted it; another tenant's id is `404`.
+pub async fn restore_deleted_test_case(
+    State(state): State<AppState>,
+    identity: Identity,
+    ApiPath(id): ApiPath<Uuid>,
+) -> ApiResult<Json<TestCaseDto>> {
+    let tc = state.store.restore_test_case(&identity.tenant, id).await?;
+    Ok(Json((&tc).into()))
+}
+
 /// `POST /test-cases/{testCaseId}/move`
 pub async fn move_test_case(
     State(state): State<AppState>,

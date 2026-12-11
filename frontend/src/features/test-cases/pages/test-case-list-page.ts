@@ -79,21 +79,43 @@ export class TestCaseListPageComponent {
   readonly selected = signal<TestRow[]>([]);
   readonly menuHeading = signal('');
 
-  /** Deletes the ticked test cases after one confirmation; says how many went and how many did not. */
+  /**
+   * Deletes the ticked test cases at once and offers *Undo* (ADR 0074): no confirmation, because it can be undone.
+   * Says how many went and how many did not.
+   */
   async removeMany(rows: TestRow[]): Promise<void> {
-    if (!(await this.confirm.danger(`Delete ${rows.length} test cases?`,
-      `${rows.length} test cases are deleted for good, with their results.`))) return;
-    let failed = 0;
+    const gone: string[] = [];
     for (const r of rows) {
-      try { await this.api.deleteTestCase(r.test.id); } catch { failed++; }
+      try { await this.api.deleteTestCase(r.test.id); gone.push(r.test.id); } catch { /* counted below */ }
     }
     this.grid()?.clearSelection();
     this.selected.set([]);
     this.grid()?.reload();
-    const done = rows.length - failed;
+    const failed = rows.length - gone.length;
+    if (failed) {
+      this.toasts.show({ type: 'warning', message: `${gone.length} of ${rows.length} test cases deleted, ${failed} could not be. Try again.` });
+      if (!gone.length) return;
+    }
+    this.offerUndo(gone, `${gone.length} test cases were deleted.`);
+  }
+
+  /** The toast with *Undo*; undoing restores each test case with its id, assignments and results. */
+  private offerUndo(ids: string[], message: string): void {
+    this.toasts.show({
+      type: 'success', message,
+      action: { label: 'Undo', run: () => void this.undoDelete(ids) },
+    });
+  }
+
+  private async undoDelete(ids: string[]): Promise<void> {
+    let failed = 0;
+    for (const id of ids) {
+      try { await this.api.restoreTestCase(id); } catch { failed++; }
+    }
+    this.grid()?.reload();
     this.toasts.show(failed
-      ? { type: 'warning', message: `${done} of ${rows.length} test cases deleted, ${failed} could not be. Try again.` }
-      : { type: 'success', message: `${done} test cases were removed.` });
+      ? { type: 'error', message: `${ids.length - failed} of ${ids.length} test cases restored, ${failed} could not be. A deleted test case can be restored for 15 minutes, and only while its feature exists.` }
+      : { type: 'success', message: ids.length === 1 ? 'The test case is back.' : `${ids.length} test cases are back.` });
   }
 
   /** Right click (or the Menu key) on a test case: edit, show the path, copy the ID, delete. */
@@ -435,14 +457,12 @@ export class TestCaseListPageComponent {
   }
 
   async removeRow(row: TestRow): Promise<void> {
-    if (!(await this.confirm.danger(`Delete test case ${row.ref}?`,
-      `${row.ref} is deleted from the model ${row.modelName}, with its results.`))) return;
     try {
       await this.api.deleteTestCase(row.test.id);
       this.grid()?.reload();
-      this.toasts.show({ type: 'success', message: `Test case ${row.ref} was removed.` });
+      this.offerUndo([row.test.id], `Test case ${row.ref} was deleted.`);
     } catch {
-      this.toasts.show({ type: 'error', message: `Test case ${row.ref} could not be removed. Try again.` });
+      this.toasts.show({ type: 'error', message: `Test case ${row.ref} could not be deleted. Try again.` });
     }
   }
 

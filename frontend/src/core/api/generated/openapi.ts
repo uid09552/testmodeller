@@ -1794,7 +1794,10 @@ export interface paths {
             };
         };
         post?: never;
-        /** Delete test case */
+        /**
+         * Delete test case
+         * @description A copy (the test case, its assignments, threat links and results) is kept for 15 minutes, so the delete can be undone with `POST /trash/{id}/restore` (ADR 0074).
+         */
         delete: {
             parameters: {
                 query?: never;
@@ -1815,6 +1818,53 @@ export interface paths {
                 };
             };
         };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/trash/{id}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Id of the deleted test case */
+                id: components["schemas"]["Id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Undo the delete of a test case, within 15 minutes
+         * @description Puts the test case back with its id, number, assignments, threat links and results; links to models, states, transitions or threats deleted meanwhile are left out. The copy is used up. `404` when there is no copy (never deleted, older than 15 minutes, already restored, or deleted by another tenant), `409` when its feature was deleted meanwhile. Needs the Editor role.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Id of the deleted test case */
+                    id: components["schemas"]["Id"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Restored */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TestCase"];
+                    };
+                };
+                404: components["responses"]["Problem"];
+                409: components["responses"]["Problem"];
+            };
+        };
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;

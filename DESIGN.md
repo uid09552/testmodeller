@@ -237,7 +237,8 @@ Shared components (`src/shared/components`, import from `shared/components/index
 
 - One `filled` per view or dialog (e.g. *Generate*, *Save*, *Accept*).
 - Alternatives (`Cancel`, `Reject`) are `outlined` or text; low-emphasis and toolbar actions are text or `matIconButton`.
-- Destructive actions are confirmed with `ConfirmService.danger(...)`; their trigger is a text or `outlined` button, and
+- A delete that can be undone is **not confirmed**: it runs at once and shows a toast with *Undo* (`ToastService.show({ …, action: { label: 'Undo', run } })`, ADR 0074). Today that is deleting test cases; a delete is only done this way when the server keeps a copy that restores it with its ids.
+- Destructive actions that cannot be undone are confirmed with `ConfirmService.danger(...)`; their trigger is a text or `outlined` button, and
   the confirming button in the dialog is drawn in the error colour. The first focus is on *Cancel*, so Enter never deletes.
 - Dialog footer (`mat-dialog-actions align="end"`): secondary left, primary right.
 - Long-running actions show a `mat-spinner` (`diameter="16"`) inside the button and set `disabled` plus `aria-busy`.

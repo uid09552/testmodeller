@@ -15,11 +15,12 @@ const row = (id: string) => ({ test: { id }, ref: id.slice(0, 2) }) as unknown a
 describe('TestCaseListPageComponent selection menu', () => {
   function setup(deleteTestCase: ReturnType<typeof vi.fn>, extra: Record<string, unknown> = {}, ask = true, text: string | null = null) {
     const show = vi.fn();
+    const danger = vi.fn().mockResolvedValue(true);
     TestBed.configureTestingModule({
       providers: [
         { provide: OrgApi, useValue: { deleteTestCase, ...extra } },
         { provide: ToastService, useValue: { show } },
-        { provide: ConfirmService, useValue: { danger: vi.fn().mockResolvedValue(true), ask: vi.fn().mockResolvedValue(ask), text: vi.fn().mockResolvedValue(text) } },
+        { provide: ConfirmService, useValue: { danger, ask: vi.fn().mockResolvedValue(ask), text: vi.fn().mockResolvedValue(text) } },
         { provide: ExplorerStore, useValue: { loaded: signal(false), projects: signal([{ id: 'p1', name: 'P', expanded: true, components: [{ id: 'c1', name: 'Comp', features: [{ id: 'f2', name: 'Other' }] }] }]), modelPaths: signal([]) } },
         { provide: ProjectScope, useValue: { projectId: signal<string | null>(null) } },
         { provide: ActivatedRoute, useValue: { queryParamMap: of(convertToParamMap({})) } },
@@ -27,23 +28,55 @@ describe('TestCaseListPageComponent selection menu', () => {
       ],
     });
     TestBed.overrideComponent(TestCaseListPageComponent, { set: { template: '', imports: [] } });
-    return { show, page: TestBed.createComponent(TestCaseListPageComponent).componentInstance };
+    return { show, danger, page: TestBed.createComponent(TestCaseListPageComponent).componentInstance };
   }
 
-  it('deletes every ticked test case after one confirmation and reports the count', async () => {
+  it('deletes every ticked test case at once, without a confirmation, and offers Undo', async () => {
     const del = vi.fn().mockResolvedValue(undefined);
-    const { show, page } = setup(del);
+    const { show, page, danger } = setup(del);
     await page.removeMany([row('aa1'), row('bb2')]);
+    expect(danger).not.toHaveBeenCalled();
     expect(del).toHaveBeenCalledTimes(2);
-    expect(show).toHaveBeenCalledWith({ type: 'success', message: '2 test cases were removed.' });
+    const toast = show.mock.calls[0][0];
+    expect(toast.message).toBe('2 test cases were deleted.');
+    expect(toast.action.label).toBe('Undo');
   });
 
-  it('names how many could not be deleted and keeps going', async () => {
+  it('restores what was deleted when Undo is pressed', async () => {
+    const restore = vi.fn().mockResolvedValue({});
+    const { show, page } = setup(vi.fn().mockResolvedValue(undefined), { restoreTestCase: restore });
+    await page.removeMany([row('aa1'), row('bb2')]);
+    show.mock.calls[0][0].action.run();
+    await vi.waitFor(() => expect(restore).toHaveBeenCalledTimes(2));
+    expect(restore.mock.calls.map(c => c[0])).toEqual(['aa1', 'bb2']);
+    await vi.waitFor(() => expect(show.mock.calls.at(-1)![0].message).toBe('2 test cases are back.'));
+  });
+
+  it('says in words when Undo could not restore everything', async () => {
+    const restore = vi.fn().mockRejectedValueOnce(new Error('x')).mockResolvedValue({});
+    const { show, page } = setup(vi.fn().mockResolvedValue(undefined), { restoreTestCase: restore });
+    await page.removeMany([row('aa1'), row('bb2')]);
+    show.mock.calls[0][0].action.run();
+    await vi.waitFor(() => expect(show.mock.calls.at(-1)![0].type).toBe('error'));
+    expect(show.mock.calls.at(-1)![0].message).toContain('1 of 2 test cases restored, 1 could not be');
+  });
+
+  it('names how many could not be deleted and offers Undo for the others', async () => {
     const del = vi.fn().mockRejectedValueOnce(new Error('x')).mockResolvedValue(undefined);
     const { show, page } = setup(del);
     await page.removeMany([row('aa1'), row('bb2'), row('cc3')]);
     expect(show.mock.calls[0][0].type).toBe('warning');
     expect(show.mock.calls[0][0].message).toContain('2 of 3 test cases deleted, 1 could not be');
+    expect(show.mock.calls[1][0].action.label).toBe('Undo');
+  });
+
+  it('deletes one test case at once and offers Undo', async () => {
+    const del = vi.fn().mockResolvedValue(undefined);
+    const { show, page, danger } = setup(del);
+    await page.removeRow(row('aa1'));
+    expect(danger).not.toHaveBeenCalled();
+    expect(del).toHaveBeenCalledWith('aa1');
+    expect(show.mock.calls[0][0].action.label).toBe('Undo');
   });
 
   const tcOf = (id: string, over = {}) => ({
