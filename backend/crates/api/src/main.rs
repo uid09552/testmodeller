@@ -103,11 +103,18 @@ async fn main() -> anyhow::Result<()> {
     let config = Config::parse();
 
     let (container, database_url) = if config.dev_mode {
-        if config.database_url.is_some() {
-            tracing::warn!("--dev-mode set: ignoring TM_DATABASE_URL / --database-url");
+        // `TM_DEV_DATABASE_URL`: an existing database for dev mode where Docker is not available (the screenshot
+        // script on a build machine). It is never removed; without it dev mode starts and removes its own container.
+        if let Some(url) = std::env::var("TM_DEV_DATABASE_URL").ok().filter(|v| !v.trim().is_empty()) {
+            tracing::warn!("--dev-mode with TM_DEV_DATABASE_URL: using that database, nothing is started or removed");
+            (None, url)
+        } else {
+            if config.database_url.is_some() {
+                tracing::warn!("--dev-mode set: ignoring TM_DATABASE_URL / --database-url");
+            }
+            let (c, url) = start_dev_database(&config.dev_postgres_tag).await?;
+            (Some(c), url)
         }
-        let (c, url) = start_dev_database(&config.dev_postgres_tag).await?;
-        (Some(c), url)
     } else {
         match config.database_url.clone() {
             Some(url) => (None, url),

@@ -36,7 +36,13 @@ reproducible. Keep the file names numbered in the order they appear in
 | `18` | The threat model's AI assistant |
 | `19`–`28` | Disaster recovery: cockpit, project tree with the plan pages, runbooks, recovery run, analysis, plan, deployment diagram, guide, BIA matrix, AI assistant |
 
-Requires Docker and Playwright's Chromium:
+**Without Docker** (a build machine): point dev mode at an existing empty database,
+`TM_DEV_DATABASE_URL=postgres://… npm run screenshots` (the backend then starts and removes no container).
+
+**Dark scheme:** `SCREENSHOT_SCHEME=dark npm run screenshots` takes the same shots into `frontend/dist/screenshots-dark`
+(not committed). Look at both schemes once per UX change for contrast and clipping; the documentation uses the light shots.
+
+Requires Docker (or `TM_DEV_DATABASE_URL`) and Playwright's Chromium:
 
 ```bash
 cd frontend && npx playwright install chromium
