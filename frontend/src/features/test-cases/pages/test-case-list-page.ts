@@ -110,6 +110,7 @@ export class TestCaseListPageComponent {
     this.menu()?.open(event, [
       { label: 'Edit Gherkin', icon: 'edit', run: () => this.editRow(row) },
       { label: 'Duplicate', icon: 'content_copy', run: () => this.duplicateRow(row) },
+      { label: 'Expand data table', icon: 'table_rows', disabled: !row.test.dataTable, run: () => this.expandRow(row) },
       { label: 'Show path on the model', icon: 'route', disabled: !row.modelId, run: () => this.showPath(row) },
       { label: `Copy ID ${row.ref}`, icon: 'tag', run: () => this.copyRef(row.ref) },
       { label: 'Delete', icon: 'delete', danger: true, divider: true, run: () => this.removeRow(row) },
@@ -459,6 +460,21 @@ export class TestCaseListPageComponent {
       this.toasts.show({ type: 'success', message: `A copy of test case ${row.ref} was created.` });
     } catch {
       this.toasts.show({ type: 'error', message: `Test case ${row.ref} could not be duplicated. Try again.` });
+    }
+  }
+
+  async expandRow(row: TestRow): Promise<void> {
+    try {
+      const r = await this.api.expandTestCase(row.test.id);
+      this.grid()?.reload();
+      const n = r.created.length;
+      this.toasts.show({
+        type: 'success',
+        message: `${n} ${n === 1 ? 'test case' : 'test cases'} created from ${row.ref}`
+          + (r.skipped > 0 ? `, ${r.skipped} already existed.` : '.'),
+      });
+    } catch {
+      this.toasts.show({ type: 'error', message: `Test case ${row.ref} could not be expanded. Try again.` });
     }
   }
 

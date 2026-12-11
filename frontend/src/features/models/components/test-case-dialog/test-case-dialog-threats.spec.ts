@@ -50,4 +50,28 @@ describe('TestCaseDialogComponent threats (ADR 0016)', () => {
     expect(openDialog()!.querySelector('mat-select')).toBeNull();
     empty.f.destroy();
   });
+
+  it('edits the data table as text and blocks saving a broken one', async () => {
+    const { f } = await render(null);
+    const c = f.componentInstance;
+    let saved: TestDraft | undefined;
+    c.save.subscribe(d => (saved = d));
+
+    c.setDataText('| user | pw |\n| ann | a1 |\n| bo | b2 |');
+    expect(c.dataHint()).toBe('2 rows, 2 columns');
+    c.onSave();
+    expect(saved?.dataTable).toEqual({ columns: ['user', 'pw'], rows: [['ann', 'a1'], ['bo', 'b2']] });
+
+    saved = undefined as TestDraft | undefined;
+    c.setDataText('| user | pw |\n| ann |');
+    expect(c.dataError()).toContain('Row 1');
+    expect(c.valid()).toBe(false);
+    c.onSave();
+    expect(saved).toBeUndefined();
+
+    c.setDataText('');
+    expect(c.valid()).toBe(true);
+    c.onSave();
+    expect((saved as TestDraft | undefined)?.dataTable).toBeUndefined();
+  });
 });

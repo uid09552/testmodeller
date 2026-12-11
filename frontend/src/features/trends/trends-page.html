@@ -1,0 +1,130 @@
+<section class="trn" aria-labelledby="trn-title">
+  <tm-page-header title="Trends" titleId="trn-title"
+                  subtitle="Pass rate per run, flaky tests and passing test cases per model, from the imported results">
+    <mat-form-field class="trn__select" subscriptSizing="dynamic">
+      <mat-label>Runs</mat-label>
+      <mat-select [value]="runCount()" (selectionChange)="setRuns($event)">
+        @for (w of windows; track w) {
+          <mat-option [value]="w">Newest {{ w }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+    @if (projects().length > 1) {
+      <mat-form-field class="trn__select" subscriptSizing="dynamic">
+        <mat-label>Project</mat-label>
+        <mat-select [value]="projectId() ?? ''" (selectionChange)="setProject($event)">
+          @for (p of projects(); track p.id) {
+            <mat-option [value]="p.id">{{ p.name }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+    }
+  </tm-page-header>
+
+  @if (error(); as e) {
+    <tm-message-bar type="danger">{{ e }}</tm-message-bar>
+  }
+
+  @if (projects().length === 0) {
+    <tm-empty-state header="No projects yet" icon="folder_off"
+                    description="Create a project and import test results to see their trends." />
+  } @else if (!loading() && runs().length === 0 && !error()) {
+    <tm-empty-state header="No results imported yet" icon="query_stats"
+                    description="Import a JUnit XML or Cucumber JSON file on the Test Cases page. Each file is a run." />
+  } @else if (runs().length > 0) {
+    <div class="trn__kpis" role="group" aria-label="Pass rate">
+      <tm-kpi label="Latest pass rate" [value]="latest() ?? '–'" [unit]="latest() === null ? '' : '%'" />
+      <tm-kpi label="Mean pass rate" [value]="mean() ?? '–'" [unit]="mean() === null ? '' : '%'" />
+      <tm-kpi label="Change since the run before"
+              [value]="delta() === null ? '–' : (delta()! > 0 ? '+' : '') + delta()"
+              [unit]="delta() === null ? '' : 'points'" />
+      <tm-kpi label="Flaky tests" [value]="flaky().length" />
+    </div>
+
+    @if (loading()) {
+      <p class="trn__loading tm-body-sm" role="status"><mat-spinner diameter="16" aria-label="Loading" /> Loading trends…</p>
+    }
+
+    <h2 class="tm-h5">Pass rate per run</h2>
+    <table class="tm-table tm-body" aria-label="Pass rate per run, newest first">
+      <thead>
+        <tr><th scope="col">Run</th><th scope="col">Executed</th><th scope="col">Pass rate</th>
+          <th scope="col">Passed</th><th scope="col">Failed</th><th scope="col">Error</th><th scope="col">Skipped</th></tr>
+      </thead>
+      <tbody>
+        @for (r of runsNewestFirst(); track r.runId) {
+          <tr>
+            <th scope="row" class="tm-code-sm">{{ r.runId }}</th>
+            <td>{{ r.executedAt | date: 'medium' }}</td>
+            <td class="trn__rate">
+              @if (percent(r.passRate); as p) {
+                <mat-progress-bar mode="determinate" [value]="p" [attr.aria-label]="'Pass rate ' + p + ' percent'" />
+                <span>{{ p }} %</span>
+              } @else if (r.passRate === 0) {
+                <mat-progress-bar mode="determinate" [value]="0" aria-label="Pass rate 0 percent" />
+                <span>0 %</span>
+              } @else {
+                <span>–</span>
+              }
+            </td>
+            <td>{{ r.passed }}</td><td>{{ r.failed }}</td><td>{{ r.error }}</td><td>{{ r.skipped }}</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+
+    <h2 class="tm-h5">Flaky tests</h2>
+    <p class="tm-body-sm trn__hint">
+      A test whose outcome changes between passing and not passing at least {{ data()?.flakyMinFlips }} times in these runs.
+    </p>
+    @if (flaky().length === 0) {
+      <p class="tm-body">No flaky tests in these runs.</p>
+    } @else {
+      <table class="tm-table tm-body" aria-label="Flaky tests">
+        <thead>
+          <tr><th scope="col">Test case</th><th scope="col">Flips</th><th scope="col">Failures</th>
+            <th scope="col">Results</th><th scope="col">Newest run</th></tr>
+        </thead>
+        <tbody>
+          @for (f of flaky(); track f.testCaseId) {
+            <tr>
+              <th scope="row"><a [routerLink]="['/test-cases']" [queryParams]="{ open: f.testCaseId }">{{ f.name }}</a></th>
+              <td>{{ f.flips }}</td><td>{{ f.failures }}</td><td>{{ f.runs }}</td>
+              <td>
+                <span class="trn__outcome">
+                  <mat-icon aria-hidden="true">{{ f.lastPassed ? 'check_circle' : 'cancel' }}</mat-icon>
+                  {{ f.lastPassed ? 'Passed' : 'Failed' }}
+                </span>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+
+    <h2 class="tm-h5">Models</h2>
+    <p class="tm-body-sm trn__hint">The share of a model's test cases that passed, among those that have a result in the run.</p>
+    @if (modelRows().length === 0) {
+      <p class="tm-body">No test case assigned to a model has a result in these runs.</p>
+    } @else {
+      <table class="tm-table tm-body" aria-label="Passing test cases per model">
+        <thead>
+          <tr><th scope="col">Model</th><th scope="col">Assigned</th><th scope="col">Newest passing share</th>
+            <th scope="col">Per run, oldest to newest</th></tr>
+        </thead>
+        <tbody>
+          @for (m of modelRows(); track m.model.modelId) {
+            <tr>
+              <th scope="row">{{ m.model.name }}</th>
+              <td>{{ m.model.assigned }}</td>
+              <td>{{ m.latest === null ? '–' : m.latest + ' %' }}</td>
+              <td class="tm-code-sm">
+                @for (v of m.series; track $index) {{{ v === null ? '–' : v + ' %' }}{{ $last ? '' : ' · ' }}}
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+  }
+</section>

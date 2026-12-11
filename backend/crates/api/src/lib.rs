@@ -394,6 +394,7 @@ fn api(state: AppState, auth: AuthMode, mcp: Option<mcp_http::McpState>) -> Rout
                 .delete(tc::delete_test_case),
         )
         .route("/test-cases/{id}/move", post(tc::move_test_case))
+        .route("/test-cases/{id}/expand", post(tc::expand_test_case))
         .route(
             "/test-cases/{id}/assignments",
             get(tc::list_assignments).put(tc::replace_assignments),
@@ -426,6 +427,7 @@ fn api(state: AppState, auth: AuthMode, mcp: Option<mcp_http::McpState>) -> Rout
             "/projects/{id}/test-results",
             post(results::import).layer(DefaultBodyLimit::max(IMPORT_BODY_LIMIT)),
         )
+        .route("/projects/{id}/test-results/trends", get(results::trends))
         .route("/test-cases/{id}/results", get(results::history))
         .route("/projects/{id}/export", get(export::export))
         .route(

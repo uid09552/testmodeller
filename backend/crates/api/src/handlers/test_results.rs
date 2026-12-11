@@ -11,7 +11,7 @@ use serde::Deserialize;
 use tm_storage::NewResult;
 use uuid::Uuid;
 
-use crate::dto::{ImportReportDto, TestResultDto};
+use crate::dto::{ImportReportDto, TestResultDto, TestResultTrendsDto};
 use crate::error::{ApiError, ApiResult};
 use crate::extract::{ApiPath, ApiQuery};
 use crate::results_import::{self, Candidates, Match, ParseError, ResultFormat};
@@ -128,4 +128,24 @@ pub async fn history(
     }
     let results = state.store.test_results(id, limit).await?;
     Ok(Json(results.iter().map(Into::into).collect()))
+}
+
+/// Query of `GET /projects/{projectId}/test-results/trends`.
+#[derive(Debug, Deserialize)]
+pub struct TrendsQuery {
+    runs: Option<i64>,
+}
+
+/// `GET /projects/{projectId}/test-results/trends?runs=` (ADR 0073): computed from the stored results.
+pub async fn trends(
+    State(state): State<AppState>,
+    ApiPath(id): ApiPath<Uuid>,
+    ApiQuery(q): ApiQuery<TrendsQuery>,
+) -> ApiResult<Json<TestResultTrendsDto>> {
+    let runs = q.runs.unwrap_or(30);
+    if !(1..=100).contains(&runs) {
+        return Err(ApiError::bad_request("runs must be between 1 and 100"));
+    }
+    let t = state.store.result_trends(id, runs).await?;
+    Ok(Json((&t).into()))
 }

@@ -2,6 +2,9 @@
  * Captures the screenshots used in the documentation.
  *
  *   make screenshots            (or: cd frontend && npm run screenshots)
+ *   SCREENSHOT_SCHEME=dark npm run screenshots   (the dark scheme, into frontend/dist/screenshots-dark)
+ *
+ * Without Docker, point dev mode at an existing empty database: TM_DEV_DATABASE_URL=postgres://… npm run screenshots
  *
  * The UI keeps everything in the backend (ADR 0008), so the shots are taken
  * against the real thing: the script starts the backend binary in `--dev-mode`
@@ -31,7 +34,11 @@ import { chromium } from 'playwright';
 const ROOT = resolve(import.meta.dirname, '../..');
 const DIST = join(ROOT, 'frontend/dist/testmodeller-ui/browser');
 const BACKEND = join(ROOT, 'backend/target/debug/testmodeller');
-const OUT = join(ROOT, 'docs/screenshots');
+// `SCREENSHOT_SCHEME=dark` takes the same shots in the dark scheme into `SCREENSHOT_OUT` (default: a `dark` folder
+// below the output, not committed), to look at contrast and clipping once per release. The documentation uses light.
+const SCHEME = process.env.SCREENSHOT_SCHEME === 'dark' ? 'dark' : 'light';
+const OUT = process.env.SCREENSHOT_OUT
+  ?? (SCHEME === 'dark' ? join(ROOT, 'frontend/dist/screenshots-dark') : join(ROOT, 'docs/screenshots'));
 
 const VIEWPORT = { width: 1440, height: 900 };
 
@@ -143,10 +150,12 @@ async function seedDr(base, projectId) {
   };
   // The project is the IT service (ADR 0033): its disaster recovery profile is set on it.
   const svc = { id: projectId };
+  await call('POST', `/projects/${projectId}/dr`, {}); // a project has no plan until it is created (ADR 0044)
   await call('PATCH', `/projects/${projectId}/dr`, {
     owner: 'Platform team', criticality: 'tier1', mtpdMinutes: 240, rtoMinutes: 120, rpoMinutes: 15,
   }, 1);
   const portal = await call('POST', '/projects', { name: 'Customer portal' });
+  await call('POST', `/projects/${portal.id}/dr`, {});
   await call('PATCH', `/projects/${portal.id}/dr`, {
     owner: 'Web team', criticality: 'tier2', rtoMinutes: 480, rpoMinutes: 60,
   }, 1);
@@ -436,7 +445,8 @@ async function seed(base) {
   // Security tests from the templates, a few results.
   await c.post(tmPath('/security-tests/generate'), {});
   const list = await c.get(tmPath('/security-tests'));
-  for (const [i, t] of list.slice(0, 4).entries()) {
+  const tests = Array.isArray(list) ? list : list.items; // a page since the lists are paged
+  for (const [i, t] of tests.slice(0, 4).entries()) {
     await c.put(
       tmPath(`/security-tests/${t.id}`),
       {
@@ -527,7 +537,7 @@ async function main() {
     server = await startServer(backend.port);
     const base = `http://127.0.0.1:${server.address().port}`;
     browser = await chromium.launch();
-    const page = await (await browser.newContext({ viewport: VIEWPORT })).newPage();
+    const page = await (await browser.newContext({ viewport: VIEWPORT, colorScheme: SCHEME })).newPage();
     page.on('pageerror', e => console.warn('  page error:', e.message));
 
     // ── Projects tree and the explorer detail ────────────────────────────

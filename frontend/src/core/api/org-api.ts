@@ -45,6 +45,7 @@ export interface TestCaseRow {
   stateName?: string;
 }
 export type SavedView = Schemas['SavedView'];
+export type TestResultTrends = Schemas['TestResultTrends'];
 export interface TestCaseRowPage { items: TestCaseRow[]; total: number }
 /** Why a generated test case no longer fits its model (`StaleReason` in openapi.yaml). */
 export type StaleReason = Schemas['StaleReason'];
@@ -316,6 +317,11 @@ export class OrgApi {
     return this.api.delete(`/projects/${projectId}/views/${id}`);
   }
 
+  /** `GET /projects/{id}/test-results/trends` — pass rate per run, flaky tests, results per model (ADR 0073). */
+  async resultTrends(projectId: string, runs: number): Promise<TestResultTrends> {
+    return this.api.get<TestResultTrends>(`/projects/${projectId}/test-results/trends?runs=${runs}`);
+  }
+
   async createTestCase(featureId: string, input: TestCaseInput): Promise<TestCase> {
     return this.api.post<TestCase>(`/features/${featureId}/test-cases`, input);
   }
@@ -327,6 +333,11 @@ export class OrgApi {
   /** Moves a test case to another feature of its project; its assignments are cleared. */
   async moveTestCase(id: string, featureId: string): Promise<TestCase> {
     return this.api.post<TestCase>(`/test-cases/${id}/move`, { featureId });
+  }
+
+  /** One test case per row of the data table (ADR 0076); existing names are skipped. */
+  async expandTestCase(id: string): Promise<{ created: TestCase[]; skipped: number }> {
+    return this.api.post(`/test-cases/${id}/expand`, {});
   }
 
   async deleteTestCase(id: string): Promise<void> {

@@ -167,6 +167,7 @@ async fn every_element_kind_keeps_its_tags_and_search_finds_them() {
                 steps: vec![],
                 implementation_url: None,
                 backlog_url: None,
+                data_table: None,
             },
             Origin::Manual,
             &[],

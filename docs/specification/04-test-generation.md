@@ -66,6 +66,20 @@ every step `n`, to that step's transition and target state with `stepOrder = n`.
 A transition the path takes more than once is assigned at each of its steps, so
 the path can be rebuilt from the assignments.
 
+## Data tables (FR-155, ADR 0076)
+A test case can carry a **data table**: `columns` (letters, digits, `_`, `-`, unique ignoring case, at most 10) and `rows` (at
+most 50, as many cells as columns, a cell at most 200 characters); `422` otherwise. Steps use `<column>` as placeholder.
+
+- **Expansion** (`POST /test-cases/{id}/expand`) is deterministic: one test case per row in row order. The name is
+  `<name> [column=value, …]`, every `<column>` (any case) in the steps' action and expected result is replaced by the cell
+  (text that is not a column, or that a cell brings in, stays), tags, priority, status, assignments and threat links are
+  copied, the copy has no table. The original stays. A row whose name exists in the feature is skipped.
+- **Gherkin** export: a test case with a table is a `Scenario Outline` whose steps keep `<column>` and is followed by an
+  `Examples:` table (`|` and `\` in a cell escaped); the `@tm-<id>` tag stays on the outline.
+- **Playwright** export: the cases of the table run in a `for (const row of [...])` loop, one `test` per row titled
+  `<name> [cell, …] @tm-<id>`, and each step text goes through a small `fill(text, row)` helper that replaces the placeholders.
+- Model generation does not produce data tables; the table is added by hand on a test case.
+
 ## Stale tests
 `GET /models/{modelId}/stale-tests` reports generated test cases of a model
 whose path no longer fits the current model. It is derived on every call from
