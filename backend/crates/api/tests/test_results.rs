@@ -270,3 +270,85 @@ async fn exports_carry_the_tag() {
     assert!(lines.next().unwrap().ends_with(",expected,tmId"));
     assert!(lines.next().unwrap().ends_with(&format!(",@tm-{id}")));
 }
+
+#[tokio::test]
+async fn trends_give_pass_rate_flaky_tests_and_model_results() {
+    let app = common::app().await;
+    let t = common::tree(&app.store, "dev").await;
+    let login = case(&app, &t, "Valid login", 0).await;
+    case(&app, &t, "Close", 2).await;
+    // Valid login: pass, fail, pass, fail across four runs (3 flips); Close always passes.
+    let outcomes = [None, Some("x"), None, Some("y")];
+    for (i, o) in outcomes.iter().enumerate() {
+        let file = junit(
+            &format!("2026-10-0{}T09:00:00", i + 1),
+            &[("Valid login", *o), ("Close", None)],
+        );
+        let (status, _) = import(&app, t.project, "junit", false, &file).await;
+        assert_eq!(status, StatusCode::OK);
+    }
+
+    let (status, trends) = app
+        .send(
+            "GET",
+            &format!("/projects/{}/test-results/trends", t.project),
+            None,
+        )
+        .await;
+    assert_eq!(status, StatusCode::OK, "{trends}");
+    let runs = trends["runs"].as_array().unwrap();
+    assert_eq!(runs.len(), 4);
+    // Oldest first: 2 of 2 passed, then 1 of 2, 2 of 2, 1 of 2.
+    let rates: Vec<f64> = runs
+        .iter()
+        .map(|r| r["passRate"].as_f64().unwrap())
+        .collect();
+    assert_eq!(rates, [1.0, 0.5, 1.0, 0.5]);
+    let flaky = trends["flaky"].as_array().unwrap();
+    assert_eq!(flaky.len(), 1);
+    assert_eq!(flaky[0]["testCaseId"], json!(login));
+    assert_eq!(flaky[0]["flips"], json!(3));
+    assert_eq!(flaky[0]["lastPassed"], json!(false));
+    // Both test cases are assigned to the one model; each run has both executed.
+    let models = trends["models"].as_array().unwrap();
+    assert_eq!(models.len(), 1);
+    assert_eq!(models[0]["assigned"], json!(2));
+    let points = models[0]["points"].as_array().unwrap();
+    assert_eq!(points.len(), 4);
+    assert_eq!(points[1]["executed"], json!(2));
+    assert_eq!(points[1]["passed"], json!(1));
+
+    // The window keeps the newest runs only.
+    let (_, last2) = app
+        .send(
+            "GET",
+            &format!("/projects/{}/test-results/trends?runs=2", t.project),
+            None,
+        )
+        .await;
+    assert_eq!(last2["runs"].as_array().unwrap().len(), 2);
+    assert_eq!(last2["flaky"].as_array().unwrap().len(), 0);
+
+    let (status, _) = app
+        .send(
+            "GET",
+            &format!("/projects/{}/test-results/trends?runs=0", t.project),
+            None,
+        )
+        .await;
+    assert_eq!(status, StatusCode::BAD_REQUEST);
+}
+
+#[tokio::test]
+async fn trends_of_another_tenants_project_are_not_found() {
+    let app = common::app().await;
+    let other = common::tree(&app.store, "someone-else").await;
+    let (status, _) = app
+        .send(
+            "GET",
+            &format!("/projects/{}/test-results/trends", other.project),
+            None,
+        )
+        .await;
+    assert_eq!(status, StatusCode::NOT_FOUND);
+}

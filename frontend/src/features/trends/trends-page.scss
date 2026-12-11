@@ -1,0 +1,35 @@
+@use 'styles/page' as *;
+
+:host { @include page-host; }
+
+.trn {
+  display: flex;
+  flex-direction: column;
+  gap: var(--tm-space-40);
+  padding: var(--tm-space-50);
+
+  &__select { min-width: var(--tm-size-160); }
+
+  &__kpis {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(var(--tm-size-160), 1fr));
+    gap: var(--tm-space-40);
+  }
+
+  &__loading, &__outcome {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--tm-space-20);
+  }
+
+  &__loading, &__hint { color: var(--mat-sys-on-surface-variant); }
+
+  &__rate {
+    display: flex;
+    align-items: center;
+    gap: var(--tm-space-40);
+    min-width: var(--tm-size-160);
+
+    mat-progress-bar { flex: 1; }
+  }
+}

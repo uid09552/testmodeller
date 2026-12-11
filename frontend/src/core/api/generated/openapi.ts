@@ -2534,6 +2534,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/projects/{projectId}/test-results/trends": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Pass rate per run, flaky tests and results per model over the newest runs of a project
+         * @description Computed from the stored results; nothing is stored for it. A run is a `runId` of imported results. A test case is flaky when its outcome changes between passing and not passing at least `flakyMinFlips` times from one run to the next in the window (skipped results are left out).
+         */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description Newest runs to include */
+                    runs?: number;
+                };
+                header?: never;
+                path: {
+                    projectId: components["parameters"]["ProjectId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TestResultTrends"];
+                    };
+                };
+                400: components["responses"]["Problem"];
+                404: components["responses"]["Problem"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/projects/{projectId}/traceability": {
         parameters: {
             query?: never;
@@ -9647,6 +9695,51 @@ export interface components {
             executedAt: string;
             /** @description Format and file the result came from */
             source: string;
+        };
+        TestResultTrends: {
+            /** @description Oldest first */
+            runs: {
+                runId: string;
+                /**
+                 * Format: date-time
+                 * @description The latest result time in the run
+                 */
+                executedAt: string;
+                passed: number;
+                failed: number;
+                skipped: number;
+                error: number;
+                /** @description Passed over passed */
+                passRate?: number;
+            }[];
+            flakyMinFlips: number;
+            /** @description Most flips first, then most failures, then name */
+            flaky: {
+                testCaseId: components["schemas"]["Id"];
+                name: string;
+                /** @description Results in the window */
+                runs: number;
+                flips: number;
+                /** @description Failed or error results in the window */
+                failures: number;
+                /** @description Outcome in the newest run of the test case */
+                lastPassed: boolean;
+            }[];
+            /** @description Models with at least one result of an assigned test case in the window */
+            models: {
+                modelId: components["schemas"]["Id"];
+                name: string;
+                /** @description Test cases assigned to the model now */
+                assigned: number;
+                /** @description In the order of `runs`; a run without a result of the model has no point */
+                points: {
+                    runId: string;
+                    /** @description Assigned test cases with a result in the run */
+                    executed: number;
+                    /** @description Of those */
+                    passed: number;
+                }[];
+            }[];
         };
         ImportReport: {
             dryRun: boolean;

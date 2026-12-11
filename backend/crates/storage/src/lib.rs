@@ -45,7 +45,9 @@ pub use organization::{
 };
 pub use patterns::PatternControl;
 pub use requirements::{Catalog, Item as RequirementItem, Mapped};
-pub use results::NewResult;
+pub use results::{
+    FlakyTest, ModelRunPoint, ModelTrend, NewResult, ResultTrends, RunTrend, FLAKY_MIN_FLIPS,
+};
 pub use templates::Template;
 pub use tenancy::TenantScope;
 pub use test_cases::{

@@ -161,6 +161,7 @@ See [08-usermanagement.md](08-usermanagement.md).
 - FR-091 Offer an MCP endpoint, authenticated by API key, whose tools run as the key's tenant and role through the API's own checks.
 - FR-096 Offer MCP tools to read, create and change the threat model and the disaster recovery plan of a project, within the key's tenant and role; approving plan versions, recovery runs and deleting a plan or threat model are not available through MCP.
 - FR-092 Show a copyable VS Code MCP configuration in Settings.
+- FR-097 Show the trends of a project's stored test results: pass rate per run, flaky tests (the outcome changes between passing and not passing at least twice) and results per model, over a selectable number of the newest runs. Computed from the stored runs, nothing new is stored ([ADR 0073](../adr/0073-result-trends.md)).
 - FR-095 Let a user create a key that can only upload the test results of one project, so a CI pipeline can post results without a user session.
 
 ## Non-functional
