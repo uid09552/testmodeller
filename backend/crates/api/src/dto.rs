@@ -860,6 +860,9 @@ pub struct TestCaseInput {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub backlog_url: Option<String>,
     pub steps: Vec<TestStepInput>,
+    /// Values for the steps' `<column>` placeholders; expanded into one test per row (ADR 0076). Absent clears it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub data_table: Option<d::DataTable>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub assignments: Option<Vec<AssignmentInput>>,
     /// Threats covered (ADR 0016); `None` keeps the current links.
@@ -875,6 +878,9 @@ impl TestCaseInput {
         check_len("name", &self.name, 1, 300)?;
         let implementation_url = check_link("implementationUrl", self.implementation_url)?;
         let backlog_url = check_link("backlogUrl", self.backlog_url)?;
+        if let Some(t) = &self.data_table {
+            t.validate().map_err(ApiError::unprocessable)?;
+        }
         let assignments = self
             .assignments
             .map(AssignmentInput::into_list)
@@ -900,6 +906,7 @@ impl TestCaseInput {
                     .collect(),
                 implementation_url,
                 backlog_url,
+                data_table: self.data_table,
             },
             assignments,
         ))
@@ -925,6 +932,7 @@ impl TestCaseInput {
                     data: s.data.clone(),
                 })
                 .collect(),
+            data_table: data.data_table.clone(),
             assignments: None,
             threat_ids: None,
         }
@@ -956,6 +964,8 @@ pub struct TestCaseDto {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub backlog_url: Option<String>,
     pub steps: Vec<TestStepDto>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub data_table: Option<d::DataTable>,
     pub assignments: Vec<AssignmentDto>,
     /// Read-only; ignored on import.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -991,6 +1001,7 @@ impl From<&d::TestCase> for TestCaseDto {
                     data: s.data.clone(),
                 })
                 .collect(),
+            data_table: t.data.data_table.clone(),
             assignments: t.assignments.iter().map(Into::into).collect(),
             last_result: t.last_result.as_ref().map(Into::into),
             threat_ids: t.threat_ids.clone(),
@@ -1021,6 +1032,7 @@ impl TestCaseDto {
                 .collect(),
             implementation_url: self.implementation_url.clone(),
             backlog_url: self.backlog_url.clone(),
+            data_table: self.data_table.clone(),
         }
     }
 }

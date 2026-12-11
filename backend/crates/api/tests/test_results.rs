@@ -76,6 +76,7 @@ async fn imports_matches_records_and_reports() {
                 steps: vec![],
                 implementation_url: None,
                 backlog_url: None,
+                data_table: None,
             },
             tm_domain::Origin::Manual,
             &[],

@@ -301,6 +301,7 @@ fn parse_one(
                     .collect(),
                 implementation_url: None,
                 backlog_url: None,
+                data_table: None,
             }))
         }
         ProposalKind::FeatureDescription => {

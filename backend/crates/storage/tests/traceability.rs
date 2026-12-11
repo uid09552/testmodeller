@@ -39,6 +39,7 @@ fn data(name: &str, implementation: Option<&str>, backlog: Option<&str>) -> Test
         steps: vec![],
         implementation_url: implementation.map(Into::into),
         backlog_url: backlog.map(Into::into),
+        data_table: None,
     }
 }
 
