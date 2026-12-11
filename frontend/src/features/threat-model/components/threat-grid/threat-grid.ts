@@ -211,7 +211,7 @@ export class ThreatGridComponent implements OnDestroy {
         enableClickSelection: false,
       },
       // The tick column has no header checkbox, so its header needs a name for screen readers (axe: empty-table-header).
-      selectionColumnDef: { headerName: 'Select', headerTooltip: 'Tick rows to act on several at once', width: 72 },
+      selectionColumnDef: { headerName: 'Select', headerTooltip: 'Tick rows to act on several at once', width: 88 },
       isFullWidthRow: p => p.rowNode.data?.kind === 'group',
       fullWidthCellRenderer: (p: ICellRendererParams<ThreatLine>) => this.groupRow(p),
       rowClassRules: { 'tg-row--current': p => !!p.data && p.data.id === this.selectedId() },

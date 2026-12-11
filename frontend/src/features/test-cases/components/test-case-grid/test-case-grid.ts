@@ -193,7 +193,7 @@ export class TestCaseGridComponent implements OnDestroy {
         enableClickSelection: false,
       },
       // The tick column has no header checkbox, so its header needs a name for screen readers (axe: empty-table-header).
-      selectionColumnDef: { headerName: 'Select', headerTooltip: 'Tick rows to act on several at once', width: 72 },
+      selectionColumnDef: { headerName: 'Select', headerTooltip: 'Tick rows to act on several at once', width: 88 },
       onSelectionChanged: e => this.selectionChange.emit(
         e.api.getSelectedRows().filter(l => l.kind === 'row').map(l => l.row)),
       isFullWidthRow: p => p.rowNode.data?.kind === 'group',
