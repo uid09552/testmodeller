@@ -3,6 +3,7 @@ import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { settle, typeInto } from '../../../../core/ui/testing';
 import { MenuAction } from '../../../../shared/components/context-menu/context-menu';
+import { OrgApi } from '../../../../core/api/org-api';
 import { Column, EntityTableComponent } from './entity-table';
 
 interface Row { id: string; name: string; n: number }
@@ -109,5 +110,47 @@ describe('EntityTableComponent', () => {
 
   it('has no axe violations', async () => {
     expect(await axeViolations(root)).toEqual([]);
+  });
+
+  it('has no views menu unless a project and an area are given', () => {
+    expect(root.querySelector('tm-saved-views')).toBeNull();
+  });
+});
+
+describe('EntityTableComponent saved views (ADR 0075)', () => {
+  const cols: Column<Row>[] = [
+    { key: 'name', label: 'Name', text: r => r.name },
+    { key: 'n', label: 'Count', text: r => `${r.n}`, sort: r => r.n },
+  ];
+
+  function mount() {
+    TestBed.configureTestingModule({
+      providers: [{ provide: OrgApi, useValue: { listViews: vi.fn().mockResolvedValue([]) } }],
+    });
+    const f = TestBed.createComponent(EntityTableComponent<Row>);
+    f.componentRef.setInput('rows', [{ id: 'a', name: 'Banana', n: 2 }]);
+    f.componentRef.setInput('columns', cols);
+    f.componentRef.setInput('caption', 'Things');
+    f.componentRef.setInput('viewProjectId', 'p1');
+    f.componentRef.setInput('viewArea', 'dr-elements');
+    f.detectChanges();
+    return f;
+  }
+
+  it('shows the views menu and saves the filter and the sort', () => {
+    const f = mount();
+    expect(f.nativeElement.querySelector('tm-saved-views')).not.toBeNull();
+    f.componentInstance.filter.set('ban');
+    f.componentInstance.sortBy('n');
+    f.componentInstance.sortBy('n');
+    expect(f.componentInstance.viewState()).toEqual({ filter: 'ban', sortKey: 'n', sortDir: -1 });
+  });
+
+  it('applies a view and drops a sort column the table does not have', () => {
+    const f = mount();
+    f.componentInstance.applyView({ filter: 'x', sortKey: 'n', sortDir: -1 });
+    expect([f.componentInstance.filter(), f.componentInstance.sortKey(), f.componentInstance.sortDir()]).toEqual(['x', 'n', -1]);
+    f.componentInstance.applyView({ filter: 5, sortKey: 'gone', sortDir: 7 });
+    expect([f.componentInstance.filter(), f.componentInstance.sortKey(), f.componentInstance.sortDir()]).toEqual(['', null, 1]);
   });
 });

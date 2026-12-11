@@ -300,6 +300,226 @@ pub struct TestCaseData {
     pub implementation_url: Option<String>,
     /// Optional http(s) link to the backlog item (the requirement).
     pub backlog_url: Option<String>,
+    /// Optional table of values; steps refer to a column as `<column>` (ADR 0076).
+    pub data_table: Option<DataTable>,
+}
+
+/// Most rows of a test case's data table.
+pub const MAX_DATA_ROWS: usize = 50;
+/// Most columns of a test case's data table.
+pub const MAX_DATA_COLUMNS: usize = 10;
+/// Longest column name and cell, in characters.
+pub const MAX_DATA_CELL: usize = 200;
+
+/// A table of values for a test case: one concrete test per row (ADR 0076).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct DataTable {
+    /// Column names: letters, digits, `_` and `-`, unique ignoring case.
+    pub columns: Vec<String>,
+    /// Rows of cells, as many as columns.
+    pub rows: Vec<Vec<String>>,
+}
+
+impl DataTable {
+    /// Checks the limits and the shape; the message says what to change.
+    pub fn validate(&self) -> Result<(), String> {
+        if self.columns.is_empty() || self.columns.len() > MAX_DATA_COLUMNS {
+            return Err(format!("columns: between 1 and {MAX_DATA_COLUMNS} columns"));
+        }
+        if self.rows.is_empty() || self.rows.len() > MAX_DATA_ROWS {
+            return Err(format!("rows: between 1 and {MAX_DATA_ROWS} rows"));
+        }
+        let mut seen: Vec<String> = Vec::new();
+        for c in &self.columns {
+            let ok = !c.is_empty()
+                && c.chars().count() <= MAX_DATA_CELL
+                && c.chars()
+                    .all(|ch| ch.is_ascii_alphanumeric() || ch == '_' || ch == '-');
+            if !ok {
+                return Err(format!(
+                    "columns: \"{c}\" must be letters, digits, _ or - (at most {MAX_DATA_CELL})"
+                ));
+            }
+            let lower = c.to_lowercase();
+            if seen.contains(&lower) {
+                return Err(format!("columns: \"{c}\" is used twice"));
+            }
+            seen.push(lower);
+        }
+        for (i, r) in self.rows.iter().enumerate() {
+            if r.len() != self.columns.len() {
+                return Err(format!(
+                    "rows: row {} has {} cells, the table has {} columns",
+                    i + 1,
+                    r.len(),
+                    self.columns.len()
+                ));
+            }
+            if r.iter().any(|c| c.chars().count() > MAX_DATA_CELL) {
+                return Err(format!(
+                    "rows: a cell of row {} is longer than {MAX_DATA_CELL}",
+                    i + 1
+                ));
+            }
+        }
+        Ok(())
+    }
+
+    /// `text` with every `<column>` replaced by the cell of `row` (matching ignores case; other text stays).
+    pub fn fill(&self, text: &str, row: &[String]) -> String {
+        let mut out = String::with_capacity(text.len());
+        let mut rest = text;
+        while let Some(start) = rest.find('<') {
+            out.push_str(&rest[..start]);
+            let after = &rest[start + 1..];
+            match after.find('>') {
+                Some(end) => {
+                    let name = &after[..end];
+                    match self
+                        .columns
+                        .iter()
+                        .position(|c| c.eq_ignore_ascii_case(name))
+                    {
+                        Some(i) => out.push_str(&row[i]),
+                        None => out.push_str(&rest[start..start + end + 2]),
+                    }
+                    rest = &after[end + 1..];
+                }
+                None => {
+                    out.push_str(&rest[start..]);
+                    rest = "";
+                }
+            }
+        }
+        out.push_str(rest);
+        out
+    }
+}
+
+impl TestCaseData {
+    /// One concrete test case per row of the data table, in row order; the same input always gives the same cases.
+    /// The name gets ` [column=value, …]`, the steps are filled and the copies have no data table. Without a table
+    /// (or an invalid one) the result is empty.
+    pub fn expand(&self) -> Vec<TestCaseData> {
+        let Some(table) = self.data_table.as_ref().filter(|t| t.validate().is_ok()) else {
+            return Vec::new();
+        };
+        table
+            .rows
+            .iter()
+            .map(|row| {
+                let label: Vec<String> = table
+                    .columns
+                    .iter()
+                    .zip(row)
+                    .map(|(c, v)| format!("{c}={v}"))
+                    .collect();
+                let mut data = self.clone();
+                data.name = format!("{} [{}]", self.name, label.join(", "));
+                data.steps = self
+                    .steps
+                    .iter()
+                    .map(|st| TestStep {
+                        order: st.order,
+                        action: table.fill(&st.action, row),
+                        expected: table.fill(&st.expected, row),
+                        data: st.data.clone(),
+                    })
+                    .collect();
+                data.data_table = None;
+                data
+            })
+            .collect()
+    }
+}
+
+#[cfg(test)]
+mod data_table_tests {
+    use super::*;
+
+    fn table() -> DataTable {
+        DataTable {
+            columns: vec!["user".into(), "pw".into()],
+            rows: vec![
+                vec!["ann".into(), "x1".into()],
+                vec!["bob".into(), "<pw>".into()],
+            ],
+        }
+    }
+
+    fn case() -> TestCaseData {
+        TestCaseData {
+            name: "Login".into(),
+            description: None,
+            preconditions: None,
+            priority: None,
+            status: TestCaseStatus::Draft,
+            tags: vec![],
+            steps: vec![TestStep {
+                order: 1,
+                action: "Sign in as <USER> with <pw>; keep <other> and a < b".into(),
+                expected: "Hello <user>".into(),
+                data: None,
+            }],
+            implementation_url: None,
+            backlog_url: None,
+            data_table: Some(table()),
+        }
+    }
+
+    #[test]
+    fn fill_replaces_known_columns_in_any_case_and_leaves_the_rest() {
+        let t = table();
+        let row = &t.rows[0];
+        assert_eq!(
+            t.fill("Sign in as <USER> with <pw>; keep <other> and a < b", row),
+            "Sign in as ann with x1; keep <other> and a < b"
+        );
+        assert_eq!(t.fill("no placeholder <", row), "no placeholder <");
+    }
+
+    #[test]
+    fn a_cell_that_looks_like_a_placeholder_is_not_replaced_again() {
+        let t = table();
+        assert_eq!(t.fill("<pw>", &t.rows[1]), "<pw>");
+    }
+
+    #[test]
+    fn expand_gives_one_case_per_row_in_order_and_is_deterministic() {
+        let a = case().expand();
+        assert_eq!(a, case().expand());
+        assert_eq!(a.len(), 2);
+        assert_eq!(a[0].name, "Login [user=ann, pw=x1]");
+        assert_eq!(
+            a[0].steps[0].action,
+            "Sign in as ann with x1; keep <other> and a < b"
+        );
+        assert_eq!(a[1].steps[0].expected, "Hello bob");
+        assert!(a.iter().all(|c| c.data_table.is_none()));
+    }
+
+    #[test]
+    fn validate_checks_limits_names_and_shape() {
+        assert!(table().validate().is_ok());
+        let mut t = table();
+        t.columns[1] = "USER".into();
+        assert!(t.validate().unwrap_err().contains("used twice"));
+        let mut t = table();
+        t.columns[0] = "has space".into();
+        assert!(t.validate().is_err());
+        let mut t = table();
+        t.rows[0].pop();
+        assert!(t.validate().unwrap_err().contains("row 1"));
+        let mut t = table();
+        t.rows = vec![vec!["a".into(), "b".into()]; MAX_DATA_ROWS + 1];
+        assert!(t.validate().is_err());
+        let mut t = table();
+        t.rows.clear();
+        assert!(t.validate().is_err());
+        let mut bad = case();
+        bad.data_table.as_mut().unwrap().rows.clear();
+        assert!(bad.expand().is_empty());
+    }
 }
 
 /// A test case belonging to a feature.

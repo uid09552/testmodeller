@@ -69,7 +69,8 @@ const sentence = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
                           [description]="'Add the first ' + cfg().singular + ' of this IT service.'" />
         } @else {
           <tm-entity-table [rows]="items()" [columns]="tableColumns()" [caption]="cfg().title"
-                           [actions]="rowActions" [selectable]="true" [selectionActions]="selectionActions" (open)="edit($event)" />
+                           [actions]="rowActions" [selectable]="true" [selectionActions]="selectionActions" (open)="edit($event)"
+                           [viewProjectId]="serviceId()" [viewArea]="'dr-' + kind()" />
         }
       }
     </div>

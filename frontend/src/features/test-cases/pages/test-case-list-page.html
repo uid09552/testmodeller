@@ -45,6 +45,8 @@
         <tm-column-filter [title]="c.title" [selected]="columnValues(c.field)"
                           [load]="facetLoader(c.field)" (selectedChange)="setColumn(c.field, $event)" />
       }
+      <tm-saved-views [projectId]="viewProject()" area="test-cases" label="test cases" [current]="viewState()"
+                      (apply)="applyView($event)" />
       @if (activeFilters() > 0) {
         <button matButton type="button" (click)="clearFilters()">
           <mat-icon>close</mat-icon>Clear filters ({{ activeFilters() }})

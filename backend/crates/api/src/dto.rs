@@ -860,6 +860,9 @@ pub struct TestCaseInput {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub backlog_url: Option<String>,
     pub steps: Vec<TestStepInput>,
+    /// Values for the steps' `<column>` placeholders; expanded into one test per row (ADR 0076). Absent clears it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub data_table: Option<d::DataTable>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub assignments: Option<Vec<AssignmentInput>>,
     /// Threats covered (ADR 0016); `None` keeps the current links.
@@ -875,6 +878,9 @@ impl TestCaseInput {
         check_len("name", &self.name, 1, 300)?;
         let implementation_url = check_link("implementationUrl", self.implementation_url)?;
         let backlog_url = check_link("backlogUrl", self.backlog_url)?;
+        if let Some(t) = &self.data_table {
+            t.validate().map_err(ApiError::unprocessable)?;
+        }
         let assignments = self
             .assignments
             .map(AssignmentInput::into_list)
@@ -900,6 +906,7 @@ impl TestCaseInput {
                     .collect(),
                 implementation_url,
                 backlog_url,
+                data_table: self.data_table,
             },
             assignments,
         ))
@@ -925,6 +932,7 @@ impl TestCaseInput {
                     data: s.data.clone(),
                 })
                 .collect(),
+            data_table: data.data_table.clone(),
             assignments: None,
             threat_ids: None,
         }
@@ -956,6 +964,8 @@ pub struct TestCaseDto {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub backlog_url: Option<String>,
     pub steps: Vec<TestStepDto>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub data_table: Option<d::DataTable>,
     pub assignments: Vec<AssignmentDto>,
     /// Read-only; ignored on import.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -991,6 +1001,7 @@ impl From<&d::TestCase> for TestCaseDto {
                     data: s.data.clone(),
                 })
                 .collect(),
+            data_table: t.data.data_table.clone(),
             assignments: t.assignments.iter().map(Into::into).collect(),
             last_result: t.last_result.as_ref().map(Into::into),
             threat_ids: t.threat_ids.clone(),
@@ -1021,6 +1032,7 @@ impl TestCaseDto {
                 .collect(),
             implementation_url: self.implementation_url.clone(),
             backlog_url: self.backlog_url.clone(),
+            data_table: self.data_table.clone(),
         }
     }
 }
@@ -1768,4 +1780,115 @@ pub struct TestGroupsDto {
     pub by: String,
     pub total: i64,
     pub groups: Vec<TestValueDto>,
+}
+
+/// One run in the trends of a project (`TestResultTrends`).
+#[derive(Debug, Clone, Serialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct RunTrendDto {
+    pub run_id: String,
+    pub executed_at: DateTime<Utc>,
+    pub passed: i64,
+    pub failed: i64,
+    pub skipped: i64,
+    pub error: i64,
+    /// Passed over passed, failed and errored (skipped ones do not count); absent when none of those ran.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub pass_rate: Option<f64>,
+}
+
+impl From<&tm_storage::RunTrend> for RunTrendDto {
+    fn from(r: &tm_storage::RunTrend) -> Self {
+        let counted = r.passed + r.failed + r.error;
+        Self {
+            run_id: r.run_id.clone(),
+            executed_at: r.executed_at,
+            passed: r.passed,
+            failed: r.failed,
+            skipped: r.skipped,
+            error: r.error,
+            pass_rate: (counted > 0).then(|| r.passed as f64 / counted as f64),
+        }
+    }
+}
+
+/// A test case that flips between runs.
+#[derive(Debug, Clone, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct FlakyTestDto {
+    pub test_case_id: Uuid,
+    pub name: String,
+    pub runs: i64,
+    pub flips: i64,
+    pub failures: i64,
+    pub last_passed: bool,
+}
+
+/// A model's results in one run.
+#[derive(Debug, Clone, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct ModelRunPointDto {
+    pub run_id: String,
+    pub executed: i64,
+    pub passed: i64,
+}
+
+/// A model's results over the runs.
+#[derive(Debug, Clone, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct ModelTrendDto {
+    pub model_id: Uuid,
+    pub name: String,
+    pub assigned: i64,
+    pub points: Vec<ModelRunPointDto>,
+}
+
+/// `GET /projects/{projectId}/test-results/trends`.
+#[derive(Debug, Clone, Serialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct TestResultTrendsDto {
+    /// Oldest first.
+    pub runs: Vec<RunTrendDto>,
+    pub flaky_min_flips: i64,
+    pub flaky: Vec<FlakyTestDto>,
+    pub models: Vec<ModelTrendDto>,
+}
+
+impl From<&tm_storage::ResultTrends> for TestResultTrendsDto {
+    fn from(t: &tm_storage::ResultTrends) -> Self {
+        Self {
+            runs: t.runs.iter().map(Into::into).collect(),
+            flaky_min_flips: tm_storage::FLAKY_MIN_FLIPS,
+            flaky: t
+                .flaky
+                .iter()
+                .map(|f| FlakyTestDto {
+                    test_case_id: f.test_case_id,
+                    name: f.name.clone(),
+                    runs: f.runs,
+                    flips: f.flips,
+                    failures: f.failures,
+                    last_passed: f.last_passed,
+                })
+                .collect(),
+            models: t
+                .models
+                .iter()
+                .map(|m| ModelTrendDto {
+                    model_id: m.model_id,
+                    name: m.name.clone(),
+                    assigned: m.assigned,
+                    points: m
+                        .points
+                        .iter()
+                        .map(|p| ModelRunPointDto {
+                            run_id: p.run_id.clone(),
+                            executed: p.executed,
+                            passed: p.passed,
+                        })
+                        .collect(),
+                })
+                .collect(),
+        }
+    }
 }

@@ -10,6 +10,7 @@ import { MatInputModule } from '@angular/material/input';
 import { MatRadioModule } from '@angular/material/radio';
 import { MatSelectModule } from '@angular/material/select';
 import { fv } from '../../../../core/ui/form-events';
+import { formatDataTable, parseDataTable } from '../../state/data-table-text';
 import { InvalidFieldDirective } from '../../../../shared/components/invalid-field';
 import {
   EDITOR_PROJECT_ID, ProjectThreats, ThreatOption,
@@ -112,6 +113,7 @@ export class TestCaseDialogComponent {
       implementationUrl: t.implementationUrl ?? '',
       backlogUrl: t.backlogUrl ?? '',
       ...(t.threatIds ? { threatIds: t.threatIds } : {}),
+      ...(t.dataTable ? { dataTable: t.dataTable } : {}),
     };
   }
 
@@ -152,6 +154,28 @@ export class TestCaseDialogComponent {
   setThen(v: string):            void { this.patch({ then: v }); }
   setImplementationUrl(v: string): void { this.patch({ implementationUrl: v }); }
   setBacklogUrl(v: string):        void { this.patch({ backlogUrl: v }); }
+
+  // Data table: edited as text (`| a | b |` per line), parsed when typing.
+  readonly dataText = signal<string | null>(null);
+  readonly dataTextValue = computed(() => this.dataText() ?? formatDataTable(this.current().dataTable));
+  private readonly parsedData = computed(() => parseDataTable(this.dataTextValue()));
+  readonly dataError = computed(() => {
+    const p = this.parsedData();
+    return typeof p === 'string' ? p : '';
+  });
+  readonly dataHint = computed(() => {
+    const p = this.parsedData();
+    return p && typeof p !== 'string'
+      ? `${p.rows.length} ${p.rows.length === 1 ? 'row' : 'rows'}, ${p.columns.length} ${p.columns.length === 1 ? 'column' : 'columns'}`
+      : '';
+  });
+  setDataText(v: string): void {
+    this.dataText.set(v);
+    const p = parseDataTable(v);
+    if (typeof p === 'string') return;
+    const { dataTable: _old, ...rest } = this.current();
+    this.draft.set(p ? { ...rest, dataTable: p } : rest);
+  }
   /** From the multiple `mat-select`: a change event or the chosen ids. */
   setThreats(e: unknown): void {
     const v = (e && typeof e === 'object' && 'value' in e ? (e as { value: unknown }).value : e) as string | string[];
@@ -166,7 +190,8 @@ export class TestCaseDialogComponent {
   readonly valid = computed(() =>
     this.current().name.trim().length > 0
     && !this.implementationInvalid()
-    && !this.backlogInvalid());
+    && !this.backlogInvalid()
+    && !this.dataError());
 
   onSave(): void {
     if (!this.valid()) {

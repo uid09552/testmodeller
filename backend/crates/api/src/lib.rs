@@ -36,7 +36,7 @@ use crate::handlers::{
     export, imports as imp, management as mgmt, models, organization as org, patterns as pat,
     releases as rel, requirements as req, surface, templates as tpl, test_cases as tc,
     test_results as results, threat_ai, threat_model as tmh, tracker as trk, use_cases as uc,
-    webhooks as wh,
+    views, webhooks as wh,
 };
 
 /// Maximum request body size for most routes: a model, layout or threat model.
@@ -152,6 +152,11 @@ fn api(state: AppState, auth: AuthMode, mcp: Option<mcp_http::McpState>) -> Rout
             get(org::get_project)
                 .patch(org::update_project)
                 .delete(org::delete_project),
+        )
+        .route("/projects/{id}/views", get(views::list).post(views::create))
+        .route(
+            "/projects/{id}/views/{item}",
+            axum::routing::put(views::replace).delete(views::delete),
         )
         .route("/projects/{id}/webhooks", get(wh::list).post(wh::create))
         .route(
@@ -389,6 +394,7 @@ fn api(state: AppState, auth: AuthMode, mcp: Option<mcp_http::McpState>) -> Rout
                 .delete(tc::delete_test_case),
         )
         .route("/test-cases/{id}/move", post(tc::move_test_case))
+        .route("/test-cases/{id}/expand", post(tc::expand_test_case))
         .route(
             "/test-cases/{id}/assignments",
             get(tc::list_assignments).put(tc::replace_assignments),
@@ -422,6 +428,7 @@ fn api(state: AppState, auth: AuthMode, mcp: Option<mcp_http::McpState>) -> Rout
             post(results::import).layer(DefaultBodyLimit::max(IMPORT_BODY_LIMIT)),
         )
         .route("/trash/{id}/restore", post(tc::restore_deleted_test_case))
+        .route("/projects/{id}/test-results/trends", get(results::trends))
         .route("/test-cases/{id}/results", get(results::history))
         .route("/projects/{id}/export", get(export::export))
         .route(

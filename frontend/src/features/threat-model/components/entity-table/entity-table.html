@@ -6,6 +6,10 @@
       <input matInput placeholder="Filter…" [attr.aria-label]="'Filter ' + caption()" [value]="filter()" (input)="filter.set(fv.str($event))">
     </mat-form-field>
     <span class="et__count tm-body-sm" role="status">{{ visible().length }} of {{ rows().length }}</span>
+    @if (viewArea(); as area) {
+      <tm-saved-views [projectId]="viewProjectId()" [area]="area" [label]="caption()" [current]="viewState()"
+                      (apply)="applyView($event)" />
+    }
     <ng-content select="[toolbar]" />
   </div>
 

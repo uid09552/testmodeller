@@ -1912,6 +1912,51 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/test-cases/{testCaseId}/expand": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                testCaseId: components["parameters"]["TestCaseId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Expand the data table into one test case per row
+         * @description Creates, in the same feature and in row order, one test case per row: the name gets ` [column=value, …]`, the `<column>` placeholders of the steps are filled, and tags, priority, assignments and threat links are copied. The copies have no data table; the test case with the table stays. A row whose name already exists in the feature is skipped, so expanding twice adds nothing. `422` when there is no valid data table.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    testCaseId: components["parameters"]["TestCaseId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ExpandResult"];
+                    };
+                };
+                404: components["responses"]["Problem"];
+                422: components["responses"]["Problem"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/test-cases/{testCaseId}/move": {
         parameters: {
             query?: never;
@@ -2584,6 +2629,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/projects/{projectId}/test-results/trends": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Pass rate per run, flaky tests and results per model over the newest runs of a project
+         * @description Computed from the stored results; nothing is stored for it. A run is a `runId` of imported results. A test case is flaky when its outcome changes between passing and not passing at least `flakyMinFlips` times from one run to the next in the window (skipped results are left out).
+         */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description Newest runs to include */
+                    runs?: number;
+                };
+                header?: never;
+                path: {
+                    projectId: components["parameters"]["ProjectId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TestResultTrends"];
+                    };
+                };
+                400: components["responses"]["Problem"];
+                404: components["responses"]["Problem"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/projects/{projectId}/traceability": {
         parameters: {
             query?: never;
@@ -2624,6 +2717,153 @@ export interface paths {
         put?: never;
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/projects/{projectId}/views": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        /** Saved views of the project's lists, by name */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description One list, for example `threats`, `test-cases`, `dr-elements` */
+                    area?: string;
+                };
+                header?: never;
+                path: {
+                    projectId: components["parameters"]["ProjectId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SavedView"][];
+                    };
+                };
+                404: components["responses"]["Problem"];
+            };
+        };
+        put?: never;
+        /**
+         * Save a view (shared with the tenant)
+         * @description The `state` is what the list's page saved (filters, grouping, sort, columns); the server only checks that it is an object of at most 16 KB. A name is unique per project and area (`409`), at most 50 views per area (`409`).
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    projectId: components["parameters"]["ProjectId"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["SavedViewInput"];
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SavedView"];
+                    };
+                };
+                404: components["responses"]["Problem"];
+                409: components["responses"]["Problem"];
+                422: components["responses"]["Problem"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/projects/{projectId}/views/{viewId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: components["parameters"]["ProjectId"];
+                viewId: components["schemas"]["Id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /** Rename a view and, when `state` is sent, replace its state (last write wins; no `If-Match`) */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    projectId: components["parameters"]["ProjectId"];
+                    viewId: components["schemas"]["Id"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["SavedViewPatch"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SavedView"];
+                    };
+                };
+                404: components["responses"]["Problem"];
+                409: components["responses"]["Problem"];
+                422: components["responses"]["Problem"];
+            };
+        };
+        post?: never;
+        /** Delete a view */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    projectId: components["parameters"]["ProjectId"];
+                    viewId: components["schemas"]["Id"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Deleted */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                404: components["responses"]["Problem"];
+            };
+        };
         options?: never;
         head?: never;
         patch?: never;
@@ -8780,6 +9020,17 @@ export interface components {
         TestStep: components["schemas"]["TestStepInput"] & {
             order: number;
         };
+        /** @description Values for the `<column>` placeholders in a test case's steps (matched ignoring case). One concrete test per row (ADR 0076). On `PUT` an absent table clears it. */
+        DataTable: {
+            /** @description Unique ignoring case */
+            columns: string[];
+            rows: string[][];
+        };
+        ExpandResult: {
+            created: components["schemas"]["TestCase"][];
+            /** @description Rows whose test case (same name) already exists in the feature */
+            skipped: number;
+        };
         TestCaseInput: {
             name: string;
             description?: string;
@@ -8799,6 +9050,7 @@ export interface components {
              */
             backlogUrl?: string;
             steps: components["schemas"]["TestStepInput"][];
+            dataTable?: components["schemas"]["DataTable"];
             assignments?: components["schemas"]["AssignmentInput"][];
             /** @description Threats of the same project's threat model this test case covers; omitted keeps the current links (422 for a threat of another project) */
             threatIds?: components["schemas"]["Id"][];
@@ -8822,6 +9074,7 @@ export interface components {
              * @description Optional http(s) link to the backlog item (the requirement)
              */
             backlogUrl?: string;
+            dataTable?: components["schemas"]["DataTable"];
             origin: components["schemas"]["Origin"];
             generatedFromModelId?: components["schemas"]["Id"];
             /** @description Most recent imported result by execution time */
@@ -9543,6 +9796,28 @@ export interface components {
             /** @default true */
             enabled?: boolean;
         };
+        SavedViewInput: {
+            area: string;
+            name: string;
+            /** @description Opaque to the server */
+            state: {
+                [key: string]: unknown;
+            };
+        };
+        SavedViewPatch: {
+            name: string;
+            state?: {
+                [key: string]: unknown;
+            };
+        };
+        SavedView: components["schemas"]["SavedViewInput"] & {
+            id: components["schemas"]["Id"];
+            createdBy?: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
         Webhook: components["schemas"]["WebhookInput"] & {
             id: components["schemas"]["Id"];
             createdBy?: string;
@@ -9697,6 +9972,51 @@ export interface components {
             executedAt: string;
             /** @description Format and file the result came from */
             source: string;
+        };
+        TestResultTrends: {
+            /** @description Oldest first */
+            runs: {
+                runId: string;
+                /**
+                 * Format: date-time
+                 * @description The latest result time in the run
+                 */
+                executedAt: string;
+                passed: number;
+                failed: number;
+                skipped: number;
+                error: number;
+                /** @description Passed over passed */
+                passRate?: number;
+            }[];
+            flakyMinFlips: number;
+            /** @description Most flips first, then most failures, then name */
+            flaky: {
+                testCaseId: components["schemas"]["Id"];
+                name: string;
+                /** @description Results in the window */
+                runs: number;
+                flips: number;
+                /** @description Failed or error results in the window */
+                failures: number;
+                /** @description Outcome in the newest run of the test case */
+                lastPassed: boolean;
+            }[];
+            /** @description Models with at least one result of an assigned test case in the window */
+            models: {
+                modelId: components["schemas"]["Id"];
+                name: string;
+                /** @description Test cases assigned to the model now */
+                assigned: number;
+                /** @description In the order of `runs`; a run without a result of the model has no point */
+                points: {
+                    runId: string;
+                    /** @description Assigned test cases with a result in the run */
+                    executed: number;
+                    /** @description Of those */
+                    passed: number;
+                }[];
+            }[];
         };
         ImportReport: {
             dryRun: boolean;

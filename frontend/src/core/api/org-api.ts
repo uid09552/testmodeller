@@ -44,6 +44,8 @@ export interface TestCaseRow {
   stateId?: string;
   stateName?: string;
 }
+export type SavedView = Schemas['SavedView'];
+export type TestResultTrends = Schemas['TestResultTrends'];
 export interface TestCaseRowPage { items: TestCaseRow[]; total: number }
 /** Why a generated test case no longer fits its model (`StaleReason` in openapi.yaml). */
 export type StaleReason = Schemas['StaleReason'];
@@ -297,6 +299,29 @@ export class OrgApi {
     return this.api.get<TestCaseRowPage>(`/test-cases?${this.params(query)}`);
   }
 
+  /** Saved views of a project's list (`GET /projects/{id}/views`, ADR 0075). */
+  async listViews(projectId: string, area: string): Promise<SavedView[]> {
+    return this.api.get<SavedView[]>(`/projects/${projectId}/views?area=${encodeURIComponent(area)}`);
+  }
+
+  async createView(projectId: string, area: string, name: string, state: Record<string, unknown>): Promise<SavedView> {
+    return this.api.post<SavedView>(`/projects/${projectId}/views`, { area, name, state });
+  }
+
+  /** Renames a view; the state is replaced when it is given. */
+  async updateView(projectId: string, id: string, name: string, state?: Record<string, unknown>): Promise<SavedView> {
+    return this.api.put<SavedView>(`/projects/${projectId}/views/${id}`, state ? { name, state } : { name });
+  }
+
+  async deleteView(projectId: string, id: string): Promise<void> {
+    return this.api.delete(`/projects/${projectId}/views/${id}`);
+  }
+
+  /** `GET /projects/{id}/test-results/trends` — pass rate per run, flaky tests, results per model (ADR 0073). */
+  async resultTrends(projectId: string, runs: number): Promise<TestResultTrends> {
+    return this.api.get<TestResultTrends>(`/projects/${projectId}/test-results/trends?runs=${runs}`);
+  }
+
   async createTestCase(featureId: string, input: TestCaseInput): Promise<TestCase> {
     return this.api.post<TestCase>(`/features/${featureId}/test-cases`, input);
   }
@@ -313,6 +338,11 @@ export class OrgApi {
   /** `POST /trash/{id}/restore` — undoes a test case delete within 15 minutes (ADR 0074). */
   async restoreTestCase(id: string): Promise<TestCase> {
     return this.api.post<TestCase>(`/trash/${id}/restore`, {});
+  }
+
+  /** One test case per row of the data table (ADR 0076); existing names are skipped. */
+  async expandTestCase(id: string): Promise<{ created: TestCase[]; skipped: number }> {
+    return this.api.post(`/test-cases/${id}/expand`, {});
   }
 
   async deleteTestCase(id: string): Promise<void> {

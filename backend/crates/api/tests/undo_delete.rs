@@ -94,6 +94,7 @@ async fn restoring_something_never_deleted_or_another_tenants_copy_is_not_found(
                 steps: vec![],
                 implementation_url: None,
                 backlog_url: None,
+                data_table: None,
             },
             tm_domain::Origin::Manual,
             &[],

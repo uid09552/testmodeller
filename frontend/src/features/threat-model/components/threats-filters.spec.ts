@@ -19,4 +19,19 @@ describe('threat filters', () => {
     expect(toggle(h.root).getAttribute('aria-expanded')).toBe('true');
     expect(labels(h.root)).toEqual(expect.arrayContaining(['Category', 'Origin', 'Current risk level', 'Target', 'Flag']));
   });
+
+  it('saves the filters and the grouping as a view (not the target) and applies one again', async () => {
+    const h = await mount(ThreatsTabComponent, api => { api.data.threats = [threat('t1', 1)]; });
+    const tab = h.fixture.componentInstance;
+    tab.applyView({ q: 'token', status: ['open', 'bogus'], level: ['critical'], groupBy: 'status' });
+    await h.settle();
+    expect(tab.viewState()).toEqual(expect.objectContaining({ q: 'token', status: ['open'], level: ['critical'], groupBy: 'status' }));
+    expect(tab.viewState()).not.toHaveProperty('target');
+    expect(h.root.querySelector('tm-saved-views')).not.toBeNull();
+    // A filter behind the Filters button opens it.
+    expect(tab.moreOpen()).toBe(true);
+    tab.applyView({ groupBy: 'nonsense' });
+    expect(tab.groupBy()).toBeNull();
+    expect(tab.status()).toEqual([]);
+  });
 });

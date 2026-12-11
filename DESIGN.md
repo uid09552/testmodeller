@@ -220,6 +220,7 @@ boxes, e.g. the guide's stage steps:
 | Tables | small: `mat-table` or a semantic `<table class="tm-table">`; sort `matSort`; paging `mat-paginator`; large grids: AG Grid with its built-in `themeQuartz` themed through `--mat-sys-*` |
 | File upload | a `matButton` that triggers a hidden `<input type="file">`, announced by its label |
 | AI assistant chat | `tm-chat-window` (shared) around a message list and a `matInput` with a send `matIconButton` |
+| Saved filter views of a list | `tm-saved-views` (a `matButton` with a `mat-menu`: save, apply, update, rename, delete); the page passes what it saves and applies the emitted state (ADR 0075) |
 | Empty state | `tm-empty-state` |
 | Page title | `tm-page-header`: one line, the subtitle follows the title and is cut with an ellipsis |
 | Pages of a view with many pages (threat model, disaster recovery) | `tm-phase-nav` ([ADR 0042](docs/adr/0042-phase-stepper-and-quick-links.md)): one raised bar with the stepper of the phases (number or check, title, "N steps", the current one underlined; each step links to the first page of its phase), an optional stand-alone item (`standalone`, e.g. Plan) and projected status and next-step content (readiness `tm-pill`, a `tonal` *Next* button); below it a **Quick links** panel (title, one-line hint, Collapse) with a `mat-card` per phase in a Bootstrap `row` (tinted head with the number or check and "N steps", a `mat-nav-list` of every page with icon, `tm-state-dot`, chevron, and a warning icon with hidden text where `attention` is set). Navigation is never locked; the collapse is remembered. Few pages (a panel or a drawer): a **tab bar**, see the next row |
@@ -229,7 +230,7 @@ boxes, e.g. the guide's stage steps:
 
 Shared components (`src/shared/components`, import from `shared/components/index`): `tm-pill`, `tm-kpi`,
 `tm-empty-state`, `tm-message-bar`, `tm-page-header`, `tm-chat-window`, `tm-proposal-pill`, `tm-state-dot`, `tm-phase-nav`,
-`tm-context-menu`.
+`tm-context-menu`, `tm-saved-views`.
 
 ### Buttons
 

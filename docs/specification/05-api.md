@@ -26,7 +26,8 @@ REST/JSON under `/api/v1`. Errors use RFC 7807 problem details. Updates of versi
 | Generation | Generate test cases from a model (optionally saved and assigned) by criterion: `state`, `transition`, `transition-pair`, `bounded-paths`, `prime-paths`, `reach-element` (shortest path to `targetId`), `requirement` (one path per requirement tag of the model's elements), `sneak-path` (events a state does not allow, expected to be rejected) or a seeded weighted `random` walk with stop conditions (`stopAfterTests`, `stopAtCoverage`); test data per path from variable partitions (`data`: `boundary` or `pairwise`, `maxDataRows`); composition across the models of a feature linked by shared states (`compose`); simulate one step of a model |
 | Coverage | Per model, feature, component (states, transitions and requirement tags); stale generated test cases of a model |
 | Trash | `POST /trash/{id}/restore` undoes the delete of a test case within 15 minutes (ADR 0074) |
-| TestResults | Import JUnit XML / Cucumber JSON results for a project, result history per test case |
+| SavedViews | Named, shared views of a project's lists (`/projects/{id}/views`): list by area, save, rename or replace, delete (ADR 0075) |
+| TestResults | Import JUnit XML / Cucumber JSON results for a project, result history per test case, trends of a project (`/projects/{id}/test-results/trends`: pass rate per run, flaky tests, results per model; computed, ADR 0073) |
 | Traceability | Read-only trace of backlog items and of requirement tags on model elements to test cases, model elements and implementation links, with gaps |
 | Export | JSON/CSV/Gherkin/Playwright export, JSON import |
 | AI | Async proposal jobs, list/accept/reject proposals |
@@ -130,6 +131,7 @@ separate, explicit call
 - AI endpoints may be slow: return `202` with a job resource, poll `/jobs/{id}`. `POST /ai/proposals` is rate limited per project and per tenant (`429`, see [07-ai-integration.md](07-ai-integration.md)).
 - Concurrency: `PUT`/`PATCH` of a versioned entity require `If-Match`; mismatch returns `412`. Exceptions, which take no `If-Match`:
   - `PATCH /states/{id}` and `PATCH /transitions/{id}`: fine-grained edits of one element; the model's own version still guards `PUT /models/{id}`.
+  - `POST /test-cases/{id}/expand`: creates one test case per row of the test case's data table (`dataTable` on the test case, ADR 0076, FR-155); response `{created, skipped}`; names that exist are skipped; `422` without a valid table.
   - `PUT /test-cases/{id}/assignments`, `PUT /states/{id}/test-cases/{tcId}` and `PUT /transitions/{id}/test-cases/{tcId}`: assignment links, which carry no version; the assign and unassign calls are idempotent.
   - `PUT /settings/ai`: a singleton without a version; the last write wins.
 - Assignment targets must belong to a model of the test case's feature, otherwise `422`.

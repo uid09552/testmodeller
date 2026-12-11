@@ -26,6 +26,7 @@ export function inputOf(tc: TestCase): TestCaseInput {
     steps: tc.steps.map(s => ({ action: s.action, expected: s.expected, ...(s.data ? { data: s.data } : {}) })),
     assignments: tc.assignments.map(({ testCaseId: _id, ...a }) => a),
     ...(tc.threatIds ? { threatIds: tc.threatIds } : {}),
+    ...(tc.dataTable ? { dataTable: tc.dataTable } : {}),
   };
 }
 

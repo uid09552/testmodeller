@@ -40,6 +40,7 @@ import { TestCaseGridComponent } from '../components/test-case-grid/test-case-gr
 import { ColumnFilterComponent } from '../components/column-filter/column-filter';
 import { ContextMenuComponent } from '../../../shared/components/context-menu/context-menu';
 import { ConfirmService } from '../../../core/ui/confirm';
+import { SavedViewsComponent } from '../../../shared/components/saved-views/saved-views';
 import type { TestCase, TestCaseInput } from '../../../core/api/api.types';
 import { BULK_STATUSES, MAX_TAG_LENGTH, withStatus, withTag, withoutTag } from '../state/test-case-bulk';
 import type { MenuAction } from '../../../shared/components/context-menu/context-menu';
@@ -59,7 +60,7 @@ const SEARCH_DELAY_MS = 250;
 
 @Component({
   selector: 'tm-test-case-list-page',
-  imports: [ContextMenuComponent, 
+  imports: [ContextMenuComponent, SavedViewsComponent, 
     MatButtonModule, MatButtonToggleModule, MatFormFieldModule, MatIconModule, MatInputModule,
     MatProgressSpinnerModule, MatRadioModule, MatSelectModule,
     EmptyStateComponent, KpiComponent, MessageBarComponent, PageHeaderComponent,
@@ -131,6 +132,7 @@ export class TestCaseListPageComponent {
     this.menu()?.open(event, [
       { label: 'Edit Gherkin', icon: 'edit', run: () => this.editRow(row) },
       { label: 'Duplicate', icon: 'content_copy', run: () => this.duplicateRow(row) },
+      { label: 'Expand data table', icon: 'table_rows', disabled: !row.test.dataTable, run: () => this.expandRow(row) },
       { label: 'Show path on the model', icon: 'route', disabled: !row.modelId, run: () => this.showPath(row) },
       { label: `Copy ID ${row.ref}`, icon: 'tag', run: () => this.copyRef(row.ref) },
       { label: 'Delete', icon: 'delete', danger: true, divider: true, run: () => this.removeRow(row) },
@@ -325,6 +327,33 @@ export class TestCaseListPageComponent {
     this.scope.projectId.set(null);
   }
 
+  /** The project views are saved under: the one chosen in the drawer. */
+  readonly viewProject = this.scope.projectId;
+
+  /** What a saved view holds (ADR 0075): search, column filters without the project, sort and grouping. */
+  readonly viewState = computed<Record<string, unknown>>(() => {
+    const { project: _project, ...columns } = this.filters().columns;
+    return { search: this.filters().search, columns, sort: this.sort(), groupBy: this.groupBy() };
+  });
+
+  /** Sets search, column filters, sort and grouping from a saved view; the project stays the one in the drawer. */
+  applyView(state: Record<string, unknown>): void {
+    const cols = (state['columns'] ?? {}) as Record<string, unknown>;
+    const columns = { ...EMPTY_COLUMNS, project: this.filters().columns.project };
+    for (const f of Object.keys(EMPTY_COLUMNS) as TestField[]) {
+      const v = cols[f];
+      if (f !== 'project' && Array.isArray(v)) columns[f] = v.filter((x): x is string => typeof x === 'string');
+    }
+    const search = typeof state['search'] === 'string' ? state['search'] : '';
+    clearTimeout(this.searchTimer);
+    this.searchText.set(search);
+    this.filters.set({ search, columns });
+    const sort = state['sort'] as Partial<SortState> | undefined;
+    this.sort.set(sort?.key && (sort.dir === 'asc' || sort.dir === 'desc') ? { key: sort.key, dir: sort.dir } : DEFAULT_SORT);
+    const by = state['groupBy'];
+    this.groupBy.set(GROUP_OPTIONS.some(o => o.value === by) ? (by as GroupKey) : 'none');
+  }
+
   setGroupBy(g: string): void { this.groupBy.set(g as GroupKey); }
 
   sortBy(key: SortKey): void { this.sort.update(s => toggleSort(s, key)); }
@@ -453,6 +482,21 @@ export class TestCaseListPageComponent {
       this.toasts.show({ type: 'success', message: `A copy of test case ${row.ref} was created.` });
     } catch {
       this.toasts.show({ type: 'error', message: `Test case ${row.ref} could not be duplicated. Try again.` });
+    }
+  }
+
+  async expandRow(row: TestRow): Promise<void> {
+    try {
+      const r = await this.api.expandTestCase(row.test.id);
+      this.grid()?.reload();
+      const n = r.created.length;
+      this.toasts.show({
+        type: 'success',
+        message: `${n} ${n === 1 ? 'test case' : 'test cases'} created from ${row.ref}`
+          + (r.skipped > 0 ? `, ${r.skipped} already existed.` : '.'),
+      });
+    } catch {
+      this.toasts.show({ type: 'error', message: `Test case ${row.ref} could not be expanded. Try again.` });
     }
   }
 
