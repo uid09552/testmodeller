@@ -1090,6 +1090,7 @@ impl Store {
                 .collect(),
             implementation_url: None,
             backlog_url: None,
+            data_table: None,
         };
         let assignments = match model_id {
             None => Vec::new(),

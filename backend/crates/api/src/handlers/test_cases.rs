@@ -129,6 +129,63 @@ pub async fn delete_test_case(
     Ok(StatusCode::NO_CONTENT)
 }
 
+/// Answer of `POST /test-cases/{testCaseId}/expand`.
+#[derive(Debug, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ExpandResult {
+    pub created: Vec<TestCaseDto>,
+    /// Rows whose test case already exists in the feature (same name), so expanding twice adds nothing.
+    pub skipped: usize,
+}
+
+/// `POST /test-cases/{testCaseId}/expand` (ADR 0076): one concrete test case per row of the data table, in row order,
+/// in the same feature, with the same assignments, threat links, tags and priority. The test case with the table stays.
+pub async fn expand_test_case(
+    State(state): State<AppState>,
+    ApiPath(id): ApiPath<Uuid>,
+) -> ApiResult<Json<ExpandResult>> {
+    let source = state.store.get_test_case(id).await?;
+    let expanded = source.data.expand();
+    if expanded.is_empty() {
+        return Err(ApiError::unprocessable(
+            "this test case has no valid data table to expand",
+        ));
+    }
+    let assignments: Vec<NewAssignment> = source
+        .assignments
+        .iter()
+        .map(|a| NewAssignment {
+            model_id: a.model_id,
+            target: a.target,
+            step_order: a.step_order,
+        })
+        .collect();
+    let mut created = Vec::new();
+    let mut skipped = 0;
+    for data in &expanded {
+        if state
+            .store
+            .test_case_name_exists(source.feature_id, &data.name)
+            .await?
+        {
+            skipped += 1;
+            continue;
+        }
+        let tc = state
+            .store
+            .create_test_case(
+                source.feature_id,
+                data,
+                Origin::Manual,
+                &assignments,
+                &source.threat_ids,
+            )
+            .await?;
+        created.push((&tc).into());
+    }
+    Ok(Json(ExpandResult { created, skipped }))
+}
+
 /// `POST /test-cases/{testCaseId}/move`
 pub async fn move_test_case(
     State(state): State<AppState>,

@@ -1282,6 +1282,7 @@ pub fn path_to_test_case(
         steps,
         implementation_url: None,
         backlog_url: None,
+        data_table: None,
     };
     (data, targets)
 }

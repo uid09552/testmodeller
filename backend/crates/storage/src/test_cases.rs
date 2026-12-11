@@ -7,7 +7,8 @@ use sqlx::types::Json;
 use sqlx::{PgConnection, Row};
 use tm_domain::links::backlog_key;
 use tm_domain::{
-    Assignment, AssignmentTarget, Origin, TestCase, TestCaseData, TestCaseStatus, TestStep,
+    Assignment, AssignmentTarget, DataTable, Origin, TestCase, TestCaseData, TestCaseStatus,
+    TestStep,
 };
 use uuid::Uuid;
 
@@ -59,6 +60,9 @@ fn test_case(row: &PgRow) -> Result<TestCase, sqlx::Error> {
             steps: steps.0,
             implementation_url: row.try_get("implementation_url")?,
             backlog_url: row.try_get("backlog_url")?,
+            data_table: row
+                .try_get::<Option<Json<DataTable>>, _>("data_table")?
+                .map(|j| j.0),
         },
         origin: parse_col(row, "origin")?,
         generated_from_model_id: row.try_get("generated_from_model_id")?,
@@ -350,8 +354,8 @@ pub(crate) async fn insert_test_case(
     sqlx::query(
         "INSERT INTO test_cases (id, tenant_id, feature_id, name, description, preconditions, priority,
              status, tags, origin, generated_from_model_id, steps,
-             implementation_url, backlog_url, backlog_key)
-         VALUES ($1, $15, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)",
+             implementation_url, backlog_url, backlog_key, data_table)
+         VALUES ($1, $15, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $16)",
     )
     .bind(id)
     .bind(feature_id)
@@ -368,6 +372,7 @@ pub(crate) async fn insert_test_case(
     .bind(&data.backlog_url)
     .bind(key_of(&data.backlog_url))
     .bind(&tenant)
+    .bind(data.data_table.as_ref().map(Json))
     .execute(&mut *conn)
     .await?;
     insert_assignments(conn, id, assignments).await?;
@@ -883,7 +888,7 @@ impl Store {
         let feature_id: Option<Uuid> = sqlx::query_scalar(
             "UPDATE test_cases SET name = $3, description = $4, preconditions = $5, priority = $6,
                  status = $7, tags = $8, steps = $9, implementation_url = $10, backlog_url = $11,
-                 backlog_key = $12, version = version + 1, updated_at = now()
+                 backlog_key = $12, data_table = $13, version = version + 1, updated_at = now()
              WHERE id = $1 AND version = $2 RETURNING feature_id",
         )
         .bind(id)
@@ -898,6 +903,7 @@ impl Store {
         .bind(&data.implementation_url)
         .bind(&data.backlog_url)
         .bind(key_of(&data.backlog_url))
+        .bind(data.data_table.as_ref().map(Json))
         .fetch_optional(&mut *tx)
         .await?;
         let Some(feature_id) = feature_id else {
@@ -934,6 +940,17 @@ impl Store {
             return Err(StorageError::NotFound("test case"));
         }
         Ok(())
+    }
+
+    /// Whether the feature already has a test case with exactly this name.
+    pub async fn test_case_name_exists(&self, feature_id: Uuid, name: &str) -> Result<bool> {
+        Ok(sqlx::query_scalar(
+            "SELECT EXISTS (SELECT 1 FROM test_cases WHERE feature_id = $1 AND name = $2)",
+        )
+        .bind(feature_id)
+        .bind(name)
+        .fetch_one(&self.pool)
+        .await?)
     }
 
     /// Moves a test case to another feature, clearing its assignments.
