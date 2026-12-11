@@ -9,6 +9,7 @@ import { MatInputModule } from '@angular/material/input';
 import { EmptyStateComponent } from '../../../../shared/components/empty-state/empty-state';
 import { ContextMenuComponent, MenuAction } from '../../../../shared/components/context-menu/context-menu';
 import { fv } from '../../../../core/ui/form-events';
+import { SavedViewsComponent } from '../../../../shared/components/saved-views/saved-views';
 
 /** A column: what it shows, and how it sorts (defaults to the text). */
 export interface Column<T> {
@@ -28,7 +29,7 @@ export interface Column<T> {
  */
 @Component({
   selector: 'tm-entity-table',
-  imports: [MatButtonModule, MatCheckboxModule, MatFormFieldModule, MatIconModule, MatInputModule, EmptyStateComponent, ContextMenuComponent],
+  imports: [MatButtonModule, MatCheckboxModule, MatFormFieldModule, MatIconModule, MatInputModule, EmptyStateComponent, ContextMenuComponent, SavedViewsComponent],
   templateUrl: './entity-table.html',
   styleUrl: './entity-table.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -47,6 +48,9 @@ export class EntityTableComponent<T extends { id: string }> {
   readonly actions = input<((row: T) => MenuAction[]) | null>(null);
   /** Quick edits for the ticked rows (`selectable`): a right click on a ticked row, with several ticked, opens these. */
   readonly selectionActions = input<((ids: string[]) => MenuAction[]) | null>(null);
+  /** With both set, the toolbar has *Views*: saved filter and sort of this table for the project (ADR 0075). */
+  readonly viewProjectId = input<string | null>(null);
+  readonly viewArea = input<string | null>(null);
   readonly open = output<T>();
   readonly checkedChange = output<string[]>();
 
@@ -97,6 +101,20 @@ export class EntityTableComponent<T extends { id: string }> {
 
   readonly allChecked = computed(() =>
     this.visible().length > 0 && this.visible().every(r => this.checked().has(r.id)));
+
+  /** What a saved view of this table holds: the filter text and the sort. */
+  readonly viewState = computed<Record<string, unknown>>(() => ({
+    filter: this.filter(), sortKey: this.sortKey(), sortDir: this.sortDir(),
+  }));
+
+  /** Sets filter and sort from a saved view; a sort column this table no longer has is dropped. */
+  applyView(state: Record<string, unknown>): void {
+    this.filter.set(typeof state['filter'] === 'string' ? state['filter'] : '');
+    const key = state['sortKey'];
+    const known = typeof key === 'string' && this.columns().some(c => c.key === key);
+    this.sortKey.set(known ? (key as string) : null);
+    this.sortDir.set(state['sortDir'] === -1 ? -1 : 1);
+  }
 
   sortBy(key: string): void {
     if (this.sortKey() === key) this.sortDir.update(d => (d === 1 ? -1 : 1));

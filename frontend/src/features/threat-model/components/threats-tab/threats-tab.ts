@@ -29,6 +29,7 @@ import { TicketComponent } from '../ticket/ticket';
 import { CoveringTestsComponent } from '../covering-tests/covering-tests';
 import { ContextMenuComponent, MenuAction } from '../../../../shared/components/context-menu/context-menu';
 import { QuickEdits } from '../../state/quick-edits';
+import { SavedViewsComponent } from '../../../../shared/components/saved-views/saved-views';
 
 export const CATEGORIES: StrideCategory[] = [
   'spoofing', 'tampering', 'repudiation', 'information-disclosure', 'denial-of-service',
@@ -56,7 +57,7 @@ type ThreatDraft = ThreatInput & { targetIds: string[] };
 /** Threats, manual or suggested by STRIDE rules (FR-068, FR-069). */
 @Component({
   selector: 'tm-threats-tab',
-  imports: [ContextMenuComponent, CommentsComponent, 
+  imports: [ContextMenuComponent, CommentsComponent, SavedViewsComponent,
     AiBadgeComponent, MatButtonModule, MatIconModule, MatFormFieldModule, MatInputModule, MatSelectModule, MessageBarComponent, StatusPillComponent, InvalidFieldDirective,
     ThreatGridComponent, EditorDrawerComponent, MultiPickComponent,
     CoveringTestsComponent, TicketComponent,
@@ -234,6 +235,27 @@ export class ThreatsTabComponent {
   retry(): void {
     this.loadFailed.set(false);
     this.grid()?.retry();
+  }
+
+  /** What a saved view holds (ADR 0075): the filters and the grouping, not the target (it comes from the diagram). */
+  readonly viewState = computed<Record<string, unknown>>(() => {
+    const { target: _target, ...filters } = this.filters();
+    return { ...filters, groupBy: this.groupBy() };
+  });
+
+  /** Sets the filters and the grouping from a saved view; values this page does not know are ignored. */
+  applyView(state: Record<string, unknown>): void {
+    const list = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []);
+    this.search(typeof state['q'] === 'string' ? state['q'] : '', true);
+    this.status.set(list(state['status']).filter(s => (STATUSES as string[]).includes(s)));
+    this.category.set(list(state['category']));
+    this.origin.set(list(state['origin']));
+    this.level.set(list(state['level']));
+    this.flag.set(list(state['flag']));
+    this.priority.set(list(state['priority']));
+    const by = state['groupBy'];
+    this.groupBy.set(this.groupings.some(g => g.by === by) ? (by as ThreatGroupBy) : null);
+    if (this.extraCount() > 0) this.moreOpen.set(true);
   }
 
   clearFilters(): void {

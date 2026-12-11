@@ -24,6 +24,8 @@
           (click)="moreOpen.set(!moreOpen())">
     <mat-icon aria-hidden="true">{{ moreOpen() ? 'expand_less' : 'tune' }}</mat-icon>Filters@if (extraCount()) { ({{ extraCount() }}) }
   </button>
+  <tm-saved-views [projectId]="store.projectId()" area="threats" label="threats" [current]="viewState()"
+                  (apply)="applyView($event)" />
   @if (filtered()) {
     <button matButton type="button" (click)="clearFilters()"><mat-icon aria-hidden="true">filter_alt_off</mat-icon>Clear filters</button>
   }

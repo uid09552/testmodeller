@@ -25,6 +25,7 @@ REST/JSON under `/api/v1`. Errors use RFC 7807 problem details. Updates of versi
 | Assignments | Assign test cases to states/transitions; list per test case, state, transition, model |
 | Generation | Generate test cases from a model (optionally saved and assigned) by criterion: `state`, `transition`, `transition-pair`, `bounded-paths`, `prime-paths`, `reach-element` (shortest path to `targetId`), `requirement` (one path per requirement tag of the model's elements), `sneak-path` (events a state does not allow, expected to be rejected) or a seeded weighted `random` walk with stop conditions (`stopAfterTests`, `stopAtCoverage`); test data per path from variable partitions (`data`: `boundary` or `pairwise`, `maxDataRows`); composition across the models of a feature linked by shared states (`compose`); simulate one step of a model |
 | Coverage | Per model, feature, component (states, transitions and requirement tags); stale generated test cases of a model |
+| SavedViews | Named, shared views of a project's lists (`/projects/{id}/views`): list by area, save, rename or replace, delete (ADR 0075) |
 | TestResults | Import JUnit XML / Cucumber JSON results for a project, result history per test case |
 | Traceability | Read-only trace of backlog items and of requirement tags on model elements to test cases, model elements and implementation links, with gaps |
 | Export | JSON/CSV/Gherkin/Playwright export, JSON import |

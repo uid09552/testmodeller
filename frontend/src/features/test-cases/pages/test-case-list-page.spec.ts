@@ -107,4 +107,26 @@ describe('TestCaseListPageComponent selection menu', () => {
     const other = { test: { id: 'z' }, ref: 'z', projectId: 'p2', featureId: 'f9' } as unknown as TestRow;
     expect(page.selectionActions([prow('a'), other])[3].disabled).toBe(true);
   });
+
+  it('saves search, column filters without the project, sort and grouping as a view', () => {
+    const { page } = setup(vi.fn());
+    page.setColumn('status', ['approved']);
+    page.setColumn('project', ['p1']);
+    page.groupBy.set('feature' as never);
+    const state = page.viewState();
+    expect(state['columns']).toEqual(expect.objectContaining({ status: ['approved'] }));
+    expect(state['columns']).not.toHaveProperty('project');
+    expect(state['groupBy']).toBe('feature');
+  });
+
+  it('applies a view and keeps the project of the drawer; unknown values are ignored', () => {
+    const { page } = setup(vi.fn());
+    page.setColumn('project', ['p1']);
+    page.applyView({ search: 'login', columns: { status: ['draft'], project: ['other'], bogus: ['x'] }, sort: { key: 'name', dir: 'desc' }, groupBy: 'nonsense' });
+    expect(page.filters().search).toBe('login');
+    expect(page.filters().columns.status).toEqual(['draft']);
+    expect(page.filters().columns.project).toEqual(['p1']);
+    expect(page.sort()).toEqual({ key: 'name', dir: 'desc' });
+    expect(page.groupBy()).toBe('none');
+  });
 });
