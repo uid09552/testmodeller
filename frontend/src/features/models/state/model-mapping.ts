@@ -178,6 +178,7 @@ export function testToInput(t: StateTest, modelId: string, stateId: string): Tes
     steps,
     assignments: [{ modelId, stateId }],
     ...(t.threatIds ? { threatIds: t.threatIds } : {}),
+    ...(t.dataTable ? { dataTable: t.dataTable } : {}),
   };
 }
 
@@ -201,6 +202,7 @@ export function testFromApi(tc: TestCase, seq: number, modelId?: string): StateT
     implementationUrl: tc.implementationUrl ?? legacy(LEGACY_IMPL),
     backlogUrl: tc.backlogUrl ?? legacy(LEGACY_BACKLOG),
     ...(tc.threatIds?.length ? { threatIds: tc.threatIds } : {}),
+    ...(tc.dataTable ? { dataTable: tc.dataTable } : {}),
     ...(modelId ? {
       path: tc.assignments
         .filter(a => a.modelId === modelId && (a.stateId || a.transitionId))

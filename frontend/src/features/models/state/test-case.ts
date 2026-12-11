@@ -32,6 +32,8 @@ export interface StateTest {
   implementationUrl?: string;
   /** Optional link to the backlog item this covers. */
   backlogUrl?: string;
+  /** Values for `<column>` placeholders in the steps; expanded into one test per row (ADR 0076). */
+  dataTable?: { columns: string[]; rows: string[][] };
   /** Latest imported result; read-only, never saved from the editor. */
   lastResult?: LastResult;
   /** Threats of the project's threat model it covers (ADR 0016); absent keeps the stored links. */

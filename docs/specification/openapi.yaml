@@ -486,6 +486,20 @@ paths:
         - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 200, default: 50 } }
       responses:
         '200': { description: OK, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/TestResult' } } } } }
+  /test-cases/{testCaseId}/expand:
+    parameters: [ { $ref: '#/components/parameters/TestCaseId' } ]
+    post:
+      tags: [TestCases]
+      summary: Expand the data table into one test case per row
+      description: >-
+        Creates, in the same feature and in row order, one test case per row: the name gets ` [column=value, …]`, the
+        `<column>` placeholders of the steps are filled, and tags, priority, assignments and threat links are copied. The copies have no
+        data table; the test case with the table stays. A row whose name already exists in the feature is skipped, so
+        expanding twice adds nothing. `422` when there is no valid data table.
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/ExpandResult' } } } }
+        '404': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
   /test-cases/{testCaseId}/move:
     parameters: [ { $ref: '#/components/parameters/TestCaseId' } ]
     post:
@@ -2372,6 +2386,25 @@ components:
           required: [order]
           properties:
             order: { type: integer, minimum: 1 }
+    DataTable:
+      type: object
+      required: [columns, rows]
+      description: >-
+        Values for the `<column>` placeholders in a test case's steps (matched ignoring case). One concrete test per row
+        (ADR 0076). On `PUT` an absent table clears it.
+      properties:
+        columns: { type: array, minItems: 1, maxItems: 10, items: { type: string, pattern: '^[A-Za-z0-9_-]{1,200}$' }, description: Unique ignoring case }
+        rows:
+          type: array
+          minItems: 1
+          maxItems: 50
+          items: { type: array, items: { type: string, maxLength: 200 }, description: As many cells as columns }
+    ExpandResult:
+      type: object
+      required: [created, skipped]
+      properties:
+        created: { type: array, items: { $ref: '#/components/schemas/TestCase' } }
+        skipped: { type: integer, description: Rows whose test case (same name) already exists in the feature }
     TestCaseInput:
       type: object
       required: [name, steps]
@@ -2385,6 +2418,7 @@ components:
         implementationUrl: { type: string, format: uri, maxLength: 2048, pattern: '^https?://', description: Optional http(s) link to the implementation }
         backlogUrl: { type: string, format: uri, maxLength: 2048, pattern: '^https?://', description: Optional http(s) link to the backlog item (the requirement) }
         steps: { type: array, items: { $ref: '#/components/schemas/TestStepInput' } }
+        dataTable: { $ref: '#/components/schemas/DataTable' }
         assignments: { type: array, items: { $ref: '#/components/schemas/AssignmentInput' } }
         threatIds: { type: array, items: { $ref: '#/components/schemas/Id' }, description: 'Threats of the same project''s threat model this test case covers; omitted keeps the current links (422 for a threat of another project)' }
     TestCase:
@@ -2402,6 +2436,7 @@ components:
             tags: { $ref: '#/components/schemas/Tags' }
             implementationUrl: { type: string, format: uri, maxLength: 2048, pattern: '^https?://', description: Optional http(s) link to the implementation }
             backlogUrl: { type: string, format: uri, maxLength: 2048, pattern: '^https?://', description: Optional http(s) link to the backlog item (the requirement) }
+            dataTable: { $ref: '#/components/schemas/DataTable' }
             origin: { $ref: '#/components/schemas/Origin' }
             generatedFromModelId: { $ref: '#/components/schemas/Id' }
             lastResult: { allOf: [ { $ref: '#/components/schemas/TestResult' } ], readOnly: true, description: Most recent imported result by execution time }
