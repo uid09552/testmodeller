@@ -1232,7 +1232,7 @@ paths:
       tags: [Requirements]
       summary: Create a catalogue from a starter set or from CSV
       description: >-
-        Give `starter` (`owasp-asvs`, `pci-dss`; texts are summaries, check the official publication) or `csv`
+        Give `starter` (`owasp-asvs`, `pci-dss`, `iso-27001`, `iec-62443`, `owasp-top10`; texts are summaries, check the official publication) or `csv`
         (`ref,text,level,componentTypes`; `level` is 1 or 2, `componentTypes` are separated by `;`). At most 5000 items. `422` for bad CSV.
       requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/RequirementCatalogInput' } } } }
       responses:
@@ -2711,7 +2711,7 @@ components:
         standard: { type: string, maxLength: 200 }
         kind: { type: string, enum: [requirements, benchmark], default: requirements }
         version: { type: string }
-        starter: { type: string, enum: [owasp-asvs, pci-dss] }
+        starter: { type: string, enum: [owasp-asvs, pci-dss, iso-27001, iec-62443, owasp-top10] }
         csv: { type: string }
     RequirementItem:
       type: object

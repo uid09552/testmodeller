@@ -268,7 +268,7 @@ drafts; nothing is saved until you review a draft and save it.
 
 ### Requirements and benchmarks
 
-Add a standard (OWASP ASVS or PCI DSS starter set) or import your own list, such as a CIS benchmark, as CSV with the
+Add a standard (OWASP ASVS, OWASP Top 10, PCI DSS, ISO/IEC 27001 Annex A or IEC 62443 starter set) or import your own list, such as a CIS benchmark, as CSV with the
 columns `ref,text,level,componentTypes` under **Requirements → Manage catalogues**. For each item set a status, link the
 controls and threats that answer it, and add a note. An item counts as covered only when a linked control is **verified**,
 so the *Gaps only* filter shows what still needs a control with evidence. The starter sets are short summaries; check the

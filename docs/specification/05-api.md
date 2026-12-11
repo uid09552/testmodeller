@@ -161,7 +161,7 @@ A project may have up to 10 webhooks (`/projects/{projectId}/webhooks`, Editor r
 
 ## Requirements
 
-- `POST /requirement-catalogs` with `{starter: owasp-asvs|pci-dss}` or `{name, standard?, kind?, version?, csv}`; `POST …/{id}/import` with `{csv}` adds or updates by reference. CSV header `ref,text,level,componentTypes` (types separated by `;`). Bad input is `422`.
+- `POST /requirement-catalogs` with `{starter: owasp-asvs|pci-dss|iso-27001|iec-62443|owasp-top10}` or `{name, standard?, kind?, version?, csv}`; `POST …/{id}/import` with `{csv}` adds or updates by reference. CSV header `ref,text,level,componentTypes` (types separated by `;`). Bad input is `422`.
 - `GET/PUT /threat-models/{id}/requirements[/{item}]`: status, note and links to threats and controls of that threat model; an item or link of another tenant or threat model is `404`. `covered` is true when a linked control is `verified`.
 - `GET …/requirements/report`: per catalogue totals, covered, per status and the gaps.
 

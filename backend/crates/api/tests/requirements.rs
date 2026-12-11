@@ -38,6 +38,18 @@ async fn a_catalogue_comes_from_a_starter_or_csv_and_is_imported_into() {
         (Some("requirements"), Some(14))
     );
 
+    for (key, n) in [("iso-27001", 16), ("iec-62443", 7), ("owasp-top10", 10)] {
+        let (st, c) = app
+            .send(
+                "POST",
+                "/requirement-catalogs",
+                Some(json!({"starter": key})),
+            )
+            .await;
+        assert_eq!(st, StatusCode::CREATED, "{key}: {c}");
+        assert_eq!(c["itemCount"].as_i64(), Some(n), "{key}");
+    }
+
     let bad = [
         json!({"starter": "nope"}),
         json!({"name": "X"}),
@@ -91,7 +103,7 @@ async fn a_catalogue_comes_from_a_starter_or_csv_and_is_imported_into() {
     assert_eq!(got["items"][1]["text"], "Separate /tmp partition");
 
     let (_, list) = app.send("GET", "/requirement-catalogs", None).await;
-    assert_eq!(list.as_array().unwrap().len(), 2);
+    assert_eq!(list.as_array().unwrap().len(), 5);
     assert_eq!(
         app.send("DELETE", &path, None).await.0,
         StatusCode::NO_CONTENT

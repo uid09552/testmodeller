@@ -44,6 +44,9 @@ import { RequirementsStore } from '../../state/requirements.store';
           <mat-select [value]="starter()" (selectionChange)="starter.set($event.value)">
             <mat-option value="owasp-asvs">OWASP ASVS (chapters)</mat-option>
             <mat-option value="pci-dss">PCI DSS (principal requirements)</mat-option>
+            <mat-option value="iso-27001">ISO/IEC 27001 Annex A (control groups)</mat-option>
+            <mat-option value="iec-62443">IEC 62443 (foundational requirements)</mat-option>
+            <mat-option value="owasp-top10">OWASP Top 10 (categories)</mat-option>
           </mat-select>
         </mat-form-field>
         <button type="button" matButton="outlined" [disabled]="starter() === fv.none" (click)="addStarter()">Add starter set</button>
@@ -111,7 +114,7 @@ export class CatalogDialogComponent {
 
   async addStarter(): Promise<void> {
     await this.run(async () => {
-      await this.req.createCatalog({ starter: this.starter() as 'owasp-asvs' | 'pci-dss' });
+      await this.req.createCatalog({ starter: this.starter() as 'owasp-asvs' | 'pci-dss' | 'iso-27001' | 'iec-62443' | 'owasp-top10' });
       this.starter.set(fv.none);
     });
   }
