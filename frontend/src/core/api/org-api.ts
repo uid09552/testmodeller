@@ -335,6 +335,11 @@ export class OrgApi {
     return this.api.post<TestCase>(`/test-cases/${id}/move`, { featureId });
   }
 
+  /** `POST /trash/{id}/restore` — undoes a test case delete within 15 minutes (ADR 0074). */
+  async restoreTestCase(id: string): Promise<TestCase> {
+    return this.api.post<TestCase>(`/trash/${id}/restore`, {});
+  }
+
   /** One test case per row of the data table (ADR 0076); existing names are skipped. */
   async expandTestCase(id: string): Promise<{ created: TestCase[]; skipped: number }> {
     return this.api.post(`/test-cases/${id}/expand`, {});

@@ -105,7 +105,10 @@ async fn main() -> anyhow::Result<()> {
     let (container, database_url) = if config.dev_mode {
         // `TM_DEV_DATABASE_URL`: an existing database for dev mode where Docker is not available (the screenshot
         // script on a build machine). It is never removed; without it dev mode starts and removes its own container.
-        if let Some(url) = std::env::var("TM_DEV_DATABASE_URL").ok().filter(|v| !v.trim().is_empty()) {
+        if let Some(url) = std::env::var("TM_DEV_DATABASE_URL")
+            .ok()
+            .filter(|v| !v.trim().is_empty())
+        {
             tracing::warn!("--dev-mode with TM_DEV_DATABASE_URL: using that database, nothing is started or removed");
             (None, url)
         } else {

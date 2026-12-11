@@ -54,6 +54,11 @@ fn scoped_ids(path: &str) -> Result<Vec<(TenantScope, Uuid)>, &str> {
     if path == "/me" || path.starts_with("/me/") {
         return Ok(found);
     }
+    // `/trash/{id}/restore`: a deleted entity has no row to resolve; storage restores it only for the tenant that
+    // deleted it (ADR 0074).
+    if path.starts_with("/trash/") {
+        return Ok(found);
+    }
     // `/threat-model-templates/…`: a template belongs to the tenant, and storage reads and deletes it
     // only together with the caller's tenant (ADR 0058).
     if path == "/threat-model-templates" || path.starts_with("/threat-model-templates/") {

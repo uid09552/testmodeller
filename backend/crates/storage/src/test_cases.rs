@@ -650,6 +650,9 @@ fn like_pattern(q: &str) -> String {
     format!("%{escaped}%")
 }
 
+/// How long a deleted test case can be restored.
+pub const TRASH_RETENTION_SECS: f64 = 900.0;
+
 impl Store {
     /// Lists the test cases of a tenant with filters, sort and random access (ADR 0069).
     pub async fn list_tenant_test_cases(
@@ -932,14 +935,101 @@ impl Store {
 
     /// Deletes a test case.
     pub async fn delete_test_case(&self, id: Uuid) -> Result<()> {
-        let done = sqlx::query("DELETE FROM test_cases WHERE id = $1")
-            .bind(id)
-            .execute(&self.pool)
+        let mut tx = self.pool.begin().await?;
+        // A copy for *Undo* (ADR 0074); copies older than the retention go with it.
+        sqlx::query("DELETE FROM trash WHERE deleted_at < now() - make_interval(secs => $1)")
+            .bind(TRASH_RETENTION_SECS)
+            .execute(&mut *tx)
             .await?;
-        if done.rows_affected() == 0 {
+        let kept = sqlx::query(
+            "INSERT INTO trash (id, tenant_id, kind, payload)
+             SELECT t.id, t.tenant_id, 'test_case', jsonb_build_object(
+                 'testCase', to_jsonb(t),
+                 'assignments', COALESCE((SELECT jsonb_agg(to_jsonb(a)) FROM assignments a WHERE a.test_case_id = t.id), '[]'),
+                 'threats', COALESCE((SELECT jsonb_agg(to_jsonb(l)) FROM test_case_threats l WHERE l.test_case_id = t.id), '[]'),
+                 'results', COALESCE((SELECT jsonb_agg(to_jsonb(r)) FROM test_results r WHERE r.test_case_id = t.id), '[]'))
+             FROM test_cases t WHERE t.id = $1
+             ON CONFLICT (id) DO UPDATE SET payload = EXCLUDED.payload, deleted_at = now()",
+        )
+        .bind(id)
+        .execute(&mut *tx)
+        .await?;
+        if kept.rows_affected() == 0 {
             return Err(StorageError::NotFound("test case"));
         }
+        sqlx::query("DELETE FROM test_cases WHERE id = $1")
+            .bind(id)
+            .execute(&mut *tx)
+            .await?;
+        tx.commit().await?;
         Ok(())
+    }
+
+    /// Puts a deleted test case back with its id, number, assignments, threat links and results (ADR 0074).
+    /// Only within the retention and only for the tenant that deleted it; links to things deleted meanwhile are
+    /// left out. `NotFound` when there is no copy (never deleted, expired, another tenant's, already restored) and
+    /// `Conflict` when its feature is gone.
+    pub async fn restore_test_case(&self, tenant: &str, id: Uuid) -> Result<TestCase> {
+        let mut tx = self.pool.begin().await?;
+        let payload: Option<serde_json::Value> = sqlx::query_scalar(
+            "DELETE FROM trash WHERE id = $1 AND tenant_id = $2 AND kind = 'test_case'
+               AND deleted_at >= now() - make_interval(secs => $3)
+             RETURNING payload",
+        )
+        .bind(id)
+        .bind(tenant)
+        .bind(TRASH_RETENTION_SECS)
+        .fetch_optional(&mut *tx)
+        .await?;
+        let payload = payload.ok_or(StorageError::NotFound("deleted test case"))?;
+        let feature_ok: bool = sqlx::query_scalar(
+            "SELECT EXISTS (SELECT 1 FROM features WHERE id = ($1::jsonb #>> '{testCase,feature_id}')::uuid)",
+        )
+        .bind(&payload)
+        .fetch_one(&mut *tx)
+        .await?;
+        if !feature_ok {
+            return Err(StorageError::Conflict(
+                "the feature of the test case was deleted".into(),
+            ));
+        }
+        sqlx::query(
+            "INSERT INTO test_cases OVERRIDING SYSTEM VALUE
+             SELECT * FROM jsonb_populate_record(NULL::test_cases, $1::jsonb -> 'testCase')",
+        )
+        .bind(&payload)
+        .execute(&mut *tx)
+        .await?;
+        sqlx::query(
+            "INSERT INTO assignments
+             SELECT r.* FROM jsonb_array_elements($1::jsonb -> 'assignments') e,
+                  LATERAL jsonb_populate_record(NULL::assignments, e) r
+             WHERE EXISTS (SELECT 1 FROM models m WHERE m.id = r.model_id)
+               AND (r.state_id IS NULL OR EXISTS (SELECT 1 FROM states s WHERE s.id = r.state_id))
+               AND (r.transition_id IS NULL OR EXISTS (SELECT 1 FROM transitions x WHERE x.id = r.transition_id))",
+        )
+        .bind(&payload)
+        .execute(&mut *tx)
+        .await?;
+        sqlx::query(
+            "INSERT INTO test_case_threats
+             SELECT r.* FROM jsonb_array_elements($1::jsonb -> 'threats') e,
+                  LATERAL jsonb_populate_record(NULL::test_case_threats, e) r
+             WHERE EXISTS (SELECT 1 FROM tm_threats h WHERE h.id = r.threat_id)",
+        )
+        .bind(&payload)
+        .execute(&mut *tx)
+        .await?;
+        sqlx::query(
+            "INSERT INTO test_results
+             SELECT r.* FROM jsonb_array_elements($1::jsonb -> 'results') e,
+                  LATERAL jsonb_populate_record(NULL::test_results, e) r",
+        )
+        .bind(&payload)
+        .execute(&mut *tx)
+        .await?;
+        tx.commit().await?;
+        self.get_test_case(id).await
     }
 
     /// Whether the feature already has a test case with exactly this name.

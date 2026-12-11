@@ -427,6 +427,7 @@ fn api(state: AppState, auth: AuthMode, mcp: Option<mcp_http::McpState>) -> Rout
             "/projects/{id}/test-results",
             post(results::import).layer(DefaultBodyLimit::max(IMPORT_BODY_LIMIT)),
         )
+        .route("/trash/{id}/restore", post(tc::restore_deleted_test_case))
         .route("/projects/{id}/test-results/trends", get(results::trends))
         .route("/test-cases/{id}/results", get(results::history))
         .route("/projects/{id}/export", get(export::export))
