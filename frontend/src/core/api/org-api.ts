@@ -44,6 +44,7 @@ export interface TestCaseRow {
   stateId?: string;
   stateName?: string;
 }
+export type SavedView = Schemas['SavedView'];
 export type TestResultTrends = Schemas['TestResultTrends'];
 export interface TestCaseRowPage { items: TestCaseRow[]; total: number }
 /** Why a generated test case no longer fits its model (`StaleReason` in openapi.yaml). */
@@ -296,6 +297,24 @@ export class OrgApi {
   /** `GET /test-cases` — one page of the tenant's test cases (ADR 0069). */
   async testCaseRows(query: TestCaseRowQuery): Promise<TestCaseRowPage> {
     return this.api.get<TestCaseRowPage>(`/test-cases?${this.params(query)}`);
+  }
+
+  /** Saved views of a project's list (`GET /projects/{id}/views`, ADR 0075). */
+  async listViews(projectId: string, area: string): Promise<SavedView[]> {
+    return this.api.get<SavedView[]>(`/projects/${projectId}/views?area=${encodeURIComponent(area)}`);
+  }
+
+  async createView(projectId: string, area: string, name: string, state: Record<string, unknown>): Promise<SavedView> {
+    return this.api.post<SavedView>(`/projects/${projectId}/views`, { area, name, state });
+  }
+
+  /** Renames a view; the state is replaced when it is given. */
+  async updateView(projectId: string, id: string, name: string, state?: Record<string, unknown>): Promise<SavedView> {
+    return this.api.put<SavedView>(`/projects/${projectId}/views/${id}`, state ? { name, state } : { name });
+  }
+
+  async deleteView(projectId: string, id: string): Promise<void> {
+    return this.api.delete(`/projects/${projectId}/views/${id}`);
   }
 
   /** `GET /projects/{id}/test-results/trends` — pass rate per run, flaky tests, results per model (ADR 0073). */

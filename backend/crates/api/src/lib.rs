@@ -36,7 +36,7 @@ use crate::handlers::{
     export, imports as imp, management as mgmt, models, organization as org, patterns as pat,
     releases as rel, requirements as req, surface, templates as tpl, test_cases as tc,
     test_results as results, threat_ai, threat_model as tmh, tracker as trk, use_cases as uc,
-    webhooks as wh,
+    views, webhooks as wh,
 };
 
 /// Maximum request body size for most routes: a model, layout or threat model.
@@ -152,6 +152,11 @@ fn api(state: AppState, auth: AuthMode, mcp: Option<mcp_http::McpState>) -> Rout
             get(org::get_project)
                 .patch(org::update_project)
                 .delete(org::delete_project),
+        )
+        .route("/projects/{id}/views", get(views::list).post(views::create))
+        .route(
+            "/projects/{id}/views/{item}",
+            axum::routing::put(views::replace).delete(views::delete),
         )
         .route("/projects/{id}/webhooks", get(wh::list).post(wh::create))
         .route(

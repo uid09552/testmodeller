@@ -688,6 +688,47 @@ paths:
         '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Traceability' } } } }
         '404': { $ref: '#/components/responses/Problem' }
 
+  /projects/{projectId}/views:
+    parameters: [ { $ref: '#/components/parameters/ProjectId' } ]
+    get:
+      tags: [SavedViews]
+      summary: Saved views of the project's lists, by name
+      parameters:
+        - { name: area, in: query, schema: { type: string, pattern: '^[a-z-]{1,40}$' }, description: 'One list, for example `threats`, `test-cases`, `dr-elements`' }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/SavedView' } } } } }
+        '404': { $ref: '#/components/responses/Problem' }
+    post:
+      tags: [SavedViews]
+      summary: Save a view (shared with the tenant)
+      description: >-
+        The `state` is what the list's page saved (filters, grouping, sort, columns); the server only checks that it is an
+        object of at most 16 KB. A name is unique per project and area (`409`), at most 50 views per area (`409`).
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/SavedViewInput' } } } }
+      responses:
+        '201': { description: Created, content: { application/json: { schema: { $ref: '#/components/schemas/SavedView' } } } }
+        '404': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+  /projects/{projectId}/views/{viewId}:
+    parameters:
+      - { $ref: '#/components/parameters/ProjectId' }
+      - { name: viewId, in: path, required: true, schema: { $ref: '#/components/schemas/Id' } }
+    put:
+      tags: [SavedViews]
+      summary: Rename a view and, when `state` is sent, replace its state (last write wins; no `If-Match`)
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/SavedViewPatch' } } } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/SavedView' } } } }
+        '404': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+    delete:
+      tags: [SavedViews]
+      summary: Delete a view
+      responses:
+        '204': { description: Deleted }
+        '404': { $ref: '#/components/responses/Problem' }
   /projects/{projectId}/webhooks:
     parameters: [ { $ref: '#/components/parameters/ProjectId' } ]
     get:
@@ -3227,6 +3268,29 @@ components:
         url: { type: string, maxLength: 2048, description: An https URL that resolves to public addresses only }
         events: { type: array, minItems: 1, items: { type: string, enum: [testCases.generated, results.imported, proposal.decided] } }
         enabled: { type: boolean, default: true }
+    SavedViewInput:
+      type: object
+      required: [area, name, state]
+      properties:
+        area: { type: string, pattern: '^[a-z-]{1,40}$' }
+        name: { type: string, minLength: 1, maxLength: 60 }
+        state: { type: object, additionalProperties: true, description: Opaque to the server, at most 16 KB }
+    SavedViewPatch:
+      type: object
+      required: [name]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 60 }
+        state: { type: object, additionalProperties: true }
+    SavedView:
+      allOf:
+        - { $ref: '#/components/schemas/SavedViewInput' }
+        - type: object
+          required: [id, createdAt, updatedAt]
+          properties:
+            id: { $ref: '#/components/schemas/Id' }
+            createdBy: { type: string }
+            createdAt: { type: string, format: date-time }
+            updatedAt: { type: string, format: date-time }
     Webhook:
       allOf:
         - { $ref: '#/components/schemas/WebhookInput' }
