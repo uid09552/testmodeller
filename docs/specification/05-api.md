@@ -129,6 +129,7 @@ separate, explicit call
 - AI endpoints may be slow: return `202` with a job resource, poll `/jobs/{id}`. `POST /ai/proposals` is rate limited per project and per tenant (`429`, see [07-ai-integration.md](07-ai-integration.md)).
 - Concurrency: `PUT`/`PATCH` of a versioned entity require `If-Match`; mismatch returns `412`. Exceptions, which take no `If-Match`:
   - `PATCH /states/{id}` and `PATCH /transitions/{id}`: fine-grained edits of one element; the model's own version still guards `PUT /models/{id}`.
+  - `POST /test-cases/{id}/expand`: creates one test case per row of the test case's data table (`dataTable` on the test case, ADR 0076, FR-155); response `{created, skipped}`; names that exist are skipped; `422` without a valid table.
   - `PUT /test-cases/{id}/assignments`, `PUT /states/{id}/test-cases/{tcId}` and `PUT /transitions/{id}/test-cases/{tcId}`: assignment links, which carry no version; the assign and unassign calls are idempotent.
   - `PUT /settings/ai`: a singleton without a version; the last write wins.
 - Assignment targets must belong to a model of the test case's feature, otherwise `422`.

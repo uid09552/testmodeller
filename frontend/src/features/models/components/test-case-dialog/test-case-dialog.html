@@ -57,6 +57,15 @@
         </mat-form-field>
       </fieldset>
 
+      <mat-form-field>
+        <mat-label>Data table (optional)</mat-label>
+        <textarea matInput rows="3" class="tm-code" [value]="dataTextValue()"
+                  placeholder="| user | password |&#10;| ann | secret1 |"
+                  (input)="setDataText(fv.str($event))"></textarea>
+        <mat-hint>{{ dataHint() || 'Put a column name in angle brackets in the steps; each row becomes a test case when expanded' }}</mat-hint>
+        @if (dataError()) { <mat-error>{{ dataError() }}</mat-error> }
+      </mat-form-field>
+
       <fieldset class="tcd__links">
         <legend class="tm-body-sm-sbold">Links (optional)</legend>
 

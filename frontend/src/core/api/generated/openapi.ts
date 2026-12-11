@@ -1862,6 +1862,51 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/test-cases/{testCaseId}/expand": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                testCaseId: components["parameters"]["TestCaseId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Expand the data table into one test case per row
+         * @description Creates, in the same feature and in row order, one test case per row: the name gets ` [column=value, …]`, the `<column>` placeholders of the steps are filled, and tags, priority, assignments and threat links are copied. The copies have no data table; the test case with the table stays. A row whose name already exists in the feature is skipped, so expanding twice adds nothing. `422` when there is no valid data table.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    testCaseId: components["parameters"]["TestCaseId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ExpandResult"];
+                    };
+                };
+                404: components["responses"]["Problem"];
+                422: components["responses"]["Problem"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/test-cases/{testCaseId}/move": {
         parameters: {
             query?: never;
@@ -8730,6 +8775,17 @@ export interface components {
         TestStep: components["schemas"]["TestStepInput"] & {
             order: number;
         };
+        /** @description Values for the `<column>` placeholders in a test case's steps (matched ignoring case). One concrete test per row (ADR 0076). On `PUT` an absent table clears it. */
+        DataTable: {
+            /** @description Unique ignoring case */
+            columns: string[];
+            rows: string[][];
+        };
+        ExpandResult: {
+            created: components["schemas"]["TestCase"][];
+            /** @description Rows whose test case (same name) already exists in the feature */
+            skipped: number;
+        };
         TestCaseInput: {
             name: string;
             description?: string;
@@ -8749,6 +8805,7 @@ export interface components {
              */
             backlogUrl?: string;
             steps: components["schemas"]["TestStepInput"][];
+            dataTable?: components["schemas"]["DataTable"];
             assignments?: components["schemas"]["AssignmentInput"][];
             /** @description Threats of the same project's threat model this test case covers; omitted keeps the current links (422 for a threat of another project) */
             threatIds?: components["schemas"]["Id"][];
@@ -8772,6 +8829,7 @@ export interface components {
              * @description Optional http(s) link to the backlog item (the requirement)
              */
             backlogUrl?: string;
+            dataTable?: components["schemas"]["DataTable"];
             origin: components["schemas"]["Origin"];
             generatedFromModelId?: components["schemas"]["Id"];
             /** @description Most recent imported result by execution time */
