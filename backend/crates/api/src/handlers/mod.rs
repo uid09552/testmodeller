@@ -5,6 +5,7 @@ pub mod api_keys;
 pub mod arch_tasks;
 pub mod attack_trees;
 pub mod audit_log;
+pub mod ci;
 pub mod comments;
 pub mod dr;
 pub mod drift;

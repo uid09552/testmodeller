@@ -3265,6 +3265,155 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/projects/{projectId}/ci": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        /** The CI connection of the project (never the token) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    projectId: components["parameters"]["ProjectId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CiConnection"];
+                    };
+                };
+                404: components["responses"]["Problem"];
+            };
+        };
+        /** Create (201) or replace (200) the CI connection. The token is sealed and never returned; leave it out to keep the stored one. Editor only */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    projectId: components["parameters"]["ProjectId"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["CiConnectionInput"];
+                };
+            };
+            responses: {
+                /** @description Replaced */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CiConnection"];
+                    };
+                };
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CiConnection"];
+                    };
+                };
+                400: components["responses"]["Problem"];
+                422: components["responses"]["Problem"];
+            };
+        };
+        post?: never;
+        /** Remove the connection; imported results stay. Editor only */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    projectId: components["parameters"]["ProjectId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Removed */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                404: components["responses"]["Problem"];
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/projects/{projectId}/ci/sync": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Read the latest artefact now and import it as runs (a run that was imported before records nothing). Editor only */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    projectId: components["parameters"]["ProjectId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Imported or unchanged */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CiSyncResult"];
+                    };
+                };
+                404: components["responses"]["Problem"];
+                /** @description The CI server refused */
+                502: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/projects/{projectId}/tracker": {
         parameters: {
             query?: never;
@@ -9818,6 +9967,59 @@ export interface components {
                     status: components["schemas"]["RequirementStatus"];
                 }[];
             }[];
+        };
+        CiConnectionInput: {
+            /** @enum {string} */
+            provider: "github-actions" | "azure-pipelines";
+            /** @description Own server (GitHub Enterprise API, Azure DevOps Server); https and a public address, like webhooks. Empty for api.github.com or dev.azure.com */
+            baseUrl?: string;
+            /** @description owner/repository (GitHub) or organization/project (Azure DevOps) */
+            repository: string;
+            /** @description Name of the artefact the pipeline publishes; it is a zip with .xml (JUnit) or .json (Cucumber) files */
+            artifactName: string;
+            /** @enum {string} */
+            format: "junit" | "cucumber";
+            /**
+             * @description A background job reads enabled connections every ten minutes
+             * @default true
+             */
+            enabled?: boolean;
+            /** @description Access token (GitHub: read access to Actions; Azure: a PAT with Build read). Write-only */
+            secret?: string;
+        };
+        CiConnection: {
+            /** @enum {string} */
+            provider: "github-actions" | "azure-pipelines";
+            baseUrl?: string;
+            repository: string;
+            artifactName: string;
+            /** @enum {string} */
+            format: "junit" | "cucumber";
+            enabled: boolean;
+            /** @description The token is stored; its value is never returned */
+            hasSecret: boolean;
+            /** @description The artefact (GitHub) or build (Azure) read last; the same one is not read twice */
+            lastArtifact?: string;
+            /** Format: date-time */
+            lastSyncedAt?: string;
+            /** @enum {string} */
+            lastStatus?: "imported" | "unchanged" | "failed";
+            lastError?: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        CiSyncResult: {
+            /** @enum {string} */
+            status: "imported" | "unchanged";
+            artifact?: string;
+            files: number;
+            matched: number;
+            recorded: number;
+            duplicates: number;
+            unmatched: number;
+            ambiguous: number;
         };
         TrackerInput: {
             /** @enum {string} */

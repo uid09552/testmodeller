@@ -261,6 +261,89 @@ pub async fn request(
     Ok(Answer { status, body })
 }
 
+/// Most redirects [`fetch`] follows.
+const MAX_REDIRECTS: usize = 3;
+
+/// A file read through the guard.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Fetched {
+    /// HTTP status of the last answer.
+    pub status: u16,
+    /// Body; never longer than the limit given.
+    pub body: Vec<u8>,
+}
+
+/// GETs `raw` through the guard and follows redirects itself (CI artefacts are served from a signed storage
+/// URL): every hop must pass [`parse`] and [`resolve`] again, so a redirect cannot reach the server's own network.
+/// `headers` (the credentials) go only to the host of the first URL; a hop to another host gets none. A body longer
+/// than `max_body` is an error, not a cut file.
+pub async fn fetch(
+    raw: &str,
+    headers: &[(&str, String)],
+    max_body: usize,
+    policy: EgressPolicy,
+) -> Result<Fetched, String> {
+    let mut url = parse(raw, policy).map_err(|e| e.to_string())?;
+    let first_host = url.host_str().unwrap_or_default().to_owned();
+    for _ in 0..=MAX_REDIRECTS {
+        let addr = resolve(&url, policy).await.map_err(|e| e.to_string())?;
+        let host = url
+            .host_str()
+            .unwrap_or_default()
+            .trim_matches(['[', ']'])
+            .to_owned();
+        let client = reqwest::Client::builder()
+            .resolve(&host, addr)
+            .redirect(reqwest::redirect::Policy::none())
+            .timeout(Duration::from_secs(60))
+            .no_proxy()
+            .build()
+            .map_err(|e| e.to_string())?;
+        let mut req = client.get(url.clone());
+        if url.host_str().unwrap_or_default() == first_host {
+            for (k, v) in headers {
+                req = req.header(*k, v);
+            }
+        }
+        let mut response = req.send().await.map_err(|e| {
+            if e.is_timeout() {
+                "the server did not answer in time".to_owned()
+            } else {
+                "the server could not be reached".to_owned()
+            }
+        })?;
+        let status = response.status().as_u16();
+        if matches!(status, 301 | 302 | 303 | 307 | 308) {
+            let location = response
+                .headers()
+                .get(reqwest::header::LOCATION)
+                .and_then(|v| v.to_str().ok())
+                .ok_or_else(|| "the server redirected without a location".to_owned())?;
+            let next = url
+                .join(location)
+                .map_err(|_| "the server sent a bad redirect".to_owned())?;
+            url = parse(next.as_str(), policy).map_err(|e| e.to_string())?;
+            continue;
+        }
+        let mut body = Vec::new();
+        while let Some(chunk) = response
+            .chunk()
+            .await
+            .map_err(|_| "the answer was cut off".to_owned())?
+        {
+            if body.len() + chunk.len() > max_body {
+                return Err(format!(
+                    "the file is larger than the {} MiB limit",
+                    max_body / (1024 * 1024)
+                ));
+            }
+            body.extend_from_slice(&chunk);
+        }
+        return Ok(Fetched { status, body });
+    }
+    Err("the server redirected too often".to_owned())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

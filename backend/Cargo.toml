@@ -41,3 +41,4 @@ testcontainers-modules = { version = "0.13", features = ["postgres"] }
 proptest = "1"
 http-body-util = "0.1"
 quick-xml = "0.37"
+zip = { version = "2", default-features = false, features = ["deflate"] }

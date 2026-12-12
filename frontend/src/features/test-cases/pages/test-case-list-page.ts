@@ -30,6 +30,7 @@ import { EmptyStateComponent } from '../../../shared/components/empty-state/empt
 import { KpiComponent } from '../../../shared/components/kpi/kpi';
 import { MessageBarComponent } from '../../../shared/components/message-bar/message-bar';
 import { PageHeaderComponent } from '../../../shared/components/page-header/page-header';
+import type { CiConnectionDialogData } from '../../test-results/ci-connection-dialog';
 import type { ImportResultsDialogData } from '../../test-results/import-results-dialog';
 import {
   EMPTY_COLUMNS, EMPTY_FILTERS, FILTER_COLUMNS, GROUP_OPTIONS, GroupKey, PAGE_SIZE, SortKey, SortState,
@@ -520,6 +521,18 @@ export class TestCaseListPageComponent {
       imported: () => this.onImported(),
     };
     const ref = this.dialog.open(ImportResultsDialogComponent, { data, width: '37.5rem' });
+    await firstValueFrom(ref.afterClosed(), { defaultValue: undefined });
+  }
+
+  /** Opens the CI connection dialog (FR-158), loaded on first use. */
+  async openCiConnection(): Promise<void> {
+    const { CiConnectionDialogComponent } = await import('../../test-results/ci-connection-dialog');
+    const data: CiConnectionDialogData = {
+      projects: this.projects().map(p => ({ id: p.id, name: p.name })),
+      projectId: this.importProject(),
+      imported: () => this.onImported(),
+    };
+    const ref = this.dialog.open(CiConnectionDialogComponent, { data, width: '37.5rem' });
     await firstValueFrom(ref.afterClosed(), { defaultValue: undefined });
   }
 

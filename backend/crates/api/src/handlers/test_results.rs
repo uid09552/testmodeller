@@ -44,19 +44,34 @@ pub async fn import(
     headers: HeaderMap,
     body: Bytes,
 ) -> ApiResult<Json<ImportReportDto>> {
-    let file = results_import::parse(q.format, &body).map_err(|e| match e {
-        ParseError::TooLarge => ApiError::new(StatusCode::PAYLOAD_TOO_LARGE, e.to_string()),
-        _ => ApiError::bad_request(format!("cannot import this file: {e}")),
-    })?;
-    let candidates = Candidates::new(state.store.project_test_case_names(project_id).await?);
     let source = match file_name(&headers) {
         Some(name) => format!("{}: {name}", q.format.as_str()),
         None => q.format.as_str().to_owned(),
     };
+    Ok(Json(
+        import_bytes(&state, project_id, q.format, &body, &source, q.dry_run).await?,
+    ))
+}
+
+/// Parses `body`, matches it to the project's test cases and records one run (unless `dry_run`). Shared by the upload
+/// and the CI connection (ADR 0079), so both give the same matching, de-duplication and webhook.
+pub async fn import_bytes(
+    state: &AppState,
+    project_id: Uuid,
+    format: ResultFormat,
+    body: &[u8],
+    source: &str,
+    dry_run: bool,
+) -> ApiResult<ImportReportDto> {
+    let file = results_import::parse(format, body).map_err(|e| match e {
+        ParseError::TooLarge => ApiError::new(StatusCode::PAYLOAD_TOO_LARGE, e.to_string()),
+        _ => ApiError::bad_request(format!("cannot import this file: {e}")),
+    })?;
+    let candidates = Candidates::new(state.store.project_test_case_names(project_id).await?);
 
     let now = Utc::now();
     let mut report = ImportReportDto {
-        dry_run: q.dry_run,
+        dry_run,
         total: file.results.len(),
         ..Default::default()
     };
@@ -88,13 +103,13 @@ pub async fn import(
     let already = state.store.recorded_in_run(&ids, &file.run_id).await?;
     report.duplicates += already.len();
     rows.retain(|r| !already.contains(&r.test_case_id));
-    if !q.dry_run {
+    if !dry_run {
         report.recorded = state
             .store
-            .record_results(project_id, &file.run_id, &source, &rows)
+            .record_results(project_id, &file.run_id, source, &rows)
             .await?;
         crate::webhooks::queue(
-            &state,
+            state,
             project_id,
             "results.imported",
             serde_json::json!({
@@ -107,7 +122,7 @@ pub async fn import(
         )
         .await;
     }
-    Ok(Json(report))
+    Ok(report)
 }
 
 /// Query of `GET /test-cases/{testCaseId}/results`.
