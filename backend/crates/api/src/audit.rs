@@ -48,6 +48,10 @@ pub fn classify(method: &Method, path: &str) -> Option<Change> {
     if segments.is_empty() {
         return None;
     }
+    // Marking one's own notifications read is not a change to the plan or the model.
+    if segments.starts_with(&["me", "notifications"]) {
+        return None;
+    }
     let last_id = segments.iter().rposition(|s| Uuid::parse_str(s).is_ok());
     let entity_id = last_id.and_then(|i| Uuid::parse_str(segments[i]).ok());
     let (entity, action) = match last_id {
