@@ -12,6 +12,7 @@ mod dr_evidence;
 mod drift;
 mod export;
 mod models;
+mod notifications;
 mod organization;
 mod patterns;
 mod requirements;
@@ -49,6 +50,7 @@ pub use export::{
     ImportFeature, ImportModel, ImportTestCase,
 };
 pub use models::{ModelMeta, StateRecord, TransitionRecord};
+pub use notifications::{ExpiringAcceptance, OverdueAction, WaitingProposals};
 pub use organization::{
     FeatureFields, NamedFields, SearchHit, SearchType, TreeComponent, TreeFeature, TreeModel,
 };
