@@ -3,6 +3,8 @@
                   subtitle="Every test case of your tenant, loaded as you scroll. Filter columns like in a spreadsheet, group, sort. Double-click a row to edit its Gherkin.">
     <button matButton="outlined" type="button" [disabled]="projects().length === 0"
             (click)="openImport()"><mat-icon>upload</mat-icon>Import results</button>
+    <button matButton="outlined" type="button" [disabled]="projects().length === 0"
+            (click)="openCiConnection()"><mat-icon>cloud_sync</mat-icon>CI connection</button>
     <button matButton="filled" type="button" [disabled]="!total()"
             (click)="exportGherkin()"><mat-icon>download</mat-icon>Export Gherkin</button>
   </tm-page-header>

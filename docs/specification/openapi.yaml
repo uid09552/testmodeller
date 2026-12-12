@@ -12,6 +12,7 @@ tags:
   - name: System
   - name: Projects
   - name: Audit
+  - name: CiConnection
   - name: Components
   - name: Features
   - name: Models
@@ -842,6 +843,40 @@ paths:
         '200': { description: OK, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/WebhookDelivery' } } } } }
         '404': { $ref: '#/components/responses/Problem' }
 
+  /projects/{projectId}/ci:
+    parameters: [ { $ref: '#/components/parameters/ProjectId' } ]
+    get:
+      tags: [CiConnection]
+      summary: The CI connection of the project (never the token)
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/CiConnection' } } } }
+        '404': { $ref: '#/components/responses/Problem' }
+    put:
+      tags: [CiConnection]
+      summary: Create (201) or replace (200) the CI connection. The token is sealed and never returned; leave it out to keep the stored one. Editor only
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/CiConnectionInput' } } }
+      responses:
+        '200': { description: Replaced, content: { application/json: { schema: { $ref: '#/components/schemas/CiConnection' } } } }
+        '201': { description: Created, content: { application/json: { schema: { $ref: '#/components/schemas/CiConnection' } } } }
+        '400': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+    delete:
+      tags: [CiConnection]
+      summary: Remove the connection; imported results stay. Editor only
+      responses:
+        '204': { description: Removed }
+        '404': { $ref: '#/components/responses/Problem' }
+  /projects/{projectId}/ci/sync:
+    parameters: [ { $ref: '#/components/parameters/ProjectId' } ]
+    post:
+      tags: [CiConnection]
+      summary: Read the latest artefact now and import it as runs (a run that was imported before records nothing). Editor only
+      responses:
+        '200': { description: Imported or unchanged, content: { application/json: { schema: { $ref: '#/components/schemas/CiSyncResult' } } } }
+        '404': { $ref: '#/components/responses/Problem' }
+        '502': { description: The CI server refused, did not answer or sent nothing usable; the reason is also on the connection, content: { application/problem+json: { schema: { $ref: '#/components/schemas/Problem' } } } }
   /projects/{projectId}/tracker:
     parameters: [ { $ref: '#/components/parameters/ProjectId' } ]
     get:
@@ -3240,6 +3275,47 @@ components:
                     ref: { type: string }
                     text: { type: string }
                     status: { $ref: '#/components/schemas/RequirementStatus' }
+    CiConnectionInput:
+      type: object
+      required: [provider, repository, artifactName, format]
+      additionalProperties: false
+      properties:
+        provider: { type: string, enum: [github-actions, azure-pipelines] }
+        baseUrl: { type: string, maxLength: 2048, description: 'Own server (GitHub Enterprise API, Azure DevOps Server); https and a public address, like webhooks. Empty for api.github.com or dev.azure.com' }
+        repository: { type: string, description: 'owner/repository (GitHub) or organization/project (Azure DevOps)' }
+        artifactName: { type: string, minLength: 1, maxLength: 100, description: Name of the artefact the pipeline publishes; it is a zip with .xml (JUnit) or .json (Cucumber) files }
+        format: { type: string, enum: [junit, cucumber] }
+        enabled: { type: boolean, default: true, description: A background job reads enabled connections every ten minutes }
+        secret: { type: string, minLength: 1, maxLength: 4096, description: 'Access token (GitHub: read access to Actions; Azure: a PAT with Build read). Write-only' }
+    CiConnection:
+      type: object
+      required: [provider, repository, artifactName, format, enabled, hasSecret, createdAt, updatedAt]
+      properties:
+        provider: { type: string, enum: [github-actions, azure-pipelines] }
+        baseUrl: { type: string }
+        repository: { type: string }
+        artifactName: { type: string }
+        format: { type: string, enum: [junit, cucumber] }
+        enabled: { type: boolean }
+        hasSecret: { type: boolean, description: The token is stored; its value is never returned }
+        lastArtifact: { type: string, description: The artefact (GitHub) or build (Azure) read last; the same one is not read twice }
+        lastSyncedAt: { type: string, format: date-time }
+        lastStatus: { type: string, enum: [imported, unchanged, failed] }
+        lastError: { type: string }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+    CiSyncResult:
+      type: object
+      required: [status, files, matched, recorded, duplicates, unmatched, ambiguous]
+      properties:
+        status: { type: string, enum: [imported, unchanged] }
+        artifact: { type: string }
+        files: { type: integer }
+        matched: { type: integer }
+        recorded: { type: integer }
+        duplicates: { type: integer }
+        unmatched: { type: integer }
+        ambiguous: { type: integer }
     TrackerInput:
       type: object
       required: [provider, baseUrl, projectKey]
