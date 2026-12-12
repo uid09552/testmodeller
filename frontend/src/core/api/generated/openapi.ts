@@ -9570,6 +9570,8 @@ export interface components {
             controlIds: components["schemas"]["Id"][];
             /** @description A verified control is linked */
             covered: boolean;
+            /** @description STRIDE categories the item speaks to; only for the items of the starter sets (ADR 0078) */
+            strideCategories: components["schemas"]["StrideCategory"][];
         };
         UseCaseStep: {
             text: string;

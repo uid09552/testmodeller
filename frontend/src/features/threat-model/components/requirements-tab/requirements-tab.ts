@@ -89,6 +89,12 @@ export class RequirementsTabComponent {
     this.dialog.open(CatalogDialogComponent, { width: '44rem', autoFocus: 'first-tabbable' });
   }
 
+  /** The STRIDE categories of an item as words, e.g. "Spoofing, tampering". */
+  strideLabel(row: RequirementMapping): string {
+    const words = row.strideCategories.map(c => humanize(c).toLowerCase());
+    return words.join(', ').replace(/^./, c => c.toUpperCase());
+  }
+
   setStatus(row: RequirementMapping, status: RequirementStatus): void {
     void this.req.set(row, { status });
   }

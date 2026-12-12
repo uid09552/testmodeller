@@ -53,8 +53,8 @@ runbook; double-click or Enter opens it.
 
 - The guide header shows a readiness score from 0 to 100 and what is missing. The **Explorer** page (*Explore
   projects*, top of the tree) shows the score of every project of your tenant as `DR 72 %`.
-- **Analysis** shows the dependency analysis, the strategy check and how far the plan meets 14 requirements of
-  NIST SP 800-34 and BSI 200-4. It is a planning aid, not a certification.
+- **Analysis** shows the dependency analysis, the strategy check and how far the plan meets 21 requirements of
+  NIST SP 800-34, BSI 200-4 and ISO 22301. It is a planning aid, not a certification.
 
 ## Approve and keep the plan
 

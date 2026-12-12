@@ -70,6 +70,20 @@ rows. **CON.3** (backup concept) is what a *backup and restore* strategy must sa
 intervals that meet the RPO, restore tests that meet the RTO, offsite or immutable copies. The strategy
 type `backup_restore` is only credible once a DR test with a measured RTO exists.
 
+## ISO 22301 clauses
+
+Summarised from the business continuity management system standard (clauses 8 and 9, 10.2); check the official text.
+
+| Clause | Guide stage | Data | Computed check |
+| --- | --- | --- | --- |
+| 8.2.2 Business impact analysis | 1, 2 | `business-impacts`, objectives | compliance *8.2.2* |
+| 8.2.3 Risk assessment | 4 | `disruptions` (every one decided) | compliance *8.2.3* |
+| 8.3 Continuity strategies and solutions | 5 | `strategies` | strategy check; compliance *8.3* |
+| 8.4 Continuity plans and procedures | 6, 7 | approved `runbooks`, `roles` | compliance *8.4* |
+| 8.5 Exercise programme | 8 | `tests` completed within 365 days | compliance *8.5* |
+| 9.1 Monitoring and measurement | 8 | `tests` with measured RTO | compliance *9.1* |
+| 10.2 Continual improvement | 8 | `action-items`, none overdue | compliance *10.2* |
+
 ## What good looks like, per stage
 
 1. **IT service**: owner named; MTPD, RTO, RPO set; RTO ≤ MTPD; criticality chosen. MTPD comes from the BIA: the shortest outage at which a process is rated high (3) or severe (4); RTO is clearly below it; criticality is tier 1 when a severe rating occurs within 4 hours.
