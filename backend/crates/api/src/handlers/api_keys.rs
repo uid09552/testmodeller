@@ -121,7 +121,7 @@ pub async fn create(
     // An upload key writes test results of one project: that needs the Editor role, and the
     // project is named in the body, so the tenant guard cannot see it (AGENTS.md rule 10).
     if let Some(project) = input.project_id {
-        if identity.role != crate::auth::Role::Editor {
+        if !identity.role.can_write() {
             return Err(ApiError::new(
                 StatusCode::FORBIDDEN,
                 "the Editor role is needed to create a key that uploads test results",
@@ -141,7 +141,12 @@ pub async fn create(
             name,
             prefix: &prefix,
             hash: &hash,
-            role: identity.role.as_str(),
+            // A key of an admin is an editor key (ADR 0077).
+            role: if identity.role.can_write() {
+                "Editor"
+            } else {
+                "User"
+            },
             project_id: input.project_id,
             expires_at: Some(Utc::now() + Duration::days(days)),
         })

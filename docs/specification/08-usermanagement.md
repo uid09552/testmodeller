@@ -24,8 +24,9 @@ Source requirements, as given:
 5. The claim name for the org id is configurable; the default is `tenant`. The
    org id and the role may sit in a nested claim, e.g.
    `"edge.siemens.cloud": { "tenant": "xyz", "roles": ["Editor"] }`.
-6. Roles are `Editor` and `User`. `User` suffices for all `GET` requests; every
-   mutating request (`POST`, `PUT`, `PATCH`, `DELETE`) requires `Editor`.
+6. Roles are `Admin`, `Editor` and `User`. `User` suffices for all `GET` requests; every
+   mutating request (`POST`, `PUT`, `PATCH`, `DELETE`) requires `Editor` or `Admin`. `Admin` can do what an
+   `Editor` can and also reads the audit log (`GET /audit`, ADR 0077). The highest role in the claim wins.
 7. The JWKS well-known URL is configurable and is used to fetch the public key.
 8. The user profile sits in the top-right corner and offers logout.
 9. The deployment adds an APISIX container as the central gateway, performing
@@ -84,10 +85,11 @@ them and `GET /jobs/{id}` is scoped to it.
 
 ## Roles
 
-| Method | `User` | `Editor` |
-| --- | --- | --- |
-| `GET` | yes | yes |
-| `POST`, `PUT`, `PATCH`, `DELETE` | `403` | yes |
+| Method | `User` | `Editor` | `Admin` |
+| --- | --- | --- | --- |
+| `GET` | yes | yes | yes |
+| `POST`, `PUT`, `PATCH`, `DELETE` | `403` | yes | yes |
+| `GET /audit`, `GET /audit/export` | `403` | `403` | yes |
 
 The rule is applied by method, not per route, so a new endpoint is covered the
 day it is added.
@@ -102,7 +104,7 @@ key in Settings and hands it to the client.
   from the OS). It is returned once; only its SHA-256 hash is stored, with a
   short prefix to recognise it in the list.
 - A key belongs to the caller's `sub` and tenant and carries the caller's role
-  at creation, so a `User` gets a read-only key. A token without `sub` cannot
+  at creation, so a `User` gets a read-only key; the key of an `Admin` is an `Editor` key, because an API key never reads the audit log. A token without `sub` cannot
   own keys (`403`).
 - Keys expire: `expiresInDays` defaults to 90, at most 365. At most 10 active
   keys per user. `DELETE /me/api-keys/{id}` revokes one at once; expired and
