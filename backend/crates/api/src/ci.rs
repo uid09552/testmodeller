@@ -170,7 +170,10 @@ pub fn extract(archive: &[u8], format: ResultFormat) -> Result<Vec<(String, Vec<
         let file = zip
             .by_index(i)
             .map_err(|_| "the archive could not be read".to_owned())?;
-        let name = file.name().to_owned();
+        // A name that is not valid in the archive (zip 9 reports it as an error) is not a result file.
+        let Ok(name) = file.name().map(|n| n.into_owned()) else {
+            continue;
+        };
         if file.is_dir() || !name.to_ascii_lowercase().ends_with(ext) {
             continue;
         }
