@@ -498,6 +498,10 @@ pub async fn delete_item(
 ) -> ApiResult<StatusCode> {
     let kind = kind_of(&kind)?;
     state.store.delete_dr_item(service_id, kind, id).await?;
+    // The files of a test or an action item go with it.
+    if matches!(kind, ItemKind::Test | ItemKind::ActionItem) {
+        state.store.delete_dr_evidence_of(service_id, id).await?;
+    }
     audit(
         &state,
         &identity,

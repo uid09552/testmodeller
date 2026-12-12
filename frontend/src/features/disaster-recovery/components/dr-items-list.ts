@@ -12,6 +12,7 @@ import { ConfirmService } from '../../../core/ui/confirm';
 import { ToastService } from '../../../core/ui/toast';
 import { EmptyStateComponent, MessageBarComponent } from '../../../shared/components';
 import { errorMessage } from '../../threat-model/state/threat-model.store';
+import { DrEvidenceData, DrEvidenceDialogComponent } from './dr-evidence-dialog';
 import { DrFormData, DrFormDialogComponent } from './dr-form-dialog';
 import { humanize, itemName, KindConfig, KINDS, Option, riskScore, toFormValues } from '../state/dr-config';
 import { MenuAction } from '../../../shared/components/context-menu/context-menu';
@@ -218,8 +219,22 @@ export class DrItemsListComponent {
     ...(this.cfg().kind === 'runbooks'
       ? [{ label: 'Declare a recovery', icon: 'play_arrow', disabled: !this.hasSteps(item), run: () => this.declare(item) }]
       : []),
+    ...(this.cfg().kind === 'tests' || this.cfg().kind === 'action-items'
+      ? [{ label: 'Evidence', icon: 'attach_file', run: () => this.evidence(item) }]
+      : []),
     { label: 'Delete', icon: 'delete', danger: true, divider: true, run: () => this.remove(item) },
   ];
+
+  /** The evidence files of a test or an action item. */
+  evidence(item: DrItem): void {
+    const service = this.serviceId();
+    if (!service) return;
+    const data: DrEvidenceData = {
+      service, canWrite: true, title: this.name(item),
+      target: { kind: this.cfg().kind === 'tests' ? 'test' : 'action_item', id: item.id },
+    };
+    this.dialog.open(DrEvidenceDialogComponent, { data, width: '32rem', maxWidth: '95vw' });
+  }
 
   /** The menu of the ticked rows: delete them all after one confirmation (#172). */
   readonly selectionActions = (ids: string[]): MenuAction[] => [

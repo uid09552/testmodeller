@@ -2,6 +2,7 @@ import {
   ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked,
 } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
+import { MatIconModule } from '@angular/material/icon';
 import { MatDialog } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
@@ -14,6 +15,7 @@ import { EmptyStateComponent, MessageBarComponent, StatusPillComponent, PageHead
 import { DrApi, Run, RunStep, StepState } from '../../../core/api/dr-api';
 import { ApiError } from '../../../core/api/api-error';
 import { errorMessage } from '../../threat-model/state/threat-model.store';
+import { DrEvidenceData, DrEvidenceDialogComponent } from '../components/dr-evidence-dialog';
 import { DrFormData, DrFormDialogComponent } from '../components/dr-form-dialog';
 import { Field, humanize } from '../state/dr-config';
 import { DrContext } from '../state/dr-context';
@@ -53,7 +55,7 @@ const PILL: Record<StepState, 'neutral' | 'information' | 'success' | 'danger' |
  */
 @Component({
   selector: 'tm-dr-runs-page',
-  imports: [PageHeaderComponent, EmptyStateComponent, MatButtonModule, MatFormFieldModule, MatProgressSpinnerModule, MatSelectModule,
+  imports: [MatIconModule, PageHeaderComponent, EmptyStateComponent, MatButtonModule, MatFormFieldModule, MatProgressSpinnerModule, MatSelectModule,
     MatTableModule, MessageBarComponent, StatusPillComponent],
   template: `
     <section class="dr" aria-labelledby="dr-title">
@@ -84,6 +86,7 @@ const PILL: Record<StepState, 'neutral' | 'information' | 'success' | 'danger' |
                 {{ r.status === 'active' ? 'Active' : r.outcome === 'completed' ? 'Closed, completed' : 'Closed, aborted' }}
               </tm-pill>
               <span class="tm-body-sm">{{ progress(r) }}</span>
+              <button matButton type="button" (click)="evidence(r)"><mat-icon>attach_file</mat-icon>Evidence</button>
               @if (r.status === 'active') {
                 <button matButton="outlined" type="button" (click)="close(r)">Close recovery</button>
               }
@@ -112,6 +115,8 @@ const PILL: Record<StepState, 'neutral' | 'information' | 'success' | 'danger' |
               <ng-container matColumnDef="actions">
                 <th mat-header-cell *matHeaderCellDef scope="col"><span class="dr__sr">Actions</span></th>
                 <td mat-cell *matCellDef="let s" class="dr__actions">
+                  <button matIconButton type="button" [attr.aria-label]="'Evidence of ' + s.title"
+                          (click)="evidence(r, s)"><mat-icon>attach_file</mat-icon></button>
                   @if (r.status === 'active') {
                     @for (m of movesOf(s.state); track m.to) {
                       <button matButton="outlined" type="button" [disabled]="busy() !== null"
@@ -174,6 +179,17 @@ export class DrRunsPageComponent {
       const id = this.ctx.selectedId();
       untracked(() => void this.reload(id));
     });
+  }
+
+  /** The evidence files of the whole run, or of one step. */
+  evidence(r: Run, step?: RunStep): void {
+    const service = this.ctx.selectedId();
+    if (!service) return;
+    const data: DrEvidenceData = {
+      service, target: { kind: 'run', id: r.id }, stepId: step?.id, canWrite: true,
+      title: step ? `${r.runbookName}, ${step.title}` : r.runbookName,
+    };
+    this.dialog.open(DrEvidenceDialogComponent, { data, width: '32rem', maxWidth: '95vw' });
   }
 
   runLabel(r: Run): string {

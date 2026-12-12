@@ -43,6 +43,11 @@ export class ApiClient {
     return this.run(this.http.get(url(path), { ...init(opts), responseType: 'text' }));
   }
 
+  /** `GET` of a binary body (a file download), sent with the same credentials as every call. */
+  getBlob(path: string, opts: RequestOptions = {}): Promise<Blob> {
+    return this.run(this.http.get(url(path), { ...init(opts), responseType: 'blob' }));
+  }
+
   post<T>(path: string, body: unknown = {}, opts: RequestOptions = {}): Promise<T> {
     return this.run(this.http.post<T>(url(path), body, init(opts)));
   }

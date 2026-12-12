@@ -3,6 +3,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { ToastService } from '../../../core/ui/toast';
 import { MessageBarComponent, PageHeaderComponent } from '../../../shared/components';
+import { saveBlob } from '../components/dr-evidence-dialog';
 import { DrApi, PlanVersion } from '../../../core/api/dr-api';
 import { errorMessage } from '../../threat-model/state/threat-model.store';
 import { DrContext } from '../state/dr-context';
@@ -55,6 +56,7 @@ import { DrContext } from '../state/dr-context';
                 <button matButton type="button" (click)="showDraft()">Back to the draft</button>
               }
               <button matButton="outlined" type="button" (click)="download()">Download Markdown</button>
+              <button matButton="outlined" type="button" (click)="evidencePackage()">Download evidence package</button>
             </span>
           </div>
           <pre class="dr__text tm-code" tabindex="0" aria-label="Handbook text">{{ shown() }}</pre>
@@ -148,6 +150,17 @@ export class DrPlanPageComponent {
       this.error.set(errorMessage(e));
     } finally {
       this.busy.set(false);
+    }
+  }
+
+  /** Every evidence file with a manifest of checksums, as one zip (ADR 0080). */
+  async evidencePackage(): Promise<void> {
+    const service = this.ctx.selectedId();
+    if (!service) return;
+    try {
+      saveBlob(await this.api.evidencePackage(service), 'evidence-package.zip');
+    } catch (e) {
+      this.error.set(errorMessage(e));
     }
   }
 
