@@ -4224,6 +4224,94 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/me/notifications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What needs the caller's attention, computed live for the caller's tenant
+         * @description Acceptances of threats ending within 30 days or already over, DR action items past their due date and not done, and projects with proposals waiting for a decision. Unread first, at most 100 items; `unread` and `total` count all. `/me/*` is the caller's own account, so every role may read and mark. Read state is kept per user.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description Only items whose owner is the caller (proposals are left out) */
+                    mine?: boolean;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Notifications"];
+                    };
+                };
+                400: components["responses"]["Problem"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/notifications/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Mark items read (by key) or all of them; answers the list */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        keys?: string[];
+                        /** @default false */
+                        all?: boolean;
+                    };
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Notifications"];
+                    };
+                };
+                422: components["responses"]["Problem"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/me/api-keys": {
         parameters: {
             query?: never;
@@ -10092,11 +10180,42 @@ export interface components {
             failed: number;
             controlsImplemented: number;
         };
+        Notification: {
+            /** @description Stable for the thing and its date; a changed date is a new notification */
+            key: string;
+            /** @enum {string} */
+            kind: "acceptance_expiring" | "dr_action_overdue" | "proposals_waiting";
+            /** Format: uuid */
+            projectId: string;
+            projectName: string;
+            /**
+             * Format: uuid
+             * @description The threat
+             */
+            refId: string;
+            /** Format: uuid */
+            threatModelId?: string;
+            title: string;
+            owner?: string;
+            /**
+             * Format: date
+             * @description When the acceptance ends or the action was due
+             */
+            date?: string;
+            /** @description Proposals waiting */
+            count?: number;
+            read: boolean;
+        };
+        Notifications: {
+            unread: number;
+            total: number;
+            items: components["schemas"]["Notification"][];
+        };
         WebhookInput: {
             name: string;
             /** @description An https URL that resolves to public addresses only */
             url: string;
-            events: ("testCases.generated" | "results.imported" | "proposal.decided")[];
+            events: ("testCases.generated" | "results.imported" | "proposal.decided" | "reminder.due")[];
             /** @default true */
             enabled?: boolean;
         };
@@ -10155,7 +10274,7 @@ export interface components {
         WebhookDelivery: {
             id: components["schemas"]["Id"];
             /** @enum {string} */
-            event: "ping" | "testCases.generated" | "results.imported" | "proposal.decided";
+            event: "ping" | "testCases.generated" | "results.imported" | "proposal.decided" | "reminder.due";
             /** @enum {string} */
             status: "pending" | "sending" | "succeeded" | "failed";
             attempts: number;

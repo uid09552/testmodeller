@@ -13,6 +13,7 @@ pub mod export;
 pub mod imports;
 pub mod management;
 pub mod models;
+pub mod notifications;
 pub mod organization;
 pub mod patterns;
 pub mod releases;

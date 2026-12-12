@@ -17,10 +17,11 @@ use crate::egress;
 use crate::AppState;
 
 /// Events a webhook may subscribe to, and `ping`, which only a test sends.
-pub const EVENTS: [&str; 3] = [
+pub const EVENTS: [&str; 4] = [
     "testCases.generated",
     "results.imported",
     "proposal.decided",
+    "reminder.due",
 ];
 pub const PING: &str = "ping";
 

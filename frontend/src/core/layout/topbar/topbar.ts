@@ -10,11 +10,12 @@ import { SearchService } from '../../search/search';
 import { ThemeService, ColorScheme } from '../../ui/theme';
 import { NavState } from '../nav-state';
 import { BreadcrumbComponent } from './breadcrumb';
+import { NotificationsComponent } from './notifications';
 
 /** The top app bar: navigation toggle, product name, breadcrumb, global actions, user menu. */
 @Component({
   selector: 'tm-topbar',
-  imports: [BreadcrumbComponent, RouterLink, MatToolbarModule, MatButtonModule, MatIconModule, MatMenuModule, MatDividerModule],
+  imports: [BreadcrumbComponent, NotificationsComponent, RouterLink, MatToolbarModule, MatButtonModule, MatIconModule, MatMenuModule, MatDividerModule],
   templateUrl: './topbar.html',
   styleUrl: './topbar.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

@@ -13,6 +13,7 @@ tags:
   - name: Projects
   - name: Audit
   - name: CiConnection
+  - name: Notifications
   - name: Components
   - name: Features
   - name: Models
@@ -1075,6 +1076,37 @@ paths:
       requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/AiSettingsInput' } } } }
       responses:
         '200': { description: Saved, content: { application/json: { schema: { $ref: '#/components/schemas/AiSettings' } } } }
+
+  /me/notifications:
+    get:
+      tags: [Notifications]
+      summary: What needs the caller's attention, computed live for the caller's tenant
+      description: >-
+        Acceptances of threats ending within 30 days or already over, DR action items past their due date and not done,
+        and projects with proposals waiting for a decision. Unread first, at most 100 items; `unread` and `total` count all.
+        `/me/*` is the caller's own account, so every role may read and mark. Read state is kept per user.
+      parameters:
+        - { name: mine, in: query, description: Only items whose owner is the caller (proposals are left out), schema: { type: boolean, default: false } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Notifications' } } } }
+        '400': { $ref: '#/components/responses/Problem' }
+  /me/notifications/read:
+    post:
+      tags: [Notifications]
+      summary: Mark items read (by key) or all of them; answers the list
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                keys: { type: array, maxItems: 200, items: { type: string, minLength: 1, maxLength: 100 } }
+                all: { type: boolean, default: false }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Notifications' } } } }
+        '422': { $ref: '#/components/responses/Problem' }
 
   /me/api-keys:
     get:
@@ -3382,13 +3414,35 @@ components:
         changed: { type: integer }
         failed: { type: integer }
         controlsImplemented: { type: integer }
+    Notification:
+      type: object
+      required: [key, kind, projectId, projectName, refId, title, read]
+      properties:
+        key: { type: string, description: Stable for the thing and its date; a changed date is a new notification }
+        kind: { type: string, enum: [acceptance_expiring, dr_action_overdue, proposals_waiting] }
+        projectId: { type: string, format: uuid }
+        projectName: { type: string }
+        refId: { type: string, format: uuid, description: The threat, the DR action item or the project }
+        threatModelId: { type: string, format: uuid }
+        title: { type: string }
+        owner: { type: string }
+        date: { type: string, format: date, description: When the acceptance ends or the action was due }
+        count: { type: integer, description: Proposals waiting }
+        read: { type: boolean }
+    Notifications:
+      type: object
+      required: [unread, total, items]
+      properties:
+        unread: { type: integer }
+        total: { type: integer }
+        items: { type: array, items: { $ref: '#/components/schemas/Notification' } }
     WebhookInput:
       type: object
       required: [name, url, events]
       properties:
         name: { type: string, minLength: 1, maxLength: 200 }
         url: { type: string, maxLength: 2048, description: An https URL that resolves to public addresses only }
-        events: { type: array, minItems: 1, items: { type: string, enum: [testCases.generated, results.imported, proposal.decided] } }
+        events: { type: array, minItems: 1, items: { type: string, enum: [testCases.generated, results.imported, proposal.decided, reminder.due] } }
         enabled: { type: boolean, default: true }
     SavedViewInput:
       type: object
@@ -3446,7 +3500,7 @@ components:
       required: [id, event, status, attempts, createdAt, updatedAt]
       properties:
         id: { $ref: '#/components/schemas/Id' }
-        event: { type: string, enum: [ping, testCases.generated, results.imported, proposal.decided] }
+        event: { type: string, enum: [ping, testCases.generated, results.imported, proposal.decided, reminder.due] }
         status: { type: string, enum: [pending, sending, succeeded, failed] }
         attempts: { type: integer }
         httpStatus: { type: integer }

@@ -35,7 +35,7 @@ use crate::ai_service::AiService;
 use crate::auth::{AuthMode, Authenticator};
 use crate::handlers::{
     ai, api_keys as keys, arch_tasks as at, attack_trees as atree, audit_log, ci as cim,
-    comments as cmt, dr, drift, export, imports as imp, management as mgmt, models,
+    comments as cmt, dr, drift, export, imports as imp, management as mgmt, models, notifications,
     organization as org, patterns as pat, releases as rel, requirements as req, surface,
     templates as tpl, test_cases as tc, test_results as results, threat_ai, threat_model as tmh,
     tracker as trk, use_cases as uc, views, webhooks as wh,
@@ -160,6 +160,8 @@ fn api(state: AppState, auth: AuthMode, mcp: Option<mcp_http::McpState>) -> Rout
             get(cim::get).put(cim::save).delete(cim::delete),
         )
         .route("/projects/{id}/ci/sync", post(cim::sync))
+        .route("/me/notifications", get(notifications::list))
+        .route("/me/notifications/read", post(notifications::mark_read))
         .route("/audit", get(audit_log::list))
         .route("/audit/export", get(audit_log::export))
         .route("/projects/{id}/views", get(views::list).post(views::create))
