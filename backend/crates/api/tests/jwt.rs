@@ -375,3 +375,70 @@ async fn without_oauth_metadata_a_jwt_on_mcp_is_not_accepted() {
         "tokens are accepted only when OAuth is configured"
     );
 }
+
+#[tokio::test]
+async fn only_an_admin_reads_the_audit_log_and_only_of_its_own_tenant() {
+    let app = common::app().await;
+    let router = jwt_router(&app).await;
+    let as_role = |tenant: &str, role: &str| {
+        token(
+            KEY_A,
+            "a",
+            json!({ "tenant": tenant, "roles": [role] }),
+            3600,
+        )
+    };
+    // An editor writes (and is recorded), but may not read the log.
+    let editor = as_role("audit-t1", "Editor");
+    let (st, _) = call(
+        &router,
+        "POST",
+        "/projects",
+        Some(&editor),
+        Some(json!({ "name": "P" })),
+    )
+    .await;
+    assert_eq!(st, StatusCode::CREATED);
+    let (st, _) = call(&router, "GET", "/audit", Some(&editor), None).await;
+    assert_eq!(st, StatusCode::FORBIDDEN);
+    let (st, _) = call(
+        &router,
+        "GET",
+        "/audit",
+        Some(&as_role("audit-t1", "User")),
+        None,
+    )
+    .await;
+    assert_eq!(st, StatusCode::FORBIDDEN);
+
+    // An admin of the same tenant reads it; an admin of another tenant sees none of it.
+    let (st, log) = call(
+        &router,
+        "GET",
+        "/audit?area=projects",
+        Some(&as_role("audit-t1", "Admin")),
+        None,
+    )
+    .await;
+    assert_eq!(st, StatusCode::OK, "{log}");
+    assert_eq!(log.as_array().unwrap().len(), 1, "{log}");
+    let (_, other) = call(
+        &router,
+        "GET",
+        "/audit",
+        Some(&as_role("audit-t2", "admin")),
+        None,
+    )
+    .await;
+    assert!(other.as_array().unwrap().is_empty(), "{other}");
+    // An admin also writes.
+    let (st, _) = call(
+        &router,
+        "POST",
+        "/projects",
+        Some(&as_role("audit-t1", "Admin")),
+        Some(json!({ "name": "Q" })),
+    )
+    .await;
+    assert_eq!(st, StatusCode::CREATED);
+}

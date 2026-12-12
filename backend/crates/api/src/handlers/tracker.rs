@@ -566,11 +566,32 @@ async fn implement_control(state: &AppState, project: Uuid, control: Uuid) -> bo
     }
     let mut fields = c.fields.clone();
     fields.status = ControlStatus::Implemented;
-    state
+    let done = state
         .store
         .update_tm_control(tm.audit.id, control, c.audit.version, &fields)
         .await
-        .is_ok()
+        .is_ok();
+    if done {
+        // The tracker is the actor: no user is behind a webhook or the background sync (ADR 0077).
+        if let Ok(tenant) = state
+            .store
+            .tenant_of(tm_storage::TenantScope::Project, project)
+            .await
+        {
+            let row = tm_storage::NewAuditRow {
+                tenant: &tenant,
+                actor: Some("tracker"),
+                area: "threat-model",
+                action: "implement",
+                entity: "controls",
+                entity_id: Some(control),
+            };
+            if let Err(e) = state.store.record_audit(&row).await {
+                tracing::warn!(error = %e, "could not write the audit log");
+            }
+        }
+    }
+    done
 }
 
 /// Reads every ticket of a project again.

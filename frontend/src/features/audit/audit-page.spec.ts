@@ -34,7 +34,7 @@ describe('AuditPageComponent', () => {
 
   it('explains a 403 in words', async () => {
     const { f } = await render(async () => { throw new ApiError('no', 403); });
-    expect(f.nativeElement.textContent).toContain('needs the Editor role');
+    expect(f.nativeElement.textContent).toContain('needs the Admin role');
   });
 
   it('sends the filters; the to day includes the whole day', async () => {
