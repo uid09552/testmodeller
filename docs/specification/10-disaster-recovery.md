@@ -119,7 +119,7 @@ All computed, never stored (contract: `openapi-dr.yaml`, tag `DrAnalysis`):
   and RTO conflicts (a dependency's recovery time above the dependent element's).
 - **Strategy check.** Estimated RTO/RPO against the objective of the strategy's element, else of
   the service: `meets`, `gap` (with the minutes) or `no_objective`.
-- **Compliance.** 14 requirements of NIST SP 800-34 Rev. 1 and BSI 200-4, each `met`, `partial` or
+- **Compliance.** 21 requirements of NIST SP 800-34 Rev. 1, BSI 200-4 and ISO 22301 (7 clauses), each `met`, `partial` or
   `open` from what the plan holds, with a pointer to where to work on it. A planning aid, not a
   certification.
 - **Disruption catalog.** 21 common disruptions; suggestions are the ones the service has no

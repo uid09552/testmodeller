@@ -779,7 +779,7 @@ async fn analyses_handbook_and_plan_versions() {
     let (_, comp) = app
         .send("GET", &format!("/projects/{a}/dr/compliance"), None)
         .await;
-    assert_eq!(comp.as_array().unwrap().len(), 14);
+    assert_eq!(comp.as_array().unwrap().len(), 21);
 
     let (_, sug) = app
         .send(

@@ -19,7 +19,8 @@ Rules:
 - Minutes are whole numbers. RTO must not exceed MTPD; an element's RTO and RPO must not exceed the
   service's.
 
-What the standards ask for, by stage of the guide:
+What the standards ask for, by stage of the guide (the compliance check also maps seven ISO 22301 clauses: 8.2.2 BIA, 8.2.3 risk
+assessment, 8.3 strategies, 8.4 plans and procedures, 8.5 exercises, 9.1 measurement, 10.2 improvement):
 1. IT service: owner, MTPD (longest tolerable outage, BSI MTA), RTO (restore time, BSI WAZ), RPO (data
    loss, BSI MTDV). RTO <= MTPD. Derive MTPD from the business impacts: the shortest outage at which any
    process is rated 3 (high) or more. Set RTO clearly below MTPD so the recovery plus its validation fits,

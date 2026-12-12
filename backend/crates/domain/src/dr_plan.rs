@@ -322,6 +322,19 @@ pub fn compliance(d: &PlanData<'_>) -> Vec<Requirement> {
     let gaps = strategy_checks(d).iter().any(|c| c.status == "gap");
     let nist = "NIST SP 800-34";
     let bsi = "BSI 200-4";
+    let iso = "ISO 22301";
+    let decided = !d.disruptions.is_empty()
+        && d.disruptions
+            .iter()
+            .all(|(_, x)| x.decision != Decision::Undecided);
+    let some_decided = d
+        .disruptions
+        .iter()
+        .any(|(_, x)| x.decision != Decision::Undecided);
+    let measured = d
+        .tests
+        .iter()
+        .any(|(_, t)| t.measured_rto_minutes.is_some());
     vec![
         Requirement {
             standard: nist,
@@ -427,6 +440,64 @@ pub fn compliance(d: &PlanData<'_>) -> Vec<Requirement> {
             reference: "Kontinuierliche Verbesserung",
             title: "Improvement follow-ups tracked",
             status: st(!d.actions.is_empty(), false),
+            hint: "Action items",
+        },
+        Requirement {
+            standard: iso,
+            reference: "8.2.2",
+            title: "Business impact analysis with recovery objectives",
+            status: st(
+                !d.impacts.is_empty() && obj && mtpd,
+                !d.impacts.is_empty() || obj,
+            ),
+            hint: "Business impacts; IT services",
+        },
+        Requirement {
+            standard: iso,
+            reference: "8.2.3",
+            title: "Risk assessment: every disruption assessed and decided",
+            status: st(decided, some_decided),
+            hint: "Disruptions",
+        },
+        Requirement {
+            standard: iso,
+            reference: "8.3",
+            title: "Continuity strategies and solutions chosen and checked against the objectives",
+            status: st(
+                !d.strategies.is_empty() && covered == needing.len() && !gaps,
+                !d.strategies.is_empty(),
+            ),
+            hint: "Strategies",
+        },
+        Requirement {
+            standard: iso,
+            reference: "8.4",
+            title: "Continuity plans and procedures: approved runbooks and roles",
+            status: st(
+                approved && !d.roles.is_empty(),
+                approved || !d.runbooks.is_empty(),
+            ),
+            hint: "Runbooks; Roles",
+        },
+        Requirement {
+            standard: iso,
+            reference: "8.5",
+            title: "Exercise programme: a completed test within the last year",
+            status: st(tested, !d.tests.is_empty()),
+            hint: "DR tests",
+        },
+        Requirement {
+            standard: iso,
+            reference: "9.1",
+            title: "Monitoring and measurement: recovery time measured in a test",
+            status: st(measured, false),
+            hint: "DR tests",
+        },
+        Requirement {
+            standard: iso,
+            reference: "10.2",
+            title: "Continual improvement: follow-ups tracked and not overdue",
+            status: st(!d.actions.is_empty() && !overdue, false),
             hint: "Action items",
         },
     ]
@@ -1077,7 +1148,8 @@ mod tests {
         let s = service();
         let d = data(&s, &[], &[], &[]);
         let c = compliance(&d);
-        assert_eq!(c.len(), 14);
+        assert_eq!(c.len(), 21);
+        assert_eq!(c.iter().filter(|r| r.standard == "ISO 22301").count(), 7);
         assert!(c.iter().any(|r| r.status == "open"));
         assert!(approval_gate(&d).is_err());
     }

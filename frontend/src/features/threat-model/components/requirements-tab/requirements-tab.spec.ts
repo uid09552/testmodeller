@@ -8,7 +8,7 @@ import { RequirementsTabComponent } from './requirements-tab';
 const row = (ref: string, over: Partial<RequirementMapping> = {}): RequirementMapping => ({
   itemId: `i-${ref}`, catalogId: 'c1', catalogName: 'CIS Linux', standard: 'CIS', kind: 'benchmark', ref,
   text: `Item ${ref}`, componentTypes: ref === '1.1' ? ['service'] : [], status: 'open', threatIds: [], controlIds: [],
-  covered: false, ...over,
+  covered: false, strideCategories: [], ...over,
 });
 
 async function mount(rows: RequirementMapping[], catalogs = true) {
@@ -39,6 +39,11 @@ describe('RequirementsTabComponent', () => {
     expect(root.textContent).toContain('1 of 2 covered by a verified control');
     expect(root.textContent).toContain('Verified control');
     expect(root.textContent).toContain('Gap');
+  });
+
+  it('names the STRIDE categories of an item in words', async () => {
+    const { root } = await mount([row('A09', { strideCategories: ['repudiation', 'information-disclosure'] })]);
+    expect(root.textContent).toContain('STRIDE: Repudiation, information disclosure');
   });
 
   it('shows only the gaps when asked', async () => {

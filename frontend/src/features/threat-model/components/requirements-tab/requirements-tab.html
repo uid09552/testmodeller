@@ -59,6 +59,9 @@
               <td class="rq__text">
                 <span class="tm-body">{{ r.text }}</span>
                 @if (r.level) { <span class="tm-body-sm rq__level">Level {{ r.level }}</span> }
+                @if (r.strideCategories.length) {
+                  <span class="tm-body-sm rq__level">STRIDE: {{ strideLabel(r) }}</span>
+                }
                 @if (!benchmark() || !byType()) {
                   <span class="tm-body-sm rq__level">{{ r.catalogName }}</span>
                 }

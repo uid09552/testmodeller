@@ -278,6 +278,9 @@ linked control is verified**; a status alone never closes a gap. The report list
 items, counts per status and the gaps. A benchmark item can name component types, so a benchmark reads per type. Data
 classified restricted counts as high confidentiality for the rules.
 
+The items of the starter sets (ASVS, PCI DSS, ISO/IEC 27001, IEC 62443, OWASP Top 10) carry the STRIDE categories they speak to
+(`strideCategories` of a mapping row, ADR 0078, FR-157); the tab shows them in words. It is a reading aid and changes no status.
+
 ## Import
 
 An architecture can be imported (FR-135, ADR 0056) from a `.tm7` file, a JSON list or a CSV list. Preview returns a proposal

@@ -22,7 +22,7 @@ const STATUS: Record<string, { variant: 'success' | 'warning' | 'danger' | 'neut
 
 /**
  * What the data of an IT service says: restore order and single points of failure, whether
- * each strategy reaches the objective, how far the plan meets NIST SP 800-34 and BSI 200-4, and
+ * each strategy reaches the objective, how far the plan meets NIST SP 800-34, BSI 200-4 and ISO 22301, and
  * disruptions from the catalog that the service does not have yet.
  */
 @Component({
