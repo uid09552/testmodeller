@@ -34,7 +34,7 @@ related: [00-overview.md, 05-api.md, 06-ui.md, 07-ai-integration.md]
 - FR-149 A tenant holds up to 100,000 test cases: the list `GET /test-cases` filters (project, component, feature, model, status, origin, category, polarity, links, text or number), sorts (number, name, status, change) and pages with random access, and answers the number of matches; creating the 100,001st test case is refused with `409`; every test case has a stable number shown as `TC-n` (ADR 0069).
 - FR-150 The Test Cases page and the global search load test cases lazily: 100 rows per request as they scroll into view, at most 50 blocks in memory, and the search asks the server instead of reading every model; the model's test case list is paged (ADR 0069).
 - FR-152 Imports and drift read protocols: a flow in a `.tm7`, CSV or JSON source carries protocol, port, version, encryption and authentication; infrastructure code gives services and flow protocols from security rules and listeners, guessed from default ports with a warning, previewed before anything is saved; drift lists a changed protocol, port or encryption of a flow and a changed service as `changed` and never edits the model (ADR 0071).
-- FR-156 Every successful change through the API is recorded in an audit log (actor, area, kind of change, kind of entity, id, time; never content or secrets), tenant-scoped; the *Audit log* page filters it by user, area and date and exports CSV. It needs the Editor role until an admin role exists ([ADR 0077](../adr/0077-audit-log.md)).
+- FR-156 Every successful change through the API is recorded in an audit log (actor, area, kind of change, kind of entity, id, time; never content or secrets), tenant-scoped; the *Audit log* page filters it by user, area and date and exports CSV. It needs the Admin role ([ADR 0077](../adr/0077-audit-log.md)).
 - FR-155 A test case can carry a data table (at most 50 rows and 10 columns) whose columns fill `<column>` placeholders in its steps; *Expand* creates one concrete test case per row, deterministically and without duplicates when repeated; the Gherkin export writes a `Scenario Outline` with its `Examples`, the Playwright skeleton a loop over the rows ([ADR 0076](../adr/0076-test-case-data-tables.md)).
 - FR-154 Every table row has a right-click menu (also from the keyboard) with quick edits: status, priority, treatment, duplicate, copy ID and a confirmed delete, through the same API as the editor (ADR 0072).
 - FR-153 The pipeline gate has an optional `blockCleartextCrossings` check, off by default; the report lists protocols in use with crossings, cleartext crossings and exposed admin services (ADR 0071).
@@ -155,7 +155,7 @@ See [08-usermanagement.md](08-usermanagement.md).
 - FR-042 Verify the signature against a JWKS fetched from a configurable well-known URL.
 - FR-043 Take the tenant from a configurable, possibly nested claim (default `tenant`); reject a token without one.
 - FR-044 Scope every read and write to the caller's tenant.
-- FR-045 Allow `GET` for the `User` role; require `Editor` for every mutating method.
+- FR-045 Allow `GET` for the `User` role; require `Editor` (or `Admin`) for every mutating method; only `Admin` reads the audit log (FR-156).
 - FR-046 Offer logout from the user profile in the top-right corner.
 - FR-047 Perform the OIDC handshake in an APISIX gateway that forwards to the UI and the backend.
 - FR-048 Never expose a token to the SPA.

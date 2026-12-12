@@ -45,6 +45,8 @@ pub enum Role {
     User,
     /// Read and write.
     Editor,
+    /// Read and write, and reads the audit log (ADR 0077). Keys never carry it: a key of an admin is an `Editor` key.
+    Admin,
 }
 
 impl Role {
@@ -52,6 +54,7 @@ impl Role {
     fn parse(raw: &str) -> Option<Self> {
         match raw.trim().to_ascii_lowercase().as_str() {
             "editor" => Some(Self::Editor),
+            "admin" => Some(Self::Admin),
             "user" => Some(Self::User),
             _ => None,
         }
@@ -63,7 +66,7 @@ impl Role {
     /// the day it is added.
     pub fn may(self, method: &Method) -> bool {
         match self {
-            Self::Editor => true,
+            Self::Editor | Self::Admin => true,
             Self::User => matches!(*method, Method::GET | Method::HEAD | Method::OPTIONS),
         }
     }
@@ -73,7 +76,13 @@ impl Role {
         match self {
             Self::User => "User",
             Self::Editor => "Editor",
+            Self::Admin => "Admin",
         }
+    }
+
+    /// Whether this role writes (everything but `User`).
+    pub fn can_write(self) -> bool {
+        !matches!(self, Self::User)
     }
 }
 
@@ -93,7 +102,7 @@ impl Identity {
     pub fn dev() -> Self {
         Self {
             tenant: DEV_TENANT.to_owned(),
-            role: Role::Editor,
+            role: Role::Admin,
             subject: Some("dev".to_owned()),
         }
     }
@@ -402,8 +411,10 @@ fn role_from(claim: Option<&Value>) -> Role {
     let mut best = Role::User;
     let mut consider = |raw: &str| {
         for part in raw.split_whitespace() {
-            if Role::parse(part) == Some(Role::Editor) {
-                best = Role::Editor;
+            match Role::parse(part) {
+                Some(Role::Admin) => best = Role::Admin,
+                Some(Role::Editor) if best == Role::User => best = Role::Editor,
+                _ => {}
             }
         }
     };
@@ -554,7 +565,10 @@ mod tests {
     #[test]
     fn unknown_or_missing_role_is_read_only() {
         assert_eq!(role_from(None), Role::User);
-        assert_eq!(role_from(Some(&json!("admin"))), Role::User);
+        assert_eq!(role_from(Some(&json!("admin"))), Role::Admin);
+        assert_eq!(role_from(Some(&json!(["admin", "editor"]))), Role::Admin);
+        assert!(Role::Admin.may(&Method::DELETE));
+        assert!(Role::Admin.can_write() && !Role::User.can_write());
         assert_eq!(role_from(Some(&json!(42))), Role::User);
     }
 
@@ -601,10 +615,10 @@ mod tests {
     }
 
     #[test]
-    fn dev_identity_is_editor_in_the_dev_tenant() {
+    fn dev_identity_is_admin_in_the_dev_tenant() {
         // FR-040
         let id = Identity::dev();
         assert_eq!(id.tenant, DEV_TENANT);
-        assert_eq!(id.role, Role::Editor);
+        assert_eq!(id.role, Role::Admin);
     }
 }

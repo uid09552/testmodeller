@@ -24,11 +24,15 @@ Only disaster recovery had an audit trail, and nothing read it for the other are
   `settings`, `ai`, `other`).
 - `GET /audit` and `GET /audit/export` (CSV, formula-safe cells) read it for the caller's tenant only, filtered by actor,
   area and time, at most 5,000 rows.
-- There is **no admin role** (only `User` and `Editor`), so reading needs `Editor` for now; the role model is a
-  separate issue (#164). Switching to an admin role is a check in one place.
+- Reading needs the new **`Admin` role** (claim value `admin`, matched case-insensitively like the others). It does
+  what an `Editor` does and also reads the audit log; the highest role in the claim wins and `--dev-mode` runs as
+  `Admin`. API keys never carry it: a key of an admin is an `Editor` key. Wider role management (invitations, SSO,
+  more roles) stays with #164.
 
 ## Consequences
 
-- Changes made by the MCP endpoint and the tracker webhooks are not recorded yet (they do not pass this layer).
+- Changes made through the MCP endpoint are recorded like any other: its tool calls run through the same router
+  under the key owner's `sub`. The tracker's webhook and background sync, which set a control to *implemented* with no
+  user, record the actor `tracker`.
 - The DR audit trail stays as it is; its entries are not copied.
 - There is no retention job; rows are small and a purge by age is a follow-up.

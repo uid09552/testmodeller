@@ -2729,7 +2729,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** The audit log of the tenant, newest first (who changed what and when, never content). Editor only */
+        /** The audit log of the tenant, newest first (who changed what and when, never content). Admin only */
         get: {
             parameters: {
                 query?: {
@@ -2756,7 +2756,7 @@ export interface paths {
                     };
                 };
                 400: components["responses"]["Problem"];
-                /** @description Needs the Editor role */
+                /** @description Needs the Admin role */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -2780,7 +2780,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** The same entries as CSV (at, actor, area, action, entity, entityId). Editor only */
+        /** The same entries as CSV (at, actor, area, action, entity, entityId). Admin only */
         get: {
             parameters: {
                 query?: {
@@ -2805,7 +2805,7 @@ export interface paths {
                         "text/csv": string;
                     };
                 };
-                /** @description Needs the Editor role */
+                /** @description Needs the Admin role */
                 403: {
                     headers: {
                         [name: string]: unknown;

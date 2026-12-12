@@ -28,7 +28,7 @@ export function dayStart(day: string, addDays = 0): string {
 
 /**
  * The audit log of the tenant (ADR 0077): who changed what and when, filtered by user, area and date, with a CSV
- * download. It holds no content. Editors only; anyone else sees the server's message.
+ * download. It holds no content. Admins only; anyone else is told so.
  */
 @Component({
   selector: 'tm-audit-page',
@@ -73,7 +73,7 @@ export class AuditPageComponent implements OnInit {
     } catch (e) {
       this.entries.set([]);
       this.error.set(e instanceof ApiError && e.status === 403
-        ? 'The audit log needs the Editor role. Ask an editor of your organisation.'
+        ? 'The audit log needs the Admin role. Ask an admin of your organisation.'
         : 'The audit log could not be loaded. Try again.');
     } finally {
       this.loading.set(false);

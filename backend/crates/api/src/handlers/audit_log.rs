@@ -1,7 +1,7 @@
 //! The audit log of all areas (ADR 0077): `GET /audit` and `GET /audit/export` (CSV).
 //!
-//! There is no admin role yet (only `User` and `Editor`), so reading needs `Editor`. The log never holds content.
-//! It is scoped to the caller's tenant by the query itself.
+//! Reading needs the `Admin` role (claim value `admin`). The log never holds content. It is scoped to the caller's
+//! tenant by the query itself.
 
 use axum::extract::State;
 use axum::http::header;
@@ -56,10 +56,10 @@ impl From<AuditRow> for AuditEntryDto {
 }
 
 fn require_reader(identity: &Identity) -> ApiResult<()> {
-    if identity.role != Role::Editor {
+    if identity.role != Role::Admin {
         return Err(ApiError::new(
             axum::http::StatusCode::FORBIDDEN,
-            "the audit log needs the Editor role",
+            "the audit log needs the Admin role",
         ));
     }
     Ok(())
