@@ -2767,7 +2767,7 @@ components:
         controlIds: { type: array, maxItems: 200, items: { $ref: '#/components/schemas/Id' } }
     RequirementMapping:
       type: object
-      required: [itemId, catalogId, catalogName, standard, kind, ref, text, componentTypes, status, threatIds, controlIds, covered]
+      required: [itemId, catalogId, catalogName, standard, kind, ref, text, componentTypes, status, threatIds, controlIds, covered, strideCategories]
       properties:
         itemId: { $ref: '#/components/schemas/Id' }
         catalogId: { $ref: '#/components/schemas/Id' }
@@ -2783,6 +2783,7 @@ components:
         threatIds: { type: array, items: { $ref: '#/components/schemas/Id' } }
         controlIds: { type: array, items: { $ref: '#/components/schemas/Id' } }
         covered: { type: boolean, description: A verified control is linked }
+        strideCategories: { type: array, items: { $ref: '#/components/schemas/StrideCategory' }, description: STRIDE categories the item speaks to; only for the items of the starter sets (ADR 0078) }
     UseCaseStep:
       type: object
       required: [text]

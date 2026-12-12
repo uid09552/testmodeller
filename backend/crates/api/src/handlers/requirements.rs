@@ -254,6 +254,8 @@ pub struct MappingDto {
     pub control_ids: Vec<Uuid>,
     /// A verified control is linked.
     pub covered: bool,
+    /// STRIDE categories this item speaks to (starter sets only, ADR 0078).
+    pub stride_categories: Vec<String>,
 }
 
 async fn mapped(state: &AppState, identity: &Identity, tm: Uuid) -> ApiResult<Vec<MappingDto>> {
@@ -278,6 +280,10 @@ async fn mapped(state: &AppState, identity: &Identity, tm: Uuid) -> ApiResult<Ve
                 .collect();
             MappingDto {
                 covered: requirements::covered(&control_ids, &agg.controls),
+                stride_categories: requirements::stride_categories(&m.standard, &m.item.reference)
+                    .iter()
+                    .map(|c| c.as_str().to_owned())
+                    .collect(),
                 item_id: m.item.id,
                 catalog_id: m.catalog_id,
                 catalog_name: m.catalog_name,

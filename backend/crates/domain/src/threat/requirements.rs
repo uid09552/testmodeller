@@ -8,7 +8,7 @@ use std::collections::HashSet;
 
 use uuid::Uuid;
 
-use super::{Control, ControlStatus};
+use super::{Control, ControlStatus, StrideCategory};
 use crate::entities::string_enum;
 
 string_enum!(
@@ -248,6 +248,54 @@ pub const STARTERS: &[Starter] = &[
     },
 ];
 
+/// The STRIDE categories an item of a starter set speaks to (ADR 0078), so a gap can be read as "which kind of threat
+/// would this control answer". `standard` is the catalogue's standard (`Starter::standard`), `reference` the item's
+/// reference. Items of own catalogues and of items without a clear category have none.
+pub fn stride_categories(standard: &str, reference: &str) -> &'static [StrideCategory] {
+    use StrideCategory::{
+        DenialOfService as D, ElevationOfPrivilege as E, InformationDisclosure as I,
+        Repudiation as R, Spoofing as S, Tampering as T,
+    };
+    match (standard, reference) {
+        ("OWASP ASVS", "V2" | "V3") => &[S],
+        ("OWASP ASVS", "V4") => &[E],
+        ("OWASP ASVS", "V5" | "V10" | "V12" | "V14") => &[T, E],
+        ("OWASP ASVS", "V6" | "V8") => &[I],
+        ("OWASP ASVS", "V7") => &[R],
+        ("OWASP ASVS", "V9") => &[I, T],
+        ("OWASP ASVS", "V11" | "V13") => &[D, T],
+        ("PCI DSS", "3" | "4") => &[I],
+        ("PCI DSS", "5" | "6") => &[T, E],
+        ("PCI DSS", "7" | "9") => &[E],
+        ("PCI DSS", "8") => &[S],
+        ("PCI DSS", "10") => &[R],
+        ("PCI DSS", "1" | "2") => &[I, E],
+        ("ISO/IEC 27001", "A.5.15" | "A.8.2") => &[E],
+        ("ISO/IEC 27001", "A.8.5") => &[S],
+        ("ISO/IEC 27001", "A.8.8" | "A.8.25" | "A.8.28" | "A.8.29") => &[T, E],
+        ("ISO/IEC 27001", "A.8.13" | "A.5.30") => &[D],
+        ("ISO/IEC 27001", "A.8.15") => &[R],
+        ("ISO/IEC 27001", "A.8.20") => &[D, I],
+        ("ISO/IEC 27001", "A.8.24" | "A.5.23") => &[I, T],
+        ("ISO/IEC 27001", "A.7.1") => &[T, I],
+        ("IEC 62443", "FR 1") => &[S],
+        ("IEC 62443", "FR 2") => &[E],
+        ("IEC 62443", "FR 3") => &[T],
+        ("IEC 62443", "FR 4") => &[I],
+        ("IEC 62443", "FR 5") => &[I, E],
+        ("IEC 62443", "FR 6") => &[R],
+        ("IEC 62443", "FR 7") => &[D],
+        ("OWASP Top 10", "A01") => &[E, I],
+        ("OWASP Top 10", "A02") => &[I, T],
+        ("OWASP Top 10", "A03" | "A08") => &[T, E],
+        ("OWASP Top 10", "A05" | "A06") => &[E, T],
+        ("OWASP Top 10", "A07") => &[S],
+        ("OWASP Top 10", "A09") => &[R],
+        ("OWASP Top 10", "A10") => &[I, E],
+        _ => &[],
+    }
+}
+
 /// A starter by key.
 pub fn starter(key: &str) -> Option<&'static Starter> {
     STARTERS.iter().find(|s| s.key == key)
@@ -306,6 +354,22 @@ mod tests {
             let refs: HashSet<_> = s.items.iter().map(|i| i.0).collect();
             assert_eq!(refs.len(), s.items.len(), "{}", s.key);
         }
+        // Every item of a starter set that has categories uses real ones, and most items have one.
+        for s in STARTERS {
+            let mapped = s
+                .items
+                .iter()
+                .filter(|(r, _)| !stride_categories(s.standard, r).is_empty())
+                .count();
+            assert!(
+                mapped * 2 >= s.items.len(),
+                "{} maps {mapped} of {}",
+                s.key,
+                s.items.len()
+            );
+        }
+        assert!(stride_categories("OWASP Top 10", "A09").contains(&StrideCategory::Repudiation));
+        assert!(stride_categories("Own list", "1").is_empty());
         assert!(starter("owasp-asvs").is_some() && starter("nope").is_none());
         for key in ["iso-27001", "iec-62443", "owasp-top10"] {
             let s = starter(key).expect(key);

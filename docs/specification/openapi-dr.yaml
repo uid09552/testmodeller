@@ -88,7 +88,7 @@ paths:
   /projects/{serviceId}/dr/compliance:
     get:
       tags: [DrAnalysis]
-      summary: NIST SP 800-34 and BSI 200-4 requirements and how far the plan meets them
+      summary: NIST SP 800-34, BSI 200-4 and ISO 22301 requirements and how far the plan meets them
       parameters: [{ $ref: '#/components/parameters/ServiceId' }]
       responses:
         '200': { description: OK, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Requirement' } } } } }

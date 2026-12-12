@@ -351,7 +351,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** NIST SP 800-34 and BSI 200-4 requirements and how far the plan meets them */
+        /** NIST SP 800-34, BSI 200-4 and ISO 22301 requirements and how far the plan meets them */
         get: {
             parameters: {
                 query?: never;
