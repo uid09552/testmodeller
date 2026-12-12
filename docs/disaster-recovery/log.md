@@ -10,6 +10,10 @@ related: [README.md]
 
 Notable changes to this knowledge base, newest first.
 
+## 2026-12-12
+
+- **Revision**: [standards-reference.md](standards-reference.md) maps seven ISO 22301 clauses (8.2.2 to 10.2); the compliance check has 21 requirements (issue #158).
+
 ## 2026-11-29
 
 - **New**: [../guides/disaster-recovery-guide.md](../guides/disaster-recovery-guide.md), the user guide; README, documentation home, overview, domain model, requirements FR-100 to FR-116, architecture overview and user management updated with disaster recovery.
