@@ -71,9 +71,19 @@ runbook; double-click or Enter opens it.
 3. *Close recovery* records lessons learned. The outcome is *completed* when every step is done or skipped,
    otherwise *aborted*.
 
+## Attach evidence
+
+An auditor wants proof, not a note. Attach a screenshot, log or report to a recovery run (or to one step: the paperclip on
+the step), to a DR test or to an action item (right-click, *Evidence*). Accepted: png, jpg, gif, webp, pdf, txt, log, md, csv
+and json up to 5 MiB; 25 files per item, 500 files and 200 MiB per plan. Never add passwords or keys. Files are downloaded,
+never shown in the browser, and are **not virus-scanned**: open downloads as you would any file from a colleague. On
+**Plan**, *Download evidence package* gives one zip with every file and a list with checksums. Uploads, downloads, deletes and
+exports are in the audit trail, without file names.
+
 ## Roles and limits
 
 - The `User` role can read everything; changing, declaring and asking the assistant need `Editor`.
+- Adding and deleting evidence needs `Editor`; reading and downloading need `User`.
 - Each kind holds at most 500 items per IT service (100 runbooks, 200 recovery runs, 50 plan versions).
 - The audit trail records who did what and when, never the content of the plan.
 

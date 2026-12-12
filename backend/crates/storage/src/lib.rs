@@ -8,6 +8,7 @@ mod audit_log;
 mod ci;
 mod comments;
 mod dr;
+mod dr_evidence;
 mod drift;
 mod export;
 mod models;
@@ -40,6 +41,9 @@ pub use audit_log::{AuditFilter, AuditRow, NewAuditRow, MAX_AUDIT_ROWS};
 pub use ci::{CiConnection, CiFields};
 pub use comments::{Comment, CommentPatch, CommentTarget};
 pub use dr::{DrAudit, DrItem, DrService};
+pub use dr_evidence::{
+    DrEvidence, NewEvidence, MAX_EVIDENCE_BYTES, MAX_EVIDENCE_FILES, MAX_EVIDENCE_PER_TARGET,
+};
 pub use export::{
     ExportBundle, ExportComponent, ExportFeature, ExportScope, ImportComponent, ImportCounts,
     ImportFeature, ImportModel, ImportTestCase,

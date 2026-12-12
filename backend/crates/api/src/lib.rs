@@ -12,6 +12,7 @@ pub mod config;
 pub mod dto;
 pub mod egress;
 pub mod error;
+pub mod evidence;
 pub mod extract;
 pub mod handlers;
 pub mod mcp_http;
@@ -35,7 +36,7 @@ use crate::ai_service::AiService;
 use crate::auth::{AuthMode, Authenticator};
 use crate::handlers::{
     ai, api_keys as keys, arch_tasks as at, attack_trees as atree, audit_log, ci as cim,
-    comments as cmt, dr, drift, export, imports as imp, management as mgmt, models,
+    comments as cmt, dr, dr_evidence, drift, export, imports as imp, management as mgmt, models,
     organization as org, patterns as pat, releases as rel, requirements as req, surface,
     templates as tpl, test_cases as tc, test_results as results, threat_ai, threat_model as tmh,
     tracker as trk, use_cases as uc, views, webhooks as wh,
@@ -44,6 +45,8 @@ use crate::handlers::{
 /// Maximum request body size for most routes: a model, layout or threat model.
 const BODY_LIMIT: usize = 4 * 1024 * 1024;
 /// Maximum request body size for imports and `/mcp`, which carries them.
+/// An evidence upload: the largest file plus a little.
+const EVIDENCE_BODY_LIMIT: usize = evidence::MAX_FILE_BYTES + 64 * 1024;
 const IMPORT_BODY_LIMIT: usize = 16 * 1024 * 1024;
 /// Longest a request may take before it is answered with 503. AI work runs as
 /// a job, so this bounds only synchronous work: generation, export, import.
@@ -281,6 +284,20 @@ fn api(state: AppState, auth: AuthMode, mcp: Option<mcp_http::McpState>) -> Rout
                 .post(dr::create_plan)
                 .patch(dr::update_service)
                 .delete(dr::delete_plan),
+        )
+        .route(
+            "/projects/{id}/dr/evidence",
+            get(dr_evidence::list)
+                .post(dr_evidence::upload)
+                .layer(DefaultBodyLimit::max(EVIDENCE_BODY_LIMIT)),
+        )
+        .route(
+            "/projects/{id}/dr/evidence/{file}",
+            get(dr_evidence::download).delete(dr_evidence::delete),
+        )
+        .route(
+            "/projects/{id}/dr/evidence-package",
+            get(dr_evidence::package),
         )
         .route("/projects/{id}/dr/readiness", get(dr::readiness))
         .route("/projects/{id}/dr/audit", get(dr::audit_log))

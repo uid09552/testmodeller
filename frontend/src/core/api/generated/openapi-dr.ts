@@ -232,6 +232,191 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/projects/{serviceId}/dr/evidence": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                serviceId: components["parameters"]["ServiceId"];
+            };
+            cookie?: never;
+        };
+        /** Evidence files of the service, or of one run, test or action item (targetKind and targetId together). The bytes are not in the list */
+        get: {
+            parameters: {
+                query?: {
+                    targetKind?: components["schemas"]["EvidenceTarget"];
+                    targetId?: string;
+                };
+                header?: never;
+                path: {
+                    serviceId: components["parameters"]["ServiceId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["EvidenceFile"][];
+                    };
+                };
+                404: components["responses"]["Problem"];
+                422: components["responses"]["Problem"];
+            };
+        };
+        put?: never;
+        /** Attach a file (Editor). The body is the file, at most 5 MiB; png, jpg, gif, webp, pdf, txt, log, md, csv or json whose content matches; at most 25 files per item and 500 files and 200 MiB per service. Nothing a browser would run (html, svg, script, archive) is accepted */
+        post: {
+            parameters: {
+                query: {
+                    targetKind: components["schemas"]["EvidenceTarget"];
+                    targetId: string;
+                    /** @description A step of the run */
+                    stepId?: string;
+                    /** @description File name; path and unusual characters are removed */
+                    name: string;
+                };
+                header?: never;
+                path: {
+                    serviceId: components["parameters"]["ServiceId"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/octet-stream": string;
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["EvidenceFile"];
+                    };
+                };
+                404: components["responses"]["Problem"];
+                413: components["responses"]["Problem"];
+                422: components["responses"]["Problem"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/projects/{serviceId}/dr/evidence/{fileId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                serviceId: components["parameters"]["ServiceId"];
+                fileId: string;
+            };
+            cookie?: never;
+        };
+        /** Download a file. Always an attachment with nosniff and a sandboxing Content-Security-Policy; it is never rendered. Recorded in the audit trail */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    serviceId: components["parameters"]["ServiceId"];
+                    fileId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The bytes */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "*/*": string;
+                    };
+                };
+                404: components["responses"]["Problem"];
+            };
+        };
+        put?: never;
+        post?: never;
+        /** Delete a file (Editor) */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    serviceId: components["parameters"]["ServiceId"];
+                    fileId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Deleted */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                404: components["responses"]["Problem"];
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/projects/{serviceId}/dr/evidence-package": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Every file in one zip, sorted into folders by kind and item, with manifest.csv (name, type, bytes, sha256, who, when). Recorded in the audit trail */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    serviceId: components["parameters"]["ServiceId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The zip */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/zip": string;
+                    };
+                };
+                404: components["responses"]["Problem"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/dr/catalog": {
         parameters: {
             query?: never;
@@ -1217,6 +1402,25 @@ export interface components {
                 score: number;
                 gapCount: number;
             }[];
+        };
+        /** @enum {string} */
+        EvidenceTarget: "run" | "test" | "action_item";
+        EvidenceFile: {
+            /** Format: uuid */
+            id: string;
+            targetKind: components["schemas"]["EvidenceTarget"];
+            /** Format: uuid */
+            targetId: string;
+            /** Format: uuid */
+            stepId?: string;
+            name: string;
+            contentType: string;
+            sizeBytes: number;
+            /** @description Hex SHA-256 of the bytes */
+            sha256: string;
+            uploadedBy?: string;
+            /** Format: date-time */
+            createdAt: string;
         };
         AuditEntry: {
             id: number;

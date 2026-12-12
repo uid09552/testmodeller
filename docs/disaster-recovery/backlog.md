@@ -15,7 +15,7 @@ tags: [disaster-recovery, backlog]
 - [ ] RACI matrix and recovery teams (role assignments with deputies are editable)                            (§10)
 - [ ] Action items / findings & corrective actions UI (owner, deadline, status, retest)                         (§10, §15)
 - [ ] DR tests & exercises UI: schedule, select scenario, record results, measure RTO/RPO, report              (§12)
-- [ ] Evidence: attach files/screenshots, evidence package export                                              (§14)
+- [x] Evidence: attach files/screenshots, evidence package export                                              (§14)
 - [ ] PDF/Word DR plan generation (Markdown only today)                                                        (§18)
 
 ## Further requirements

@@ -148,6 +148,16 @@ All computed, never stored (contract: `openapi-dr.yaml`, tag `DrAnalysis`):
   automatically. Dragging, connecting and adding all go through the normal item API, so the
   same rules and tenant checks apply.
 
+## Evidence files (ADR 0080)
+
+A run (or a step of it), a DR test and an action item can carry files: `GET/POST /projects/{id}/dr/evidence`,
+`GET/DELETE …/evidence/{file}`, `GET …/evidence-package`. Upload needs `Editor`. The body is the file (at most 5 MiB:
+png, jpg, gif, webp, pdf, txt, log, md, csv, json), whose content must match its extension; nothing a browser would run
+is accepted. At most 25 files per item, 500 and 200 MiB per plan (`422`; `413` for a large file). A download is always
+an attachment with `nosniff` and a sandboxing CSP, never rendered. `targetId` is checked with `require_tenant` and
+against the same service. Upload, download, delete and export are audit entries (file id only). The package is a zip
+with `manifest.csv` (SHA-256 per file). There is no virus scan. Not an MCP tool.
+
 ## MCP
 
 An AI client with an Editor key reaches the plan through the `tm_dr_*` tools ([05-api.md](05-api.md#mcp-tools), [ADR 0045](../adr/0045-mcp-tools-for-tra-and-dr.md)): list plans, create a plan, read it with its readiness, change owner and objectives, list, create, change and delete items, run the analyses and read the handbook. Approving a plan version and declaring or moving a recovery run are not tools: they stay with a person.
@@ -155,5 +165,5 @@ An AI client with an Editor key reaches the plan through the `tm_dr_*` tools ([0
 ## Out of scope (follow-ups)
 
 See [disaster-recovery/README.md](../disaster-recovery/README.md): guided 15-step workflow with
-gates, risk matrix and mind map views, validation chain, evidence files, PDF/Word export, ISO
+gates, risk matrix and mind map views, validation chain, PDF/Word export, ISO
 mappings, AI suggestions, notifications, importing dra-plan data.

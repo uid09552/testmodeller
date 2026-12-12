@@ -9,6 +9,7 @@ info:
 servers:
   - url: /api/v1
 tags:
+  - name: DrEvidence
   - name: DrServices
   - name: DrItems
   - name: DrRuns
@@ -65,6 +66,59 @@ paths:
       parameters: [{ $ref: '#/components/parameters/ServiceId' }]
       responses:
         '200': { description: OK, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/AuditEntry' } } } } }
+  /projects/{serviceId}/dr/evidence:
+    parameters: [{ $ref: '#/components/parameters/ServiceId' }]
+    get:
+      tags: [DrEvidence]
+      summary: Evidence files of the service, or of one run, test or action item (targetKind and targetId together). The bytes are not in the list
+      parameters:
+        - { name: targetKind, in: query, schema: { $ref: '#/components/schemas/EvidenceTarget' } }
+        - { name: targetId, in: query, schema: { type: string, format: uuid } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/EvidenceFile' } } } } }
+        '404': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+    post:
+      tags: [DrEvidence]
+      summary: Attach a file (Editor). The body is the file, at most 5 MiB; png, jpg, gif, webp, pdf, txt, log, md, csv or json whose content matches; at most 25 files per item and 500 files and 200 MiB per service. Nothing a browser would run (html, svg, script, archive) is accepted
+      parameters:
+        - { name: targetKind, in: query, required: true, schema: { $ref: '#/components/schemas/EvidenceTarget' } }
+        - { name: targetId, in: query, required: true, schema: { type: string, format: uuid } }
+        - { name: stepId, in: query, description: A step of the run, only with targetKind run, schema: { type: string, format: uuid } }
+        - { name: name, in: query, required: true, description: File name; path and unusual characters are removed, schema: { type: string, maxLength: 100 } }
+      requestBody:
+        required: true
+        content:
+          application/octet-stream: { schema: { type: string, format: binary } }
+      responses:
+        '201': { description: Created, content: { application/json: { schema: { $ref: '#/components/schemas/EvidenceFile' } } } }
+        '404': { $ref: '#/components/responses/Problem' }
+        '413': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+  /projects/{serviceId}/dr/evidence/{fileId}:
+    parameters:
+      - { $ref: '#/components/parameters/ServiceId' }
+      - { name: fileId, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      tags: [DrEvidence]
+      summary: Download a file. Always an attachment with nosniff and a sandboxing Content-Security-Policy; it is never rendered. Recorded in the audit trail
+      responses:
+        '200': { description: The bytes, content: { '*/*': { schema: { type: string, format: binary } } } }
+        '404': { $ref: '#/components/responses/Problem' }
+    delete:
+      tags: [DrEvidence]
+      summary: Delete a file (Editor)
+      responses:
+        '204': { description: Deleted }
+        '404': { $ref: '#/components/responses/Problem' }
+  /projects/{serviceId}/dr/evidence-package:
+    get:
+      tags: [DrEvidence]
+      summary: Every file in one zip, sorted into folders by kind and item, with manifest.csv (name, type, bytes, sha256, who, when). Recorded in the audit trail
+      parameters: [{ $ref: '#/components/parameters/ServiceId' }]
+      responses:
+        '200': { description: The zip, content: { application/zip: { schema: { type: string, format: binary } } } }
+        '404': { $ref: '#/components/responses/Problem' }
   /dr/catalog:
     get:
       tags: [DrAnalysis]
@@ -491,6 +545,21 @@ components:
         services:
           type: array
           items: { type: object, required: [serviceId, name, criticality, score, gapCount], properties: { serviceId: { type: string, format: uuid }, name: { type: string }, criticality: { $ref: '#/components/schemas/Criticality' }, score: { type: integer }, gapCount: { type: integer } } }
+    EvidenceTarget: { type: string, enum: [run, test, action_item] }
+    EvidenceFile:
+      type: object
+      required: [id, targetKind, targetId, name, contentType, sizeBytes, sha256, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        targetKind: { $ref: '#/components/schemas/EvidenceTarget' }
+        targetId: { type: string, format: uuid }
+        stepId: { type: string, format: uuid }
+        name: { type: string }
+        contentType: { type: string }
+        sizeBytes: { type: integer }
+        sha256: { type: string, description: Hex SHA-256 of the bytes }
+        uploadedBy: { type: string }
+        createdAt: { type: string, format: date-time }
     AuditEntry:
       type: object
       required: [id, action, entity, at]

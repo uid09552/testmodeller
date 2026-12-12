@@ -8,6 +8,7 @@ pub mod audit_log;
 pub mod ci;
 pub mod comments;
 pub mod dr;
+pub mod dr_evidence;
 pub mod drift;
 pub mod export;
 pub mod imports;

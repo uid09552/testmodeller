@@ -44,6 +44,9 @@ export interface DrItem {
   updatedAt: string;
 }
 
+export type EvidenceTarget = Schemas['EvidenceTarget'];
+export type EvidenceFile = Schemas['EvidenceFile'];
+
 export type StepState = Schemas['StepState'];
 
 export interface RunStep {
@@ -223,6 +226,36 @@ export class DrApi {
 
   suggestions(service: string): Promise<Template[]> {
     return this.api.get<Template[]>(`${plan(service)}/disruption-suggestions`);
+  }
+
+  /** Evidence files of the plan, or of one run, test or action item. */
+  listEvidence(service: string, target?: { kind: EvidenceTarget; id: string }): Promise<EvidenceFile[]> {
+    return this.api.get<EvidenceFile[]>(`${plan(service)}/evidence`, {
+      params: target ? { targetKind: target.kind, targetId: target.id } : {},
+    });
+  }
+
+  /** Attaches a file; the file is the body and the server checks its type and content. */
+  uploadEvidence(
+    service: string, target: { kind: EvidenceTarget; id: string; stepId?: string }, file: File,
+  ): Promise<EvidenceFile> {
+    return this.api.post<EvidenceFile>(`${plan(service)}/evidence`, file, {
+      params: { targetKind: target.kind, targetId: target.id, stepId: target.stepId, name: file.name },
+      headers: { 'Content-Type': 'application/octet-stream' },
+    });
+  }
+
+  downloadEvidence(service: string, file: string): Promise<Blob> {
+    return this.api.getBlob(`${plan(service)}/evidence/${encodeURIComponent(file)}`);
+  }
+
+  deleteEvidence(service: string, file: string): Promise<void> {
+    return this.api.delete(`${plan(service)}/evidence/${encodeURIComponent(file)}`);
+  }
+
+  /** Every file and a manifest with checksums, as a zip. */
+  evidencePackage(service: string): Promise<Blob> {
+    return this.api.getBlob(`${plan(service)}/evidence-package`);
   }
 
   /** The draft handbook as Markdown text. */

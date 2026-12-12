@@ -65,6 +65,6 @@ compliance mapping (NIST SP 800-34, BSI 200-4), handbook (Markdown) with approve
 tenancy.
 
 Still open (candidates for follow-up changes): the 15-step guided workflow with gates, scenario
-mind map, risk matrix view, recovery validation chain, evidence files, PDF/Word export, ISO 22301 /
+mind map, risk matrix view, recovery validation chain, PDF/Word export, ISO 22301 /
 27001 mappings, AI suggestions, notification delivery, review reminders, templates per
 service type, importing existing dra-plan data (nothing was migrated; the database schemas differ).
