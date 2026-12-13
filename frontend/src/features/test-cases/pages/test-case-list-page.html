@@ -49,6 +49,13 @@
       }
       <tm-saved-views [projectId]="viewProject()" area="test-cases" label="test cases" [current]="viewState()"
                       (apply)="applyView($event)" />
+      @if (selected().length > 0) {
+        <button matButton="outlined" type="button" aria-haspopup="menu"
+                [attr.aria-label]="'Actions for ' + selected().length + ' selected test cases'"
+                (click)="openSelectionMenu($event)">
+          <mat-icon>checklist</mat-icon>{{ selected().length }} selected
+        </button>
+      }
       @if (activeFilters() > 0) {
         <button matButton type="button" (click)="clearFilters()">
           <mat-icon>close</mat-icon>Clear filters ({{ activeFilters() }})
