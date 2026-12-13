@@ -135,6 +135,19 @@ describe('TestCaseListPageComponent selection menu', () => {
     expect(moveTestCase).not.toHaveBeenCalled();
   });
 
+  it('opens the selection menu from the N selected button, also for one ticked row', () => {
+    const { page } = setup(vi.fn());
+    const ev = new MouseEvent('click');
+    page.openSelectionMenu(ev);
+    expect(page.menuHeading()).toBe('');
+    page.selected.set([prow('a')]);
+    page.openSelectionMenu(ev);
+    expect(page.menuHeading()).toBe('1 test case selected');
+    page.selected.set([prow('a'), prow('b')]);
+    page.openSelectionMenu(ev);
+    expect(page.menuHeading()).toBe('2 test cases selected');
+  });
+
   it('cannot move rows of several projects', () => {
     const { page } = setup(vi.fn());
     const other = { test: { id: 'z' }, ref: 'z', projectId: 'p2', featureId: 'f9' } as unknown as TestRow;

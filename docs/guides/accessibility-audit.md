@@ -19,7 +19,7 @@ Do it with NVDA (Windows, Firefox or Chrome) or VoiceOver (macOS, Safari), keybo
 | Explorer tree | Arrow keys move and expand; the level, position and state are read; F2, Delete and the Menu key work |
 | Model canvas | Every node, edge and group is reachable and named; the context menu opens by keyboard; status is not colour only |
 | Threat diagram | Same, and the flow menu |
-| Tables | Row open with Enter or F2, selection menu on a ticked row, sort state is read |
+| Tables | Row open with Enter or F2, selection menu on a ticked row and from the *N selected* button (Test Cases), sort state is read |
 | Dialogs and drawers | Focus moves in, is trapped, and returns to the trigger |
 | Contrast | 4.5:1 text, 3:1 icons and boundaries in both schemes |
 

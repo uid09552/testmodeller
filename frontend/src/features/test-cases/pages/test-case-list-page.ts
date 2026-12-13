@@ -140,6 +140,14 @@ export class TestCaseListPageComponent {
     ]);
   }
 
+  /** The *N selected* button: the same menu as a right click on a ticked row, reachable without one (#175). */
+  openSelectionMenu(event: MouseEvent): void {
+    const ticked = this.selected();
+    if (!ticked.length) return;
+    this.menuHeading.set(ticked.length === 1 ? '1 test case selected' : `${ticked.length} test cases selected`);
+    this.menu()?.open(event, this.selectionActions(ticked));
+  }
+
   /** The menu of several ticked test cases: status, tags, move, delete (#175). */
   selectionActions(rows: TestRow[]): MenuAction[] {
     const n = rows.length;
