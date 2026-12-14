@@ -5,6 +5,9 @@ import { ThreatGridComponent } from './threat-grid';
 import { NO_FILTERS } from './threat-grid-source';
 import { axeViolations } from '../../../../testing/axe';
 
+/** AG Grid is imported on first use and axe walks the whole grid; both take longer than the default 5 s on a cold run. */
+const AXE_TIMEOUT = 20_000;
+
 async function until(check: () => boolean): Promise<void> {
   for (let i = 0; i < 100 && !check(); i++) await new Promise(r => setTimeout(r, 10));
 }
@@ -56,5 +59,14 @@ describe('ThreatGridComponent', () => {
     await until(() => f.nativeElement.querySelectorAll('[role="row"]').length > 1);
     expect(f.nativeElement.querySelectorAll('[role="row"]').length).toBeGreaterThan(1);
     expect(await axeViolations(f.nativeElement)).toEqual([]);
-  });
+  }, AXE_TIMEOUT);
+
+  it('has no axe violations with the rows grouped', async () => {
+    const { f, totals } = await mount(a => {
+      a.data.threats = [threat('t1', 1, { status: 'open' }), threat('t2', 2, { status: 'candidate' })];
+    }, 'status');
+    expect(totals.at(-1)).toBe(2);
+    await until(() => f.nativeElement.querySelectorAll('[role="row"]').length > 2);
+    expect(await axeViolations(f.nativeElement)).toEqual([]);
+  }, AXE_TIMEOUT);
 });

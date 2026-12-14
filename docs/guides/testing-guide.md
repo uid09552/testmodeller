@@ -27,4 +27,4 @@ Component specs can run [axe-core](https://github.com/dequelabs/axe-core) on wha
 `expect(await axeViolations(fixture.nativeElement)).toEqual([])` (`frontend/src/testing/axe.ts`). jsdom has no layout, so
 the colour contrast and landmark rules are off there; they belong to the manual pass with a screen reader and the contrast
 check of the `DESIGN.md` review checklist. Add the check to the spec of every new page or shared component. Covered now:
-`tm-kpi`, `tm-message-bar`, `tm-phase-nav`, the Explorer tree, the threat model entity table and the disaster recovery item tables. The manual pass is in [accessibility-audit.md](accessibility-audit.md).
+`tm-kpi`, `tm-message-bar`, `tm-phase-nav`, the Explorer tree, the threat model entity table, the disaster recovery item tables and the AG Grid tables (threats and test cases: rows shown, ticked and grouped). AG Grid loads lazily, so its axe tests pass a longer timeout. The manual pass is in [accessibility-audit.md](accessibility-audit.md).
