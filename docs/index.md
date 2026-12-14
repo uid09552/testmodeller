@@ -76,6 +76,12 @@ Claude, Ollama or any OpenAI-compatible endpoint — and how keys are handled.
 Every case in one table, filterable by category, with its state and its
 Gherkin steps.
 
+To change several at once, tick their rows: the *N selected* button above the
+table (or a right click on a ticked row) opens the selection menu. It sets the
+status, adds or removes a tag, moves the cases to another feature of the same
+project, or deletes them; a delete runs at once and offers *Undo* for
+15 minutes.
+
 ![The test case list](screenshots/06-test-case-list.png)
 
 ### Coverage
@@ -304,7 +310,7 @@ the browser. The remaining gaps:
 | AI assistant | Working. Saves the open model first, then asks (ADR 0008) |
 | Settings | Read-only view of the provider configured in `.env` |
 | Coverage dashboard, AI proposals list | Placeholder data; not wired to the API |
-| Test case list | Real, read through the API |
+| Test case list | Real, read through the API; the selection menu edits several cases at once |
 
 ## Contributing
 

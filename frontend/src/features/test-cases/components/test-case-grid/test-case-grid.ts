@@ -388,6 +388,9 @@ export class TestCaseGridComponent implements OnDestroy {
 
   private groupRow(p: ICellRendererParams<TestLine>): HTMLElement {
     const box = el('div', undefined, { className: 'tcg-group' });
+    // A full-width row has no cell of its own; the box is its cell, or the row is empty to a screen reader (axe:
+    // aria-required-children).
+    box.setAttribute('role', 'gridcell');
     const line = p.data;
     if (line?.kind !== 'group') return box;
     const open = !line.collapsed;
