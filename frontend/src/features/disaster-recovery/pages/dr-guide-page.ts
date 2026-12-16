@@ -14,6 +14,7 @@ import { ToastService } from '../../../core/ui/toast';
 import { EmptyStateComponent, MessageBarComponent, PageHeaderComponent, StatusPillComponent } from '../../../shared/components';
 import { DrApi } from '../../../core/api/dr-api';
 import { DrFormData, DrFormDialogComponent } from '../components/dr-form-dialog';
+import { AiButtonComponent } from '../../../shared/components/ai-button/ai-button';
 import { DrAssistantComponent } from '../components/dr-assistant';
 import { DrItemsListComponent } from '../components/dr-items-list';
 import { humanize, scoreVariant, SERVICE_FIELDS, toFormValues } from '../state/dr-config';
@@ -29,7 +30,7 @@ const STEP_STATUS = { done: 'success', warning: 'warning', open: 'open' } as con
  */
 @Component({
   selector: 'tm-dr-guide-page',
-  imports: [DrAssistantComponent, DrItemsListComponent, EmptyStateComponent, MatButtonModule, MatCardModule,
+  imports: [AiButtonComponent, DrAssistantComponent, DrItemsListComponent, EmptyStateComponent, MatButtonModule, MatCardModule,
     MatIconModule, MatProgressSpinnerModule, MessageBarComponent, PageHeaderComponent, RouterLink, StatusPillComponent],
   template: `
     <section class="gd" aria-labelledby="dr-title">
@@ -40,6 +41,7 @@ const STEP_STATUS = { done: 'success', warning: 'warning', open: 'open' } as con
             <span class="tm-body-sm gd__gap" [attr.title]="r.gaps[0].message">Next gap: {{ r.gaps[0].message }}</span>
           }
         }
+        <tm-ai-button [open]="aiOpen()" [waiting]="aiPending()" (pressed)="aiOpen.set(!aiOpen())" />
       </tm-page-header>
 
       @if (error(); as err) {
@@ -106,7 +108,7 @@ const STEP_STATUS = { done: 'success', warning: 'warning', open: 'open' } as con
             @for (k of stage.kinds; track k) {
               <tm-dr-items-list [kind]="k" [serviceId]="service.id" (changed)="reload()" />
             }
-            <tm-dr-assistant [stage]="stage.key" [serviceId]="service.id"
+            <tm-dr-assistant [stage]="stage.key" [serviceId]="service.id" [(open)]="aiOpen"
                              (accepted)="ctx.load()" (pending)="aiPending.set($event)" />
             </mat-card-content>
           </mat-card>
@@ -173,6 +175,8 @@ export class DrGuidePageComponent {
   readonly stages = STAGES;
   /** Proposals are waiting: their *Accept* is then the primary button of the view. */
   readonly aiPending = signal(false);
+  /** Whether the AI assistant panel is open; its button is the last action of the page header. */
+  readonly aiOpen = signal(false);
   readonly humanize = humanize;
   readonly facts = this.ctx.facts;
   readonly readiness = this.ctx.readiness;

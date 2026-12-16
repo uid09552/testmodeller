@@ -16,6 +16,7 @@ import { MatDialog } from '@angular/material/dialog';
 import { TrackerStore } from '../state/tracker.store';
 import { TrackerDialogComponent } from '../components/tracker-dialog/tracker-dialog';
 import { fv } from '../../../core/ui/form-events';
+import { AiButtonComponent } from '../../../shared/components/ai-button/ai-button';
 import { EmptyStateComponent } from '../../../shared/components/empty-state/empty-state';
 import { MessageBarComponent } from '../../../shared/components/message-bar/message-bar';
 import { PageHeaderComponent } from '../../../shared/components/page-header/page-header';
@@ -65,7 +66,7 @@ import { WorkspaceNav } from '../state/workspace-nav';
   imports: [
     StrideTabComponent, StrideWalkTabComponent, RequirementsTabComponent, UseCasesTabComponent, PatternsTabComponent, TasksTabComponent, ManagementTabComponent, AttackTreesTabComponent, AttackSurfaceTabComponent,
     MatButtonModule, MatButtonToggleModule, NgTemplateOutlet, MatFormFieldModule, MatIconModule, MatInputModule, MatMenuModule, MatProgressSpinnerModule, MatSelectModule,
-    EmptyStateComponent, MessageBarComponent, PageHeaderComponent, PhaseNavComponent, StatusPillComponent,
+    AiButtonComponent, EmptyStateComponent, MessageBarComponent, PageHeaderComponent, PhaseNavComponent, StatusPillComponent,
     OverviewTabComponent, DescriptionTabComponent, ThreatDiagramComponent, ComponentsTabComponent, FlowsTabComponent,
     ZonesTabComponent, AssetsTabComponent, ThreatsTabComponent, RisksTabComponent,
     ControlsTabComponent, SecurityTestsTabComponent, BaselinesTabComponent, ReportTabComponent, ChatWindowComponent, AiChatComponent,
