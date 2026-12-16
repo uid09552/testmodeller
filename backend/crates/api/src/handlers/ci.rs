@@ -257,7 +257,7 @@ async fn get_ok(
     max: usize,
     state: &AppState,
 ) -> Result<Vec<u8>, String> {
-    let answer = egress::fetch(url, headers, max, state.egress).await?;
+    let answer = egress::fetch(url, headers, max, state.egress, state.ci_timeout).await?;
     if answer.status != 200 {
         return Err(ci::explain(answer.status));
     }

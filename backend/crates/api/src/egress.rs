@@ -276,12 +276,13 @@ pub struct Fetched {
 /// GETs `raw` through the guard and follows redirects itself (CI artefacts are served from a signed storage
 /// URL): every hop must pass [`parse`] and [`resolve`] again, so a redirect cannot reach the server's own network.
 /// `headers` (the credentials) go only to the host of the first URL; a hop to another host gets none. A body longer
-/// than `max_body` is an error, not a cut file.
+/// than `max_body` is an error, not a cut file. `timeout` limits each request (`TM_CI_TIMEOUT_SECS`).
 pub async fn fetch(
     raw: &str,
     headers: &[(&str, String)],
     max_body: usize,
     policy: EgressPolicy,
+    timeout: Duration,
 ) -> Result<Fetched, String> {
     let mut url = parse(raw, policy).map_err(|e| e.to_string())?;
     let first_host = url.host_str().unwrap_or_default().to_owned();
@@ -295,7 +296,7 @@ pub async fn fetch(
         let client = reqwest::Client::builder()
             .resolve(&host, addr)
             .redirect(reqwest::redirect::Policy::none())
-            .timeout(Duration::from_secs(60))
+            .timeout(timeout)
             .no_proxy()
             .build()
             .map_err(|e| e.to_string())?;

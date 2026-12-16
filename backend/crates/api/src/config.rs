@@ -93,6 +93,10 @@ pub struct Config {
     #[arg(long, env = "TM_WEBHOOK_ALLOW_PRIVATE", default_value_t = false)]
     pub webhook_allow_private: bool,
 
+    /// Seconds one request to a CI server may take when results are pulled (ADR 0079), 5 to 600.
+    #[arg(long, env = "TM_CI_TIMEOUT_SECS", default_value_t = 60, value_parser = clap::value_parser!(u64).range(5..=600))]
+    pub ci_timeout_secs: u64,
+
     /// Public base URL of this deployment, such as `https://tm.example.com`. Needed with
     /// `--mcp-oauth-issuer`.
     #[arg(long, env = "TM_PUBLIC_URL")]
