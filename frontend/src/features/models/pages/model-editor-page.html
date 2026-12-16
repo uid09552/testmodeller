@@ -63,6 +63,9 @@
   <button matIconButton class="delete-model" title="Delete model" aria-label="Delete model" (click)="requestDelete()">
     <mat-icon>{{ icons.trash }}</mat-icon>
   </button>
+  @if (mode() !== 'present') {
+    <tm-ai-button [open]="aiOpen()" [pending]="chat.pendingCount()" (pressed)="aiOpen.set(!aiOpen())" />
+  }
   }
 </div>
 
@@ -86,7 +89,8 @@
     } @else {
       <!-- AI assistant: a chat window floating over the canvas (06-ui.md). -->
       @defer (on idle) {
-        <tm-chat-window [icon]="chatIcon" [pending]="chat.pendingCount()" storageKey="ai-chat-window">
+        <tm-chat-window [icon]="chatIcon" [pending]="chat.pendingCount()" storageKey="ai-chat-window"
+                        launcher="hidden" [(open)]="aiOpen">
           <tm-ai-chat />
         </tm-chat-window>
       }

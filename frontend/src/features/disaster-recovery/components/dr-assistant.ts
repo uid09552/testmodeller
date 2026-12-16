@@ -1,5 +1,5 @@
 import {
-  ChangeDetectionStrategy, Component, computed, ElementRef, inject, input, output, signal, viewChild,
+  ChangeDetectionStrategy, Component, computed, ElementRef, inject, input, model, output, signal, viewChild,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
@@ -40,8 +40,8 @@ interface Card {
       <section class="ai" aria-label="AI assistant">
         <header class="ai__head">
           <h3 class="tm-h5">AI assistant</h3>
-          <button matButton="outlined" type="button" (click)="open.set(!open())" [attr.aria-expanded]="open()"
-                  aria-controls="ai-panel">AI suggestions</button>
+          <button matButton type="button" (click)="open.set(!open())" [attr.aria-expanded]="open()"
+                  aria-controls="ai-panel">{{ open() ? 'Hide' : 'Show' }}</button>
         </header>
 
         @if (open()) {
@@ -145,7 +145,8 @@ export class DrAssistantComponent {
   readonly pending = output<boolean>();
 
   readonly kinds = computed<string[]>(() => AI_KINDS[this.stage()] ?? []);
-  readonly open = signal(false);
+  /** Whether the panel is open; two-way, so the page's AI button (always last in its header) can open it. */
+  readonly open = model(false);
   private readonly chosen = signal<string | null>(null);
   readonly kind = computed<string>(() => this.chosen() ?? this.kinds()[0]);
   readonly prompt = signal('');
