@@ -41,3 +41,9 @@ Azure Pipelines would rather connect the pipeline than add an upload step to eac
 - Only the newest artefact is read; a run that finished and was replaced before a sync is missed (publish one
   artefact per run, or sync more often).
 - More providers (GitLab, Jenkins) need a new `list` and `download` pair in `ci.rs`.
+
+## Timeout
+
+Each request to the CI server (and each redirect hop) may take `TM_CI_TIMEOUT_SECS` seconds, default 60, allowed 5 to 600
+(`--ci-timeout-secs`; Helm `config.server.ciTimeoutSecs`). A request over the limit fails the read with "the server did not
+answer in time", shown on the connection. A slow server or a large artefact needs a higher value.

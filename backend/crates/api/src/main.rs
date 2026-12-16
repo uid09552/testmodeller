@@ -189,6 +189,7 @@ async fn main() -> anyhow::Result<()> {
             allow_private: config.webhook_allow_private,
         },
     );
+    state = state.with_ci_timeout(std::time::Duration::from_secs(config.ci_timeout_secs));
     if let Some(oauth) = config.mcp_oauth_resource()? {
         state = state.with_oauth(oauth);
     }

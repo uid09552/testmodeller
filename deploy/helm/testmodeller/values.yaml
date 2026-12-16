@@ -44,6 +44,8 @@ config:
     # The public URL of the app, e.g. https://testmodeller.example.com
     publicUrl: ""
     webhookAllowPrivate: false
+    # Seconds one request to a CI server may take when test results are pulled (5 to 600).
+    ciTimeoutSecs: 60
   auth:
     # Required: JWKS URL of the identity provider the backend validates tokens against.
     jwksUrl: ""
