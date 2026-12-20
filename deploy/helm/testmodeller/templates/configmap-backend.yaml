@@ -9,6 +9,7 @@ data:
   RUST_LOG: {{ .Values.config.server.logLevel | quote }}
   TM_DB_MAX_CONNECTIONS: {{ .Values.config.server.dbMaxConnections | quote }}
   TM_WEBHOOK_ALLOW_PRIVATE: {{ .Values.config.server.webhookAllowPrivate | quote }}
+  TM_CI_TIMEOUT_SECS: {{ .Values.config.server.ciTimeoutSecs | default 60 | quote }}
   {{- with .Values.config.server.corsOrigin }}
   TM_CORS_ORIGIN: {{ . | quote }}
   {{- end }}

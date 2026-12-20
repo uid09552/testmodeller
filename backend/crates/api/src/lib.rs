@@ -47,6 +47,8 @@ const BODY_LIMIT: usize = 4 * 1024 * 1024;
 /// Maximum request body size for imports and `/mcp`, which carries them.
 /// An evidence upload: the largest file plus a little.
 const EVIDENCE_BODY_LIMIT: usize = evidence::MAX_FILE_BYTES + 64 * 1024;
+/// Default time for one request to a CI server.
+pub const DEFAULT_CI_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(60);
 const IMPORT_BODY_LIMIT: usize = 16 * 1024 * 1024;
 /// Longest a request may take before it is answered with 503. AI work runs as
 /// a job, so this bounds only synchronous work: generation, export, import.
@@ -65,6 +67,8 @@ pub struct AppState {
     pub secrets: Arc<secrets::SecretStore>,
     /// Which addresses webhooks may call (ADR 0028).
     pub egress: egress::EgressPolicy,
+    /// How long one request to a CI server may take (`TM_CI_TIMEOUT_SECS`, ADR 0079).
+    pub ci_timeout: std::time::Duration,
 }
 
 impl AppState {
@@ -81,12 +85,19 @@ impl AppState {
             oauth: None,
             secrets,
             egress: egress::EgressPolicy::default(),
+            ci_timeout: DEFAULT_CI_TIMEOUT,
         }
     }
 
     /// Sets what outbound webhook requests may reach.
     pub fn with_egress(mut self, egress: egress::EgressPolicy) -> Self {
         self.egress = egress;
+        self
+    }
+
+    /// Sets how long one request to a CI server may take.
+    pub fn with_ci_timeout(mut self, timeout: std::time::Duration) -> Self {
+        self.ci_timeout = timeout;
         self
     }
 
