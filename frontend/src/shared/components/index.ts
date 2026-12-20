@@ -9,3 +9,4 @@ export {
 } from './phase-nav/phase-nav';
 export { ContextMenuComponent, type MenuAction } from './context-menu/context-menu';
 export { SavedViewsComponent } from './saved-views/saved-views';
+export { AiButtonComponent } from './ai-button/ai-button';

@@ -17,6 +17,7 @@ import { MatMenuModule } from '@angular/material/menu';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatTabsModule } from '@angular/material/tabs';
 import { firstValueFrom } from 'rxjs';
+import { AiButtonComponent } from '../../../shared/components/ai-button/ai-button';
 import { ChatWindowComponent } from '../../../shared/components/chat-window/chat-window';
 import { AiChatComponent } from '../components/ai-chat/ai-chat';
 import { ModelTableComponent } from '../components/model-table/model-table';
@@ -46,7 +47,7 @@ export type EditorMode = 'edit' | 'present' | 'table';
 
 @Component({
   selector: 'tm-model-editor-page',
-  imports: [CanvasComponent, TestCasesPanelComponent, PropertiesPanelComponent, BottomPanelComponent, ChatWindowComponent, AiChatComponent, ModelTableComponent,
+  imports: [CanvasComponent, TestCasesPanelComponent, PropertiesPanelComponent, BottomPanelComponent, AiButtonComponent, ChatWindowComponent, AiChatComponent, ModelTableComponent,
     MatButtonModule, MatButtonToggleModule, MatDividerModule, MatIconModule, MatMenuModule, MatProgressSpinnerModule, MatTabsModule, RouterLink, StatusPillComponent],
   // Each editor instance gets its own stores. The chat store is here, not in
   // the chat window, so the transcript survives closing the window.
@@ -73,6 +74,8 @@ export class ModelEditorPageComponent implements OnInit {
   readonly store = inject(ModelEditorStore);
   readonly chat  = inject(AiChatStore);
   readonly chatIcon = 'chat';
+  /** Whether the AI assistant window is open; its button is the last action of the editor strip. */
+  readonly aiOpen = signal(false);
   private readonly remote   = inject(ModelPersistenceService);
   private readonly api      = inject(OrgApi);
   private readonly explorer = inject(ExplorerStore);
